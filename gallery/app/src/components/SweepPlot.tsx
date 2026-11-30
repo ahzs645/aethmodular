@@ -158,12 +158,14 @@ export function SweepPlot({
   const k = kind ?? (first instanceof Date ? 'time' : typeof first === 'string' ? 'point' : 'linear')
   // in a panel group that shares ranges (components/PanelGroup), a numeric x and the y range follow the group's
   const numericX = (k === 'linear' || k === 'log') && !xDomain
-  const gx = useGroupDomain('x', numericX ? extentOf(all.filter((p) => k !== 'log' || (p.x as number) > 0).map((p) => p.x as number)) : null)
+  // a bar's edges count towards the x range, so a histogram's first and last bars stay inside the axes
+  const xsAll = (k === 'linear' || k === 'log') ? all.flatMap((p) => [p.x as number, ...(p.x0 != null ? [p.x0] : []), ...(p.x1 != null ? [p.x1] : [])]).filter((v) => k !== 'log' || v > 0) : []
+  const gx = useGroupDomain('x', numericX ? extentOf(xsAll) : null)
   let x: XScale
   if (k === 'point') x = d3.scalePoint<string>().domain([...new Set(all.map((p) => String(p.x)))]).range([0, iw]).padding(0.4)
   else if (k === 'time') x = d3.scaleTime().domain((xDomain as [Date, Date]) ?? (d3.extent(all, (p) => p.x as Date) as [Date, Date])).range([0, iw])
   else {
-    const dom = (xDomain as [number, number]) ?? gx?.domain ?? (d3.extent(all.filter((p) => k !== 'log' || (p.x as number) > 0), (p) => p.x as number) as [number, number])
+    const dom = (xDomain as [number, number]) ?? gx?.domain ?? (d3.extent(xsAll) as [number, number])
     x = (k === 'log' ? d3.scaleLog() : d3.scaleLinear()).domain(dom[0] == null ? [0, 1] : dom).range([0, iw])
     if (k === 'linear' && !xDomain && !gx?.final) (x as d3.ScaleLinear<number, number>).nice()
   }
@@ -238,6 +240,8 @@ export function SweepPlot({
           <YAxis scale={y as d3.ScaleLinear<number, number>} x={0} label={yLabel} tickCount={5} gridWidth={iw} labelX={-50} format={(v) => fmtY(+v)} pick={pick === 'y' || pick === 'both' ? 'y' : undefined} />
           <XAxis scale={x as d3.ScaleLinear<number, number>} y={ih} label={xLabel} tickCount={Math.max(3, Math.min(8, Math.floor(iw / 70)))} labelDy={38} pick={pick === 'x' || pick === 'both' ? 'x' : undefined}
             format={xFormat ?? (k === 'time' ? timeTickFormat(x.domain().map(Number) as [number, number]) : k === 'log' ? logLabel(x as d3.ScaleLogarithmic<number, number>) : undefined)} />
+          {/* under everything else, so a shaded range never hides a reference line or a marker */}
+          {background?.({ x, y, iw, ih })}
           {reference != null && !clamped(reference) && <RefLine orient="h" at={y(reference)} from={0} to={iw} />}
           {dividers.map((after) => {
             const dom = (x as d3.ScalePoint<string>).domain(), i = dom.indexOf(after)
@@ -247,7 +251,6 @@ export function SweepPlot({
           })}
           {xMarkers.map((mk, i) => { const at = px(mk.at as number)
             return <Marker key={`x${i}`} orient="v" at={at} from={0} to={ih} label={mk.label} color={mk.color} labelSide={mk.labelSide ?? (at > iw * 0.7 ? 'left' : 'right')} labelDy={i * 12} /> })}
-          {background?.({ x, y, iw, ih })}
           {yMarkers.map((mk, i) => !clamped(mk.at) && <Marker key={`y${i}`} orient="h" at={y(mk.at)} from={0} to={iw} label={mk.label} color={mk.color} />)}
           <g pointerEvents="none">
             {markPath && <path className="scatter-marks" d={markPath} fill="none" stroke={INK.muted} strokeWidth={1.3} strokeOpacity={0.85} strokeLinecap="round" />}

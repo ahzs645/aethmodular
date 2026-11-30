@@ -9,6 +9,8 @@
 import { bisectRight, group } from 'd3'
 import SITE_READINGS from './hipsSites.json' with { type: 'json' }
 import { deming, median, medianSorted } from './stats.ts'
+// hipsPattern imports only a type from here, so this is not a cycle at run time
+import { twoZoneFactor, WHITE_ALPHA } from './hipsPattern.ts'
 
 /** deposit area of the 25 mm PTFE filter HIPS reads, cm² (hips_loading.DEPOSIT_AREA_CM2) */
 export const DEPOSIT_AREA_CM2 = 3.53
@@ -25,6 +27,18 @@ export const IMPROVE_CEILINGS = [
   { key: 'era', tau_inf: 1.7092, label: '1.71 (2015–2025)' },
 ] as const
 export const CENTRAL_CEILING: number = IMPROVE_CEILINGS[0].tau_inf
+/**
+ * The quick picks beside the live ceiling (Plot → HIPS): the IMPROVE fits above, and the November to June fit of
+ * every standard deposit 2008–2025 (hips_linearise/improve_periods.json, pooled "rest", 3.2577; written by
+ * gallery/data/export_hips_improve_periods.py; docs/hips-warren-model-2026-11-24.md), the months without the fire-season bend.
+ */
+export const CEILING_PICKS: readonly { key: string; tau_inf: number; label: string }[] = [
+  { key: 'central', tau_inf: IMPROVE_CEILINGS[0].tau_inf, label: 'IMPROVE 2.26' },
+  { key: 'lo', tau_inf: IMPROVE_CEILINGS[1].tau_inf, label: '90 % low 1.82' },
+  { key: 'hi', tau_inf: IMPROVE_CEILINGS[2].tau_inf, label: '90 % high 2.70' },
+  { key: 'era', tau_inf: IMPROVE_CEILINGS[3].tau_inf, label: '2015–2025 1.71' },
+  { key: 'novjun', tau_inf: 3.2577, label: 'Nov–Jun 3.26' },
+]
 
 /** HIPS optical depth of a filter from Fabs (Mm⁻¹) and its sampled volume (m³): the laboratory's own HIPS τ */
 export const opticalDepth = (fabs: number, volume: number): number => (fabs * volume) / (100 * DEPOSIT_AREA_CM2)
@@ -179,6 +193,41 @@ export const linearise = (tau: number, ceiling: number): number => (tau < ceilin
 
 /** τ_lin / τ = 1 / (1 − τ/τ∞): the factor that multiplies BC (and Fabs) */
 export const correction = (tau: number, ceiling: number): number => (tau < ceiling ? 1 / (1 - tau / ceiling) : NaN)
+
+/**
+ * The deposit model the gallery's linearised view reads HIPS back through (Plot → HIPS, `hipsm` in a link):
+ *   ceiling   our saturating curve, τ = L / (1 + L/τ∞): the factor 1 / (1 − τ/τ∞), no answer at or past τ∞
+ *   alpha     White et al. (2025) Eq. 15, the screen pattern of contrast α on IMPROVE's screen (h = 0.638): the factor
+ *             x/τ with x from lib/hipsPattern twoZoneInverse; every finite α has an answer for every τ
+ * Both multiply a filter's Fabs (and so BC) by their factor, from its own optical depth.
+ */
+export const HIPS_MODELS = [
+  { key: 'ceiling', label: 'Ceiling τ∞ (ours)' },
+  { key: 'alpha', label: 'White α screen' },
+] as const
+export type HipsModelKey = typeof HIPS_MODELS[number]['key']
+export const HIPS_MODEL_KEYS: readonly HipsModelKey[] = HIPS_MODELS.map((m) => m.key)
+export const parseHipsModel = (v: string | null | undefined): HipsModelKey => (v === 'alpha' ? 'alpha' : 'ceiling')
+/** the screen contrast the view starts at (White et al. 2025's network value, set on CSN), and the range it offers */
+export const DEFAULT_ALPHA: number = WHITE_ALPHA
+export const ALPHA_RANGE: readonly [number, number] = [1, 30]
+/** `hipsa` in a link: α from 1 to 100 (the control offers 1 to 30); otherwise the default */
+export const parseHipsAlpha = (v: string | null | undefined): number => { const n = Number(v); return v && Number.isFinite(n) && n >= 1 && n <= 100 ? n : DEFAULT_ALPHA }
+/** the ceiling control's range */
+export const CEILING_RANGE: readonly [number, number] = [1, 4]
+
+/** a linearised view's curve: which model, with our ceiling and White's α (only the model's own number is used) */
+export interface HipsCurve { model: HipsModelKey; ceiling: number; alpha: number }
+/** a filter's factor under a curve (or a bare ceiling, our curve); NaN where the model has no answer */
+export function curveFactor(tau: number, c: HipsCurve | number): number {
+  if (typeof c === 'number') return correction(tau, c)
+  return c.model === 'alpha' ? twoZoneFactor(tau, c.alpha) : correction(tau, c.ceiling)
+}
+const short = (v: number) => String(+v.toFixed(2))
+/** "τ∞ 2.26" or "White α 10" */
+export const curveLabel = (c: HipsCurve): string => (c.model === 'alpha' ? `White α ${short(c.alpha)}` : `τ∞ ${short(c.ceiling)}`)
+/** the model's mark on a unit, after ", linearised": nothing for our curve (as before), " (α 10)" for White's screen */
+export const curveMark = (c: HipsCurve | null | undefined): string => (c?.model === 'alpha' ? ` (α ${short(c.alpha)})` : '')
 
 /** dτ_lin/dτ = 1 / (1 − τ/τ∞)²: how much an absolute error in τ grows */
 export const noiseGain = (tau: number, ceiling: number): number => (tau < ceiling ? 1 / (1 - tau / ceiling) ** 2 : NaN)

@@ -8,6 +8,7 @@ import { fmt } from '@/lib/format'
 import { useDimensions } from '@/hooks/useGalleryData'
 import type { SpectrumMethod } from '@/lib/filterSpectrum'
 import { UndoIcon, XIcon } from '@/components/Icons'
+import { lockPageScroll } from '@/lib/overlayScroll'
 
 const COLOR: Record<string, string> = { get AIRSpec() { return BASELINE_COLOR.AIRSpec }, get VIBES() { return BASELINE_COLOR['VIBES-full-r70'] } }
 const NAME: Record<SpectrumMethod, string> = { AIRSpec: 'Spline baseline (AIRSpec)', VIBES: 'VIBES baseline' }
@@ -21,13 +22,12 @@ export function SpectrumModal({ id, onClose, children, title = 'Baseline-correct
   useEffect(() => {
     const dialog = dialogRef.current!
     const previousFocus = document.activeElement
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const unlock = lockPageScroll()
     dialog.showModal()
     closeRef.current?.focus()
     return () => {
       dialog.close()
-      document.body.style.overflow = previousOverflow
+      unlock()
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus()
     }
   }, [])

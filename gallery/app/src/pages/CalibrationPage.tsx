@@ -24,7 +24,7 @@ import { calibAtMac, cohortColor, configLabel, presetName, useNetworkRows, type 
 import { runCalendar, seasonalRun } from '@/charts/calibration/seasonView'
 import { useMac } from '@/lib/mac'
 import { baseFilterId } from '@/lib/highlight'
-import type { HipsScope } from '@/lib/hipsLinearise'
+import { DEFAULT_ALPHA, type HipsCurve, type HipsModelKey, type HipsScope } from '@/lib/hipsLinearise'
 import { lineariseRun, siteInScope } from '@/lib/hipsRun'
 import { VOLUME } from '@/lib/viewFields'
 import { useCountedFilter } from '@/lib/markedRows'
@@ -76,7 +76,7 @@ export function CalibrationPage({ calib, runs: savedRuns, meta, knownIds, season
   calib: CalibFile | null
   runs: CalibRunsFile | null
   /** HIPS linearised (Plot → HIPS): the ceiling, null as measured, and the sites it covers */
-  hips?: { ceiling: number | null; scope: HipsScope; cut?: number }
+  hips?: { ceiling: number | null; model?: HipsModelKey; alpha?: number; scope: HipsScope; cut?: number }
   meta: MetaFile
   /** the gallery's rows and meta under the reader's view, for the crossplot's explorer panel */
   galleryRows?: FilterRow[]
@@ -96,6 +96,8 @@ export function CalibrationPage({ calib, runs: savedRuns, meta, knownIds, season
   // own factor from its sampled volume (the public release's rows, loaded for the sites the scope covers). The grid
   // keeps one fitted line per configuration and stays as measured (lib/hipsRun).
   const ceiling = hips?.ceiling ?? null, scope = hips?.scope ?? 'all'
+  // the view's model: our ceiling, or White's screen at α (lib/hipsLinearise curveFactor)
+  const model = hips?.model ?? 'ceiling', alpha = hips?.alpha ?? DEFAULT_ALPHA
   const hipsCodes = useMemo(() => (ceiling === null || !savedRuns ? [] : [...new Set(Object.values(savedRuns.targets).map((t) => t.code))].filter((code) => siteInScope(code, scope))),
     [ceiling, scope, savedRuns])
   const volumes = useNetworkRows(hipsCodes)
@@ -103,8 +105,9 @@ export function CalibrationPage({ calib, runs: savedRuns, meta, knownIds, season
   const runs = useMemo(() => {
     if (!savedRuns || ceiling === null || !volumes) return savedRuns
     const volumeOf = (id: string | null) => { const v = id ? volumes.get(baseFilterId(id))?.[VOLUME] : null; return typeof v === 'number' ? v : null }
-    return { ...savedRuns, runs: savedRuns.runs.map((r) => (hipsCodes.includes(savedRuns.targets[r.target]?.code ?? '') ? lineariseRun(r, volumeOf, ceiling, lambda10, scope === 'past' ? hips?.cut ?? null : null) : r)) }
-  }, [savedRuns, ceiling, volumes, hipsCodes, lambda10, scope, hips?.cut])
+    const curve: HipsCurve = { model, ceiling, alpha }
+    return { ...savedRuns, runs: savedRuns.runs.map((r) => (hipsCodes.includes(savedRuns.targets[r.target]?.code ?? '') ? lineariseRun(r, volumeOf, curve, lambda10, scope === 'past' ? hips?.cut ?? null : null) : r)) }
+  }, [savedRuns, ceiling, model, alpha, volumes, hipsCodes, lambda10, scope, hips?.cut])
   const [cohortPick, setCohortPick] = useSearchParam<string>('calibration.cohort', '')
   const [protocolPick, setProtocol] = useSearchParam<string>('calibration.cv', '')
   const cohorts = useMemo(() => [...new Set([...Object.keys(calib?.cohorts ?? {}), ...(runs?.presets ?? []).map(p => p.cohort)])], [calib, runs])
@@ -278,7 +281,7 @@ export function CalibrationPage({ calib, runs: savedRuns, meta, knownIds, season
             <button type="button" className="btn quiet" onClick={openSelections}>Shared selections</button>
             <span style={{ color: 'var(--ink-muted)' }}>{preset ? presetName(preset) : null}{target && <> · {runs.targets[target]?.label ?? target}</>}</span>
             {ceiling !== null && run && run.ref_kind === 'fabs' && <span className="method-note">{run.hips_linearised
-              ? <>HIPS linearised at a ceiling of {trim(run.hips_linearised.ceiling, 2)}, each filter by its own factor{run.hips_linearised.dropped ? ` · ${run.hips_linearised.dropped} filter${run.hips_linearised.dropped === 1 ? '' : 's'} without a sampled volume or past the ceiling left out` : ''}</>
+              ? <>HIPS linearised {run.hips_linearised.model === 'alpha' ? <>through White's screen at α {trim(run.hips_linearised.alpha ?? DEFAULT_ALPHA, 2)}</> : <>at a ceiling of {trim(run.hips_linearised.ceiling, 2)}</>}, each filter by its own factor{run.hips_linearised.dropped ? ` · ${run.hips_linearised.dropped} filter${run.hips_linearised.dropped === 1 ? '' : 's'} without a sampled volume${run.hips_linearised.model === 'alpha' ? '' : ' or past the ceiling'} left out` : ''}</>
               : volumes ? <>HIPS as measured at this site: it is outside the sites the linearised view covers (Plot → HIPS → Apply to)</> : <>loading sampled volumes…</>}</span>}
             <span className="season-row" style={{ color: 'var(--ink-muted)' }}>
               {runKeep || runPmf

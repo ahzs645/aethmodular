@@ -65,6 +65,10 @@ export interface MetaFile {
   basis?: 'conc' | 'mass'
   /** the ceiling the view linearises HIPS with (lib/viewFields); null or absent: HIPS as measured */
   hips_ceiling?: number | null
+  /** the model the view linearises with (lib/hipsLinearise HIPS_MODELS): 'ceiling' (ours, at hips_ceiling) or 'alpha'
+   * (White et al. 2025's screen, at hips_alpha); null or absent as measured */
+  hips_model?: 'ceiling' | 'alpha' | null
+  hips_alpha?: number | null
   /** the PMF groups under the chosen scheme, with 'No PMF day', where a site in view has PMF (lib/pmfGroups) */
   pmf_groups?: { name: string; color: string }[]
   /** the PMF factors themselves (their shares are the 'PMF sources' fields), for the sample drawer */
@@ -247,7 +251,7 @@ export interface CalibRun {
   ref_kind: 'fabs' | 'ec'
   eval: RunEval
   /** set by lib/hipsRun lineariseRun: the run's Fabs is linearised at this ceiling, and this many filters dropped out */
-  hips_linearised?: { ceiling: number; dropped: number }
+  hips_linearised?: { ceiling: number; dropped: number; model?: 'ceiling' | 'alpha'; alpha?: number }
 }
 
 export interface CohortInfo {

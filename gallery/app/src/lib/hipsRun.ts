@@ -5,7 +5,7 @@
  * filter and every readout fitted again. The calibration grid cannot follow: it keeps one fitted line per
  * configuration, and a per-filter factor cannot be recovered from a line.
  */
-import { correction, EXPECTED_FROM, opticalDepth, SEEN_SITES, siteReading, type HipsScope } from './hipsLinearise.ts'
+import { curveFactor, curveMark, DEFAULT_ALPHA, EXPECTED_FROM, opticalDepth, SEEN_SITES, siteReading, type HipsCurve, type HipsScope } from './hipsLinearise.ts'
 import { demingLambda } from './macMath.ts'
 import { regression } from './stats.ts'
 import type { CalibRun, MetricRow, RunEval } from './types'
@@ -45,12 +45,13 @@ export function siteInScope(code: string | undefined, scope: HipsScope): boolean
 
 /**
  * The run with every evaluation filter's Fabs linearised at a ceiling, each by its own factor 1 / (1 − τ/τ∞) with τ
- * from its Fabs and sampled volume, and every metrics row fitted again. A filter without a sampled volume, or at or
+ * from its Fabs and sampled volume, and every metrics row fitted again; given a curve (lib/hipsLinearise HipsCurve)
+ * with White's screen, by the screen's factor x/τ instead. A filter without a sampled volume, or at or
  * past the ceiling, drops out: it never keeps its measured value beside corrected filters (lib/viewFields has the
  * same rule). With `cut`, only filters at or past that optical depth are linearised and the lighter ones keep their
  * measured Fabs. A run scored against a reference EC, not Fabs, is returned as it is.
  */
-export function lineariseRun(run: CalibRun, volumeOf: (id: string | null) => number | null | undefined, ceiling: number, lambda10: number, cut: number | null = null): CalibRun {
+export function lineariseRun(run: CalibRun, volumeOf: (id: string | null) => number | null | undefined, curve: number | HipsCurve, lambda10: number, cut: number | null = null): CalibRun {
   if (run.ref_kind !== 'fabs') return run
   const e = run.eval
   const idx: number[] = [], ref: number[] = []
@@ -58,14 +59,19 @@ export function lineariseRun(run: CalibRun, volumeOf: (id: string | null) => num
     const volume = volumeOf(e.id[i])
     const tau = typeof volume === 'number' && volume > 0 && Number.isFinite(fabs) ? opticalDepth(fabs, volume) : NaN
     // under "Filters past a τ" (cut set) a filter lighter than the cut keeps its measured Fabs
-    const k = cut != null && tau < cut ? 1 : correction(tau, ceiling)
+    const k = cut != null && tau < cut ? 1 : curveFactor(tau, curve)
     if (Number.isFinite(k)) { idx.push(i); ref.push(fabs * k) }
   })
   const pick = <T,>(a: T[]) => idx.map((i) => a[i])
   const ev: RunEval = { id: pick(e.id), ref, pred: pick(e.pred), group: pick(e.group), date: e.date ? pick(e.date) : null, deployed: e.deployed ? pick(e.deployed) : null, fixed: pick(e.fixed) }
   const every = ev.pred.map((_, i) => i)
-  return { ...run, eval: ev, metrics: run.metrics.map((row) => refitRow(ev, every, row, lambda10)), hips_linearised: { ceiling, dropped: e.ref.length - idx.length } }
+  const ceiling = typeof curve === 'number' ? curve : curve.ceiling
+  const model = typeof curve !== 'number' && curve.model === 'alpha' ? { model: 'alpha' as const, alpha: curve.alpha } : {}
+  return { ...run, eval: ev, metrics: run.metrics.map((row) => refitRow(ev, every, row, lambda10)), hips_linearised: { ceiling, dropped: e.ref.length - idx.length, ...model } }
 }
 
-/** ', linearised' for the axis title of a run under the view, '' otherwise */
-export const runHipsMark = (run: Pick<CalibRun, 'hips_linearised'> | null | undefined): string => (run?.hips_linearised ? ', linearised' : '')
+/** ', linearised' for the axis title of a run under the view (', linearised (α 10)' under White's screen), '' otherwise */
+export const runHipsMark = (run: Pick<CalibRun, 'hips_linearised'> | null | undefined): string => {
+  const l = run?.hips_linearised
+  return l ? ', linearised' + curveMark(l.model === 'alpha' ? { model: 'alpha', ceiling: l.ceiling, alpha: l.alpha ?? DEFAULT_ALPHA } : null) : ''
+}

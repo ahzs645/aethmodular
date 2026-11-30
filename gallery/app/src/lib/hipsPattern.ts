@@ -30,6 +30,43 @@ export function twoZone(x: number, alpha: number, h: number = IMPROVE_HOLES): nu
   const w = omega(alpha, h)
   return -Math.log(h * Math.exp((-alpha * x) / w) + (1 - h) * Math.exp(-x / w))
 }
+/**
+ * The inverse of twoZone, exactly: the mean density x a two-zone deposit needs to read τ. Written as
+ * τ(x) = x/ω − ln[h e^(−(α−1)x/ω) + 1 − h] so it stays finite for any x. τ(x) is increasing and concave with τ(0) = 0,
+ * slope 1 at 0 and 1/ω far out, so x lies in [τ, ωτ] (for a negative τ, in [τ, 0]) and Newton from x = τ climbs to
+ * the root from below; a step that leaves the bracket bisects instead. Every finite α has an answer for every τ
+ * (τ grows without limit, at slope 1/ω); only the fully pixelated screen (α = ∞) stops, at −ln(1 − h) = 1.016 on
+ * IMPROVE's screen, and returns NaN there and beyond. The Python reference is export_hips_warren.two_zone, inverted
+ * with brentq (hipsScreenInverse.test.mjs).
+ */
+export function twoZoneInverse(tau: number, alpha: number, h: number = IMPROVE_HOLES): number {
+  if (!Number.isFinite(tau) || !(alpha >= 1)) return NaN
+  if (tau === 0 || alpha === 1) return tau
+  if (!Number.isFinite(alpha)) {
+    // fully pixelated: τ = −ln(h e^(−x/h) + 1 − h)
+    const left = Math.exp(-tau) - (1 - h)
+    return left > 0 ? -h * Math.log(left / h) : NaN
+  }
+  const w = omega(alpha, h), b = (alpha - 1) / w
+  let lo = tau, hi = tau > 0 ? w * tau : 0
+  let x = lo
+  for (let i = 0; i < 200; i++) {
+    const e = h * Math.exp(-b * x), d = e + 1 - h
+    const g = x / w - Math.log(d) - tau
+    if (g === 0) return x
+    if (g < 0) lo = x; else hi = x
+    // dτ/dx = (1 + (α − 1) p) / ω, p = the thick zone's share of the light still getting through
+    const slope = (1 + (alpha - 1) * (e / d)) / w
+    let next = x - g / slope
+    if (!(next > lo && next < hi)) next = (lo + hi) / 2
+    if (Math.abs(next - x) <= 1e-15 * Math.max(1, Math.abs(x))) return next
+    x = next
+  }
+  return x
+}
+/** the factor White's screen multiplies a filter's Fabs (or BC) by: x / τ; 1 at τ = 0 */
+export const twoZoneFactor = (tau: number, alpha: number, h: number = IMPROVE_HOLES): number =>
+  tau === 0 ? 1 : twoZoneInverse(tau, alpha, h) / tau
 /** the same screen, with each zone reading along the saturating curve instead of Beer–Lambert */
 export function composite(x: number, alpha: number, ceiling: number, h: number = IMPROVE_HOLES): number {
   const w = omega(alpha, h), curve = (u: number) => u / (1 + u / ceiling)

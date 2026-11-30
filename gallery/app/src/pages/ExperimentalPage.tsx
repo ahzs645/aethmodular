@@ -20,6 +20,9 @@ import { VibesNewtonStudy } from '@/pages/experimental/VibesNewtonStudy'
 const VibesTool = lazy(() => import('@/pages/experimental/VibesTool').then((m) => ({ default: m.VibesTool })))
 const SpartanCurveStudy = lazy(() => import('@/pages/experimental/SpartanCurveStudy').then((m) => ({ default: m.SpartanCurveStudy })))
 const AethLoadingStudy = lazy(() => import('@/pages/experimental/AethLoadingStudy').then((m) => ({ default: m.AethLoadingStudy })))
+const CeilingEvidenceStudy = lazy(() => import('@/pages/experimental/CeilingEvidenceStudy').then((m) => ({ default: m.CeilingEvidenceStudy })))
+const AlphaTauStudy = lazy(() => import('@/pages/experimental/AlphaTauStudy').then((m) => ({ default: m.AlphaTauStudy })))
+const FilterChecksStudy = lazy(() => import('@/pages/experimental/FilterChecksStudy').then((m) => ({ default: m.FilterChecksStudy })))
 const TorStudy = lazy(() => import('@/pages/experimental/TorStudy').then((m) => ({ default: m.TorStudy })))
 
 /**
@@ -47,6 +50,9 @@ export function ExperimentalPage({ experiment, onPick }: { experiment: string; o
       {experiment === 'vibes-tool' && <Suspense fallback={<Empty>Loading the VIBES solver…</Empty>}><VibesTool /></Suspense>}
       {experiment === 'spartan-curve' && <Suspense fallback={<Empty>Loading the SPARTAN curve study…</Empty>}><SpartanCurveStudy /></Suspense>}
       {experiment === 'aeth-k' && <Suspense fallback={<Empty>Loading the aethalometer loading study…</Empty>}><AethLoadingStudy /></Suspense>}
+      {experiment === 'ceiling-evidence' && <Suspense fallback={<Empty>Loading the ceiling evidence…</Empty>}><CeilingEvidenceStudy /></Suspense>}
+      {experiment === 'alpha-tau' && <Suspense fallback={<Empty>Loading the alpha and ceiling study…</Empty>}><AlphaTauStudy /></Suspense>}
+      {experiment === 'filter-checks' && <Suspense fallback={<Empty>Loading the filter checks…</Empty>}><FilterChecksStudy /></Suspense>}
       {experiment === 'tor' && <Suspense fallback={<Empty>Loading the TOR study…</Empty>}><TorStudy /></Suspense>}
     </PageToc>
   )

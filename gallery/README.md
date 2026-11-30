@@ -467,7 +467,12 @@ menu, the ⌘K search and the Investigations cards of a local build. A public bu
 
 The Plot side panel's HIPS row linearises HIPS on every chart tab (`hips=<ceiling>`), and **Apply to** chooses the
 sites it covers (`hipsat=expected|seen`; absent, all sites), or only the filters past an optical depth (`hipsat=past`,
-cut `?hipscut=`, default 0.45). Every network row with a sampled volume also carries
+cut `?hipscut=`, default 0.45). The ceiling is a live field (1 to 4, with the IMPROVE fits and the November to June
+fit 3.26 as quick picks); a drag redraws the charts 150 ms after the pointer pauses, since one change takes about 0.35 s
+with every SPARTAN site in view. **Model** reads HIPS back through our ceiling (default) or White et al. (2025)'s screen
+(`?hipsm=alpha`, contrast `?hipsa=`, 1 to 30, default 10; `lib/hipsPattern.ts` `twoZoneInverse`, tested against the
+Python model in `lib/hipsScreenInverse.test.mjs`); units then read ", linearised (α 10)", and exports carry
+`hips_model` and `hips_alpha` beside `hips_ceiling`. Every network row with a sampled volume also carries
 `HIPS optical depth` and `HIPS expected under-read` as fields (group "HIPS loading"). The Meeting page "Linearising
 HIPS across SPARTAN" (`meeting=hips-story`, `pages/HipsStoryPage.tsx`, `lib/hipsRules.ts`) compares five ways of
 applying the correction on the same filters. The site readings it uses are bundled as `src/lib/hipsSites.json`,

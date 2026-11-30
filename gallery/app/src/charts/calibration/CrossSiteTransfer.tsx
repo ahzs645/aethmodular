@@ -170,7 +170,8 @@ const REF = 'reference', PRED = 'predicted', RESID = 'residual', DEP = 'deployed
 /** ', linearised' when every site's HIPS is linearised (lib/hipsRun), and at which sites when the view covers only some */
 const hipsMarkOf = (siteRuns: CalibRun[], runs: CalibRunsFile) => {
   const on = siteRuns.filter((r) => r.hips_linearised)
-  return !on.length ? '' : on.length === siteRuns.filter((r) => r.ref_kind === 'fabs').length ? ', linearised' : `, linearised at ${on.map((r) => runs.targets[r.target]?.site ?? r.target).join(', ')}`
+  // runHipsMark: ', linearised', with the model's mark under White's screen (', linearised (α 10)')
+  return !on.length ? '' : on.length === siteRuns.filter((r) => r.ref_kind === 'fabs').length ? runHipsMark(on[0]) : `${runHipsMark(on[0])} at ${on.map((r) => runs.targets[r.target]?.site ?? r.target).join(', ')}`
 }
 const EC_KEYS = [REF, PRED, DEP]
 

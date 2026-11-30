@@ -20,6 +20,7 @@ import { HOVER_CARD_ATTR, HoverCardContext } from '@/lib/highlight'
 export { Select, Segmented, Toggle, sentence } from '@/components/Controls'
 import { Segmented } from '@/components/Controls'
 import { SectionAddButton, useSectionPick } from '@/components/SectionsMenu'
+import { lockPageScroll } from '@/lib/overlayScroll'
 
 /**
  * What a frame's host adds to it. A Dashboard tile draws the frame compact: no header
@@ -279,10 +280,9 @@ function useFocus(key: string): [boolean, (on: boolean) => void] {
   useEffect(() => {
     if (!on) return
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[aria-expanded="true"]')) set(false) }
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const unlock = lockPageScroll()
     window.addEventListener('keydown', esc)
-    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', esc) }
+    return () => { unlock(); window.removeEventListener('keydown', esc) }
   }, [on])  // eslint-disable-line react-hooks/exhaustive-deps
   return [on, set]
 }

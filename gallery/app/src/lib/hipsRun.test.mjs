@@ -78,3 +78,20 @@ test('past a τ: lighter evaluation filters keep their measured Fabs, darker one
   })
   assert.equal(siteInScope('XXXX', 'past'), true)
 })
+
+test('a run follows White\'s screen when the view picks it: the screen\'s factor on each filter, no filter dropped, and the mark says α', async () => {
+  const { twoZone, twoZoneFactor } = await import('./hipsPattern.ts')
+  // Fabs that a screen of contrast 10 would report for the same true EC
+  const screened = ec.map((c) => (twoZone((c * MAC_TRUE * VOLUME) / (100 * DEPOSIT_AREA_CM2), 10) * 100 * DEPOSIT_AREA_CM2) / VOLUME)
+  const curve = { model: 'alpha', ceiling: CENTRAL_CEILING, alpha: 10 }
+  const lin = lineariseRun(run({ eval: { ...run().eval, ref: screened } }), volumes(), curve, LAMBDA_10)
+  lin.eval.ref.forEach((f, i) => near(f / MAC_TRUE, ec[i], 1e-9, `filter ${i}`))
+  near(lin.metrics.find((m) => m.evaluation_set === 'all' && m.MAC === 10).deming_intercept, 0, 1e-9, 'intercept')
+  assert.deepEqual(lin.hips_linearised, { ceiling: CENTRAL_CEILING, dropped: 0, model: 'alpha', alpha: 10 })
+  assert.equal(runHipsMark(lin), ', linearised (α 10)')
+  // the curve object with our model is the bare ceiling
+  assert.deepEqual(lineariseRun(run(), volumes(), { ...curve, model: 'ceiling' }, LAMBDA_10).eval.ref, lineariseRun(run(), volumes(), CENTRAL_CEILING, LAMBDA_10).eval.ref)
+  // under the cut, lighter filters keep their measured Fabs under either model
+  const cut = lineariseRun(run({ eval: { ...run().eval, ref: screened } }), volumes(), curve, LAMBDA_10, 0.45)
+  cut.eval.ref.forEach((f, i) => { const tau = (screened[i] * VOLUME) / (100 * DEPOSIT_AREA_CM2); near(f, tau < 0.45 ? screened[i] : screened[i] * twoZoneFactor(tau, 10), 1e-9, `cut ${i}`) })
+})

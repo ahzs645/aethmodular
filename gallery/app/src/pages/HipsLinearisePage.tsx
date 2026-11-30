@@ -31,7 +31,7 @@ import { useSearchParam } from '@/lib/url'
 import { FilterDecimals, SiteDecimals } from '@/pages/HipsDecimals'
 import { ImproveReach, LevelChoices } from '@/pages/HipsCaveats'
 import { DataTable, LINEAR, MEASURED, Readouts, StatOptions } from '@/pages/hipsLineariseParts'
-import { correction, fitAgainstHips, linearBc, linearise, noiseGain, opticalDepth, predictedExponent, previousLoadingGroups, ratioMedians, saturate, SPARTAN_LOADING_MAX_GAP_DAYS, underRead, macForSlopeOne, type LinFilter, type LoadingGroup } from '@/lib/hipsLinearise'
+import { CEILING_RANGE, CENTRAL_CEILING, correction, fitAgainstHips, linearBc, linearise, noiseGain, opticalDepth, predictedExponent, previousLoadingGroups, ratioMedians, saturate, SPARTAN_LOADING_MAX_GAP_DAYS, underRead, macForSlopeOne, type LinFilter, type LoadingGroup } from '@/lib/hipsLinearise'
 import { DENSITY_COLOR, DensityCells, fitKey, fitLabel, IMPROVE_DENSITY_COMMAND, PRIMARY_POPULATION, SINGLE_FIT_COLOR, useImproveDensity } from '@/pages/hipsDensity'
 
 export const COMMAND = 'uv run python gallery/data/export_hips_linearise.py'
@@ -91,20 +91,26 @@ export interface Linearise {
 
 /**
  * The page's shared state: the ceiling every chart linearises with (URL `hl.ceil`). Besides the IMPROVE fits, a ceiling
- * refitted from a grouping the reader chose ("How the ceiling is decided") can drive the page: `hl.ceil=custom`, its
- * value in `hl.ceilv`.
+ * of the reader's own can drive the page: `hl.ceil=custom`, its value in `hl.ceilv`, set by the ceiling field (1 to 4,
+ * the same live field as Plot → HIPS) or by a ceiling refitted from a grouping they chose ("How the ceiling is decided").
  */
 export function useCeiling(data: Linearise | null) {
   const [key, setKey] = useSearchParam<CeilingKey>('hl.ceil', 'central', CEILING_KEYS)
   const [customText, setCustomText] = useSearchParam<string>('hl.ceilv', '')
   const custom = Number(customText) >= 0.2 && Number(customText) <= 100 ? Number(customText) : null
-  const list = [...(data?.ceilings ?? []), ...(custom != null ? [{ key: 'custom' as CeilingKey, label: `${fmt(custom, 2)} (your grouping)`, tau_inf: custom }] : [])]
+  const list = [...(data?.ceilings ?? []), ...(custom != null ? [{ key: 'custom' as CeilingKey, label: `${fmt(custom, 2)} (your own)`, tau_inf: custom }] : [])]
   const pick = list.find((c) => c.key === key) ?? list[0]
   /** drive the page with a refitted ceiling */
   const applyCustom = (v: number) => { setCustomText(String(+v.toFixed(4))); setKey('custom') }
-  const control = <Segmented value={key} options={list.map((c) => c.key)} onChange={setKey}
-    optionLabel={(o) => list.find((c) => c.key === o)?.label ?? o}
-    title="Choose the central fit, either end of its 90 % interval, or the 2015–2025 fit. The ceiling applies across this page." />
+  const control = <>
+    <Segmented value={key} options={list.map((c) => c.key)} onChange={setKey}
+      optionLabel={(o) => list.find((c) => c.key === o)?.label ?? o}
+      title="Choose the central fit, either end of its 90 % interval, or the 2015–2025 fit. The ceiling applies across this page." />
+    <span className="control" title="A ceiling of your own: drag sideways or click to type; every chart on the page follows">
+      Your own τ∞ <ScrubField label="Ceiling τ∞" value={pick?.tau_inf ?? CENTRAL_CEILING} min={CEILING_RANGE[0]} max={CEILING_RANGE[1]} step={0.01} width={84}
+        format={(v) => v.toFixed(2)} onChange={(v) => applyCustom(Math.min(CEILING_RANGE[1], Math.max(CEILING_RANGE[0], v)))} />
+    </span>
+  </>
   return { ceiling: pick?.tau_inf ?? NaN, label: pick?.label ?? '', key: pick?.key ?? key, control, list, applyCustom }
 }
 
@@ -301,7 +307,7 @@ export function Bend({ data, ceil, improveDefault = 'groups' }: { data: Linearis
           {ciBand.map((v) => <line key={v} x1={0} x2={iw} y1={y(v)} y2={y(v)} stroke={INK.muted} strokeWidth={1} strokeDasharray="1 3" />)}
           <text x={6} y={y(ciBand[1]) - 4} fontSize={10} fontFamily={FONT.mono} fill={INK.muted}>90 % interval of the IMPROVE fit, {fmt(ciBand[0], 2)}–{fmt(ciBand[1], 2)}</text>
         </g>}
-        <Marker orient="h" at={y(c)} from={0} to={iw} color={MEASURED} label={`${showImprove ? '' : 'IMPROVE '}ceiling τ∞ = ${fmt(c, 2)} (${ceil.key === 'custom' ? 'your grouping' : ceil.key === 'era' ? '2015–2025' : ceil.key === 'central' ? 'central' : '90 % ' + (ceil.key === 'lo' ? 'low' : 'high')})`} />
+        <Marker orient="h" at={y(c)} from={0} to={iw} color={MEASURED} label={`${showImprove ? '' : 'IMPROVE '}ceiling τ∞ = ${fmt(c, 2)} (${ceil.key === 'custom' ? 'your own' : ceil.key === 'era' ? '2015–2025' : ceil.key === 'central' ? 'central' : '90 % ' + (ceil.key === 'lo' ? 'low' : 'high')})`} />
         <path d={pathOf([[x(0), y(0)], [x(maxLoading), y(a * maxLoading)]])} fill="none" stroke={LINEAR} strokeWidth={2} strokeDasharray="6 4" />
         <path d={pathOf(xs.map((v) => [x(v), y(saturate(a * v, c))]))} fill="none" stroke={MEASURED} strokeWidth={2} />
         {fit && <path d={pathOf(xs.filter((v) => v >= fit.from_ug).map((v) => [x(v), y(saturate(fit.a_per_ug * v, fit.tau_inf))]))} fill="none"

@@ -2,11 +2,14 @@ import { useMemo, useRef } from 'react'
 import * as d3 from 'd3'
 import { XAxis } from '@/components/Axes'
 import { Legend, useLegend, type LegendItem } from '@/components/Legend'
+import { ScatterLayer } from '@/components/ScatterLayer'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
 import { useFitHeight } from '@/lib/chartFit'
 import { textWidth } from '@/lib/fitLabel'
 import { f2 } from '@/lib/format'
+import { baseFilterId, dotFill, useHighlightActions } from '@/lib/highlight'
+import { hashUnit } from '@/lib/stats'
 import { FONT, INK } from '@/lib/theme'
 
 /**
@@ -18,13 +21,19 @@ import { FONT, INK } from '@/lib/theme'
  * pointing at one dims the others. The width follows the panel (the verdict drops under the axis when it
  * is narrow), the label gutter follows the labels, and the row height follows the fitted height in the
  * single-chart view and Dashboard tiles (lib/chartFit). Hover any mark for its values.
+ *
+ * Points and strip dots that carry a filter id (`ids`) are filters like any other chart's: they are drawn through
+ * components/ScatterLayer, so they light up across the card on hover, a click pins the filter and opens its record,
+ * and a right-click opens the filter menu. A `strip` series draws every filter of a reference population as a faint
+ * dot over its band, so the band's members can be picked one by one.
  */
 export interface RangeSeries {
   key: string
   label: string
   color: string
-  /** band: the row's `band` (outer range, inner range, median); tick: one value per row; points: several */
-  kind: 'band' | 'tick' | 'points'
+  /** band: the row's `band` (outer range, inner range, median); tick: one value per row; points: several (markers);
+   *  strip: several, drawn small and faint (every filter of a reference population, over its band) */
+  kind: 'band' | 'tick' | 'points' | 'strip'
   symbol?: 'diamond' | 'dot'
 }
 export interface RangeBand { lo?: number; q1?: number; mid?: number; q3?: number; hi?: number }
@@ -38,8 +47,10 @@ export interface RangeRow {
   band?: RangeBand
   /** a tick series' value in this row, by series key */
   ticks?: Record<string, number | null | undefined>
-  /** a points series' values in this row, by series key */
+  /** a points or strip series' values in this row, by series key */
   points?: Record<string, number[]>
+  /** the filter each of those values belongs to, in the same order (null: not a filter); makes it pickable */
+  ids?: Record<string, (string | null | undefined)[]>
   verdict?: { text: string; color: string; detail?: string }
   /** values in tooltips (default two decimals) */
   format?: (v: number) => string
@@ -53,17 +64,23 @@ const compact = d3.format('~s')
 const tickText = (v: number) => (Math.abs(v) >= 1000 ? compact(v) : d3.format('~g')(+v.toPrecision(3)))
 const fin = (v: number | null | undefined): v is number => v != null && Number.isFinite(v)
 
-export function RangeRows({ rows, series, bandNames = ['5–95 %', '25–75 %'], pointTip }: {
+/** one drawn point or strip dot: its row, series, value, filter and place in the row's plot */
+interface RowMark { s: RangeSeries; v: number; j: number; id: string | null; key: string | null; at: [number, number] }
+
+export function RangeRows({ rows, series, bandNames = ['5–95 %', '25–75 %'], pointTip, recordSource }: {
   rows: RangeRow[]
   series: RangeSeries[]
   /** what the outer and inner bands are, for the tooltip */
   bandNames?: [string, string]
   /** a point's tooltip lines; defaults to the series, the row and the value */
   pointTip?: (row: RangeRow, s: RangeSeries, value: number, index: number) => string[]
+  /** the drawer's section title for a filter opened from here (default: "this chart") */
+  recordSource?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const { width } = useDimensions(ref)
   const tip = useTooltip(ref)
+  const hl = useHighlightActions()
   const lg = useLegend()
   const fit = useFitHeight()
   const shown = series.filter((s) => lg.show(s.label))
@@ -87,7 +104,7 @@ export function RangeRows({ rows, series, bandNames = ['5–95 %', '25–75 %'],
           const vals = [
             ...(band ? [band.lo ?? band.q1, band.hi ?? band.q3] : []),
             ...shown.filter((s) => s.kind === 'tick').map((s) => r.ticks?.[s.key]),
-            ...shown.filter((s) => s.kind === 'points').flatMap((s) => r.points?.[s.key] ?? []),
+            ...shown.filter((s) => s.kind === 'points' || s.kind === 'strip').flatMap((s) => r.points?.[s.key] ?? []),
           ].filter((v): v is number => fin(v) && (!r.log || v > 0))
           const ext = d3.extent(vals) as [number, number]
           const dom: [number, number] = !vals.length ? (r.log ? [1, 10] : [0, 1]) : ext[0] === ext[1] ? (r.log ? [ext[0] / 2, ext[0] * 2] : [ext[0] - 1, ext[0] + 1]) : ext
@@ -97,11 +114,7 @@ export function RangeRows({ rows, series, bandNames = ['5–95 %', '25–75 %'],
             <text x={labelW - 10} y={cy} dy="0.32em" textAnchor="end" fontSize={11.5} fontWeight={600} fill={INK.text}>{r.label}</text>
             {r.unit && <text x={labelW - 10} y={cy + 13} dy="0.32em" textAnchor="end" fontSize={9.5} fill={INK.muted}>{r.unit}</text>}
             <g transform={`translate(${labelW},0)`}>
-              {band && bandSeries && <g opacity={op(bandSeries)}
-                {...tip.bind([r.label, bandSeries.label,
-                  ...(fin(band.lo) && fin(band.hi) ? [`${bandNames[0]}: ${fmt(band.lo)}–${fmt(band.hi)} ${r.unit ?? ''}`] : []),
-                  ...(fin(band.q1) && fin(band.q3) ? [`${bandNames[1]}: ${fmt(band.q1)}–${fmt(band.q3)}`] : []),
-                  ...(fin(band.mid) ? [`median ${fmt(band.mid)}`] : [])])}>
+              {band && bandSeries && <g opacity={op(bandSeries)}>
                 {fin(band.lo) && fin(band.hi) && <rect x={x(band.lo)} y={cy - 8} width={Math.max(1, x(band.hi) - x(band.lo))} height={16} fill={bandSeries.color} fillOpacity={0.25} />}
                 {fin(band.q1) && fin(band.q3) && <rect x={x(band.q1)} y={cy - 8} width={Math.max(1, x(band.q3) - x(band.q1))} height={16} fill={bandSeries.color} fillOpacity={0.6} />}
                 {fin(band.mid) && <line x1={x(band.mid)} x2={x(band.mid)} y1={cy - 10} y2={cy + 10} stroke={d3.color(bandSeries.color)?.darker(1.4).formatHex() ?? INK.text} strokeWidth={2} />}
@@ -109,20 +122,19 @@ export function RangeRows({ rows, series, bandNames = ['5–95 %', '25–75 %'],
               {shown.filter((s) => s.kind === 'tick').map((s) => {
                 const v = r.ticks?.[s.key]
                 if (!fin(v) || (r.log && v <= 0)) return null
-                return <g key={s.key} opacity={op(s)} {...tip.bind([s.label, `${r.label}: ${fmt(v)} ${r.unit ?? ''}`])}>
-                  {/* a wider invisible line, so a 2 px tick is easy to point at */}
-                  <line x1={x(v)} x2={x(v)} y1={cy - 13} y2={cy + 13} stroke="transparent" strokeWidth={8} />
+                return <g key={s.key} opacity={op(s)}>
                   <line x1={x(v)} x2={x(v)} y1={cy - 13} y2={cy + 13} stroke={s.color} strokeWidth={2} strokeDasharray="2 2" />
                 </g>
               })}
-              {shown.filter((s) => s.kind === 'points').map((s) => <g key={s.key} opacity={op(s)}>
-                {(r.points?.[s.key] ?? []).map((v, j) => !fin(v) || (r.log && v <= 0) ? null : (
-                  <path key={j} d={d3.symbol(s.symbol === 'dot' ? d3.symbolCircle : d3.symbolDiamond, 80)() ?? ''} transform={`translate(${x(v)},${cy})`}
-                    fill={s.color} stroke={INK.panel} strokeWidth={1}
-                    onMouseEnter={(e) => tip.show(e, pointTip ? pointTip(r, s, v, j) : [s.label, `${r.label}: ${fmt(v)} ${r.unit ?? ''}`])} onMouseLeave={tip.hide} />
-                ))}
-              </g>)}
               <XAxis scale={x} y={cy + 12} tickCount={Math.max(2, Math.min(6, Math.floor(pw / 90)))} format={(tv) => (r.tickFormat ?? tickText)(+tv)} />
+              <g transform={`translate(0,${i * rowH})`}>
+                <RowMarks r={r} x={x} cy={cy - i * rowH} rowH={rowH} pw={pw} shown={shown} op={op} fmt={fmt} band={band} bandSeries={bandSeries}
+                  bandNames={bandNames} tip={tip} pointTip={pointTip} onOpen={(m) => {
+                    if (!m.id || !m.key) return
+                    hl.openRecord({ id: m.id, source: recordSource ?? 'this chart', fields: [[r.label, `${fmt(m.v)} ${r.unit ?? ''}`.trim()]] })
+                    hl.setPinned(m.key)
+                  }} />
+              </g>
             </g>
             {r.verdict && <g transform={stacked ? `translate(${labelW},${cy + 34})` : `translate(${labelW + pw + 14},${cy})`}>
               <text dy="0.32em" fontSize={10.5} fontWeight={600} fill={r.verdict.color}>{r.verdict.text}</text>
@@ -132,8 +144,66 @@ export function RangeRows({ rows, series, bandNames = ['5–95 %', '25–75 %'],
         })}
       </svg>
       <Legend {...lg.props} items={series.map((s): LegendItem => ({ label: s.label, color: s.color,
-        shape: s.kind === 'band' ? 'band' : s.kind === 'tick' ? 'dashed' : s.symbol === 'dot' ? 'dot' : 'diamond' }))} />
+        shape: s.kind === 'band' ? 'band' : s.kind === 'tick' ? 'dashed' : s.kind === 'strip' || s.symbol === 'dot' ? 'dot' : 'diamond' }))} />
       {tip.node}
     </div>
   )
+}
+
+const STRIP_R = 2.2, POINT_AREA = 80
+
+/**
+ * One row's points and strip dots, through components/ScatterLayer (hover, pin, record, filter menu), and the row's
+ * band and ticks' tooltips, which the pointer layer reports as a miss (nothing pickable near the pointer).
+ */
+function RowMarks({ r, x, cy, rowH, pw, shown, op, fmt, band, bandSeries, bandNames, tip, pointTip, onOpen }: {
+  r: RangeRow; x: d3.ScaleContinuousNumeric<number, number>; cy: number; rowH: number; pw: number
+  shown: RangeSeries[]; op: (s: RangeSeries) => number; fmt: (v: number) => string
+  band?: RangeBand; bandSeries?: RangeSeries; bandNames: [string, string]
+  tip: ReturnType<typeof useTooltip>
+  pointTip?: (row: RangeRow, s: RangeSeries, value: number, index: number) => string[]
+  onOpen: (m: RowMark) => void
+}) {
+  const marks = useMemo(() => shown.filter((s) => s.kind === 'points' || s.kind === 'strip').flatMap((s) => {
+    const ids = r.ids?.[s.key]
+    return (r.points?.[s.key] ?? []).flatMap((v, j): RowMark[] => {
+      if (!fin(v) || (r.log && v <= 0)) return []
+      const id = ids?.[j] ?? null
+      // a strip spreads its dots over the band's height (a fixed jitter per filter), points sit on the line
+      const y = s.kind === 'strip' ? cy - 6 + hashUnit(j) * 12 : cy
+      return [{ s, v, j, id, key: id ? baseFilterId(id) : null, at: [x(v), y] }]
+    })
+  }), [r, x, cy, shown])
+  const xy = useMemo(() => marks.map((m) => m.at), [marks])
+  const shape = (m: RowMark, big: boolean) => m.s.kind === 'strip'
+    ? <circle cx={m.at[0]} cy={m.at[1]} r={big ? 4.5 : STRIP_R} fill={m.s.color} />
+    : <path d={d3.symbol(m.s.symbol === 'dot' ? d3.symbolCircle : d3.symbolDiamond, big ? POINT_AREA * 2 : POINT_AREA)() ?? ''} transform={`translate(${m.at[0]},${m.at[1]})`} fill={m.s.color} />
+  const dots = useMemo(() => <>
+    {marks.filter((m) => m.s.kind === 'strip').map((m, i) => <g key={`s${i}`} opacity={op(m.s)} {...dotFill('dense')}>{shape(m, false)}</g>)}
+    {marks.filter((m) => m.s.kind === 'points').map((m, i) => <g key={`p${i}`} opacity={op(m.s)} stroke={INK.panel} strokeWidth={1}>{shape(m, false)}</g>)}
+  </>, [marks, op]) // eslint-disable-line react-hooks/exhaustive-deps
+  const tipOf = (m: RowMark) => {
+    const lines = pointTip && m.s.kind === 'points' ? pointTip(r, m.s, m.v, m.j)
+      : [m.id ? `${m.s.label}: ${m.id}` : m.s.label, `${r.label}: ${fmt(m.v)} ${r.unit ?? ''}`.trim()]
+    return m.id ? [...lines, 'click to pin it on every chart and open its record'] : lines
+  }
+  // the band and the ticks under the pointer when no point is near it
+  const miss = (e: React.MouseEvent<SVGRectElement> | null) => {
+    if (!e) { tip.hide(); return }
+    const box = e.currentTarget.getBoundingClientRect(), px = e.clientX - box.left, py = e.clientY - box.top
+    const tick = shown.filter((s) => s.kind === 'tick').find((s) => { const v = r.ticks?.[s.key]; return fin(v) && (!r.log || v > 0) && Math.abs(x(v) - px) <= 5 })
+    if (tick) { tip.show(e, [tick.label, `${r.label}: ${fmt(r.ticks![tick.key]!)} ${r.unit ?? ''}`]); return }
+    const lo = band?.lo ?? band?.q1, hi = band?.hi ?? band?.q3
+    if (band && bandSeries && fin(lo) && fin(hi) && px >= x(lo) && px <= x(hi) && Math.abs(py - cy) <= 10) {
+      tip.show(e, [r.label, bandSeries.label,
+        ...(fin(band.lo) && fin(band.hi) ? [`${bandNames[0]}: ${fmt(band.lo)}–${fmt(band.hi)} ${r.unit ?? ''}`] : []),
+        ...(fin(band.q1) && fin(band.q3) ? [`${bandNames[1]}: ${fmt(band.q1)}–${fmt(band.q3)}`] : []),
+        ...(fin(band.mid) ? [`median ${fmt(band.mid)}`] : [])])
+      return
+    }
+    tip.hide()
+  }
+  return <ScatterLayer items={marks} xy={xy} idOf={(m) => m.key} dots={dots} width={pw} height={rowH} tip={tip} tipOf={tipOf} hit={12}
+    focus={(m) => <g stroke={INK.text} strokeWidth={2}>{shape(m, true)}</g>} focusR={(m) => (m.s.kind === 'strip' ? 4.5 : 9)}
+    pickable={(m) => !!m.id} onPick={onOpen} onMiss={miss} />
 }

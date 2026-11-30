@@ -34,8 +34,8 @@ import { HeaderMore } from '@/components/HeaderMore'
 import { LINK_PROBLEM_EVENT, clearLinkProblem, currentView, isEmbed, isEmbedChart, linkProblem, viewHref } from '@/lib/views'
 import { useExport } from '@/lib/data'
 import { customSeasonMeta, customSeasonsParam, parseCustomSeasons } from '@/components/SeasonEditor'
-import { HipsControl, MacControl, Row, SideDock, SubsetBar, type HipsViewState, type SubsetActions, type SubsetCaps, type SubsetState } from '@/components/SubsetBar'
-import { parseHipsCut, parseHipsScope, scopeSites, siteExposure, siteReading, type HipsScope } from '@/lib/hipsLinearise'
+import { HIPS_EXPLAIN, HipsControl, MacControl, Row, SideDock, SubsetBar, type HipsViewState, type SubsetActions, type SubsetCaps, type SubsetState } from '@/components/SubsetBar'
+import { HIPS_MODEL_KEYS, parseHipsAlpha, parseHipsCut, parseHipsModel, parseHipsScope, scopeSites, siteExposure, siteReading, type HipsModelKey, type HipsScope } from '@/lib/hipsLinearise'
 import { ExportSitesProvider } from '@/lib/exportSites'
 import { SampleDrawer } from '@/components/SampleDrawer'
 import { RecordDrawer } from '@/components/RecordDrawer'
@@ -547,6 +547,11 @@ export default function App() {
   // under "Filters past a τ", the optical depth filters are linearised from (`hipscut`; the side panel's HipsControl sets it)
   const [hipsCutText] = useSearchParam<string>('hipscut', '')
   const hipsCut = parseHipsCut(hipsCutText)
+  // the model that linearises (`hipsm`: our ceiling, or White's screen at α `hipsa`); the side panel's HipsControl sets both.
+  // `hips` (the ceiling) still says whether the view is on, so a link from before the model choice opens as it did
+  const [hipsModelKey] = useSearchParam<HipsModelKey>('hipsm', 'ceiling', HIPS_MODEL_KEYS)
+  const [hipsAlphaText] = useSearchParam<string>('hipsa', '')
+  const hipsModel = parseHipsModel(hipsModelKey), hipsAlpha = parseHipsAlpha(hipsAlphaText)
   // meeting pages: as presented (default) or following the gallery (lib/presentation); ?mview=exploring
   const [presentation, setPresentation] = useSearchParam<Presentation>('mview', 'presented', ['presented', 'exploring'])
   // one chart at a time (lib/singleView); the Dashboard presents its own way
@@ -1011,9 +1016,9 @@ export default function App() {
   const hipsExposure = useMemo(() => siteExposure(netBase ? rawSourceRows.filter((r) => !r.excluded && r.code).map((r) => ({ code: r.code as string, tau: r[HIPS_TAU] as number })) : []), [netBase, rawSourceRows])
   const hipsSites = useMemo(() => (hipsOn ? scopeSites(hipsScope, hipsExposure) : null), [hipsOn, hipsScope, hipsExposure])
   const viewOpts = useMemo(() => ({
-    mac: mac ?? exportMac, exportMac, basis, ratios: ratioView.all, hipsCeiling: hipsOn ? hipsCeiling : null, hipsScope: hipsOn ? hipsScope : 'all' as const, hipsSites, hipsCut,
+    mac: mac ?? exportMac, exportMac, basis, ratios: ratioView.all, hipsCeiling: hipsOn ? hipsCeiling : null, hipsModel, hipsAlpha, hipsScope: hipsOn ? hipsScope : 'all' as const, hipsSites, hipsCut,
     units: { ...(netBase ? netBase.field_units : data?.meta.field_units ?? {}), ...(weather?.field_units ?? {}), ...(aeronet?.field_units ?? {}), ...(instrumentFields?.field_units ?? {}), [FTIR_VARIANT.spline]: 'ug/m3', [FTIR_VARIANT.vibes]: 'ug/m3', [FTIR_VARIANT.anchored]: 'ug/m3', [FTIR_VARIANT.epo]: 'ug/m3' },
-  }), [mac, exportMac, basis, hipsOn, hipsCeiling, hipsScope, hipsSites, hipsCut, ratioView, netBase, data, weather, aeronet, instrumentFields])
+  }), [mac, exportMac, basis, hipsOn, hipsCeiling, hipsModel, hipsAlpha, hipsScope, hipsSites, hipsCut, ratioView, netBase, data, weather, aeronet, instrumentFields])
   const plainSourceRows = useMemo(() => viewRows(rawSourceRows, viewOpts), [rawSourceRows, viewOpts])
   // the site colours go on last, so a site pick repaints the rows without rebuilding them; the
   // lookups, counts and drawers (colours from meta.sites) take the rows unpainted
@@ -1060,8 +1065,8 @@ export default function App() {
     const linearised = own.filter((r) => inScope(r) && hasHips(r)).length, asMeasured = own.filter((r) => !inScope(r)).length
     const sites = (netView?.chosen ?? []).flatMap((x) => { const e = hipsExposure.get(x.code); return e ? [{ name: x.name, underRead: e.underRead, on: !hipsSites || hipsSites.has(x.code), reading: siteReading(x.code)?.reading }] : [] })
       .sort((a, b) => b.underRead - a.underRead)
-    return { scope: hipsScope, cut: hipsCut, linearised, asMeasured, dropped: own.length - linearised - asMeasured, sites }
-  }, [hipsOn, hipsScope, hipsSites, hipsCut, hipsExposure, rawSourceRows, inViewRows, netView])
+    return { scope: hipsScope, cut: hipsCut, model: hipsModel, linearised, asMeasured, dropped: own.length - linearised - asMeasured, sites }
+  }, [hipsOn, hipsModel, hipsScope, hipsSites, hipsCut, hipsExposure, rawSourceRows, inViewRows, netView])
   const ratioCoverage = useMemo(() => Object.fromEntries(ratioFields.map((f) => [f, inViewRows.filter((r) => typeof r[f] === 'number').length])), [ratioFields, inViewRows])
   const countRatio = useCallback((d: RatioDef) =>
     inViewRows.filter((r) => typeof r[d.num] === 'number' && typeof r[d.den] === 'number' && r[d.den] !== 0).length, [inViewRows])
@@ -1313,9 +1318,11 @@ export default function App() {
   meta.mac_value = viewOpts.mac
   meta.basis = basis
   meta.hips_ceiling = hipsOn ? hipsCeiling : null
+  meta.hips_model = hipsOn ? hipsModel : null
+  meta.hips_alpha = hipsOn && hipsModel === 'alpha' ? hipsAlpha : null
   meta = stable('meta', meta)
   const presentMeta = presentation === 'presented'
-    ? stable('presentMeta', { ...meta, field_units: viewUnits({ ...presentOpts, units: drawerMeta.field_units }), mac_value: exportMac, basis: 'conc' as const, hips_ceiling: null })
+    ? stable('presentMeta', { ...meta, field_units: viewUnits({ ...presentOpts, units: drawerMeta.field_units }), mac_value: exportMac, basis: 'conc' as const, hips_ceiling: null, hips_model: null, hips_alpha: null })
     : meta
   const eff = (f: string) => (f === 'EC (FTIR)' && ftirBaseline !== 'none' ? FTIR_VARIANT[ftirBaseline] : f)
   const xEff = eff(xField), yEff = eff(yField), fieldEff = eff(field)
@@ -1622,7 +1629,7 @@ export default function App() {
     {/* the MAC every chart reads (lib/mac useMac): the reader's, or the export's on a meeting page as presented */}
     <MacProvider mac={tab === 'meeting' && presentation === 'presented' ? exportMac : viewOpts.mac} exportMac={exportMac} lambda10={data?.calibration?.deming_lambda_mac10 ?? LAMBDA_10}>
     {/* the HIPS view for pages that draw HIPS from their own exports, and which Plot settings the open page reads (lib/plotUse) */}
-    <PlotUseProvider hips={{ ceiling: tab === 'meeting' && presentation === 'presented' ? null : hipsCeiling, scope: hipsScope, cut: hipsCut }}>
+    <PlotUseProvider hips={{ ceiling: tab === 'meeting' && presentation === 'presented' ? null : hipsCeiling, model: hipsModel, alpha: hipsAlpha, scope: hipsScope, cut: hipsCut }}>
     <FilterEditsProvider enabled dropped={dropIds} kept={keepIds}
       onDrop={dropFilters} onKeep={keepFilters} onRestore={restoreFilters} group={group} onGroup={setGroup}>
     {/* Filters → excluded: Mark — the excluded filters in view, drawn as × by the point charts, counted by none */}
@@ -1704,7 +1711,7 @@ export default function App() {
         {tab === 'blanks' && <BlanksPage />}
         {tab === 'experimental' && <ExperimentalPage experiment={experiment} onPick={setExperiment} />}
         {tab === 'baseline' && (calibrationLoading ? <p>Loading calibration data…</p> : <BaselineComparisonPage mac={viewOpts.mac} demingLambda={demingLambda(viewOpts.mac, data.calibration?.deming_lambda_mac10 ?? LAMBDA_10)} />)}
-        {tab === 'calibration' && (calibrationLoading ? <p>Loading calibration data…</p> : <CalibrationPage calib={data.calibration} runs={data.calibrationRuns} hips={{ ceiling: hipsCeiling, scope: hipsScope, cut: hipsCut }} meta={drawerMeta} galleryRows={paintedSourceRows} sourceRows={rawSourceRows} galleryMeta={meta} knownIds={knownIds} seasonSel={seasonSel} pmfSel={pmfKeep} pmfLabelOfDate={pmfLabelOfDate} />)}
+        {tab === 'calibration' && (calibrationLoading ? <p>Loading calibration data…</p> : <CalibrationPage calib={data.calibration} runs={data.calibrationRuns} hips={{ ceiling: hipsCeiling, model: hipsModel, alpha: hipsAlpha, scope: hipsScope, cut: hipsCut }} meta={drawerMeta} galleryRows={paintedSourceRows} sourceRows={rawSourceRows} galleryMeta={meta} knownIds={knownIds} seasonSel={seasonSel} pmfSel={pmfKeep} pmfLabelOfDate={pmfLabelOfDate} />)}
         {tab === 'dashboard' && <DashboardPage dash={dash} setDash={setDash} filters={dashFilters} onScope={setDashScope} onPickSite={pickDashSite} display={<DisplayToggles />}
           data={{ rows, measured: measuredRows, referenceRows: dashboardReferenceRows, meta, axes,
             provenance: { generated: data.filters.generated, source: data.filters.source, mac: viewOpts.mac, basis, baseline: ftirBaseline, calendar: convention, estimators, sourceMode: spartanSource.source, network: net, publicSources: netData.data?.publicStatus ?? [] },
@@ -1924,6 +1931,7 @@ function PageSidebar({ fits, label = 'Samples', mac }: {
         {hipsRow && view === 'plot' && <Row label="HIPS">
           <HipsControl ceiling={mac!.hipsCeiling} onHips={mac!.onHips!} scope={mac!.hipsScope} onScope={mac!.onHipsScope} />
           {mac!.hipsCeiling != null && <span className="method-note" style={{ display: 'block' }}>Only this page's charts that draw HIPS from filters with a sampled volume follow it; each says so in its subtitle.</span>}
+          {explain && <span className="row-note">{HIPS_EXPLAIN}</span>}
         </Row>}
       </aside>
     </SideDock>

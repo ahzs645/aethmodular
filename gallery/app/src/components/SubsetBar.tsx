@@ -3,7 +3,7 @@ import { PageTabSlot, PlotTabSlot, SamplesTabSlot, usePageSidebarNote, usePageTa
 import { RegressionControls } from '@/lib/regressionPrefs'
 import { chemText, trim } from '@/lib/format'
 import { CONVENTION_LABEL, seasonOnly } from '@/lib/seasons'
-import { useEffect, useRef, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import { Dialog } from '@/components/Dialog'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useHeaderHeight, useSidePanelOpen, useSidePanelView, type SidePanelView } from '@/hooks/useSidePanel'
@@ -24,7 +24,7 @@ import { SitePicker, type SiteItem } from '@/components/SitePicker'
 import { Combobox } from '@/components/Combobox'
 import { useRatios } from '@/components/RatioDialog'
 import { MAC_CHOICES, type Basis } from '@/lib/viewFields'
-import { CENTRAL_CEILING, DEFAULT_PAST_TAU, EXPECTED_FROM, HIPS_SCOPES, IMPROVE_CEILINGS, parseHipsCut, type HipsScope } from '@/lib/hipsLinearise'
+import { ALPHA_RANGE, CEILING_PICKS, CEILING_RANGE, CENTRAL_CEILING, DEFAULT_ALPHA, DEFAULT_PAST_TAU, EXPECTED_FROM, HIPS_MODEL_KEYS, HIPS_MODELS, HIPS_SCOPES, parseHipsAlpha, parseHipsCut, parseHipsModel, type HipsModelKey, type HipsScope } from '@/lib/hipsLinearise'
 import { useSearchParam } from '@/lib/url'
 import { Select } from '@/components/Controls'
 import { SeasonEditor } from '@/components/SeasonEditor'
@@ -161,6 +161,8 @@ export interface SubsetState {
  */
 export interface HipsViewState {
   scope: HipsScope; linearised: number; asMeasured: number; dropped: number
+  /** the model that linearises (our ceiling, or White's screen, which has an answer for every filter) */
+  model?: HipsModelKey
   /** under the `past` scope, the optical depth filters are linearised from */
   cut?: number
   sites: { name: string; underRead: number; on: boolean; reading?: string }[]
@@ -431,7 +433,7 @@ export function SubsetBar({
           <HipsControl ceiling={s.hipsCeiling} onHips={a.onHips} scope={s.hipsView?.scope ?? s.hipsScope} onScope={a.onHipsScope} />
           {s.hipsCeiling != null && s.hipsView && <HipsViewNote view={s.hipsView} />}
           {s.hipsCeiling != null && !s.hipsView && s.hipsNote && <span className="method-note" style={{ display: 'block' }}>{s.hipsNote}</span>}
-          {explain && <span className="row-note">HIPS reads low on dark filters. Linearised multiplies each filter's HIPS by 1 ÷ (1 − optical depth ÷ ceiling), its optical depth being Fabs × sampled volume ÷ 353, so a light filter barely moves. Every filter also carries its optical depth and expected under-read as measurements (HIPS loading), to plot, colour by or band. Saved fits and meeting figures stay as measured</span>}
+          {explain && <span className="row-note">{HIPS_EXPLAIN}</span>}
         </Row>
       )}
       {/* a page's unit choice that rides on the MAC (lib/pageSidebar PlotControls) */}
@@ -882,10 +884,36 @@ export function MacControl({ mac, exportMac, onMac }: { mac?: number | null; exp
 }
 
 const HIPS_VIEWS = ['As measured', 'Linearised'] as const
+const CUSTOM_PICK = 'custom'
 
 /**
- * HIPS as measured or linearised (lib/viewFields, lib/hipsLinearise), with the IMPROVE ceiling to linearise with. On
- * its own "HIPS" row under the MAC, here and in App's PageSidebar, so every tab sets it the same way.
+ * A scrubbed number that redraws the page once the reader pauses (or lets go), not on every step of the drag: the
+ * field follows the pointer at once, the charts `ms` later, in a transition. Measured 30 Nov on the correlation tab
+ * with every SPARTAN site (3,759 filters with HIPS): one change of the HIPS view takes about 0.35 s to redraw, so
+ * a live redraw on every step held each drag step for that long. With one site in view it is under 0.1 s.
+ */
+function useSettled(value: number, commit: (v: number) => void, ms = 150): [number, (v: number) => void] {
+  const [draft, setDraft] = useState<number | null>(null)
+  const timer = useRef<number | undefined>(undefined)
+  const latest = useRef(commit)
+  latest.current = commit
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  // the view caught up (or a link changed it): show the view's own value again
+  useEffect(() => setDraft(null), [value])
+  const change = (v: number) => {
+    setDraft(v)
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => startTransition(() => latest.current(v)), ms)
+  }
+  return [draft ?? value, change]
+}
+
+/**
+ * HIPS as measured or linearised (lib/viewFields, lib/hipsLinearise), and the curve it is read back through: our ceiling
+ * τ∞ (live, 1 to 4, with the IMPROVE fits as quick picks) or White et al. (2025)'s screen of contrast α (1 to 30). On its
+ * own "HIPS" row under the MAC, here and in App's PageSidebar, so every tab sets it the same way. The ceiling is `hips`
+ * in the link (App's state, and whether the view is on); the model, α and the cut are query keys (`hipsm`, `hipsa`,
+ * `hipscut`) that App reads as well.
  */
 export function HipsControl({ ceiling, onHips, scope = 'all', onScope }: {
   ceiling?: number | null; onHips: (ceiling: number | null) => void
@@ -893,30 +921,55 @@ export function HipsControl({ ceiling, onHips, scope = 'all', onScope }: {
   scope?: HipsScope; onScope?: (scope: HipsScope) => void
 }) {
   const on = ceiling != null
-  const key = IMPROVE_CEILINGS.find((c) => c.tau_inf === ceiling)?.key ?? 'central'
-  // under "Filters past a τ" the cut is in the link (`hipscut`), read by App's view as well
+  const pick = CEILING_PICKS.find((c) => Math.abs(c.tau_inf - (ceiling ?? NaN)) < 5e-5)?.key ?? CUSTOM_PICK
+  // under "Filters past a τ" the cut is in the link (`hipscut`), read by App's view as well; so are the model and α
   const [cutText, setCut] = useSearchParam<string>('hipscut', '')
   const cut = parseHipsCut(cutText)
-  // two controls, so the sites choice wraps under the ceiling in the narrow side panel
+  const [modelKey, setModel] = useSearchParam<HipsModelKey>('hipsm', 'ceiling', HIPS_MODEL_KEYS)
+  const [alphaText, setAlpha] = useSearchParam<string>('hipsa', '')
+  const model = parseHipsModel(modelKey), alpha = parseHipsAlpha(alphaText)
+  const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v))
+  const [ceilShown, scrubCeiling] = useSettled(ceiling ?? CENTRAL_CEILING, (v) => onHips(clamp(+v.toFixed(4), CEILING_RANGE)))
+  const [alphaShown, scrubAlpha] = useSettled(alpha, (v) => { const a = clamp(+v.toFixed(2), ALPHA_RANGE); setAlpha(Math.abs(a - DEFAULT_ALPHA) < 1e-9 ? '' : String(a)) })
   return (<>
     <span className="control">
       <Segmented value={on ? 'Linearised' : 'As measured'} options={HIPS_VIEWS as any}
         onChange={(v: string) => onHips(v === 'Linearised' ? CENTRAL_CEILING : null)}
-        title="HIPS reads low on dark filters: on IMPROVE, against thermal EC, its optical depth follows τ = L / (1 + L/τ∞). Linearised reads each filter back through that curve: Fabs ÷ (1 − τ/τ∞), with τ = Fabs × sampled volume ÷ 353. It changes HIPS Fabs, HIPS BC and the public HIPS BC on every chart drawn from the filters." />
-      {on && <Select label="Ceiling τ∞" value={key} options={IMPROVE_CEILINGS.map((c) => c.key)}
-        onChange={(k) => onHips(IMPROVE_CEILINGS.find((c) => c.key === k)?.tau_inf ?? CENTRAL_CEILING)}
-        optionLabel={(k) => IMPROVE_CEILINGS.find((c) => c.key === k)?.label ?? k}
-        title="The IMPROVE ceiling: the central fit of all sites 2005–2025, both ends of its 90 % interval, or the 2015–2025 fit (the period that contains the SPARTAN record)" />}
+        title="HIPS reads low on dark filters. Linearised reads each filter back through a curve of that loading effect, from its own optical depth τ = Fabs × sampled volume ÷ 353. It changes HIPS Fabs, HIPS BC and the public HIPS BC on every chart drawn from the filters." />
     </span>
+    {on && <Segmented label="Model" value={model} options={HIPS_MODEL_KEYS} onChange={setModel}
+      optionLabel={(k) => HIPS_MODELS.find((m) => m.key === k)?.label ?? k}
+      title="Ceiling τ∞ (ours): the IMPROVE curve τ = aL / (1 + aL/τ∞), read back as Fabs ÷ (1 − τ/τ∞); no answer at or past τ∞. White α screen: White et al. (2025) Eq. 15, a deposit α times thicker over the holes of the support screen (63.8 % of its area) than elsewhere; every filter has an answer." />}
+    {on && model === 'ceiling' && <><span className="control" title="The optical depth our curve levels off at: drag sideways or click to type; every chart follows">
+      Ceiling τ∞ <ScrubField label="Ceiling τ∞" value={ceilShown} min={CEILING_RANGE[0]} max={CEILING_RANGE[1]} step={0.01} width={84}
+        format={(v) => v.toFixed(2)} onChange={scrubCeiling} />
+    </span>
+    <span className="control">
+      <Select label="Pick" value={pick} options={[...CEILING_PICKS.map((c) => c.key), ...(pick === CUSTOM_PICK ? [CUSTOM_PICK] : [])]}
+        onChange={(k) => { const c = CEILING_PICKS.find((x) => x.key === k); if (c) onHips(c.tau_inf) }}
+        optionLabel={(k) => CEILING_PICKS.find((c) => c.key === k)?.label ?? `Your own ${fmt(ceiling ?? NaN, 2)}`}
+        title="IMPROVE 2.26: the central fit of all sites 2005–2025, with both ends of its 90 % interval (1.82, 2.70); 2015–2025: the fit of the years that hold the SPARTAN record; Nov–Jun 3.26: November to June 2008–2025, the months without the fire-season bend" />
+    </span></>}
+    {on && model === 'alpha' && <span className="control" title="How many times thicker the deposit is over the screen's holes than between them (White et al. 2025 suggest 10 for IMPROVE): drag sideways or click to type">
+      White α <ScrubField label="White α" value={alphaShown} min={ALPHA_RANGE[0]} max={ALPHA_RANGE[1]} step={0.1} width={84}
+        format={(v) => fmt(v, 1)} onChange={scrubAlpha} />
+    </span>}
     {on && onScope && <span className="control">
       <Select label="Apply to" value={scope} options={HIPS_SCOPES.map((x) => x.key)}
         onChange={(k) => onScope(k as HipsScope)} optionLabel={(k) => HIPS_SCOPES.find((x) => x.key === k)?.label ?? k}
-        title={`Which sites are linearised. All sites: every filter by its own factor, which is close to 1 on a light filter. Where expected: only the sites whose median filter is expected to under-read by more than ${EXPECTED_FROM * 100} %. Where seen: only the sites whose own filters also show the bend (expected and seen in the 11 Nov screen; SPARTAN only). The other sites keep HIPS as measured. Filters past a τ: every site, but only the filters at or past an optical depth; lighter filters keep HIPS as measured, which puts a step in the response at the cut.`} />
-      {scope === 'past' && <ScrubField label="Linearise from τ" value={cut} min={0.1} max={2} step={0.01} width={84}
-        format={(v) => v.toFixed(2)} onChange={(v) => setCut(Math.abs(v - DEFAULT_PAST_TAU) < 1e-9 ? '' : String(+v.toFixed(2)))} />}
+        title={`Which sites are linearised. All sites: every filter by its own factor, which is close to 1 on a light filter. Where expected: only the sites whose median filter is expected to under-read by more than ${EXPECTED_FROM * 100} %. Where seen: only the sites whose own filters also show the bend (expected and seen in the 11 Nov screen; SPARTAN only). The other sites keep HIPS as measured. Filters past a τ: every site, but only the filters at or past an optical depth; lighter filters keep HIPS as measured, which puts a step in the response at the cut. The same under either model.`} />
+      {scope === 'past' && <span className="control">From τ <ScrubField label="Linearise from τ" value={cut} min={0.1} max={2} step={0.01} width={84}
+        format={(v) => v.toFixed(2)} onChange={(v) => setCut(Math.abs(v - DEFAULT_PAST_TAU) < 1e-9 ? '' : String(+v.toFixed(2)))} /></span>}
     </span>}
   </>)
 }
+
+/** the Explain prose under the HIPS row (here and in App's PageSidebar): what τ∞ and α are, and what the choice does at Addis */
+export const HIPS_EXPLAIN = 'HIPS reads low on dark filters (a loading effect). Linearised multiplies each filter\'s HIPS by its own factor, from its optical depth (Fabs × sampled volume ÷ 353), so a light filter barely moves. ' +
+  'τ∞, our ceiling, is the optical depth the IMPROVE curve τ = aL / (1 + aL/τ∞) levels off at (L the TOR EC on the filter, a = 0.0372 per µg); the factor is 1 ÷ (1 − τ/τ∞). ' +
+  'α, White\'s screen contrast, is how many times thicker the deposit is over the holes of the support screen than between them (White et al. 2025, Eq. 15); α 1 is an even deposit and needs no correction. ' +
+  'The curve chosen moves the Addis MAC from about 10 (Nov–Jun 3.26) through 13 (α 10) to 18 (IMPROVE 2.26), so HIPS gives no single Addis MAC. ' +
+  'Every filter also carries its optical depth and expected under-read as measurements (HIPS loading), to plot, colour by or band. Saved fits and meeting figures stay as measured'
 
 const pct = (share: number) => `${Math.round(share * 100)} %`
 const SHOWN_SITES = 8
@@ -934,7 +987,7 @@ function HipsViewNote({ view }: { view: HipsViewState }) {
       {view.asMeasured > 0 && (view.scope === 'past'
         ? `; ${view.asMeasured.toLocaleString()} lighter than τ ${(view.cut ?? DEFAULT_PAST_TAU).toFixed(2)} stay as measured`
         : `; ${view.asMeasured.toLocaleString()} at sites outside the choice stay as measured`)}
-      {view.dropped > 0 && `; ${view.dropped.toLocaleString()} have no sampled volume or sit past the ceiling and drop out of the HIPS fields`}.
+      {view.dropped > 0 && `; ${view.dropped.toLocaleString()} have no sampled volume${view.model === 'alpha' ? '' : ' or sit past the ceiling'} and drop out of the HIPS fields`}.
       {view.scope !== 'all' && view.scope !== 'past' && <>
         {' '}Linearised, the sites {rule}: {on.length ? listSites(on) : 'none in view'}.
         {off.length > 0 && <> As measured: {listSites(off)}.</>}

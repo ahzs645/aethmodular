@@ -7,10 +7,10 @@ import { ScrubField } from '@/components/ScrubField'
 import { SweepPlot, histogramSeries, type SweepMarker, type SweepSeries } from '@/components/SweepPlot'
 import { f2, f3, fmt } from '@/lib/format'
 import { twoZone } from '@/lib/hipsPattern'
-import { opticalDepth } from '@/lib/hipsLinearise'
+import { curveMark, opticalDepth } from '@/lib/hipsLinearise'
 import { siteInScope } from '@/lib/hipsRun'
 import { useMac } from '@/lib/mac'
-import { linearised, useHipsView } from '@/lib/plotUse'
+import { linearised, useHipsView, viewCurve } from '@/lib/plotUse'
 import { SidebarControls } from '@/lib/pageSidebar'
 import { pearson } from '@/lib/stats'
 import { INK } from '@/lib/theme'
@@ -298,7 +298,7 @@ function Cross({ m }: { m: Loading }) {
     return l == null ? null : mac.bc(l, from)
   }
   const dropped = lin ? m.counted.filter((i) => finite(f.hips[i]) && hipsOf(i) == null).length : 0
-  const yName = m.yKey === 'ec' ? 'FTIR EC (µg/m³)' : `HIPS BC${lin ? ', linearised' : ''} at MAC ${fmt(mac.mac, 1)} (µg/m³)`
+  const yName = m.yKey === 'ec' ? 'FTIR EC (µg/m³)' : `HIPS BC${lin ? `, linearised${curveMark(viewCurve(view))}` : ''} at MAC ${fmt(mac.mac, 1)} (µg/m³)`
   const points: CrossPoint[] = m.counted.flatMap((i) => {
     const x = m.bcOf(i), y = m.yKey === 'ec' ? f.ec[i] : hipsOf(i)
     if (!finite(x) || !finite(y)) return []
@@ -309,7 +309,7 @@ function Cross({ m }: { m: Loading }) {
   return (
     <ChartFrame id="xk-cross" source={source('Cross')} provenance={runLine(m)}
       title={m.yKey === 'ec' ? 'FTIR EC against aethalometer BC on each filter’s window' : 'HIPS BC against aethalometer BC on each filter’s window'}
-      subtitle={`Aethalometer ${m.ch} BC averaged over each filter’s own sampling window (half its minutes needed), with ${kLabel(m)}. ${fit ? `OLS, as in Kyan’s deck: ${f3(fit.slope)}x ${fit.intercept >= 0 ? '+' : '−'} ${f2(Math.abs(fit.intercept))}, r ${f3(fit.r)}, n ${fit.n}.` : ''} The fits drawn follow the gallery’s estimator settings. The aethalometer’s cross-section is not a filter MAC, so a slope off 1 is a scale, not an error.${onHips ? ` HIPS BC is Fabs ÷ MAC ${fmt(mac.mac, 1)} (Plot → MAC)${lin ? `, linearised at τ∞ ${fmt(view.ceiling, 2)}${view.scope === 'past' ? ` from τ ${fmt(view.cut, 2)}` : ''} with τ = Fabs × sampled volume ÷ 353 (Plot → HIPS)${dropped ? `; ${dropped} filter${dropped === 1 ? '' : 's'} without a volume or past the ceiling drop out` : ''}` : view.ceiling != null ? `; ${SITE_LABEL[m.siteKey] ?? m.siteKey} is outside the HIPS view’s sites, so as measured` : ', as measured (Plot → HIPS linearises it)'}.` : ''}`}
+      subtitle={`Aethalometer ${m.ch} BC averaged over each filter’s own sampling window (half its minutes needed), with ${kLabel(m)}. ${fit ? `OLS, as in Kyan’s deck: ${f3(fit.slope)}x ${fit.intercept >= 0 ? '+' : '−'} ${f2(Math.abs(fit.intercept))}, r ${f3(fit.r)}, n ${fit.n}.` : ''} The fits drawn follow the gallery’s estimator settings. The aethalometer’s cross-section is not a filter MAC, so a slope off 1 is a scale, not an error.${onHips ? ` HIPS BC is Fabs ÷ MAC ${fmt(mac.mac, 1)} (Plot → MAC)${lin ? `, linearised ${view.model === 'alpha' ? `through White’s screen at α ${fmt(view.alpha, 1)}` : `at τ∞ ${fmt(view.ceiling, 2)}`}${view.scope === 'past' ? ` from τ ${fmt(view.cut, 2)}` : ''} with τ = Fabs × sampled volume ÷ 353 (Plot → HIPS)${dropped ? `; ${dropped} filter${dropped === 1 ? '' : 's'} without a volume${view.model === 'alpha' ? '' : ' or past the ceiling'} drop out` : ''}` : view.ceiling != null ? `; ${SITE_LABEL[m.siteKey] ?? m.siteKey} is outside the HIPS view’s sites, so as measured` : ', as measured (Plot → HIPS linearises it)'}.` : ''}`}
       controls={<Segmented label="y" value={m.yKey} options={['ec', 'hips'] as const} optionLabel={(o) => (o === 'ec' ? 'FTIR EC' : 'HIPS BC')} onChange={m.setY} />}>
       <Crossplot points={points} title={`${SITE_LABEL[m.siteKey] ?? m.siteKey} · ${m.ch}`} xLabel={`Aethalometer ${m.ch} BC (µg/m³)`} yLabel={yName} maxSide={440} />
     </ChartFrame>

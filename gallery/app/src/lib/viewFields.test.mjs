@@ -156,3 +156,22 @@ test('HIPS linearised past a τ: only filters at or past the cut, every site; a 
   assert.equal(u['HIPS Fabs'], 'Mm-1, linearised past τ 0.45')
   assert.equal(baseUnit(u['HIPS Fabs']), 'Mm-1')
 })
+
+test('HIPS linearised through White\'s screen: the screen\'s factor x/τ, every filter answers, units say α', async () => {
+  const { twoZoneInverse } = await import('./hipsPattern.ts')
+  const o = { ...base, hipsCeiling: 2.2596, hipsModel: 'alpha', hipsAlpha: 10 }
+  const tau = (30 * 7.2) / 353, k = twoZoneInverse(tau, 10) / tau
+  const [r] = viewRows([row], o)
+  assert.ok(Math.abs(r['HIPS Fabs'] - 30 * k) < 1e-9)
+  assert.ok(Math.abs(r['HIPS BC'] - 3 * k) < 1e-9)
+  // a filter past our ceiling, which our curve drops, still has an answer on the screen
+  const dark = { ...row, 'HIPS Fabs': 30 * 4, 'HIPS BC': 12, 'BC (public HIPS)': 12 }
+  assert.equal(viewRows([dark], { ...o, hipsModel: 'ceiling' })[0]['HIPS Fabs'], null)
+  assert.ok(Number.isFinite(viewRows([dark], o)[0]['HIPS Fabs']))
+  const u = viewUnits({ ...o, hipsScope: 'past', hipsCut: 0.45, ratios: [{ num: 'HIPS BC', den: 'EC (FTIR)' }] })
+  assert.equal(u['HIPS BC'], 'ug/m3, linearised (α 10) past τ 0.45')
+  assert.equal(baseUnit(u['HIPS BC']), 'ug/m3')
+  assert.equal(u['HIPS BC / EC (FTIR)'], 'ratio, HIPS linearised (α 10) past τ 0.45')
+  // our curve keeps the units it always had
+  assert.equal(viewUnits({ ...base, hipsCeiling: 2.2596 })['HIPS BC'], 'ug/m3, linearised')
+})

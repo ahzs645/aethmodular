@@ -14,6 +14,8 @@
  *   Fabs, HIPS BC and the public HIPS BC of each filter are multiplied by 1 / (1 − τ/τ∞), τ = Fabs × sampled volume
  *   ÷ 353. A filter without a sampled volume, or at or past the ceiling, has no linearised value and drops out of
  *   the HIPS fields rather than keep its measured one beside corrected filters. Units carry ", linearised".
+ *   With White's screen as the model (hipsModel 'alpha'), the factor is the screen's x/τ instead (lib/hipsPattern
+ *   twoZoneInverse), which has an answer for every filter, and units carry ", linearised (α 10)".
  *   The view can cover every site or only those the bend affects (lib/hipsLinearise HIPS_SCOPES): a site outside
  *   keeps HIPS as measured, and the units then say which sites, ", linearised where seen". Under `past`, only the
  *   filters at or past an optical depth are linearised, at every site (", linearised past τ 0.45").
@@ -22,7 +24,7 @@
  *   band which filters the bend affects, whether or not the view corrects them.
  * - Ratios: numerator / denominator on the same filter, after the steps above.
  */
-import { correction, filterInScope, opticalDepth, scopeMark, underRead, type HipsScope } from './hipsLinearise.ts'
+import { curveFactor, curveMark, DEFAULT_ALPHA, filterInScope, opticalDepth, scopeMark, underRead, type HipsCurve, type HipsModelKey, type HipsScope } from './hipsLinearise.ts'
 import { baseUnit, HIPS_LINEARISED_MARK, LINEARISED_MARK, linearisedScope, prettyUnit } from './theme.ts'
 
 export interface RatioDef { num: string; den: string }
@@ -101,6 +103,10 @@ export interface ViewOptions {
   ratios: RatioDef[]
   /** linearise HIPS with this ceiling τ∞ (lib/hipsLinearise); null or absent: HIPS as measured */
   hipsCeiling?: number | null
+  /** the model that linearises (lib/hipsLinearise HIPS_MODELS): 'ceiling' (ours, at hipsCeiling) or absent, or 'alpha',
+   * White's screen at hipsAlpha. The ceiling still says whether the view is on. */
+  hipsModel?: HipsModelKey
+  hipsAlpha?: number
   /** which sites that covers (lib/hipsLinearise HIPS_SCOPES): 'all' or absent, every site */
   hipsScope?: HipsScope
   /** the site codes it covers under that scope (hipsLinearise scopeSites); null or absent: every site */
@@ -114,7 +120,7 @@ export function viewUnits(o: ViewOptions): Record<string, string> {
   const out: Record<string, string> = { ...o.units }
   if (o.basis === 'mass') for (const [f, u] of Object.entries(o.units)) if (isConcentration(u)) out[f] = 'µg/filter'
   if (o.hipsCeiling != null) {
-    const mark = LINEARISED_MARK + scopeMark(o.hipsScope ?? 'all', o.hipsCut ?? undefined)
+    const mark = LINEARISED_MARK + curveMark(viewCurve(o)) + scopeMark(o.hipsScope ?? 'all', o.hipsCut ?? undefined)
     for (const f of HIPS_VIEW_FIELDS) if (out[f]) out[f] += mark
   }
   for (const d of o.ratios) out[ratioKey(d)] = ratioUnit(out[d.num], out[d.den])
@@ -135,13 +141,18 @@ export function hipsTau(r: Row, exportMac = 10): number {
 }
 
 /**
- * The factor that linearises one filter's HIPS at a ceiling: 1 / (1 − τ/τ∞) with τ from its Fabs and sampled volume.
- * NaN when the filter has no HIPS, no sampled volume, or sits at or past the ceiling.
+ * The factor that linearises one filter's HIPS at a ceiling: 1 / (1 − τ/τ∞) with τ from its Fabs and sampled volume;
+ * given a curve with White's screen, the screen's x/τ (lib/hipsLinearise curveFactor). NaN when the filter has no
+ * HIPS, no sampled volume, or sits at or past the ceiling.
  */
-export function hipsFactor(r: Row, ceiling: number, exportMac = 10): number {
+export function hipsFactor(r: Row, curve: number | HipsCurve, exportMac = 10): number {
   const tau = hipsTau(r, exportMac)
-  return Number.isFinite(tau) ? correction(tau, ceiling) : NaN
+  return Number.isFinite(tau) ? curveFactor(tau, curve) : NaN
 }
+
+/** the view's curve (model, ceiling and α), null as measured */
+export const viewCurve = (o: Pick<ViewOptions, 'hipsCeiling' | 'hipsModel' | 'hipsAlpha'>): HipsCurve | null =>
+  o.hipsCeiling == null ? null : { model: o.hipsModel ?? 'ceiling', ceiling: o.hipsCeiling, alpha: o.hipsAlpha ?? DEFAULT_ALPHA }
 
 /**
  * The rows with each filter's HIPS loading as two fields: its optical depth, and the under-read expected of it at
@@ -160,9 +171,9 @@ const isLighter = (tau: number, cut: number | null | undefined) => Number.isFini
 /** one row under the view; the same object when nothing changes */
 export function viewRow<R extends Row>(r: R, o: ViewOptions, concFields: string[]): R {
   const macChanged = o.mac !== o.exportMac
-  const ceiling = o.hipsCeiling ?? null
+  const curve = viewCurve(o)
   // a site outside the view's scope keeps HIPS as measured
-  const linear = ceiling !== null && (o.hipsSites == null || o.hipsSites.has(r.code as string))
+  const linear = curve !== null && (o.hipsSites == null || o.hipsSites.has(r.code as string))
     // under `past` a filter known to be lighter than the cut keeps HIPS as measured; one without a τ (no sampled volume)
     // is not known to be light, so it drops out of the HIPS fields as under every other scope
     && (o.hipsScope !== 'past' || !isLighter(hipsTau(r, o.exportMac), o.hipsCut))
@@ -170,7 +181,7 @@ export function viewRow<R extends Row>(r: R, o: ViewOptions, concFields: string[
   const out: Row = { ...r }
   if (linear) {
     // the filter's own factor, from its own optical depth; the public BC is Fabs / exportMac, so it stands in for a missing Fabs
-    const k = hipsFactor(r, ceiling!, o.exportMac)
+    const k = hipsFactor(r, curve!, o.exportMac)
     const ok = Number.isFinite(k)
     if (HIPS_FABS in r) out[HIPS_FABS] = ok && num(r[HIPS_FABS]) ? (r[HIPS_FABS] as number) * k : null
     if (HIPS_BC in r || HIPS_FABS in r) out[HIPS_BC] = ok && num(r[HIPS_FABS]) ? ((r[HIPS_FABS] as number) * k) / o.mac : null

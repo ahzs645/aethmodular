@@ -387,22 +387,13 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--ink
   border-radius: 0; border-left: 0; overflow-y: auto; overflow-x: hidden; overflow-wrap: anywhere; gap: 12px; padding: 14px 16px 32px;
   box-shadow: 6px 0 24px rgba(0, 0, 0, 0.1);
 }
-/* Side panels scroll on their own while the page stays usable beside them (not a modal, so the
-   page keeps its scrollbar). Their own scrollbar is thin and only shows while the pointer is over
-   the panel; scrolling to the end does not carry on into the page; the gutter is reserved so the
-   content does not jump when the scrollbar appears. */
+/* Side panels scroll on their own while the page stays usable beside them (not a modal). Scrolling to
+   the end does not carry on into the page; the gutter is reserved so the content does not jump when
+   the scrollbar appears (its look is the shared one under "Scrollbars"). */
 .subset-panel, .drawer {
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
 }
-.subset-panel:hover, .subset-panel:focus-within, .drawer:hover, .drawer:focus-within { scrollbar-color: rgba(60, 70, 85, 0.35) transparent; }
-.subset-panel::-webkit-scrollbar, .drawer::-webkit-scrollbar { width: 8px; }
-.subset-panel::-webkit-scrollbar-thumb, .drawer::-webkit-scrollbar-thumb { background: transparent; border-radius: 8px; }
-.subset-panel:hover::-webkit-scrollbar-thumb, .drawer:hover::-webkit-scrollbar-thumb { background: rgba(60, 70, 85, 0.35); }
-:root[data-theme="dark"] :is(.subset-panel, .drawer):is(:hover, :focus-within) { scrollbar-color: rgba(170, 180, 195, 0.35) transparent; }
-:root[data-theme="dark"] :is(.subset-panel, .drawer):hover::-webkit-scrollbar-thumb { background: rgba(170, 180, 195, 0.35); }
 
 /* site picker: chips for the selection, a search combo box, and a map dialog */
 .site-picker { display: flex; flex-direction: column; gap: 6px; width: 100%; }
@@ -1262,6 +1253,15 @@ svg [font-size="16"] { font-size: calc(16px * var(--chart-text-scale)); }
 /* laid out off to the left of the menu: measured there, it cannot widen the page (a phone scrolled sideways) */
 .navmenu-measure { position: absolute; visibility: hidden; pointer-events: none; display: flex; gap: 4px; white-space: nowrap; right: 100%; top: 0; }
 .navmenu-group { position: relative; }
+/* the open group's ‹ and › step through its pages; greyed out where there is no page to go to */
+.navmenu-step { display: inline-flex; align-items: stretch; gap: 4px; min-width: 0; align-self: stretch; }
+/* the two arrows read as one control: joined, with a shared border between them */
+.navmenu-steps { display: inline-flex; align-items: stretch; }
+.nav-btn.nav-step { padding-left: 8px; padding-right: 8px; justify-content: center; }
+.navmenu-steps > .nav-step:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.navmenu-steps > .nav-step:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; margin-left: -1px; }
+.navmenu-steps > .nav-step:hover { position: relative; z-index: 1; }
+.nav-btn.nav-step:disabled { opacity: 0.35; cursor: default; pointer-events: none; }
 .nav-group { white-space: nowrap; }
 .nav-caret { font-size: calc(10px * var(--text-scale)); opacity: 0.7; }
 .navmenu-list { position: absolute; left: 0; top: 100%; z-index: 40; min-width: max(140px, 100%); width: max-content; padding: 4px; margin-top: 4px;
@@ -2127,8 +2127,6 @@ html[data-single='1'] .configuration-section[data-single-path] { border: 0; bord
 .history-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
 .history-search { display: flex; flex-direction: column; gap: 5px; flex: 1 1 260px; font-size: 12px; color: var(--ink-muted); }
 .history-search input { width: 100%; padding: 9px 11px; border: 1px solid var(--ink-border); border-radius: 7px; background: var(--ink-panel); color: var(--ink-text); font: inherit; }
-.history-scope { margin: 0 0 16px; font-size: 12px; color: var(--ink-muted); line-height: 1.6; }
-.history-scope p { max-width: 90ch; margin: 6px 0; }
 .history-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
 .history-browser, .history-detail { min-width: 0; margin: 0; }
 .history-list-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -2240,3 +2238,56 @@ html[data-single='1'] .configuration-section[data-single-path] { border: 0; bord
 .closeout-table-scroll .census-table { display: table; min-width: 760px; overflow-wrap: normal; }
 .closeout-source-table .census-table { min-width: 900px; }
 .closeout-scroll-hint { margin: 6px 0; font-size: 12px; color: var(--ink-muted); }
+
+/* ---- Scrollbars ----
+   The page's scrollbar is an overlay (lib/overlayScroll, OverlayScrollbars): it floats over the content,
+   takes no width, fades out when the page is still and widens under the pointer. Every scrolling region
+   inside the page (side panels, drawers, menus, lists, wide charts and tables) has one look: a thin
+   scrollbar that shows only while the pointer is over the region or something in it has focus.
+   A :hover rule changes only the element whose hover state flips, so it costs nothing on a chart's marks. */
+:root { --scroll-thumb: rgba(60, 70, 85, 0.38); --scroll-thumb-hover: rgba(60, 70, 85, 0.55); --scroll-thumb-active: rgba(60, 70, 85, 0.7); }
+:root[data-theme="dark"] { --scroll-thumb: rgba(170, 180, 195, 0.38); --scroll-thumb-hover: rgba(170, 180, 195, 0.55); --scroll-thumb-active: rgba(170, 180, 195, 0.7); }
+:where(body *) { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+:where(body *):is(:hover, :focus-within) { scrollbar-color: var(--scroll-thumb) transparent; }
+.os-theme-gallery {
+  --os-size: 11px; --os-padding-perpendicular: 2px; --os-padding-axis: 2px;
+  --os-track-border-radius: 11px; --os-handle-border-radius: 11px;
+  --os-handle-bg: var(--scroll-thumb); --os-handle-bg-hover: var(--scroll-thumb-hover); --os-handle-bg-active: var(--scroll-thumb-active);
+  --os-handle-min-size: 36px; --os-handle-perpendicular-size: 60%; --os-handle-perpendicular-size-hover: 100%; --os-handle-perpendicular-size-active: 100%;
+  --os-handle-interactive-area-offset: 4px;
+}
+@media print { .os-scrollbar { display: none !important; } }
+
+/* ---- Maths (components/MathText): typeset equations without LaTeX ----
+   A serif maths face, italic variables, upright numbers, operators and function names, stacked fractions, and a
+   displayed equation centred with its number on the right. Colours follow the ink tokens (dark theme). */
+.math { font-family: 'STIX Two Math', 'STIX Two Text', 'Cambria Math', 'Latin Modern Math', 'Times New Roman', serif; font-size: 1.1em; white-space: nowrap; font-style: normal; }
+.math-var { font-style: italic; }
+.math-var .math-sub, .math-var .math-sup { font-style: normal; }
+.math-sub { font-size: 0.68em; vertical-align: -0.3em; line-height: 0; margin-left: 0.04em; }
+.math-sup { font-size: 0.7em; vertical-align: 0.55em; line-height: 0; margin-left: 0.04em; }
+.math-sup .math-sup { font-size: 0.85em; }
+.math-op { padding: 0 0.26em; }
+.math-sup .math-op, .math-sub .math-op { padding: 0 0.1em; }
+.math-fn { font-style: normal; margin-right: 0.12em; }
+/* two rows of equal height, so the bar sits in the middle of the box and vertical-align puts it on the maths axis
+   (level with the = and the minus), however tall the denominator is */
+.math-frac { display: inline-grid; grid-auto-rows: 1fr; justify-items: center; vertical-align: middle; margin: 0 0.14em; text-align: center; }
+.math-num { align-self: end; padding: 0 0.22em 0.1em; border-bottom: 1px solid currentColor; line-height: 1.2; justify-self: stretch; }
+.math-den { align-self: start; padding: 0.1em 0.22em 0; line-height: 1.2; }
+.math-frac .math-frac { font-size: 0.86em; }
+.math-paren { display: inline-flex; align-items: center; }
+.math-paren-in { display: inline-block; }
+.math-delim { font-size: 1.45em; line-height: 1; font-style: normal; font-weight: 300; padding: 0 0.08em; }
+.math-display { position: relative; display: flex; align-items: center; justify-content: center; margin: 10px 0; padding: 6px 44px; min-height: 2.4em;
+  font-size: calc(17px * var(--text-scale)); color: var(--ink-text); overflow-x: auto; }
+.math-display > .math { font-size: 1em; line-height: 1.3; }
+.math-number { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-family: var(--font); font-size: calc(12.5px * var(--text-scale)); color: var(--ink-muted); }
+.math-when { font-family: var(--font); font-size: 0.72em; color: var(--ink-muted); margin-left: 1.2em; }
+.math-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+.math-defs { display: grid; grid-template-columns: max-content 1fr; gap: 5px 12px; margin: 10px 0 0; line-height: 1.5; }
+.math-defs dt { text-align: right; }
+.math-defs dd { margin: 0; }
+.math-aside { margin: 10px 0 0; line-height: 1.6; }
+.math-compare { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--ink-grid); }
+@media (max-width: 560px) { .math-display { padding: 6px 30px 6px 0; justify-content: flex-start; } }

@@ -22,6 +22,9 @@ export const EXPERIMENTS: Experiment[] = [
   { key: 'vibes-tool', label: 'VIBES on one spectrum', title: 'Run the converged VIBES baseline in your browser on any network scan or your own file, at a chosen rank and tau' },
   { key: 'spartan-curve', label: 'SPARTAN’s own HIPS curve', title: 'Loading or the air? Delhi’s run lengths, Addis against the aethalometer, the MAC at each ceiling, and the paired light/dark experiment (24 Nov)' },
   { key: 'aeth-k', label: 'Aethalometer loading k', title: 'Kyan’s manual loading compensation for the MA350: how it works, what each k does to BC, and the same idea as the HIPS correction' },
+  { key: 'ceiling-evidence', label: 'Which ceiling, and one per site?', title: 'Every HIPS ceiling estimate by what it is calibrated against, the Addis MAC each implies, and per-site ceilings from the aethalometers and FTIR EC (30 Nov)' },
+  { key: 'alpha-tau', label: 'Warren’s alpha and our ceiling', title: 'White’s screen contrast α beside our ceiling τ∞, and whether IMPROVE’s dark filters are fire smoke (30 Nov)' },
+  { key: 'filter-checks', label: 'Delhi placebo and filters above 1:1', title: 'Why FTIR EC per PM2.5 rises with Delhi run length, and whether filters above the 1:1 line are more than scatter (30 Nov)' },
   { key: 'tor', label: 'Adama TOR study', title: 'The Adama TOR pilot against IMPROVE and SPARTAN: where it sits, where it would need to sit, and what counts as a pass' },
 ]
 export const EXPERIMENT_KEYS = EXPERIMENTS.map((e) => e.key)

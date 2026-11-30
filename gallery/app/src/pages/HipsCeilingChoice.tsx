@@ -156,7 +156,7 @@ export function CeilingDecided({ data, ceil, choice }: { data: Linearise; ceil: 
           { label: `× on the median Addis filter (τ ${fmt(addisTau, 2)})`, value: fit ? fmt(correction(addisTau, fit.tauInf), 2) : '—', sub: `published ×${fmt(correction(addisTau, published.tau_inf), 2)}` },
         ]} />
         {fit && !fit.atBound && ceil.key !== 'custom' && <button type="button" className="btn" onClick={() => ceil.applyCustom(fit.tauInf)}>Linearise this page with τ∞ {fmt(fit.tauInf, 2)}</button>}
-        {ceil.key === 'custom' && <p className="chart-note">This page is linearised with τ∞ {fmt(ceil.ceiling, 2)} from a grouping of yours; choose another ceiling under Page options, Ceiling τ∞.</p>}
+        {ceil.key === 'custom' && <p className="chart-note">This page is linearised with τ∞ {fmt(ceil.ceiling, 2)} of your own (a grouping's fit or the ceiling field); choose another ceiling under Page options, Ceiling τ∞.</p>}
         <Note explain>Why the published grouping is by the <em>previous</em> sample's loading: grouping by a filter's own TOR EC sorts
           filters partly by TOR's measurement error, which makes the curve look more bent than it is (τ∞ 1.1 to 1.9 under equal-count or
           log-spaced edges; the published edges happen to land at 2.27); grouping by its own
