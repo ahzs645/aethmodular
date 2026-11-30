@@ -22,7 +22,7 @@ import { InvestigationsPage, type InvestigationArea } from '@/pages/Investigatio
 import { AreaHeader, HUB_TAB, type AreaPage } from '@/components/AreaHeader'
 import { SiteBubbleMap, SpartanCompositionMap } from '@/charts/map/lazy'
 import { SPEC_MEETINGS, meetingLabel } from '@/meetings'
-import { DEFAULT_EXPERIMENT, EXPERIMENTS, LISTED_EXPERIMENTS } from '@/experiments'
+import { TOPIC_TABS, areaOfExperiment, defaultExperiment, experimentsOf, isTopicTab, type TopicTab } from '@/experiments'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { dashParams, parseDash, type DashState, type Scope } from '@/lib/dashboard'
 import type { DashFilters } from '@/components/dashboard/DashHeader'
@@ -159,7 +159,10 @@ const TABS = [
   { key: 'similarity', label: 'Spectral similarity' },
   { key: 'meeting', label: 'Meeting', title: 'Meeting follow-ups and Satoshi’s 2 Oct questions' },
   { key: 'blanks', label: 'Blanks', title: 'PTFE field blanks behind the VIBES background' },
-  { key: 'experimental', label: 'Experimental', title: 'Analyses still being worked out: what the FTIR EC flag sees, and where it is blind' },
+  // the topic areas that replaced the one Experimental tab (experiments/index.ts; old links are rewritten in main.tsx)
+  { key: 'hips-loading', label: 'HIPS loading effect', title: 'Why HIPS reads low on dark filters: SPARTAN’s own curve, which ceiling, Warren’s α, and the Delhi checks' },
+  { key: 'protocol', label: 'Calibration protocol review', title: 'The 22 Oct protocol review: what the FTIR EC flag sees, analogs, attribution, the selector, forward tests, season and the Adama TOR pilot' },
+  { key: 'vibes', label: 'VIBES baseline', title: 'The VIBES baseline: solved to convergence, run on one spectrum, lot-aware blanks, and what the continuum keeps' },
 ] as const
 
 type TabKey = (typeof TABS)[number]['key']
@@ -170,9 +173,10 @@ const SECTIONS = [instruments, research, ml].filter((s) => s.tabs.length)
 const SECTION_TABS = new Map(SECTIONS.flatMap((s) => s.tabs.map((t) => [t.key, t] as const)))
 const SECTION_OWNED = new Set<string>(Object.values(SECTIONS_MANIFEST.sections).flatMap((s) => s.tabs))
 const shared = (key: string) => (!SECTION_OWNED.has(key) || SECTION_TABS.has(key)) && (SHARE_TABS.length === 0 || SHARE_TABS.includes(key))
-/** a public build (VITE_PUBLIC_BUILD=1) leaves the Experimental pages out of the menu and the Investigations cards:
- *  they open only from a link (#tab=experimental), and the menu lists them only while one is open.
- *  VITE_SHOW_EXPERIMENTAL=1 lists them there too; any other build always lists them. */
+/** a public build (VITE_PUBLIC_BUILD=1) leaves the topic areas (HIPS loading effect, Calibration protocol review, VIBES
+ *  baseline: the old Experimental pages) out of the menu and the Investigations cards: they open only from a link
+ *  (#tab=hips-loading), and the menu lists them only while one is open. VITE_SHOW_EXPERIMENTAL=1 lists them there too;
+ *  any other build always lists them. */
 const SHOW_EXPERIMENTAL = import.meta.env.VITE_PUBLIC_BUILD !== '1' || import.meta.env.VITE_SHOW_EXPERIMENTAL === '1'
 /** a public build's tabs of sections marked "unlisted": compiled, but like Experimental they open from a link
  *  (#tab=aethalometer), and the menu shows their group only while one is open. Any other build lists them. */
@@ -181,7 +185,7 @@ const UNLISTED = new Set<string>(import.meta.env.VITE_PUBLIC_BUILD === '1'
 /** a public build also leaves the Census out of the menu, the search and the Investigations cards (#tab=census still opens it) */
 const PUBLIC_UNLISTED = import.meta.env.VITE_PUBLIC_BUILD === '1' ? ['census'] : []
 /** tabs the menu, the ⌘K search and the Investigations cards leave out unless one is open */
-const UNLISTED_TABS = new Set<string>([...UNLISTED, ...PUBLIC_UNLISTED, ...(SHOW_EXPERIMENTAL ? [] : ['experimental'])])
+const UNLISTED_TABS = new Set<string>([...UNLISTED, ...PUBLIC_UNLISTED, ...(SHOW_EXPERIMENTAL ? [] : TOPIC_TABS)])
 const isTab = (v: string | null): v is TabKey => !!v && shared(v) && TABS.some((t) => t.key === v)
 /** whether a link can open a tab in this build (`satoshi` is an old name for a meeting page) */
 const isOpenable = (t: string) => isTab(t) || t === 'satoshi'
@@ -206,9 +210,9 @@ const tabItem = (key: string): NavItem[] => TABS.filter((t) => t.key === key && 
  * The Investigations tab's areas, in card and menu order: tabs with pages of their own (each drawn under
  * components/AreaHeader). Every compiled section's tab is one, so a new section joins without a change here.
  */
-const AREA_TABS = [...new Set(['meeting', 'experimental', 'research', 'ml', 'aethalometer', ...SECTION_TABS.keys(), 'availability', 'census'])].filter(shared)
+const AREA_TABS = [...new Set(['meeting', ...TOPIC_TABS, 'research', 'ml', 'aethalometer', ...SECTION_TABS.keys(), 'availability', 'census'])].filter(shared)
 const areaPages = (t: string): readonly AreaPage[] =>
-  t === 'meeting' ? MEETINGS : t === 'experimental' ? LISTED_EXPERIMENTS : t === 'availability' ? AVAILABILITY_VIEWS : t === 'census' ? CENSUS_PAGES
+  t === 'meeting' ? MEETINGS : isTopicTab(t) ? experimentsOf(t, true) : t === 'availability' ? AVAILABILITY_VIEWS : t === 'census' ? CENSUS_PAGES
     : (SECTION_TABS.get(t)?.pages ?? []).filter((p) => !p.hidden)
 /** the Census is one page */
 const CENSUS_PAGES: AreaPage[] = [{ key: 'census', label: 'Notebook chart census', title: 'Every figure-producing notebook cell, classified by chart type, against what the gallery already draws' }]
@@ -270,7 +274,15 @@ const presetPage = (tab: string, page: string, meeting = '') => {
   const preset = t?.pages.find((p) => p.key === key)?.samples
   return preset ? { scope: `${tab}/${key}`, preset } : null
 }
-const experimentFromParams = (p: URLSearchParams): string => EXPERIMENTS.find((e) => e.key === p.get('xp'))?.key ?? DEFAULT_EXPERIMENT
+/** the open page of a topic area: the link's `xp` when it is one of the area's pages, else the area's first */
+const experimentFromParams = (p: URLSearchParams): string => {
+  const t = p.get('tab')
+  if (!isTopicTab(t)) return ''
+  const xp = p.get('xp') ?? ''
+  return areaOfExperiment(xp) === t ? xp : defaultExperiment(t)
+}
+/** the page to show on a topic tab: the state's when it belongs to that area, else the area's first page */
+const experimentFor = (tab: string, experiment: string) => (isTopicTab(tab) ? (areaOfExperiment(experiment) === tab ? experiment : defaultExperiment(tab)) : experiment)
 const meetingFromParams = (p: URLSearchParams): MeetingKey =>
   p.get('tab') === 'satoshi' ? 'satoshi' : MEETINGS.find((m) => m.key === p.get('meeting'))?.key ?? 'followup'
 
@@ -334,7 +346,7 @@ const parseSpartanSel = (v: string | null): string[] | 'all' | null =>
 /** tabs whose charts can draw a whole network (Filters sidebar → network) */
 const NETWORK_TABS = ['dashboard', 'builder', 'correlation', 'distribution', 'evolution', 'ranking', 'partOfWhole', 'map', 'weather', 'aeronet', 'aethalometer', 'research'] as const
 const FILTERS: SubsetCaps = { seasons: true, sites: true, excluded: true, dates: true, fields: 'single', datasetLabel: 'SPARTAN filters' }
-const CAPS: Record<Exclude<TabKey, 'investigations' | 'custom' | 'availability' | 'census' | 'baseline' | 'similarity' | 'meeting' | 'blanks' | 'experimental' | 'ml'>, SubsetCaps> = {
+const CAPS: Record<Exclude<TabKey, 'investigations' | 'custom' | 'availability' | 'census' | 'baseline' | 'similarity' | 'meeting' | 'blanks' | TopicTab | 'ml'>, SubsetCaps> = {
   correlation: { ...FILTERS, fields: 'pair', networks: true, fits: true },
   // each tile picks its own fields
   dashboard: { ...FILTERS, fields: 'none', networks: true, fits: true, mac: true },
@@ -459,13 +471,13 @@ export default function App() {
     if (t === 'meeting') setMeeting(x)
     else if (SECTION_TABS.has(t)) setSectionPage(x)
     else if (t === 'availability') setAvailRef.current(x)
-    else if (t === 'experimental') setExperiment(x)
+    else if (isTopicTab(t)) setExperiment(x)
   }, [])
   // the page the Dashboard button returns to: the last one open before the Dashboard (the landing tab for a link straight to it)
   const beforeDash = useRef<{ tab: string; sub?: string }>({ tab: LANDING_TAB })
   useEffect(() => {
     if (tab === 'dashboard') return
-    const sub = tab === 'meeting' ? meeting : tab === 'experimental' ? experiment : tab === 'availability' ? availView : SECTION_TABS.has(tab) ? sectionPage || undefined : undefined
+    const sub = tab === 'meeting' ? meeting : isTopicTab(tab) ? experimentFor(tab, experiment) : tab === 'availability' ? availView : SECTION_TABS.has(tab) ? sectionPage || undefined : undefined
     beforeDash.current = { tab, sub }
   }, [tab, meeting, experiment, availView, sectionPage])
   const toggleDash = useCallback(() => {
@@ -697,7 +709,7 @@ export default function App() {
     writeParams({
       tab,
       meeting: tab === 'meeting' && meeting !== 'followup' ? meeting : null,
-      xp: tab === 'experimental' && experiment !== DEFAULT_EXPERIMENT ? experiment : null,
+      xp: isTopicTab(tab) && experimentFor(tab, experiment) !== defaultExperiment(tab) ? experimentFor(tab, experiment) : null,
       sec: tab === 'custom' ? sec : null,
       aep: SECTION_TABS.has(tab) && sectionPage && sectionPage !== defaultPage(SECTION_TABS.get(tab)!.pages) ? sectionPage : null,
       fits: estimatorParam(estimators),
@@ -741,7 +753,7 @@ export default function App() {
         setTab(tabFromParams(p))
         if (tabFromParams(p) === 'meeting') setMeeting(meetingFromParams(p))
         if (tabFromParams(p) === 'custom') setSec(p.get('sec'))
-        if (tabFromParams(p) === 'experimental') setExperiment(experimentFromParams(p))
+        if (isTopicTab(tabFromParams(p))) setExperiment(experimentFromParams(p))
         if (SECTION_TABS.has(tabFromParams(p))) setSectionPage(p.get('aep') ?? '')
       }
       setSiteSeasons(parseSiteSeasons(p.get('sse')) ?? readSavedSiteSeasons())
@@ -1330,14 +1342,14 @@ export default function App() {
   const nav = (
     <nav className="nav" aria-label="Pages">
       <NavMenu groups={navGroups(tab, builderEnabled)} tab={tab} meeting={meeting} onPick={(i) => openTab(i.tab, i.meeting, i.sub)}
-        sub={SECTION_TABS.has(tab) ? sectionPage || defaultPage(SECTION_TABS.get(tab)!.pages) : tab === 'availability' ? availView : experiment} />
+        sub={SECTION_TABS.has(tab) ? sectionPage || defaultPage(SECTION_TABS.get(tab)!.pages) : tab === 'availability' ? availView : experimentFor(tab, experiment)} />
     </nav>
   )
 
   // the Dashboard's header draws the common filters from the same state and actions (components/dashboard/DashHeader)
   let dashFilters: DashFilters | null = null
   const subset = (() => {
-    if (tab === HUB_TAB || tab === 'custom' || tab === 'availability' || tab === 'census' || tab === 'baseline' || tab === 'similarity' || tab === 'meeting' || tab === 'blanks' || tab === 'experimental' || tab === 'ml') return null
+    if (tab === HUB_TAB || tab === 'custom' || tab === 'availability' || tab === 'census' || tab === 'baseline' || tab === 'similarity' || tab === 'meeting' || tab === 'blanks' || isTopicTab(tab) || tab === 'ml') return null
     const baseCaps = net === 'focus' ? CAPS[tab] : { ...CAPS[tab], datasetLabel: net === 'improve' ? 'IMPROVE samples' : net === 'both' ? 'SPARTAN filters + IMPROVE samples' : 'SPARTAN filters', excluded: sourceRows.some((r) => r.excluded) }
     // the chart tabs offer the PMF section while a site with PMF is picked
     const chartTab = (NETWORK_TABS as readonly string[]).includes(tab)
@@ -1614,7 +1626,7 @@ export default function App() {
     <HeaderNavProvider tabs={navTabs} meetings={MEETINGS} open={openTab}>
     <RegressionProvider methods={estimators} setMethods={setEstimators} showCI={showCI} setShowCI={setShowCI}>
     <PrefsProvider>
-    <SingleViewProvider on={singleOn} setOn={setSingleOn} available={tab !== 'dashboard' && tab !== 'builder'} page={`${tab}/${meeting}/${experiment}`}>
+    <SingleViewProvider on={singleOn} setOn={setSingleOn} available={tab !== 'dashboard' && tab !== 'builder'} page={`${tab}/${meeting}/${experimentFor(tab, experiment)}`}>
     {/* Panel axes for every multi-panel crossplot (lib/panelAxes): the sidebar's setting, offered on each chart too */}
     <PanelAxesProvider value={axes.panels ?? 'Shared'} onChange={(panels) => setAxes((a) => ({ ...a, panels }))}>
     <ExportSitesProvider seasons={meta.seasons} sites={[...new Map([...rawMeta.sites, ...meta.sites].map(s => [s.code, s])).values()]}>
@@ -1676,11 +1688,11 @@ export default function App() {
       <GallerySamplesProvider value={gallerySamples}>
       <Shell nav={nav} dash={tab === 'dashboard'} onDash={toggleDash} editsBadge={!subset}>
         {/* tabs without the Filters panel: a sidebar for the page's own controls, with the fits where the page fits */}
-        {subset ?? ((tab === 'baseline' || tab === 'blanks' || tab === 'meeting' || tab === 'experimental' || tab === 'similarity' || tab === 'ml')
+        {subset ?? ((tab === 'baseline' || tab === 'blanks' || tab === 'meeting' || isTopicTab(tab) || tab === 'similarity' || tab === 'ml')
           && <PageSidebar fits={tab === 'baseline' || meeting === 'followup' && tab === 'meeting'}
             label={tab === 'similarity' ? 'Target' : tab === 'meeting' && ['hips-linearise', 'hips-parts', 'hips-story', 'hips-checks', 'hips-warren'].includes(meeting) ? 'Page' : 'Samples'}
             // the tabs whose charts read HIPS BC get the MAC on a Plot tab, as the Samples-panel tabs do
-            mac={tab === 'ml' || tab === 'experimental' || tab === 'meeting' ? {
+            mac={tab === 'ml' || isTopicTab(tab) || tab === 'meeting' ? {
               value: viewOpts.mac, exportMac, onMac: setMac,
               note: tab === 'meeting' && presentation === 'presented' ? `As presented draws the export's MAC (${exportMac}); switch the meeting figures to Exploring to use this one.` : undefined,
               hipsCeiling, onHips: setHipsCeiling, hipsScope, onHipsScope: setHipsScope,
@@ -1709,7 +1721,7 @@ export default function App() {
             : <MeetingSpecPage key={meeting} spec={SPEC_MEETINGS.find((m) => m.id === meeting) ?? SPEC_MEETINGS[0]} />}
         </PresentationProvider>}
         {tab === 'blanks' && <BlanksPage />}
-        {tab === 'experimental' && <ExperimentalPage experiment={experiment} onPick={setExperiment} />}
+        {isTopicTab(tab) && <ExperimentalPage area={tab} label={TABS.find((t) => t.key === tab)!.label} experiment={experimentFor(tab, experiment)} onPick={setExperiment} />}
         {tab === 'baseline' && (calibrationLoading ? <p>Loading calibration data…</p> : <BaselineComparisonPage mac={viewOpts.mac} demingLambda={demingLambda(viewOpts.mac, data.calibration?.deming_lambda_mac10 ?? LAMBDA_10)} />)}
         {tab === 'calibration' && (calibrationLoading ? <p>Loading calibration data…</p> : <CalibrationPage calib={data.calibration} runs={data.calibrationRuns} hips={{ ceiling: hipsCeiling, model: hipsModel, alpha: hipsAlpha, scope: hipsScope, cut: hipsCut }} meta={drawerMeta} galleryRows={paintedSourceRows} sourceRows={rawSourceRows} galleryMeta={meta} knownIds={knownIds} seasonSel={seasonSel} pmfSel={pmfKeep} pmfLabelOfDate={pmfLabelOfDate} />)}
         {tab === 'dashboard' && <DashboardPage dash={dash} setDash={setDash} filters={dashFilters} onScope={setDashScope} onPickSite={pickDashSite} display={<DisplayToggles />}

@@ -15,7 +15,7 @@ interface ContinuumSnapshot {
 }
 
 const manifestPath = new URL('../../review/closeout_20261107/manifest.json', import.meta.url)
-const sourceUrl = '/?view=single&chart=xc-source#tab=experimental&xp=continuum'
+const sourceUrl = '/?view=single&chart=xc-source#tab=vibes&xp=continuum'
 const savedDate = (payload: ContinuumSnapshot) => (payload.settings.target_predictions?.generated ?? payload.settings.source_refresh?.base_generated ?? payload.generated).split('T')[0]
 
 async function legacyContinuum() {
@@ -130,7 +130,7 @@ test('the actual export shows verified source counts when available and retains 
     await expect(epoRow).toContainText('Withheld')
   }
   await readableSourceOnPhone(page, testInfo, 'source-phone-active')
-  await page.goto('/?view=single&chart=xc-addis#tab=experimental&xp=continuum')
+  await page.goto('/?view=single&chart=xc-addis#tab=vibes&xp=continuum')
   await expect(page.locator('#xc-addis .chart-evidence')).toContainText(`Saved study export ${savedDate(payload)}`, { timeout: 45000 })
   await expect(page.locator('#xc-addis .chart-evidence')).toContainText('Exploratory target comparison')
 })
@@ -141,7 +141,7 @@ test('six-figure review reopens in a fresh context and completes a seven-page PD
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
-  await page.goto('/#tab=experimental&xp=continuum')
+  await page.goto('/#tab=vibes&xp=continuum')
   await page.getByRole('button', { name: 'Build six-figure review section' }).click({ timeout: 45000 })
   await expect(page.locator('.sec-card')).toHaveCount(6)
   await page.getByRole('button', { name: 'Copy link', exact: true }).click()

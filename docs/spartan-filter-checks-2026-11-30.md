@@ -4,7 +4,7 @@ Follow-up to [hips-status-2026-11-24.md](hips-status-2026-11-24.md), open questi
 24 Nov that "not every heavy filter is affected". Notebook:
 [spartan_filter_checks_20261130.ipynb](../research/improve_hips_offset/spartan_filter_checks_20261130.ipynb). Exporter:
 `gallery/data/export_spartan_filter_checks.py` (writes `experimental/spartan_filter_checks.json`; the notebook imports it and
-checks the two agree). Gallery: Experimental, "Delhi placebo and filters above 1:1".
+checks the two agree). Gallery: HIPS loading effect, "Delhi placebo and filters above 1:1" (`#tab=hips-loading&xp=filter-checks`).
 
 Terms. Fabs: HIPS absorption (Mm⁻¹). τ: HIPS optical depth, Fabs × volume ÷ 353. a: absorption per µg of EC, 0.0372 /µg
 (IMPROVE). L: EC on the filter, µg (here FTIR EC × sampled volume). τ∞: the ceiling of τ = aL/(1 + aL/τ∞), 2.26. b_V: the

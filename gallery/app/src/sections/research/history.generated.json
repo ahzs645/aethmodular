@@ -392,7 +392,7 @@
       "caveats": [],
       "charts": [
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "season",
           "label": "Season or composition?",
           "primaryExports": [
@@ -420,7 +420,7 @@
       "caveats": [],
       "charts": [
         {
-          "tab": "experimental",
+          "tab": "vibes",
           "page": "continuum",
           "label": "Continuum and the baseline",
           "primaryExports": [
@@ -467,7 +467,7 @@
       "caveats": [],
       "charts": [
         {
-          "tab": "experimental",
+          "tab": "vibes",
           "page": "vibes-newton",
           "label": "VIBES solved to convergence",
           "primaryExports": [
@@ -500,7 +500,7 @@
       "caveats": [],
       "charts": [
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "fixes",
           "label": "February calendar sensitivity",
           "primaryExports": [
@@ -528,7 +528,7 @@
       "caveats": [],
       "charts": [
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "attribution",
           "label": "Attribution grid",
           "primaryExports": [
@@ -536,7 +536,7 @@
           ]
         },
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "analogs",
           "label": "Loading-matched analogs",
           "primaryExports": [
@@ -544,7 +544,7 @@
           ]
         },
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "selector",
           "label": "Error-predicting selector",
           "primaryExports": [
@@ -552,7 +552,7 @@
           ]
         },
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "forward",
           "label": "Earlier → later years",
           "primaryExports": [
@@ -891,7 +891,7 @@
       "caveats": [],
       "charts": [
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "tor",
           "label": "Adama TOR study",
           "primaryExports": [

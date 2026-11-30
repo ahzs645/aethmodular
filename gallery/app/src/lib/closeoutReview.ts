@@ -3,7 +3,7 @@ import { newSection, type Section } from './sections.ts'
 /** Uses the existing section/share/export path; every view is pinned independently of the reader's current controls. */
 export function closeoutReview(generated: string, sourceStatus: string, sourceVerified = false): Section {
   const section = newSection('FTIR transfer: existing-data closeout review')
-  const view = (q: Record<string, string> = {}) => ({ h: { tab: 'experimental', xp: 'continuum', net: 'focus' }, q })
+  const view = (q: Record<string, string> = {}) => ({ h: { tab: 'vibes', xp: 'continuum', net: 'focus' }, q })
   const entries = [
     ['xc-coverage', '1. Coverage and physical-filter identity', 'Counts come from the active export. Repeat scans are not additional independent filters; this cohort differs from the separate 232-filter matched seasonal study.', {}],
     ['xc-source', '2. Source-reference performance', `IMPROVE TOR cross-validation, fixed 18 components. Read median absolute error, signed bias and tail error alongside MAE and RMSE when available; missing metrics are not zero. ${sourceVerified ? 'Verified fold-safe EPO source scores are included in the common physical-filter comparison. This source-domain evaluation does not establish Addis EC accuracy.' : 'EPO source scores remain withheld until a verified fold-safe rerun is attached.'}`, {}],

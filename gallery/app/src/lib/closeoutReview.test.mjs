@@ -16,7 +16,7 @@ test('closeout review shares six resolvable figures and preserves comparator set
   const chartIds = new Set([...page.matchAll(/<ChartFrame\b[^>]*\bid="([^"]+)"/g)].map(match => match[1]))
   for (const item of reopened.items) {
     assert.ok(chartIds.has(item.chart), `${item.chart} must resolve on its pinned experimental page`)
-    assert.equal(item.view.h.tab, 'experimental')
+    assert.equal(item.view.h.tab, 'vibes')
     assert.equal(item.view.h.xp, 'continuum')
   }
   const last = reopened.items.at(-1)

@@ -1,7 +1,7 @@
 # Warren's α beside our ceiling τ∞, and whether IMPROVE's dark filters are fire smoke (30 November 2026)
 
 Two follow-ups from Ann's 24 Nov meeting ([hips-status-2026-11-24.md](hips-status-2026-11-24.md), open question 5).
-Gallery: Experimental, **"Warren's alpha and our ceiling"** (`pages/experimental/AlphaTauStudy.tsx`). Numbers from
+Gallery: HIPS loading effect, **"Warren's alpha and our ceiling"** (`#tab=hips-loading&xp=alpha-tau`) (`pages/experimental/AlphaTauStudy.tsx`). Numbers from
 `gallery/data/export_hips_alpha_tau.py` (writes `experimental/hips_alpha_tau.json`) and the executed notebook
 [hips_alpha_tau_fire_20261130.ipynb](../research/improve_hips_offset/hips_alpha_tau_fire_20261130.ipynb), which calls the same
 code and checks it matches the JSON. Background: [hips-warren-model-2026-11-24.md](hips-warren-model-2026-11-24.md).

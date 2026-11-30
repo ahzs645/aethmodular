@@ -3,7 +3,7 @@ import { PageToc } from '@/components/PageToc'
 import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
 import { AreaHeader } from '@/components/AreaHeader'
 import { useExport } from '@/lib/data'
-import { EXPERIMENTS } from '@/experiments'
+import { EXPERIMENTS, type TopicTab } from '@/experiments'
 import { INK } from '@/lib/theme'
 import { FlagStudy } from '@/pages/experimental/FlagStudy'
 import { AnalogsStudy } from '@/pages/experimental/AnalogsStudy'
@@ -19,23 +19,22 @@ import { VibesNewtonStudy } from '@/pages/experimental/VibesNewtonStudy'
 // the VIBES tool starts a worker and loads the solver module, so it loads when it is opened
 const VibesTool = lazy(() => import('@/pages/experimental/VibesTool').then((m) => ({ default: m.VibesTool })))
 const SpartanCurveStudy = lazy(() => import('@/pages/experimental/SpartanCurveStudy').then((m) => ({ default: m.SpartanCurveStudy })))
-const AethLoadingStudy = lazy(() => import('@/pages/experimental/AethLoadingStudy').then((m) => ({ default: m.AethLoadingStudy })))
 const CeilingEvidenceStudy = lazy(() => import('@/pages/experimental/CeilingEvidenceStudy').then((m) => ({ default: m.CeilingEvidenceStudy })))
 const AlphaTauStudy = lazy(() => import('@/pages/experimental/AlphaTauStudy').then((m) => ({ default: m.AlphaTauStudy })))
 const FilterChecksStudy = lazy(() => import('@/pages/experimental/FilterChecksStudy').then((m) => ({ default: m.FilterChecksStudy })))
 const TorStudy = lazy(() => import('@/pages/experimental/TorStudy').then((m) => ({ default: m.TorStudy })))
 
 /**
- * Experimental: analyses still being worked out, one subpage per test of the 22 Oct
- * protocol review (the header's Experimental group, like Meetings). The flag study
- * comes from the decision workbook (Section 6b, gallery/data/export_experimental.py);
- * the rest from experiments_20261022.ipynb (gallery/data/export_experiments.py).
+ * One topic area's pages (experiments/index.ts TOPIC_TABS): the HIPS loading effect, the 22 Oct calibration
+ * protocol review, or the VIBES baseline, each its own tab under Investigations. The flag study comes from the
+ * decision workbook (Section 6b, gallery/data/export_experimental.py); tests 3 to 6 from experiments_20261022.ipynb
+ * (gallery/data/export_experiments.py); the rest from their own exporters.
  */
-export function ExperimentalPage({ experiment, onPick }: { experiment: string; onPick: (key: string) => void }) {
+export function ExperimentalPage({ area, label, experiment, onPick }: { area: TopicTab; label: string; experiment: string; onPick: (key: string) => void }) {
   return (
     <PageToc>
       {/* a hidden page (the test plan) joins the picker only while it is open */}
-      <AreaHeader area="Experimental" pages={EXPERIMENTS.filter((e) => !e.hidden || e.key === experiment)} value={experiment} onPage={onPick} />
+      <AreaHeader area={label} pages={EXPERIMENTS.filter((e) => e.area === area && (!e.hidden || e.key === experiment))} value={experiment} onPage={onPick} />
       {experiment === 'plan' && <TestPlan onPick={onPick} />}
       {experiment === 'flag' && <FlagStudy />}
       {experiment === 'analogs' && <AnalogsStudy />}
@@ -49,7 +48,6 @@ export function ExperimentalPage({ experiment, onPick }: { experiment: string; o
       {experiment === 'vibes-newton' && <VibesNewtonStudy />}
       {experiment === 'vibes-tool' && <Suspense fallback={<Empty>Loading the VIBES solver…</Empty>}><VibesTool /></Suspense>}
       {experiment === 'spartan-curve' && <Suspense fallback={<Empty>Loading the SPARTAN curve study…</Empty>}><SpartanCurveStudy /></Suspense>}
-      {experiment === 'aeth-k' && <Suspense fallback={<Empty>Loading the aethalometer loading study…</Empty>}><AethLoadingStudy /></Suspense>}
       {experiment === 'ceiling-evidence' && <Suspense fallback={<Empty>Loading the ceiling evidence…</Empty>}><CeilingEvidenceStudy /></Suspense>}
       {experiment === 'alpha-tau' && <Suspense fallback={<Empty>Loading the alpha and ceiling study…</Empty>}><AlphaTauStudy /></Suspense>}
       {experiment === 'filter-checks' && <Suspense fallback={<Empty>Loading the filter checks…</Empty>}><FilterChecksStudy /></Suspense>}

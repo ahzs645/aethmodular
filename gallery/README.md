@@ -425,12 +425,12 @@ Builds for outside readers (`publish_pages.py`, `build_share.py`) set
 `VITE_HIDE_EXPLAIN=1`, which removes the header's Explain toggle; local dev keeps it.
 
 The **Investigations** tab (`#tab=investigations`) is one card per area of work beyond the chart tabs:
-Meetings, Experimental, Research diagnostics, Aethalometer, Data availability and Census (`AREA_TABS` in `app/src/App.tsx`;
+Meetings, HIPS loading effect, Calibration protocol review, VIBES baseline, Research diagnostics, Aethalometer, Data availability and Census (`AREA_TABS` in `app/src/App.tsx`;
 every compiled section's tab joins on its own). The header menu's Investigations group lists the areas, or,
 while one is open, that area's own pages (plus a link back to the cards). Each area opens with the same heading (`app/src/components/AreaHeader.tsx`): a way
 back to the cards, "Area · Page", and one Page dropdown, shown only with Explain on (the header menu
 already names the page). The old links still work (`#tab=research&aep=…`,
-`#tab=aethalometer&aep=…`, `#tab=experimental&xp=…`, `?availability.view=…#tab=availability`).
+`#tab=aethalometer&aep=…`, `#tab=hips-loading&xp=…`, `?availability.view=…#tab=availability`).
 
 Full builds also offer **Timeline** and **Connections** on Investigations. The private Research section
 contributes a source-backed catalog of the top-level FTIR/HIPS and phase-3 notebooks, retrospective
@@ -458,10 +458,15 @@ no curated edges stay visible without invented dependencies.
 In a public build (`VITE_PUBLIC_BUILD=1`) the **Census** is link-only: it is left out of the menu, the ⌘K
 search and the Investigations cards, and `#tab=census` still opens it (`PUBLIC_UNLISTED` in `app/src/App.tsx`).
 
-The **Experimental** pages (tests from the 22 Oct protocol review, the Adama TOR study) are listed in the
-menu, the ⌘K search and the Investigations cards of a local build. A public build leaves them out of all three: they open only from a direct link (`#tab=experimental`, a page with `&xp=<key>`, keys in
-`app/src/experiments/index.ts`), and the menu lists them only while one is open. Set
-`VITE_SHOW_EXPERIMENTAL=1` to list them there too; a local build always lists them.
+The pages that used to sit under one **Experimental** tab are grouped by topic into three areas (30 Nov 2026):
+**HIPS loading effect** (`#tab=hips-loading`: SPARTAN's own HIPS curve, which ceiling, Warren's α, the Delhi checks),
+**Calibration protocol review** (`#tab=protocol`: the 22 Oct tests, quick fixes, season or composition, the Adama TOR
+study) and **VIBES baseline** (`#tab=vibes`: VIBES to convergence, on one spectrum, lot-aware blanks, the continuum).
+The aethalometer loading k page moved to Aethalometer (`#tab=aethalometer&aep=loading-k`). Pages and their areas are
+in `app/src/experiments/index.ts`; an old link (`#tab=experimental&xp=<key>`) is rewritten to the page's new home
+before the app reads it. The three areas are listed in the menu, the ⌘K search and the Investigations cards of a local
+build. A public build leaves them out of all three: they open only from a direct link, and the menu lists them only
+while one is open. Set `VITE_SHOW_EXPERIMENTAL=1` to list them there too; a local build always lists them.
 
 ### HIPS linearised: which sites, and the story page
 

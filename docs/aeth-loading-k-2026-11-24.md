@@ -1,6 +1,6 @@
 # Aethalometer loading k: Kyan's manual loading compensation, made adjustable (24 November 2026)
 
-Gallery: Experimental, **Aethalometer loading k** (`#tab=experimental&xp=aeth-k`, `pages/experimental/AethLoadingStudy.tsx`).
+Gallery: Aethalometer, **Loading compensation k** (`#tab=aethalometer&aep=loading-k`; moved from Experimental on 30 Nov, `pages/experimental/AethLoadingStudy.tsx`).
 Data: `gallery/data/export_aeth_loading_k.py` → `gallery/app/public/data/experimental/aeth_loading_k.json` (rebuild step `aeth-loading-k`).
 
 ## What the correction is

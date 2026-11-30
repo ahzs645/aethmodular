@@ -7,6 +7,7 @@ import { installUndo } from './lib/undo'
 import { watchScrollDirection } from './lib/scrollDirection'
 import { watchScrollEdges } from './lib/scrollEdges'
 import { installPageScrollbar } from './lib/overlayScroll'
+import { upgradeExperimentalLink } from './experiments'
 import './lib/colorTheme'
 import './lib/themeCss'
 import './styles.css'
@@ -15,6 +16,9 @@ import './styles.css'
 if (isEmbed()) document.documentElement.dataset.embed = '1'
 if (isEmbedChart()) watchEmbedChart()
 
+// an old #tab=experimental link opens the page's new topic area (experiments/index.ts); before App reads the hash
+upgradeExperimentalLink()
+window.addEventListener('hashchange', upgradeExperimentalLink)
 watchSharedViews()
 watchScrollDirection()
 watchScrollEdges()

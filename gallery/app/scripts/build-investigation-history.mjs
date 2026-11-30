@@ -107,20 +107,20 @@ const chartGroups = [
   [['filter_only_diagnostics', 'filter_relationship_stability', 'filter_proportionality', 'september_release'], 'research', 'filter-only', 'Filter-only transfer limits'],
   [['vibes_comparison', 'vibes_full_colab', 'vibes_subgroup_audit', 'next_vibes_loading_trace'], 'baseline', null, 'Spline baseline vs VIBES'],
   [['next_airspec_reproduction', 'airspec_port'], 'ml', 'protocols', 'Protocols and transfer'],
-  [['next_addis_independent_validation'], 'experimental', 'tor', 'Adama TOR study'],
+  [['next_addis_independent_validation'], 'protocol', 'tor', 'Adama TOR study'],
   [['decision_workbook_20261022'], 'ml', 'decision', 'Decision workbook'],
-  [['experiments_20261022'], 'experimental', 'attribution', 'Attribution grid'],
-  [['experiments_20261022'], 'experimental', 'analogs', 'Loading-matched analogs'],
-  [['experiments_20261022'], 'experimental', 'selector', 'Error-predicting selector'],
-  [['experiments_20261022'], 'experimental', 'forward', 'Earlier → later years'],
-  [['addis_feb_season_sensitivity_20261028'], 'experimental', 'fixes', 'February calendar sensitivity'],
+  [['experiments_20261022'], 'protocol', 'attribution', 'Attribution grid'],
+  [['experiments_20261022'], 'protocol', 'analogs', 'Loading-matched analogs'],
+  [['experiments_20261022'], 'protocol', 'selector', 'Error-predicting selector'],
+  [['experiments_20261022'], 'protocol', 'forward', 'Earlier → later years'],
+  [['addis_feb_season_sensitivity_20261028'], 'protocol', 'fixes', 'February calendar sensitivity'],
   [['addis_reference_closure_20261110'], 'meeting', 'hips-linearise', 'Linearising HIPS at Addis'],
   [['addis_reference_closure_20261110'], 'meeting', 'hips-parts', 'HIPS on dark filters, part by part'],
   [['addis_reference_closure_20261110'], 'meeting', 'hips-story', 'Linearising HIPS across SPARTAN'],
-  [['season_composition_20261103'], 'experimental', 'season', 'Season or composition?'],
-  [['vibes_newton_refit_20261103'], 'experimental', 'vibes-newton', 'VIBES solved to convergence'],
+  [['season_composition_20261103'], 'protocol', 'season', 'Season or composition?'],
+  [['vibes_newton_refit_20261103'], 'vibes', 'vibes-newton', 'VIBES solved to convergence'],
   [['vibes_newton_refit_20261103', 'vibes_rank_tau_ec_20261116'], 'meeting', 'vibes-settings-20261116', 'Which VIBES setting: solver, rank and tau'],
-  [['transfer_diagnosis_20261102'], 'experimental', 'continuum', 'Continuum and the baseline'],
+  [['transfer_diagnosis_20261102'], 'vibes', 'continuum', 'Continuum and the baseline'],
   [['ann_followup_20261009'], 'meeting', 'ann-20261009', '9 October meeting'],
   [['meeting_followup_20260917'], 'meeting', 'followup', '17 September follow-up'],
 ]
@@ -130,7 +130,7 @@ const experimentalFiles = { attribution: 'attribution', analogs: 'analogs', sele
 // shared data loader checks these on the active host when a record is selected.
 for (const r of records.values()) for (const chart of r.charts) {
   const files = chart.tab === 'baseline' ? ['baseline_paired_r70.json']
-    : chart.tab === 'experimental' && experimentalFiles[chart.page] ? [`experimental/${experimentalFiles[chart.page]}.json`]
+    : ['protocol', 'vibes', 'hips-loading'].includes(chart.tab) && experimentalFiles[chart.page] ? [`experimental/${experimentalFiles[chart.page]}.json`]
       : chart.tab === 'ml' && chart.page ? [`ml/${chart.page}.json`] : []
   if (files.length) chart.primaryExports = files
 }

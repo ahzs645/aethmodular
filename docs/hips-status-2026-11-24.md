@@ -22,12 +22,12 @@ the public gallery until Warren White and Ann agree.
 | HIPS optical depth bends on every IMPROVE filter (348k), not only on group medians; τ∞ 2.26 [1.82, 2.70] from the 17 group medians, 1.7 to 2.9 from single-filter fits | [hips-bend-checks-2026-11-20.md](hips-bend-checks-2026-11-20.md); Meeting tab, Nov 24 |
 | White et al. (2025) already describe the drop at high loading (screen pattern, α 10 for the network, pixelation limit τ 1.016) | [hips-warren-model-2026-11-24.md](hips-warren-model-2026-11-24.md); Meeting page `hips-warren` |
 | The 2008–16 against 2017–25 ceiling gap (2.97 against 1.73) is the July to October months; November to June is 3.2 in both | same |
-| White's own IMPROVE-versus-CSN test, rerun on 2,372 daily pairs at four cities: our curve's shape fits (τ∞ 2.29 [2.09, 2.50]) if IMPROVE reads 10 % above CSN; α 10 fits the network means with no offset | `gallery/data/export_hips_csn.py`; Experimental, SPARTAN's own HIPS curve |
-| The Addis intercept and MAC follow the size of the correction: MAC for slope 1 is 18.3 at τ∞ 2.26, 13.3 at 2.7, 10.4 at 3.26, about 30 at 1.9 | Experimental, SPARTAN's own HIPS curve (`#sc-mac`) |
+| White's own IMPROVE-versus-CSN test, rerun on 2,372 daily pairs at four cities: our curve's shape fits (τ∞ 2.29 [2.09, 2.50]) if IMPROVE reads 10 % above CSN; α 10 fits the network means with no offset | `gallery/data/export_hips_csn.py`; HIPS loading effect, SPARTAN's own HIPS curve |
+| The Addis intercept and MAC follow the size of the correction: MAC for slope 1 is 18.3 at τ∞ 2.26, 13.3 at 2.7, 10.4 at 3.26, about 30 at 1.9 | HIPS loading effect, SPARTAN's own HIPS curve (`#sc-mac`) |
 | Addis sampled volume is constant (7.03 to 7.36 m³), so at Addis a dark filter is a dirty day: loading and composition cannot be separated there | [spartan_own_curve_design_20261124.ipynb](../research/improve_hips_offset/spartan_own_curve_design_20261124.ipynb) |
 | Against the self-calibrated aethalometer, Addis HIPS rises with log-log slope 0.46 (τ∞ about 1.9, a lower bound because errors in x steepen the bend). The bend is in HIPS | same; `#sc-addis-aeth` |
 | Delhi sampled 24, then 12, then 6 h inside the same 9am to 9am days at 5 L/min. In the same month, HIPS Fabs per unit of PM2.5 mass falls with volume (b_V −0.28 ± 0.05; −0.44 against FTIR EC; −0.24 expected from the IMPROVE curve). A loading effect in SPARTAN's own data | [delhi_run_length_test_20261124.ipynb](../research/improve_hips_offset/delhi_run_length_test_20261124.ipynb); `#sc-delhi-test` |
-| The MA350's loading constant can be set without FTIR: the tape-advance step and Kyan's BC–ATN criterion agree at Addis (k 0.0115 IR, 0.0102 Red, 0.0089 Blue), so the aethalometer is not tuned to FTIR | [aeth-loading-k-2026-11-24.md](aeth-loading-k-2026-11-24.md); Experimental, Aethalometer loading k |
+| The MA350's loading constant can be set without FTIR: the tape-advance step and Kyan's BC–ATN criterion agree at Addis (k 0.0115 IR, 0.0102 Red, 0.0089 Blue), so the aethalometer is not tuned to FTIR | [aeth-loading-k-2026-11-24.md](aeth-loading-k-2026-11-24.md); Aethalometer, Loading compensation k |
 
 ## Corrections to what was said on 24 Nov
 
@@ -59,7 +59,7 @@ the public gallery until Warren White and Ann agree.
 Two SPARTAN filters on the same air, one run 1/4 of the time of the other, at the same flow (vary run time, not flow;
 spread the short run through the same days, as Delhi's 6 h runs already are). Simulated with 4 % reading error per filter,
 20 pairs give the Addis MAC to about ±1 to ±2; 10 pairs separate MAC 10 from 18. Needs no TOR, no FTIR and no transfer
-from IMPROVE's screen. Design and power: Experimental, SPARTAN's own HIPS curve (`#sc-power`).
+from IMPROVE's screen. Design and power: HIPS loading effect, SPARTAN's own HIPS curve (`#sc-power`).
 
 ## Next steps
 

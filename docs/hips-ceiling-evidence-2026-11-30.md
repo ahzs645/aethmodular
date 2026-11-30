@@ -3,7 +3,7 @@
 Ann's asks after the 24 Nov meeting: *justify which data set defines τ∞* and *should τ∞ be set per site?* (open questions 1
 and 3 of [hips-status-2026-11-24.md](hips-status-2026-11-24.md)).
 
-- Gallery: Experimental, **Which ceiling, and one per site?** (`#tab=experimental&xp=ceiling-evidence`, `pages/experimental/CeilingEvidenceStudy.tsx`)
+- Gallery: HIPS loading effect, **Which ceiling, and one per site?** (`#tab=hips-loading&xp=ceiling-evidence`, `pages/experimental/CeilingEvidenceStudy.tsx`)
 - Data: `gallery/data/export_hips_ceiling_evidence.py` → `gallery/app/public/data/experimental/hips_ceiling_evidence.json` (~120 kB, about 70 s)
 - Notebook: [tau_ceiling_evidence_20261130.ipynb](../research/improve_hips_offset/tau_ceiling_evidence_20261130.ipynb) (runs the exporter; same numbers)
 
