@@ -1,31 +1,24 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty } from '@/components/ChartFrame'
-import { XAxis, YAxis } from '@/components/Axes'
-import { useDimensions } from '@/hooks/useGalleryData'
-import { useTooltip } from '@/hooks/useTooltip'
-import { fmt } from '@/lib/stats'
-import { FONT, INK } from '@/lib/theme'
+import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
+import { fmt, meanSe } from '@/lib/stats'
+import { INK } from '@/lib/theme'
 import { SSA_BY_WAVELENGTH } from '@/lib/aeronet'
-import { meanSe } from '@/lib/stats'
 import type { FilterRow, MetaFile } from '@/lib/types'
 import { colouring, num } from './shared'
-import { Legend } from '@/components/Legend'
+import { Legend, useLegend } from '@/components/Legend'
 import { fitInner, useFitHeight } from '@/lib/chartFit'
 
-const M = { top: 12, right: 18, bottom: 44, left: 56 }
 const WAVELENGTHS = SSA_BY_WAVELENGTH.map(([w]) => w)
 
 /**
  * The single-scattering albedo's spectral shape: mean SSA (± standard error) at 440, 675, 870 and 1020 nm
- * over the filter windows with an inversion, one line per season (one site) or per site. Falling with
- * wavelength is black carbon's signature; rising, dust's (its absorption is in the blue).
+ * over the filter windows with an inversion, one line per season (one site) or per site.
  */
 export function AeronetSsaSpectrum({ rows, meta }: { rows: FilterRow[]; meta: MetaFile }) {
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const { width } = useDimensions(wrapRef)
   const fit = useFitHeight()
-  const tip = useTooltip(wrapRef)
+  const legend = useLegend()
   const col = useMemo(() => colouring(rows, meta), [rows, meta])
   const lines = useMemo(() => {
     const withSsa = rows.filter((r) => num(r[SSA_BY_WAVELENGTH[0][1]]))
@@ -35,47 +28,41 @@ export function AeronetSsaSpectrum({ rows, meta }: { rows: FilterRow[]; meta: Me
     }).filter((l) => l.n >= 3)
   }, [rows, col])
 
-  const iw = Math.max(240, Math.min(width - M.left - M.right, 560)), ih = fitInner(fit, M.top + M.bottom, 140) ?? 280
-  const x = d3.scaleLinear().domain([400, 1060]).range([0, iw])
   const lo = d3.min(lines, (l) => d3.min(l.pts, (p) => (p.mean ?? 1) - (p.se ?? 0))) ?? 0.8
   const hi = d3.max(lines, (l) => d3.max(l.pts, (p) => (p.mean ?? 0) + (p.se ?? 0))) ?? 1
-  const y = d3.scaleLinear().domain([Math.max(0.5, lo - 0.01), Math.min(1, hi + 0.01)]).range([ih, 0]).nice()
-  const path = d3.line<{ w: number; mean: number | null }>().defined((p) => p.mean !== null).x((p) => x(p.w)).y((p) => y(p.mean!))
+  const yDomain = d3.scaleLinear().domain([Math.max(0.5, lo - 0.01), Math.min(1, hi + 0.01)]).nice().domain() as [number, number]
+  const series: SweepSeries[] = lines.filter(l => legend.show(col.label(l.k))).map(l => ({
+    id: l.k, label: col.label(l.k), group: col.label(l.k), color: col.color(l.k),
+    site: col.by === 'site' ? l.k : undefined, season: col.by === 'season' ? l.k : undefined,
+    interval: 'whisker', gaps: true, marks: true, r: 4, width: 2,
+    points: l.pts.map(p => ({
+      x: p.w, y: p.mean, lo: p.mean !== null && p.se !== null ? p.mean - p.se : null,
+      hi: p.mean !== null && p.se !== null ? p.mean + p.se : null,
+      tip: [col.label(l.k), `SSA ${p.w} nm: ${fmt(p.mean, 3)} ± ${fmt(p.se, 3)} (SE)`, `${p.n} filter windows`],
+    })),
+  }))
 
   return (
     <ChartFrame id="aeronet-ssa-spectrum" title={`SSA spectral shape — by ${col.by}`}
-      subtitle={`Mean single-scattering albedo at 440, 675, 870 and 1020 nm (almucantar inversions, each filter window's mean), with ± 1 standard error, one line per ${col.by} with at least 3 windows. SSA falling with wavelength marks black carbon (absorption flat in λ while scattering drops); rising marks dust (absorbing in the blue).`}
+      subtitle={`Mean single-scattering albedo at 440, 675, 870 and 1020 nm from almucantar inversions. Each line summarises one ${col.by} with at least 3 filter windows. Whiskers show ±1 standard error of the window means. Decreasing SSA with wavelength can occur in fine aerosol containing black carbon. Increasing SSA can occur in dust that absorbs more strongly in the blue. Source attribution requires additional evidence.`}
       provenance="notebooks/analysis/surface_columnar_linkage.ipynb section 8 (c) and surface_columnar_figures: SSA spectral shape by season">
-      <div ref={wrapRef} className="chart-wrap">
-        {lines.length === 0 ? <Empty>No {col.by} in view has 3 filter windows with an inversion.</Empty> : (
-          <svg width={iw + M.left + M.right} height={ih + M.top + M.bottom} fontFamily={FONT.family}>
-            <g transform={`translate(${M.left},${M.top})`}>
-              <YAxis scale={y} x={0} gridWidth={iw} tickCount={6} label="Single-scattering albedo" labelX={-42} />
-              <XAxis scale={x} y={ih} tickCount={6} label="Wavelength (nm)" labelDy={36} />
-              {WAVELENGTHS.map((w) => <line key={w} x1={x(w)} x2={x(w)} y1={0} y2={ih} stroke={INK.grid} />)}
-              {lines.map((l) => {
-                const c = col.color(l.k)
-                return (
-                  <g key={l.k}>
-                    <path d={path(l.pts) ?? ''} fill="none" stroke={c} strokeWidth={2} />
-                    {l.pts.map((p) => p.mean === null ? null : (
-                      <g key={p.w}>
-                        {p.se !== null && <line x1={x(p.w)} x2={x(p.w)} y1={y(p.mean - p.se)} y2={y(p.mean + p.se)} stroke={c} strokeWidth={1.4} />}
-                        <circle cx={x(p.w)} cy={y(p.mean)} r={4} fill={c} stroke={INK.panel} strokeWidth={1}
-                          {...tip.bind(() => [col.label(l.k), `SSA ${p.w} nm: ${fmt(p.mean, 3)} ± ${fmt(p.se, 3)} (SE)`, `${p.n} filter windows`])} />
-                      </g>
-                    ))}
-                  </g>
-                )
-              })}
-            </g>
-          </svg>
+      <div className="chart-wrap">
+        {series.length === 0 ? <Empty>{lines.length
+          ? `Select a ${col.by} in the legend to show its spectrum.`
+          : `No ${col.by} in view has 3 filter windows with an inversion.`}</Empty> : (
+          <div style={{ maxWidth: 634 }}>
+            <SweepPlot series={series} dim={legend.dim} xDomain={[400, 1060]} yDomain={yDomain} height={(fitInner(fit, 58, 140) ?? 280) + 58}
+              xLabel="Wavelength (nm)" yLabel="Single-scattering albedo"
+              background={({ x, ih }) => WAVELENGTHS.map(w => {
+                const at = (x as d3.ScaleLinear<number, number>)(w)
+                return <line key={w} x1={at} x2={at} y1={0} y2={ih} stroke={INK.grid} />
+              })} />
+          </div>
         )}
-        <Legend items={lines.map((l) => {
+        <Legend {...legend.props} items={lines.map((l) => {
           const a = l.pts[0].mean, b = l.pts[l.pts.length - 1].mean
-          return { label: col.label(l.k), color: col.color(l.k), detail: `n=${l.n}${a !== null && b !== null ? ` · 1020 − 440: ${b - a >= 0 ? '+' : ''}${fmt(b - a, 3)}` : ''}` }
+          return { label: col.label(l.k), color: col.color(l.k), shape: 'line' as const, detail: `n=${l.n}${a !== null && b !== null ? ` · 1020 − 440: ${b - a >= 0 ? '+' : ''}${fmt(b - a, 3)}` : ''}` }
         })} />
-        {tip.node}
       </div>
     </ChartFrame>
   )

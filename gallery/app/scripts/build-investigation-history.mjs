@@ -94,12 +94,17 @@ for (const u of updates) {
     if (r) (r.corrections ??= []).push(correction)
   }
 }
+function addChart(record, tab, page, label) {
+  if (record && !record.charts.some(chart => chart.tab === tab && chart.page === page)) {
+    record.charts.push({ tab, page, label })
+  }
+}
 // Graph destinations come from the page registry, rather than duplicating its labels and page keys.
 for (const [file, tab] of [['research', 'research'], ['ml', 'ml']]) {
   const pages = read(`gallery/app/src/sections/${file}/pages.ts`)
   for (const m of pages.matchAll(/\{ key: '([^']+)', label: '([^']+)', title: '([^']+)'/g)) {
     for (const r of records.values()) if (m[3].includes(r.id) && (r.id.startsWith('ftir_') ? new RegExp(`${r.id}(?!\\d)`).test(m[3]) : true)) {
-      r.charts.push({ tab, page: m[1], label: m[2] })
+      addChart(r, tab, m[1], m[2])
     }
   }
 }
@@ -124,7 +129,7 @@ const chartGroups = [
   [['ann_followup_20261009'], 'meeting', 'ann-20261009', '9 October meeting'],
   [['meeting_followup_20260917'], 'meeting', 'followup', '17 September follow-up'],
 ]
-for (const [ids, tab, page, label] of chartGroups) for (const id of ids) records.get(id)?.charts.push({ tab, page, label })
+for (const [ids, tab, page, label] of chartGroups) for (const id of ids) addChart(records.get(id), tab, page, label)
 const experimentalFiles = { attribution: 'attribution', analogs: 'analogs', selector: 'selector', forward: 'forward', fixes: 'fixes', season: 'season_composition', 'vibes-newton': 'vibes_newton', continuum: 'continuum_baseline', tor: 'tor' }
 // Describe primary exports, not the indexer's local data snapshot. The reader's
 // shared data loader checks these on the active host when a record is selected.

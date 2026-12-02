@@ -35,7 +35,9 @@ function logLabel(x: d3.ScaleLogarithmic<number, number>) {
 export type SweepX = number | Date | string
 export interface SweepPoint { x: SweepX; y: number | null | undefined; lo?: number | null; hi?: number | null; tip?: string[]; id?: string
   /** a bar series on a number scale: the bin the bar spans (x is its centre) */
-  x0?: number; x1?: number }
+  x0?: number; x1?: number
+  /** Categories in one bar series can carry their own colour (e.g. season or direction of change). */
+  barColor?: string; season?: string }
 export interface SweepSeries {
   id: string
   label: string
@@ -55,6 +57,8 @@ export interface SweepSeries {
   gaps?: boolean
   /** opacity of the lo/hi band (default 0.15) */
   fill?: number
+  /** Site or season identity for custom export colours. */
+  site?: string; season?: string
   /** legend key, for `dim` */
   group?: string
   /**
@@ -260,17 +264,18 @@ export function SweepPlot({
               const drawn = (p: SweepPoint) => ok(p.y) && !clamped(p.y as number)
               const pts = s.gaps ? [...s.points] : s.points.filter(drawn)
               if (k !== 'point') pts.sort((a, b) => +(a.x as number) - +(b.x as number))
-              if (s.bar) return <g key={s.id} opacity={op(s.group)}>
+              if (s.bar) return <g key={s.id} opacity={op(s.group)} data-export-site={s.site} data-export-season={s.season} data-export-color={s.site || s.season ? s.color : undefined}>
                 {s.points.filter((p) => ok(p.y)).map((p, i) => { const [b0, bw] = barBox(s, p), y0 = py(0), y1 = py(p.y as number)
                   return <g key={i}>
-                    <rect x={b0} width={bw} y={Math.min(y0, y1)} height={Math.abs(y0 - y1)} fill={s.color} fillOpacity={s.fill ?? 0.85} />
+                    <rect x={b0} width={bw} y={Math.min(y0, y1)} height={Math.abs(y0 - y1)} fill={p.barColor ?? s.color} fillOpacity={s.fill ?? 0.85}
+                      data-export-season={p.season} data-export-color={p.season ? p.barColor ?? s.color : undefined} />
                     {s.valueLabel && <text x={b0 + bw / 2} y={Math.min(y0, y1) - 6} textAnchor="middle" fontSize={11} fill={INK.text}>{s.valueLabel(p.y as number)}</text>}
                   </g> })}
               </g>
               const band = (s.interval ?? 'band') === 'band' && pts.some((p) => ok(p.lo) && ok(p.hi))
               const marks = s.marks ?? s.points.length <= 60
               const at = (p: SweepPoint) => px(p.x) + (s.dodge ?? 0)
-              return <g key={s.id} opacity={op(s.group)}>
+              return <g key={s.id} opacity={op(s.group)} data-export-site={s.site} data-export-season={s.season} data-export-color={s.site || s.season ? s.color : undefined}>
                 {band && <path fill={s.color} fillOpacity={s.fill ?? 0.15} d={d3.area<SweepPoint>().defined((p) => ok(p.lo) && ok(p.hi)).curve(curve(s.curve))
                   .x(at).y0((p) => py(p.lo as number)).y1((p) => py(p.hi as number))(pts) ?? ''} />}
                 {s.line !== false && <path fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8} strokeDasharray={s.dash}

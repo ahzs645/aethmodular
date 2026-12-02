@@ -432,6 +432,12 @@ back to the cards, "Area · Page", and one Page dropdown, shown only with Explai
 already names the page). The old links still work (`#tab=research&aep=…`,
 `#tab=aethalometer&aep=…`, `#tab=hips-loading&xp=…`, `?availability.view=…#tab=availability`).
 
+**Investigations → Concept map** follows the Addis EC question from calibration choices and spectral baselines
+through optical loading, MAC, seasonality and the independent thermal reference. Select a concept to open
+its finding, limits and supporting figures. Lines join concepts that share a figure. Builds that include
+the Meeting tab offer the map. The [gallery review](../docs/gallery-consolidation-review.md) identifies
+repeated meeting tables, distinct tests and candidates for consolidation.
+
 Full builds also offer **Timeline** and **Connections** on Investigations. The private Research section
 contributes a source-backed catalog of the top-level FTIR/HIPS and phase-3 notebooks, retrospective
 release/audit records and experiment contracts. Search by question or finding, filter by family or

@@ -18,6 +18,14 @@ const research: Section = {
   key: 'research',
   label: 'Research',
   history: history as InvestigationHistory,
+  questionRecords: {
+    calibration: ['ftir_11', 'ftir_18', 'ftir_21'],
+    baseline: ['next_airspec_reproduction', 'transfer_diagnosis_20261102', 'vibes_rank_tau_ec_20261116'],
+    optics: ['ftir_37', 'ftir_47', 'addis_reference_closure_20261110'],
+    mac: ['ftir_19', 'ftir_27', 'addis_reference_closure_20261110'],
+    reference: ['ftir_27', 'ftir_44', 'next_addis_independent_validation'],
+    season: ['addis_feb_season_sensitivity_20261028', 'season_composition_20261103', 'addis_reference_closure_20261110'],
+  },
   tabs: [{
     key: 'research',
     label: 'Research diagnostics',

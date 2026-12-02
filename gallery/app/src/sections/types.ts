@@ -7,6 +7,7 @@ import type { ComponentType } from 'react'
 import type { AxesOpts } from '@/lib/axes'
 import type { SamplePreset } from '@/lib/samplePresets'
 import type { FilterRow, MetaFile } from '@/lib/types'
+import type { QuestionId } from '@/lib/researchQuestions'
 import type { InvestigationHistory } from '@/lib/investigationHistory'
 
 export interface SectionPage { key: string; label: string; title?: string
@@ -57,6 +58,7 @@ export interface Section {
   tabs: SectionTab[]
   /** Source-backed history contributed to Investigations; omitted along with a private section. */
   history?: InvestigationHistory
+  questionRecords?: Record<QuestionId, string[]>
   /** a hook: the section's per-filter fields for the sites in view, or null */
   useFields: (codes: readonly string[]) => SectionFields | null
 }

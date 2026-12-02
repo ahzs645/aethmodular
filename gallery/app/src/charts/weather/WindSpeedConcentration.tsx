@@ -1,16 +1,14 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty } from '@/components/ChartFrame'
-import { XAxis, YAxis } from '@/components/Axes'
+import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
 import { FieldSelect } from '@/components/FieldSelect'
 import { Legend, useLegend } from '@/components/Legend'
 import { ScrubField } from '@/components/ScrubField'
-import { useTooltip } from '@/hooks/useTooltip'
-import { useDimensions } from '@/hooks/useGalleryData'
 import { useFitHeight } from '@/lib/chartFit'
 import { useChartOptions } from '@/lib/chartOptions'
 import { fmt } from '@/lib/stats'
-import { INK, MARGIN, withUnit } from '@/lib/theme'
+import { withUnit } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
 import { speedBins } from '@/lib/windRose'
 import type { FilterRow, MetaFile } from '@/lib/types'
@@ -34,16 +32,12 @@ export function WindSpeedConcentration({ rows, meta, field, wspdField, pickField
   pickField?: boolean
   id?: string; title?: string
 }) {
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const tip = useTooltip(wrapRef)
-  const { width } = useDimensions(wrapRef)
   const height = useFitHeight() ?? 360
   const [own, setOwn] = useSearchParam<string>(`${id}.field`, field)
   const f = pickField ? own : field
   const [binParam, setBin] = useSearchParam<string>(`${id}.bin`, '0.5')
   const bin = Math.min(2, Math.max(0.25, Number(binParam) || 0.5))
   const lg = useLegend()
-  const hidden = lg.hidden
   // the options and when each applies (lib/chartOptions)
   const o = useChartOptions(id, [
     { key: 'field', when: () => pickField, node: () => <FieldSelect label="Measurement" value={own} meta={meta} onChange={setOwn} ratios={false} /> },
@@ -56,51 +50,36 @@ export function WindSpeedConcentration({ rows, meta, field, wspdField, pickField
   const allSeries = useMemo(() => meta.sites.map((s) => {
     const pts = rows.filter((r) => r.site === s.name && typeof r[f] === 'number' && typeof r[wspdField] === 'number')
       .map((r) => ({ speed: r[wspdField] as number, value: r[f] as number }))
-    return { name: s.name, color: s.color, n: pts.length, bins: speedBins(pts, bin).filter((b) => b.n >= MIN_N) }
-  }).filter((s) => s.bins.length > 0), [rows, meta.sites, f, wspdField, bin])
-  const series = allSeries.filter((s) => !hidden.has(s.name))
-  const dim = lg.dim
-
-  const innerW = Math.max(240, width - MARGIN.left - MARGIN.right)
-  const innerH = height - MARGIN.top - MARGIN.bottom
-  const mid = (b: { lo: number; hi: number }) => (b.lo + b.hi) / 2
-  const x = d3.scaleLinear().domain([0, d3.max(series, (s) => d3.max(s.bins, (b) => b.hi)) ?? 4]).range([0, innerW]).nice()
-  const top = d3.max(series, (s) => d3.max(s.bins, (b) => (bands ? b.q3 : null) ?? b.median ?? 0)) ?? 1
-  const y = d3.scaleLinear().domain([0, top * 1.08 || 1]).range([innerH, 0]).nice()
+    return { name: s.name, color: s.color, n: pts.length, bins: speedBins(pts, bin) }
+  }).filter((s) => s.bins.some(b => b.n >= MIN_N)), [rows, meta.sites, f, wspdField, bin])
+  const visible = allSeries.filter(s => lg.show(s.name))
+  const series: SweepSeries[] = visible.map(s => ({
+    id: s.name, label: s.name, site: s.name, group: s.name, color: s.color, marks: true, r: 3.6,
+    curve: 'monotone', gaps: true, width: 2.4, interval: bands ? 'band' : 'none', fill: 0.18,
+    points: s.bins.map(b => ({
+      x: (b.lo + b.hi) / 2, y: b.n >= MIN_N ? b.median : null, lo: b.q1, hi: b.q3,
+      tip: [`${s.name} · ${fmt(b.lo, 2)}–${fmt(b.hi, 2)} m/s`, `median = ${fmt(b.median)}`,
+        b.q1 !== null ? `IQR ${fmt(b.q1)} – ${fmt(b.q3)}` : 'IQR n/a (n<4)', `n = ${b.n}`],
+    })),
+  }))
+  const bins = visible.flatMap(s => s.bins.filter(b => b.n >= MIN_N))
+  const xDomain = d3.scaleLinear().domain([0, d3.max(bins, b => b.hi) ?? 4]).nice().domain() as [number, number]
+  const bottom = d3.min(bins, b => (bands ? b.q1 : null) ?? b.median)
+  const top = d3.max(bins, b => (bands ? b.q3 : null) ?? b.median)
+  const yDomain = d3.scaleLinear().domain([Math.min(0, bottom ?? 0), Math.max(0, (top ?? 1) * 1.08) || 1]).nice().domain() as [number, number]
 
   return (
     <ChartFrame id={id} title={title}
-      subtitle={`${f} against each filter's mean wind speed over its sampling window (${wspdField}), in ${bin} m/s bins: the line is each site's median, the band its interquartile range (from 4 filters); bins with fewer than ${MIN_N} filters are left out.`}
+      subtitle={`${f} against each filter's mean wind speed over its sampling window (${wspdField}), in ${bin} m/s bins. A site’s median requires at least ${MIN_N} filters per bin. Its shaded interquartile range requires at least 4. Gaps mark bins below each minimum.`}
       provenance="openair polarPlot's speed axis, one dimension · meteorology_source_interaction §2"
       controls={o.controls()}>
-      <div ref={wrapRef} className="chart-wrap">
-        {series.length === 0 ? <Empty>No site has both {f} and {wspdField} in this subset.</Empty> : (
-          <svg width={width} height={height} className="animated">
-            <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
-              <YAxis scale={y} x={0} label={withUnit(f, meta.field_units)} gridWidth={innerW} />
-              <XAxis scale={x} y={innerH} label={withUnit(wspdField, { [wspdField]: 'm/s' })} />
-              {series.map((s) => {
-                const withBand = s.bins.filter((b) => b.q1 !== null && b.q3 !== null)
-                const area = d3.area<(typeof withBand)[number]>().x((b) => x(mid(b))).y0((b) => y(b.q1!)).y1((b) => y(b.q3!)).curve(d3.curveMonotoneX)
-                const line = d3.line<(typeof s.bins)[number]>().x((b) => x(mid(b))).y((b) => y(b.median!)).curve(d3.curveMonotoneX)
-                return (
-                  <g key={s.name} opacity={dim(s.name)} data-export-site={s.name} data-export-color={s.color}>
-                    {bands && <path d={area(withBand) ?? ''} fill={s.color} fillOpacity={0.18} pointerEvents="none" />}
-                    <path d={line(s.bins) ?? ''} fill="none" stroke={s.color} strokeWidth={2.4} pointerEvents="none" />
-                    {s.bins.map((b) => (
-                      <circle key={b.lo} cx={x(mid(b))} cy={y(b.median!)} r={3.6} fill={s.color} stroke={INK.panel} strokeWidth={0.8}
-                        {...tip.bind(() => [`${s.name} · ${fmt(b.lo, 2)}–${fmt(b.hi, 2)} m/s`, `median = ${fmt(b.median)}`,
-                          b.q1 !== null ? `IQR ${fmt(b.q1)} – ${fmt(b.q3)}` : 'IQR n/a (n<4)', `n = ${b.n}`])} />
-                    ))}
-                  </g>
-                )
-              })}
-            </g>
-          </svg>
-        )}
+      <div className="chart-wrap">
+        {series.length ? <SweepPlot series={series} height={height} xDomain={xDomain} yDomain={yDomain} dim={lg.dim}
+          xLabel={withUnit(wspdField, { [wspdField]: 'm/s' })} yLabel={withUnit(f, meta.field_units)} /> :
+          <Empty>{allSeries.length ? 'Select a site in the legend to show its measurements.' :
+            `No site has a wind-speed bin with at least ${MIN_N} paired measurements of ${f} and ${wspdField}.`}</Empty>}
         <Legend items={allSeries.map((s) => ({ label: s.name, color: s.color, shape: 'line' as const, detail: `n=${s.n}` }))}
           {...lg.props} />
-        {tip.node}
       </div>
     </ChartFrame>
   )

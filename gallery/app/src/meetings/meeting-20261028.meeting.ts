@@ -1,3 +1,4 @@
+import { seasonalCalibration } from './calibrationFigures'
 import type { MeetingSpec } from './types'
 import type { FigureVariant } from '@/components/Figure'
 
@@ -19,15 +20,9 @@ export default {
       text: '@ocec',
       figures: [
         {
-          kind: 'intervals', id: 'm1028-cals', table: 'cals', row: 'season', series: 'calibration',
+          kind: 'intervals', id: 'm1028-cals', table: 'cals', ...seasonalCalibration,
           title: 'Addis slope and intercept by season, for five ways of choosing the IMPROVE calibration filters',
           subtitle: 'Each calibration is fitted on baseline-corrected spectra with the poster’s protocol (site-held-out k; the urban set uses the AQRC app’s interleaved CV because six sites are too few to group). Deming FTIR EC vs HIPS-derived optical BC (Fabs / MAC 10 m²/g) on the 189 poster filters.',
-          panels: [
-            { value: 'slope', label: 'Slope', reference: 1 },
-            { value: 'intercept', label: 'Intercept (µg/m³)', reference: 0 },
-            { value: 'R2', label: 'R²' },
-          ],
-          labelWidth: 90,
         },
         {
           kind: 'histogram', id: 'm1028-ocec', table: 'ocec_dist', value: 'oc_ec', series: 'population', log: true,

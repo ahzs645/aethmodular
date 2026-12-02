@@ -1,7 +1,9 @@
 import type { AreaPage } from '@/components/AreaHeader'
 import { InvestigationHistory } from '@/components/InvestigationHistory'
 import { Segmented } from '@/components/Controls'
-import { useSearchParam } from '@/lib/url'
+import { ResearchQuestionMap } from '@/components/ResearchQuestionMap'
+import type { Section } from '@/sections/types'
+import { patchHash, useSearchParam } from '@/lib/url'
 import type { InvestigationHistory as History } from '@/lib/investigationHistory'
 
 export interface InvestigationArea {
@@ -20,20 +22,29 @@ const LISTED = 6
  * diagnostics, Aethalometer, Data availability). A card opens its area; each page listed on it opens
  * that page. The header menu's Investigations group holds the same pages.
  */
-export function InvestigationsPage({ areas, onOpen, history, canOpen = () => true }: {
-  areas: readonly InvestigationArea[]; onOpen: (tab: string, page?: string) => void; history?: History; canOpen?: (tab: string) => boolean
+export function InvestigationsPage({ areas, onOpen, history, questionRecords, canOpen = () => true }: {
+  areas: readonly InvestigationArea[]; onOpen: (tab: string, page?: string) => void; history?: History; questionRecords?: Section['questionRecords']; canOpen?: (tab: string) => boolean
 }) {
-  const [view, setView] = useSearchParam<'timeline' | 'connections' | 'areas'>('investigations.view', 'timeline', ['timeline', 'connections', 'areas'])
+  type View = 'timeline' | 'connections' | 'concepts' | 'areas'
+  const views: View[] = history ? ['timeline', 'connections'] : []
+  if (canOpen('meeting')) views.push('concepts')
+  views.push('areas')
+  const [view, setView] = useSearchParam<View>('investigations.view', history ? 'timeline' : 'areas', views)
+  const openRecord = (id: string) => patchHash({}, {
+    'investigations.view': 'timeline', 'investigations.record': id,
+    'investigations.search': null, 'investigations.family': null, 'investigations.evidence': null,
+  })
   return (
     <>
       <div className="panel weather-head">
         <div>
           <h2 style={{ margin: 0 }}>Investigations</h2>
-          <p className="subtitle" style={{ margin: '4px 0 0' }}>{history ? `${history.records.length} research records · ${history.edges.length} documented connections. Follow the checks, findings and changes in interpretation.` : 'The analyses beyond the chart tabs: open an area, or go straight to one of its pages'}</p>
+          <p className="subtitle" style={{ margin: '4px 0 0' }}>{history ? `${history.records.length} research records · ${history.edges.length} documented connections. Follow the checks, findings and changes in interpretation.` : 'Explore the research questions or open an investigation area.'}</p>
         </div>
-        {history && <Segmented label="View" value={view} onChange={setView} options={['timeline', 'connections', 'areas']} />}
+        {views.length > 1 && <Segmented label="View" value={view} onChange={setView} options={views} optionLabel={v => v === 'concepts' ? 'Concept map' : v[0].toUpperCase() + v.slice(1)} />}
       </div>
-      {history && view !== 'areas' ? <InvestigationHistory history={history} view={view} onOpen={onOpen} canOpen={canOpen} /> : <div className="area-cards">
+      {view === 'concepts' ? <ResearchQuestionMap history={history} questionRecords={questionRecords} onRecord={openRecord} />
+        : history && view !== 'areas' ? <InvestigationHistory history={history} view={view} onOpen={onOpen} canOpen={canOpen} /> : <div className="area-cards">
         {areas.map((a) => {
           const rest = a.pages.length - LISTED
           return (

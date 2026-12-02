@@ -1,3 +1,4 @@
+import { compositionHistogram, heldOutLevel, selectionBiasSweep } from './calibrationFigures'
 import type { MeetingSpec } from './types'
 
 // "Which measurement carries the Addis offset": the answer to the question the 9 Nov status page left open, from
@@ -209,17 +210,14 @@ export default {
       text: '@source\n\n@steps',
       figures: [
         {
-          kind: 'intervals', id: 'c1110-ftir-level', table: 'ftir_level', row: 'filters', series: 'grouping',
+          kind: 'intervals', id: 'c1110-ftir-level', table: 'ftir_level', ...heldOutLevel,
           title: 'FTIR reads about a tenth low on the most Addis-like IMPROVE filters; the larger figure came from how the filters were chosen',
           subtitle: 'Median FTIR EC ÷ TOR EC on held-out IMPROVE sites (raw spectra, 18 components, refitted with whole sites held out), for three ways of choosing the filters. Bars: 95 %, resampling sites.',
-          panels: [{ value: 'ftir_over_tor', label: 'FTIR EC ÷ TOR EC', reference: 1, lo: 'lo', hi: 'hi' }],
-          labelWidth: 330,
           noteAlways: true,
           note: 'Choosing filters by their own TOR EC or OC/EC selects on TOR’s measurement error and biases the ratio low. Choosing by site, or by the previous sample at the site, cannot. Even these groups have TOR OC/EC near 3, far above Addis.',
         },
         {
-          kind: 'histogram', id: 'c1110-ftir-ocec', table: 'ftir_values', value: 'ftir_ocec', series: 'population', bins: 40, medians: true,
-          xLabel: 'FTIR OC ÷ FTIR EC (both from IMPROVE-trained calibrations)',
+          kind: 'histogram', id: 'c1110-ftir-ocec', table: 'ftir_values', ...compositionHistogram,
           title: 'Addis is outside IMPROVE’s composition range: 99 % of Addis filters are below IMPROVE’s 5th percentile',
           subtitle: 'OC and EC predicted by calibrations fitted the same way on both networks, so the ratio means the same thing. IMPROVE values are held-out predictions, clipped to −1…15.',
           noteAlways: true,
@@ -243,12 +241,9 @@ export default {
           note: 'IMPROVE is mostly rural and remote; its six urban sites (Atlanta, Birmingham, Fresno, Phoenix, Pittsburgh, Seattle) are its low-OC/EC end, near 3. Reading the trend down to Addis is an extrapolation.',
         },
         {
-          kind: 'sweep', id: 'c1110-ftir-selection', table: 'ftir_selection', x: 'ocec', y: 'ftir_over_tor', series: 'chosen_by',
-          xLabel: 'OC/EC used to choose the filters (bin median)', yLabel: 'Median FTIR EC ÷ TOR EC', reference: 1,
+          kind: 'sweep', id: 'c1110-ftir-selection', table: 'ftir_selection', ...selectionBiasSweep,
           title: 'Why a correction cannot be learned by binning on OC/EC: the answer depends on whose OC/EC you bin on',
           subtitle: 'The same held-out IMPROVE filters, binned three ways. Binning on TOR’s own OC/EC makes FTIR look low at low OC/EC; binning on FTIR’s own makes it look high; binning on the previous sample at the site does neither.',
-          noteAlways: true,
-          note: 'Each ratio contains the error of the EC it is built from, so a low-OC/EC bin collects filters where that EC happened to read high.',
         },
         {
           kind: 'table', id: 'c1110-adama-filters', table: 'adama_filters',

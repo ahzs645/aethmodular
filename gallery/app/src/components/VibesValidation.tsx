@@ -21,7 +21,7 @@ export function VibesValidation() {
   const { data, error } = useExport<Evidence>('baseline_validation.json',
     (d) => d.schema_version === 1 ? null : 'unsupported validation export')
   if (!data) return <ExportState title="VIBES signal-preservation check" what="the independent continuum check" error={error}
-    command="uv run --extra vibes python research/ftir_hips_chem/workflows/check_vibes_continuum.py --reference-dir DIR" />
+    failed={<>The continuum-check figures are unavailable in this build. To rebuild them from the saved run receipt and result tables in <code>vibes_continuum_check</code>, run <code>uv run python gallery/data/export_vibes_validation.py</code> and reload. {error}</>} />
   return <ValidationFigures data={data} />
 }
 

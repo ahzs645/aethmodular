@@ -30,7 +30,8 @@ export interface MeetingSection {
   id: string
   title: string
   text?: string
-  figures?: FigureSpec[]
+  /** A repeated table keeps its meeting snapshot and can point to the other presentation. */
+  figures?: (FigureSpec & { sameTableAs?: string })[]
   /** figures side by side on wide screens */
   columns?: 1 | 2
 }

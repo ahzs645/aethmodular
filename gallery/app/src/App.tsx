@@ -145,7 +145,7 @@ const TABS = [
   { key: 'ranking', label: 'Ranking' },
   { key: 'partOfWhole', label: 'Composition', title: 'What the PM2.5 is made of, and the FTIR organic functional groups, per site and season' },
   { key: 'map', label: 'Map' },
-  { key: 'investigations', label: 'Investigations', title: 'Research timeline, experiment connections and evidence graphs, plus the investigation areas' },
+  { key: 'investigations', label: 'Investigations', title: 'Research questions, concept map, experiment timeline and evidence graphs' },
   { key: 'availability', label: 'Data availability', title: 'Notebook coverage analyses, product inventory, sample-day overlap and filter history' },
   { key: 'weather', label: 'Weather', title: 'Weather over each filter’s sampling window: ERA5 at every SPARTAN site, the airport station at Addis' },
   { key: 'aethalometer', label: 'Aethalometer', title: 'MA350 aethalometers at the focus sites (Instruments section)' },
@@ -195,13 +195,13 @@ const LANDING_TAB = (SHARE_TABS.find((t) => TABS.some((x) => x.key === t)) ?? 'c
 const MEETINGS: { key: string; label: string; title?: string }[] = [
   { key: 'followup', date: '2026-09-17', title: 'The 17 Sep meeting’s follow-ups: the analog bias check and the figures behind it' },
   { key: 'satoshi', date: '2026-10-02', title: 'Satoshi’s 2 Oct questions: analog overlap, the swap test, VIP, the fit ladder and the envelope' },
-  { key: 'hips-linearise', date: '2026-11-10', title: 'Linearising HIPS at Addis: the IMPROVE bend, the inversion, the correction on every filter and the intercept it removes, at any ceiling' },
-  { key: 'hips-parts', date: '2026-11-16', title: 'HIPS on dark filters, part by part: where IMPROVE shows it, what linearising does to a filter, Addis, and how it is made for every SPARTAN site' },
-  { key: 'hips-checks', date: '2026-11-24', title: 'HIPS bend checks from the 19 Nov meeting: every IMPROVE filter and the curve fitted to single filters, the curve in Fabs against EC, and Addis and Delhi below an optical-depth cut with the MAC for slope 1' },
-  { key: 'hips-warren', date: '2026-11-24', title: 'Warren White’s deposit model and ours: whether ours is an extreme version of his, what each does to Addis and the network, how much SPARTAN’s unknown support screen matters, and the answers to what Ann asked on 19 Nov' },
-  { key: 'hips-story', date: '2026-11-19', title: 'Linearising HIPS across SPARTAN: the effect, the fix, where it is expected and seen, and the same filters before and after when it is applied per filter or per site' },
-  ...SPEC_MEETINGS.map((m) => ({ key: m.id, date: m.date, title: m.title })),
-].sort((a, b) => b.date.localeCompare(a.date)).map(({ date, ...m }) => ({ ...m, label: meetingLabel(date) }))
+  { key: 'hips-linearise', date: '2026-11-10', short: 'Linearising HIPS', title: 'Linearising HIPS at Addis: the IMPROVE bend, the inversion, the correction on every filter and the intercept it removes, at any ceiling' },
+  { key: 'hips-parts', date: '2026-11-16', short: 'HIPS on dark filters', title: 'HIPS on dark filters, part by part: where IMPROVE shows it, what linearising does to a filter, Addis, and how it is made for every SPARTAN site' },
+  { key: 'hips-checks', date: '2026-11-24', short: 'HIPS bend checks', title: 'HIPS bend checks from the 19 Nov meeting: every IMPROVE filter and the curve fitted to single filters, the curve in Fabs against EC, and Addis and Delhi below an optical-depth cut with the MAC for slope 1' },
+  { key: 'hips-warren', date: '2026-11-24', short: 'Warren’s deposit model', title: 'Warren White’s deposit model and ours: whether ours is an extreme version of his, what each does to Addis and the network, how much SPARTAN’s unknown support screen matters, and the answers to what Ann asked on 19 Nov' },
+  { key: 'hips-story', date: '2026-11-19', short: 'HIPS across SPARTAN', title: 'Linearising HIPS across SPARTAN: the effect, the fix, where it is expected and seen, and the same filters before and after when it is applied per filter or per site' },
+  ...SPEC_MEETINGS.map((m) => ({ key: m.id, date: m.date, short: m.short, title: m.title })),
+].sort((a, b) => b.date.localeCompare(a.date)).map(({ date, ...m }) => ({ ...m, label: meetingLabel(date, 'short' in m ? m.short : undefined) }))
 type MeetingKey = string
 /** the header's page menu (components/NavMenu): tabs in groups, the meeting pages under Meetings */
 const tabItem = (key: string): NavItem[] => TABS.filter((t) => t.key === key && shared(t.key))
@@ -1701,7 +1701,7 @@ export default function App() {
           <button className="btn" type="button" onClick={() => setNetwork('focus')}>Open bundled focus sites</button></div>}
         <LinkProblem />
         {tab === 'custom' && <SectionPage sec={sec} setSec={setSec} isTab={isOpenable} />}
-        {tab === HUB_TAB && <InvestigationsPage areas={HUB_AREAS} history={research.history} canOpen={isOpenable} onOpen={(t, p) => openTab(t, undefined, p ?? AREAS.find((a) => a.tab === t)?.pages[0]?.key)} />}
+        {tab === HUB_TAB && <InvestigationsPage areas={HUB_AREAS} history={research.history} questionRecords={research.questionRecords} canOpen={isOpenable} onOpen={(t, p) => openTab(t, undefined, p ?? AREAS.find((a) => a.tab === t)?.pages[0]?.key)} />}
         {tab === 'availability' && <DataAvailabilityPage />}
         {tab === 'builder' && <ChartBuilderPage rows={rows} meta={meta} enabled={builderEnabled} />}
         {tab === 'census' && <><AreaHeader area="Census" pages={CENSUS_PAGES} value="census" onPage={() => {}} /><CensusPage census={census} /></>}

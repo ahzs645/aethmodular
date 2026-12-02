@@ -178,6 +178,7 @@
   },
   {
    "title": "Specification curve — every Addis configuration, sorted by the intercept it produces",
+   "id": "spec-curve",
    "component": "SpecCurve",
    "tab": "calibration",
    "file": "charts/calibration/SpecCurve.tsx"
@@ -232,6 +233,7 @@
   },
   {
    "title": "Scatterplot — the crossplot family",
+   "id": "scatter",
    "component": "Scatterplot",
    "tab": "correlation",
    "file": "charts/correlation/Scatterplot.tsx"
@@ -322,6 +324,7 @@
   },
   {
    "title": "Stacked bars — what the PM2.5 is made of, per site and season",
+   "id": "composition",
    "component": "CompositionTreemap",
    "tab": "partOfWhole",
    "file": "charts/partOfWhole/CompositionTreemap.tsx"
@@ -412,18 +415,21 @@
   },
   {
    "title": "Monthly climate and the season calendar — one panel per site",
+   "id": "weather-climate",
    "component": "MonthlyClimate",
    "tab": "weather",
    "file": "charts/weather/MonthlyClimate.tsx"
   },
   {
    "title": "Polar plot — the measurement by wind direction and speed",
+   "id": "weather-polar",
    "component": "PolarPlot",
    "tab": "weather",
    "file": "charts/weather/PolarPlot.tsx"
   },
   {
    "title": "Pollution rose — the measurement by where the air came from",
+   "id": "weather-pollution-rose",
    "component": "PollutionRose",
    "tab": "weather",
    "file": "charts/weather/PollutionRose.tsx"
@@ -437,6 +443,7 @@
   },
   {
    "title": "Rain washout — the measurement by how wet each filter's window was",
+   "id": "weather-washout",
    "component": "RainWashout",
    "tab": "weather",
    "file": "charts/weather/RainWashout.tsx"
@@ -471,12 +478,14 @@
   },
   {
    "title": "Wind roses — where the air came from while the filters sampled",
+   "id": "weather-roses",
    "component": "WindRoses",
    "tab": "weather",
    "file": "charts/weather/WindRoses.tsx"
   },
   {
    "title": "The measurement by wind speed — dilution or transport",
+   "id": "weather-wind-speed",
    "component": "WindSpeedConcentration",
    "tab": "weather",
    "file": "charts/weather/WindSpeedConcentration.tsx"
@@ -529,14 +538,6 @@
    "component": "FullRangeVibesStatus",
    "tab": "baseline",
    "file": "components/FullRangeVibesStatus.tsx"
-  },
-  {
-   "title": "Spectra",
-   "id": "satoshi-spectra",
-   "component": "SatoshiSpectra",
-   "tab": "meeting",
-   "meeting": "satoshi",
-   "file": "components/SatoshiSpectra.tsx"
   },
   {
    "title": "Spectra",
@@ -601,32 +602,6 @@
    "component": "ValidationFigures",
    "tab": "baseline",
    "file": "components/VibesValidation.tsx"
-  },
-  {
-   "title": "For every chart on this page",
-   "component": "PageChoices",
-   "tab": "baseline",
-   "file": "lib/pageChoices.tsx"
-  },
-  {
-   "title": "For every chart on this page",
-   "component": "PageChoices",
-   "tab": "meeting",
-   "meeting": "satoshi",
-   "file": "lib/pageChoices.tsx"
-  },
-  {
-   "title": "For every chart on this page",
-   "component": "PageChoices",
-   "tab": "blanks",
-   "file": "lib/pageChoices.tsx"
-  },
-  {
-   "title": "For every chart on this page",
-   "component": "PageChoices",
-   "tab": "meeting",
-   "meeting": "followup",
-   "file": "lib/pageChoices.tsx"
   },
   {
    "title": "Held-out IMPROVE vs Addis intercepts — the calibration predicts its own held-out sites with a near-zero intercept; Addis does not",
@@ -2142,7 +2117,7 @@
    "file": "pages/BaselineExternalPilot.tsx"
   },
   {
-   "title": "Every filter with HIPS and frozen FTIR EC",
+   "title": "Every corrected spectrum: two local bands",
    "id": "baseline-spectral-sites",
    "component": "AllFilterScatter",
    "tab": "baseline",
@@ -2150,7 +2125,6 @@
   },
   {
    "title": "Completed rank-70 calibration selection and routing",
-   "id": "baseline-followup",
    "component": "BaselineFollowup",
    "tab": "baseline",
    "file": "pages/BaselineFollowup.tsx"

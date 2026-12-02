@@ -1,45 +1,26 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty } from '@/components/ChartFrame'
-import { XAxis, YAxis } from '@/components/Axes'
 import { Panels } from '@/components/Panels'
 import { histogramSeries, SweepPlot, type SweepSeries } from '@/components/SweepPlot'
-import { useTooltip } from '@/hooks/useTooltip'
 import { fmt, signed } from '@/lib/format'
-import { FONT, INK } from '@/lib/theme'
+import { INK } from '@/lib/theme'
 import { seasonOnly } from '@/lib/seasons'
 import type { MetaFile } from '@/lib/types'
 import { seasonsForSite } from '@/siteSeasons'
 import { DOW, MONTH_NAME, SCREEN_TEXT, channelName, type Channel, type Screen, type Series } from './data'
 import { dayToDay, quantileSorted, summarize } from './stats'
 
-interface Bar { key: string; label: string; value: number; color: string; tip: string[] }
-const M = { top: 24, right: 12, bottom: 44, left: 52 }
-
-/** A small bar panel on a category axis, bars up or down from zero (the histogram panel is a SweepPlot). */
-function BarPanel({ bars, width, height = 220, title, yLabel }: { bars: Bar[]; width: number; height?: number; title: string; yLabel: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const tip = useTooltip(ref)
-  const iw = Math.max(120, width - M.left - M.right), ih = height - M.top - M.bottom
-  const band = d3.scaleBand<string>().domain(bars.map((b) => b.key)).range([0, iw]).padding(0.18)
-  const vs = bars.map((b) => b.value)
-  const y = d3.scaleLinear().domain([Math.min(0, d3.min(vs) ?? 0), Math.max(0, d3.max(vs) ?? 1) || 1]).range([ih, 0]).nice()
-  const labelOf = new Map(bars.map((b) => [b.key, b.label]))
-  return (
-    <div ref={ref} style={{ position: 'relative' }}>
-      <svg width={width} height={height} fontFamily={FONT.family}>
-        <text x={M.left} y={14} fontSize={12} fontWeight={600} fill={INK.text}>{title}</text>
-        <g transform={`translate(${M.left},${M.top})`}>
-          <YAxis scale={y} x={0} gridWidth={iw} tickCount={4} label={yLabel} labelX={-38} />
-          {bars.map((b) => <rect key={b.key} x={band(b.key) ?? 0} width={band.bandwidth()} y={y(Math.max(0, b.value))} height={Math.abs(y(b.value) - y(0))} fill={b.color} fillOpacity={0.8}
-            {...tip.bind(b.tip)} />)}
-          <line x1={0} x2={iw} y1={y(0)} y2={y(0)} stroke={INK.axis} />
-          <XAxis scale={band} y={ih} format={(k: string) => labelOf.get(k) ?? k} />
-        </g>
-      </svg>
-      {tip.node}
-    </div>
-  )
+interface Bar { key: string; label: string; value: number; color: string; season?: string; tip: string[] }
+/** Keep the category order (including months with the same initial) on the shared bar axis. */
+function BarPanel({ bars, width, title, yLabel }: { bars: Bar[]; width: number; title: string; yLabel: string }) {
+  const labels = new Map(bars.map(b => [b.key, b.label]))
+  const points = bars.map(b => ({ x: b.key, y: b.value, barColor: b.color, season: b.season, tip: b.tip }))
+  const range = [Math.min(0, d3.min(bars, b => b.value) ?? 0), Math.max(0, d3.max(bars, b => b.value) ?? 0) || 1]
+  const yDomain = d3.scaleLinear().domain(range).nice().domain() as [number, number]
+  return <SweepPlot title={title} width={width} height={220} xScale="point" yDomain={yDomain} yLabel={yLabel} reference={0}
+    barWidth={0.8} xFormat={key => labels.get(key) ?? key}
+    series={[{ id: title, label: title, color: INK.accent, bar: true, fill: 0.8, points }]} />
 }
 
 /** Day pairs per change bin, the outer bins collecting everything beyond ±3 SD (as the notebook clipped): falls blue, rises red. */
@@ -79,7 +60,7 @@ export function Episodes({ s, meta, screen, channel }: {
     const seasons = seasonsForSite(meta, s.inst.site)
     const bySeason: Bar[] = seasons.map((se) => {
       const n = high.filter((d) => d.season?.name === se.name).length, all = s.days.filter((d) => d.season?.name === se.name && get(d) !== null).length
-      return { key: se.name, label: seasonOnly(se.name).replace(/ \(.*\)$/, ''), value: n, color: se.color, tip: [seasonOnly(se.name), `${n} of the ${high.length} high days`, `${fmt(all ? (100 * n) / all : null, 1)} % of the season's ${all} days`] }
+      return { key: se.name, season: se.name, label: seasonOnly(se.name).replace(/ \(.*\)$/, ''), value: n, color: se.color, tip: [seasonOnly(se.name), `${n} of the ${high.length} high days`, `${fmt(all ? (100 * n) / all : null, 1)} % of the season's ${all} days`] }
     })
     const byDow: Bar[] = DOW.map((name, i) => {
       const n = high.filter((d) => d.dow === i).length

@@ -243,7 +243,9 @@ function AllFilterScatter({ rows, mode, method, onMethod, site, onSite, mac, dem
   const markMode = useExclMode() === 'mark'
   const out = markMode ? inSite.filter(r => !isCounted(String(r.id))) : []
   const counts = Object.fromEntries(['Addis', 'Bishoftu'].map(s => [s, points.filter(r => r.site === s).length]))
-  const title = optical ? 'Every filter with HIPS and frozen FTIR EC' : 'Every corrected spectrum: two local bands'
+  const opticalTitle = 'Every filter with HIPS and frozen FTIR EC'
+  const spectralTitle = 'Every corrected spectrum: two local bands'
+  const title = optical ? opticalTitle : spectralTitle
   // Keep axis scales fixed while the site selector changes, so a filtered
   // cloud can still be compared against the complete-cohort view.
   const xext = d3.extent(allPoints, r => r.xv)
@@ -270,7 +272,7 @@ function AllFilterScatter({ rows, mode, method, onMethod, site, onSite, mac, dem
   const tipContent = <>{note}<p>Separate fits use only each site's paired points and cover that site's observed x range. Fit equations describe the displayed pairs; saved EC calibrations remain frozen.</p></>
   // the optical panel compares like with like (µg/m³ on both axes): the shared 1:1 crossplot, on a domain fixed
   // across the site selector so a filtered cloud still compares with the full one
-  if (optical) return <ChartFrame id="baseline-optical-sites" title={title} tip={tipContent} controls={controls}>
+  if (optical) return <ChartFrame id="baseline-optical-sites" title={opticalTitle} tip={tipContent} controls={controls}>
     <div className="chart-wrap centered">
       <Crossplot title="" maxSide={460} domain={xDomain} errorRatio={demingLambda} grouping={fitGrouping as FitGrouping | 'none'}
         xLabel={`HIPS Fabs ÷ MAC ${mac} (µg/m³)`} yLabel="Frozen FTIR EC prediction (µg/m³)"
@@ -283,7 +285,7 @@ function AllFilterScatter({ rows, mode, method, onMethod, site, onSite, mac, dem
   // (pooled or per site, λ = 1) refit the counted points, their summary above the axes
   const bandPoints: ScatterPoint[] = inSite.map(r => ({ x: r.xv, y: r.yv, key: r.site + r.id, id: String(r.id), rec: siteRecord(r, title, mac), site: r.site,
     color: siteColor(r.site), r: r.site === 'Bishoftu' ? 5 : 3.4, level: r.site === 'Bishoftu' ? 'sparse' : 'dense', tip: [pointTip(r)] }))
-  return <ChartFrame id="baseline-spectral-sites" title={title} tip={tipContent} controls={controls}>
+  return <ChartFrame id="baseline-spectral-sites" title={spectralTitle} tip={tipContent} controls={controls}>
     <div className="chart-wrap centered" role="img" aria-label={`${title}: ${counts.Addis} Addis and ${counts.Bishoftu} Bishoftu points`}>
       <ScatterPlot points={bandPoints} xDomain={xDomain} yDomain={yDomain} maxSide={400} margin={{ top: 14, right: 18, bottom: 46, left: 72 }} labelX={-60}
         xFormat={(v) => fmt(+v, 3)} yFormat={(v) => fmt(+v, 3)} fit={fitGrouping as FitGrouping | 'none'} errorRatio={1}

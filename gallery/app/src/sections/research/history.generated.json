@@ -586,14 +586,6 @@
           "primaryExports": [
             "ml/decision.json"
           ]
-        },
-        {
-          "tab": "ml",
-          "page": "decision",
-          "label": "Decision workbook",
-          "primaryExports": [
-            "ml/decision.json"
-          ]
         }
       ],
       "notebook": {
@@ -724,11 +716,6 @@
           "tab": "research",
           "page": "filter-only",
           "label": "Filter-only transfer limits"
-        },
-        {
-          "tab": "research",
-          "page": "filter-only",
-          "label": "Filter-only transfer limits"
         }
       ],
       "notebook": {
@@ -750,11 +737,6 @@
       "summary": "Nine reproducible figures from the frozen 545 diagnostic / 480 ratio pairs. Details belong in the notes below each chart. Reported dates do not establish active sampling intervals.",
       "caveats": [],
       "charts": [
-        {
-          "tab": "research",
-          "page": "filter-only",
-          "label": "Filter-only transfer limits"
-        },
         {
           "tab": "research",
           "page": "filter-only",
@@ -1099,11 +1081,6 @@
       "summary": "Six reproducible figure families. The workflow verifies frozen input hashes, reapplies the canonical exclusion registry to original replicate IDs, and uses get_clean_data before diagnostic statistics. The 480 ratio points must be a subset of the 545 diagnostic points. ChemSpec and instrument timing gaps do not alter these populations. No uncertainty-weighted or independent EC calibration fit is performed.",
       "caveats": [],
       "charts": [
-        {
-          "tab": "research",
-          "page": "filter-only",
-          "label": "Filter-only transfer limits"
-        },
         {
           "tab": "research",
           "page": "filter-only",

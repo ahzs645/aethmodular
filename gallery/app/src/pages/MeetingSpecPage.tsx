@@ -2,10 +2,12 @@ import type { ReactNode } from 'react'
 import { ExplainOnly } from '@/components/ChartFrame'
 import { ExportState } from '@/components/ExportState'
 import { BundleContext, Figure, type MeetingBundle } from '@/components/Figure'
+import { MeetingFigureLink } from '@/components/MeetingFigureLink'
 import { PageToc } from '@/components/PageToc'
 import { useExport } from '@/lib/data'
 import { Markdown } from '@/lib/markdown'
 import type { MeetingSpec } from '@/meetings/types'
+import { sameTableFigures } from '@/meetings'
 
 /**
  * Draws a declared meeting (src/meetings/*.meeting.ts): each section's text as
@@ -37,7 +39,9 @@ export function MeetingSpecPage({ spec }: { spec: MeetingSpec }) {
           return <div key={s.id} id={`sec-${spec.id}-${s.id}`}>
             {figures.length ? <h2 className="meeting-section-title">{s.title}</h2> : <TextPanel title={s.title}>{body}</TextPanel>}
             <div className={s.columns === 2 ? 'figure-pair' : undefined}>
-              {figures.map((f, i) => <Figure key={f.id ?? i} {...f} about={i === 0 ? body : undefined} />)}
+              {figures.map((f, i) => <Figure key={f.id ?? i} {...f} about={i === 0 ? body : undefined}
+                aside={f.id && Array.from(sameTableFigures.get(f.id) ?? [], id =>
+                  <p key={id} className="chart-note">Compare the same table in <MeetingFigureLink id={id} />.</p>)} />)}
             </div>
           </div>
         })}
