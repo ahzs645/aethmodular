@@ -227,7 +227,7 @@ The publish scripts also leave the section's data folders out of the archive
 (`gallery/share/sections.py`), and `build_share.py` refuses a private tab. A local
 `npm run dev` or `npm run build` includes everything.
 
-`"public": "unlisted"` works like the Experimental tab. A public build compiles the section and
+`"public": "unlisted"` makes a section link-only. A public build compiles the section and
 publishes its data, but the header menu and the search leave its tabs out. They open from a link
 (`#tab=aethalometer`, `&aep=<page>` for a sub-page), and the menu shows the section's group while
 one is open. Its per-filter fields (the aethalometer's BCc and AAE columns) join the other tabs'

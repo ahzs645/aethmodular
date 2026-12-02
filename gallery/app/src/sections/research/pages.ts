@@ -1,6 +1,6 @@
 /**
  * The Research diagnostics tab's sub-pages, in menu order. Each is its own file under ./pages and takes
- * SectionPageProps; list it here. The index page stays first.
+ * SectionPageProps; list it here.
  */
 import type { ComponentType } from 'react'
 import type { SamplePreset } from '@/lib/samplePresets'
@@ -48,9 +48,9 @@ const COUNTED = { excl: '1' }
 const NOTEBOOK = { excl: '1', cal: 'dry_feb' }
 
 export const RESEARCH_PAGES: (SectionPage & { Page: ComponentType<SectionPageProps> })[] = [
-  { key: 'index', label: 'Index', title: 'What each page here reproduces', Page: Index, hidden: true },
   // research-spectra
   { key: 'band-1617', label: '1617 cm⁻¹ band', title: 'ftir_12, ftir_38: what the Addis ~1600 cm⁻¹ band is, by peak position, companion bands and PMF', samples: FIVE, Page: Band1617 },
+  { key: 'index', label: 'Index', title: 'What each page here reproduces', Page: Index },
   { key: 'mac-choice', label: 'MAC 6 vs 10', title: 'ftir_16, ftir_19: MAC 6 and 10 applied across every calibration, and the IMPROVE implied-MAC bridge', samples: { label: 'Addis Ababa, the export\'s exclusions counted', samples: { ssites: 'ETAD', ...COUNTED } }, Page: MacChoice },
   { key: 'provisional-ec', label: 'Provisional Addis EC', title: 'ftir_29, ftir_30: the corrected calibration’s Addis EC series as a product, and where its validation stops', samples: { label: 'Addis Ababa, the explorer\'s filters and calendar', samples: { ssites: 'ETAD', ...NOTEBOOK } }, Page: ProvisionalSeries },
   { key: 'applicability', label: 'Applicability domain', title: 'ftir_36, ftir_39, ftir_50, char_12: in-domain at Addis, and why that is not validity', samples: { label: 'The five calibration sites, the export\'s exclusions counted', samples: { ssites: FIVE_CODES, ...COUNTED } }, Page: Applicability },

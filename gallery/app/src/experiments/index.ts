@@ -12,13 +12,11 @@ export const isTopicTab = (t: string | null | undefined): t is TopicTab => !!t &
 
 export interface Experiment { key: string; label: string; title: string
   /** the area (tab) the page belongs to */
-  area: TopicTab
-  /** left out of the header menu, the Investigations card and the page picker; opens only from a link (#tab=<area>&xp=<key>) */
-  hidden?: boolean }
+  area: TopicTab }
 
 export const EXPERIMENTS: Experiment[] = [
-  { key: 'plan', area: 'protocol', label: 'Test plan', title: 'The 22 Oct protocol review: every test, what it asks and where it stands', hidden: true },
   { key: 'flag', area: 'protocol', label: '1–2 · What the flag sees', title: 'Ablation ladder, coverage curves and missed failures for the "impacted" flag' },
+  { key: 'plan', area: 'protocol', label: 'Test plan', title: 'The 22 Oct protocol review: every test, what it asks and where it stands' },
   { key: 'analogs', area: 'protocol', label: '3 · Loading-matched analogs', title: 'Calibration neighbours chosen by deposited mass as well as spectral shape' },
   { key: 'attribution', area: 'protocol', label: '4 · Attribution grid', title: 'Preprocessing × window × pool × k on the same filters, with interactions' },
   { key: 'selector', area: 'protocol', label: '5 · Error-predicting selector', title: 'Pick the model with the smallest predicted error, or abstain' },
@@ -36,10 +34,10 @@ export const EXPERIMENTS: Experiment[] = [
   { key: 'tor', area: 'protocol', label: 'Adama TOR study', title: 'The Adama TOR pilot against IMPROVE and SPARTAN: where it sits, where it would need to sit, and what counts as a pass' },
 ]
 export const EXPERIMENT_KEYS = EXPERIMENTS.map((e) => e.key)
-/** an area's pages, in menu order; `listed` leaves out the hidden ones (the test plan) */
-export const experimentsOf = (tab: TopicTab, listed = false) => EXPERIMENTS.filter((e) => e.area === tab && (!listed || !e.hidden))
+/** an area's pages, in menu order */
+export const experimentsOf = (tab: TopicTab) => EXPERIMENTS.filter((e) => e.area === tab)
 /** the page an area opens on */
-export const defaultExperiment = (tab: TopicTab) => experimentsOf(tab, true)[0].key
+export const defaultExperiment = (tab: TopicTab) => experimentsOf(tab)[0].key
 export const areaOfExperiment = (key: string): TopicTab | undefined => EXPERIMENTS.find((e) => e.key === key)?.area
 
 /** pages that left the topic areas for another tab: the old key, and the tab and `aep` page they open now */

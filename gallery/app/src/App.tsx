@@ -129,11 +129,7 @@ const SplitFit = lazyView(() => import('@/charts/correlation/SplitFit').then(m =
 const NetworkRankPlacement = lazyView(() => import('@/charts/ranking/NetworkRankPlacement').then(m => m.NetworkRankPlacement))
 const PmfDiagnostics = lazyView(() => import('@/charts/pmf/PmfDiagnostics').then(m => m.PmfDiagnostics))
 
-/**
- * Tabs mirror the react-graph-gallery categories, plus the census. `hidden` tabs
- * stay out of the tab row but still open from a link (#tab=census); the row shows
- * one while it is the open tab.
- */
+/** Tabs mirror the react-graph-gallery categories and include the investigation areas. */
 const TABS = [
   { key: 'census', label: 'Census', title: 'What the notebooks already draw, mapped onto the gallery’s chart types' },
   { key: 'dashboard', label: 'Dashboard', title: 'Your own page of gallery charts: add, arrange and size tiles' },
@@ -173,19 +169,9 @@ const SECTIONS = [instruments, research, ml].filter((s) => s.tabs.length)
 const SECTION_TABS = new Map(SECTIONS.flatMap((s) => s.tabs.map((t) => [t.key, t] as const)))
 const SECTION_OWNED = new Set<string>(Object.values(SECTIONS_MANIFEST.sections).flatMap((s) => s.tabs))
 const shared = (key: string) => (!SECTION_OWNED.has(key) || SECTION_TABS.has(key)) && (SHARE_TABS.length === 0 || SHARE_TABS.includes(key))
-/** a public build (VITE_PUBLIC_BUILD=1) leaves the topic areas (HIPS loading effect, Calibration protocol review, VIBES
- *  baseline: the old Experimental pages) out of the menu and the Investigations cards: they open only from a link
- *  (#tab=hips-loading), and the menu lists them only while one is open. VITE_SHOW_EXPERIMENTAL=1 lists them there too;
- *  any other build always lists them. */
-const SHOW_EXPERIMENTAL = import.meta.env.VITE_PUBLIC_BUILD !== '1' || import.meta.env.VITE_SHOW_EXPERIMENTAL === '1'
-/** a public build's tabs of sections marked "unlisted": compiled, but like Experimental they open from a link
- *  (#tab=aethalometer), and the menu shows their group only while one is open. Any other build lists them. */
-const UNLISTED = new Set<string>(import.meta.env.VITE_PUBLIC_BUILD === '1'
+/** Tabs of sections marked "unlisted" in a public build open from links and appear in the menu while open. */
+const UNLISTED_TABS = new Set<string>(import.meta.env.VITE_PUBLIC_BUILD === '1'
   ? Object.values(SECTIONS_MANIFEST.sections as Record<string, { public: boolean | 'unlisted'; tabs: string[] }>).filter((s) => s.public === 'unlisted').flatMap((s) => s.tabs) : [])
-/** a public build also leaves the Census out of the menu, the search and the Investigations cards (#tab=census still opens it) */
-const PUBLIC_UNLISTED = import.meta.env.VITE_PUBLIC_BUILD === '1' ? ['census'] : []
-/** tabs the menu, the ⌘K search and the Investigations cards leave out unless one is open */
-const UNLISTED_TABS = new Set<string>([...UNLISTED, ...PUBLIC_UNLISTED, ...(SHOW_EXPERIMENTAL ? [] : TOPIC_TABS)])
 const isTab = (v: string | null): v is TabKey => !!v && shared(v) && TABS.some((t) => t.key === v)
 /** whether a link can open a tab in this build (`satoshi` is an old name for a meeting page) */
 const isOpenable = (t: string) => isTab(t) || t === 'satoshi'
@@ -212,8 +198,8 @@ const tabItem = (key: string): NavItem[] => TABS.filter((t) => t.key === key && 
  */
 const AREA_TABS = [...new Set(['meeting', ...TOPIC_TABS, 'research', 'ml', 'aethalometer', ...SECTION_TABS.keys(), 'availability', 'census'])].filter(shared)
 const areaPages = (t: string): readonly AreaPage[] =>
-  t === 'meeting' ? MEETINGS : isTopicTab(t) ? experimentsOf(t, true) : t === 'availability' ? AVAILABILITY_VIEWS : t === 'census' ? CENSUS_PAGES
-    : (SECTION_TABS.get(t)?.pages ?? []).filter((p) => !p.hidden)
+  t === 'meeting' ? MEETINGS : isTopicTab(t) ? experimentsOf(t) : t === 'availability' ? AVAILABILITY_VIEWS : t === 'census' ? CENSUS_PAGES
+    : SECTION_TABS.get(t)?.pages ?? []
 /** the Census is one page */
 const CENSUS_PAGES: AreaPage[] = [{ key: 'census', label: 'Notebook chart census', title: 'Every figure-producing notebook cell, classified by chart type, against what the gallery already draws' }]
 const tabTitle = (t: string) => { const x = TABS.find((y) => y.key === t); return x && 'title' in x ? x.title : '' }
@@ -259,7 +245,7 @@ const AVAILABILITY_KEYS = AVAILABILITY_VIEWS.map((v) => v.key)
 const OTHER_SITE = '__other_site'
 
 /** what the ⌘K search offers: the tabs this build shows (lib/headerNav) */
-const NAV_TABS = TABS.filter((t) => shared(t.key) && !('hidden' in t && t.hidden) && !UNLISTED_TABS.has(t.key)).map((t) => ({ key: t.key as string, label: t.label as string, title: 'title' in t ? t.title as string : undefined,
+const NAV_TABS = TABS.filter((t) => shared(t.key) && !UNLISTED_TABS.has(t.key)).map((t) => ({ key: t.key as string, label: t.label as string, title: 'title' in t ? t.title as string : undefined,
   // the Dashboard opens from its own header button (DashboardButton), and the search lists it with the charts
   group: t.key === 'dashboard' ? 'Charts' : NAV_GROUPS.find((g) => g.items.some((i) => i.tab === t.key))?.label ?? 'Investigations' }))
 // Keep existing #tab=satoshi links working under the shared Meeting tab.
@@ -830,7 +816,7 @@ export default function App() {
   const aeronet = useAeronet(weatherCodes)
   // and the compiled sections' own per-filter fields (the aethalometer); none in a build that omits them,
   // and an unlisted section's only on its own tab, so the other tabs' pickers don't show its group
-  const instrumentFields = instruments.useFields(instruments.tabs.some((t) => UNLISTED.has(t.key)) && !instruments.tabs.some((t) => t.key === tab) ? [] : weatherCodes)
+  const instrumentFields = instruments.useFields(instruments.tabs.some((t) => UNLISTED_TABS.has(t.key)) && !instruments.tabs.some((t) => t.key === tab) ? [] : weatherCodes)
   // the pick on top: the chosen sites, coloured in selection order (`paint` gives a row its site's colour)
   const netView = useMemo(() => {
     if (!netBase) return null

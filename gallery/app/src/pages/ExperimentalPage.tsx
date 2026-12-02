@@ -3,7 +3,7 @@ import { PageToc } from '@/components/PageToc'
 import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
 import { AreaHeader } from '@/components/AreaHeader'
 import { useExport } from '@/lib/data'
-import { EXPERIMENTS, type TopicTab } from '@/experiments'
+import { EXPERIMENTS, experimentsOf, type TopicTab } from '@/experiments'
 import { INK } from '@/lib/theme'
 import { FlagStudy } from '@/pages/experimental/FlagStudy'
 import { AnalogsStudy } from '@/pages/experimental/AnalogsStudy'
@@ -33,8 +33,7 @@ const TorStudy = lazy(() => import('@/pages/experimental/TorStudy').then((m) => 
 export function ExperimentalPage({ area, label, experiment, onPick }: { area: TopicTab; label: string; experiment: string; onPick: (key: string) => void }) {
   return (
     <PageToc>
-      {/* a hidden page (the test plan) joins the picker only while it is open */}
-      <AreaHeader area={label} pages={EXPERIMENTS.filter((e) => e.area === area && (!e.hidden || e.key === experiment))} value={experiment} onPage={onPick} />
+      <AreaHeader area={label} pages={experimentsOf(area)} value={experiment} onPage={onPick} />
       {experiment === 'plan' && <TestPlan onPick={onPick} />}
       {experiment === 'flag' && <FlagStudy />}
       {experiment === 'analogs' && <AnalogsStudy />}

@@ -2109,17 +2109,16 @@ html[data-single='1'] .configuration-section[data-single-path] { border: 0; bord
 }
 
 /* the Investigations tab's area cards (pages/InvestigationsPage) and each area's heading (components/AreaHeader) */
-.area-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; align-items: stretch; }
+.area-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; align-items: start; }
 .area-card { display: flex; flex-direction: column; gap: 8px; margin: 0; }
 .area-card-head { display: flex; align-items: baseline; gap: 8px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .area-card-head strong { font-size: calc(15px * var(--text-scale)); }
 .area-card-head:hover strong, .area-card-head:focus-visible strong { color: var(--accent); }
 .area-card-n { margin-left: auto; font-family: var(--mono); font-size: calc(11px * var(--text-scale)); color: var(--ink-muted); white-space: nowrap; }
 .area-card-about { margin: 0; font-size: calc(12.5px * var(--text-scale)); color: var(--ink-muted); line-height: 1.45; }
-.area-card-pages { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.area-card-pages { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
 .area-card-link { border: 0; background: none; padding: 2px 0; font: inherit; font-size: calc(12.5px * var(--text-scale)); color: var(--accent); text-align: left; cursor: pointer; }
 .area-card-link:hover, .area-card-link:focus-visible { text-decoration: underline; outline: none; }
-.area-card-open { align-self: flex-start; }
 .area-back { border: 0; background: none; padding: 0; margin: 0 0 4px; font: inherit; font-size: calc(11.5px * var(--text-scale)); color: var(--ink-muted); cursor: pointer; }
 .area-back:hover, .area-back:focus-visible { color: var(--accent); outline: none; }
 
