@@ -79,11 +79,39 @@ def read_factors(path, n, m, k):
     return g,h
 
 
+OVERFLOW_TOLERANT_FIELDS = (7, 8)  # 0-based: report fields 8 and 9, fixed-width integer diagnostics
+
+
+def report_fields(report):
+    """Parse the 10-field native PMFreport line.
+
+    ME-2 writes report fields 8 and 9 as fixed-width integers; on large inputs
+    (ETAD 246 x 1591, ~78,500 scaled residuals above 4) Fortran prints them as
+    '****'. Only those two diagnostics may overflow, and they are recorded as
+    overflowed rather than guessed. Every other field, including all Q values,
+    must still parse as a finite number.
+    """
+    tokens = report.split()
+    if len(tokens)!=10:
+        raise ValueError('Unexpected native PMFreport format')
+    values, overflowed = [], []
+    for i,token in enumerate(tokens):
+        if i in OVERFLOW_TOLERANT_FIELDS and token and set(token)=={'*'}:
+            values.append(np.nan)
+            overflowed.append(i+1)
+            continue
+        values.append(float(token.replace('D','E')))
+    row = np.asarray(values)
+    strict = np.ones(row.size,dtype=bool)
+    strict[[f-1 for f in overflowed]] = False
+    if row[0]!=1 or not np.isfinite(row[strict]).all():
+        raise ValueError('Unexpected native PMFreport format')
+    return row, overflowed
+
+
 def verification(x,u,g,h,report):
     """Recompute Q(true), allowing only bounded native text-output rounding."""
-    row = np.asarray([float(v.replace('D','E')) for v in report.split()])
-    if len(row)!=10 or row[0]!=1 or not np.isfinite(row).all():
-        raise ValueError('Unexpected native PMFreport format')
+    row, overflowed = report_fields(report)
     residual = (x-g@h)/u
     q = float(np.sum(residual**2))
     # Original .dat uses five significant decimal digits. Each printed factor's
@@ -97,7 +125,9 @@ def verification(x,u,g,h,report):
     if abs(q-native_q)>bound:
         raise ValueError(f'Native reconstruction Q mismatch: {q} vs {native_q}; rounding bound {bound}')
     return {'Q_true':q,'native_Q_true':native_q,'native_Q_main':float(row[3]),
-            'native_Q_aux':float(row[4]),'native_report':row.tolist(),
+            'native_Q_aux':float(row[4]),
+            'native_report':[None if not np.isfinite(v) else float(v) for v in row],
+            'native_report_overflowed_fields':overflowed,
             'Q_rounding_bound':bound,'native_iterations':int(row[1]),
             'weighted_rmse_true':float(np.sqrt(np.mean(residual**2))),
             'fraction_abs_scaled_residual_gt3':float(np.mean(abs(residual)>3)),

@@ -96,7 +96,7 @@ def run_case(data, output, *, dataset_id, factors=(5,), seeds=(1, 10, 100), engi
         'esat_method': esat_method if engine == 'esat' else None,
         'native_timeout': native_timeout if engine == 'epa-pmf5' else None,
         'native_runtime_hash_contract': 'official-EPA-PMF5-unchanged' if engine == 'epa-pmf5' else None,
-        'native_driver_git_blob': 'da2ae8291ed0d592767f51ac37e85c72516334ab' if engine == 'epa-pmf5' else None}
+        'native_driver_git_blob': '4dcafa9e9f0a121ddd8cab023931aaa448272e2b' if engine == 'epa-pmf5' else None}
     request = {'schema': 'aethmodular-pmf-request/2', 'dataset_id': str(dataset_id),
         'dataset_identity': data.identity, 'configuration': config, 'source_hashes': source_snapshot(),
         'environment': {'python': platform.python_version(), 'numpy': np.__version__, 'scipy': scipy.__version__}}
