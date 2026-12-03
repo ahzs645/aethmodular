@@ -1,0 +1,59 @@
+name: Main branch checks
+
+# Every other workflow runs only on pull requests with path filters, so work pushed straight to main
+# (19 Nov to 2 Dec 2026: about 15 commits) was never checked. This runs the fast, data-free checks on
+# every push to main and on demand: the Python suite and Ruff (`aeth check`), and the gallery's
+# typecheck and source tests. Public-data, build and browser checks stay in gallery-closeout.yml.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked --python 3.13 --extra vibes
+      - name: Tests and Ruff (aeth check)
+        run: uv run --no-sync aeth check
+      - name: Notebook path portability
+        run: uv run --no-sync aeth notebook check
+
+  gallery-source:
+    runs-on: ubuntu-latest
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            gallery/app/package-lock.json
+            gallery/packages/geo-toolkit/package-lock.json
+      - name: Install
+        working-directory: gallery/app
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        working-directory: gallery/app
+        run: npm run typecheck
+      - name: Source tests
+        working-directory: gallery/app
+        run: npm run test:source

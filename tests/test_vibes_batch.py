@@ -67,8 +67,12 @@ class TestLineSearch(unittest.TestCase):
         n = 300
         A, T = rng.uniform(0.1, 5, n), rng.uniform(0.01, 20, n)
         P, Q = rng.uniform(-2, 2, n), rng.uniform(0.5, 3, n)
-        phi = lambda a, i: A[i] * (a - T[i]) ** 2 + P[i] * np.sin(Q[i] * a)
-        dphi = lambda a, i: 2 * A[i] * (a - T[i]) + P[i] * Q[i] * np.cos(Q[i] * a)
+        def phi(a, i):
+            return A[i] * (a - T[i]) ** 2 + P[i] * np.sin(Q[i] * a)
+
+        def dphi(a, i):
+            return 2 * A[i] * (a - T[i]) + P[i] * Q[i] * np.cos(Q[i] * a)
+
         idx = np.flatnonzero(dphi(0.0, np.arange(n)) < 0)
         stp0 = rng.uniform(0.01, 3, len(idx))
         expected, evals = [], []
