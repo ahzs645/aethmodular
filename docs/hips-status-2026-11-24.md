@@ -26,7 +26,7 @@ the public gallery until Warren White and Ann agree.
 | The Addis intercept and MAC follow the size of the correction: MAC for slope 1 is 18.3 at τ∞ 2.26, 13.3 at 2.7, 10.4 at 3.26, about 30 at 1.9 | HIPS loading effect, SPARTAN's own HIPS curve (`#sc-mac`) |
 | Addis sampled volume is constant (7.03 to 7.36 m³), so at Addis a dark filter is a dirty day: loading and composition cannot be separated there | [spartan_own_curve_design_20261124.ipynb](../research/improve_hips_offset/spartan_own_curve_design_20261124.ipynb) |
 | Against the self-calibrated aethalometer, Addis HIPS rises with log-log slope 0.46 (τ∞ about 1.9, a lower bound because errors in x steepen the bend). The bend is in HIPS | same; `#sc-addis-aeth` |
-| Delhi sampled 24, then 12, then 6 h inside the same 9am to 9am days at 5 L/min. In the same month, HIPS Fabs per unit of PM2.5 mass falls with volume (b_V −0.28 ± 0.05; −0.44 against FTIR EC; −0.24 expected from the IMPROVE curve). A loading effect in SPARTAN's own data | [delhi_run_length_test_20261124.ipynb](../research/improve_hips_offset/delhi_run_length_test_20261124.ipynb); `#sc-delhi-test` |
+| Delhi sampled 24, then 12, then 6 h inside the same 9am to 9am days at 5 L/min. In the same month, HIPS Fabs per unit of PM2.5 mass falls with volume (b_V −0.28 ± 0.05; −0.44 against FTIR EC; −0.24 expected from the IMPROVE curve). Consistent with a loading effect in SPARTAN's own data, but it does not measure one (corrected 30 Nov, [spartan-filter-checks-2026-11-30.md](spartan-filter-checks-2026-11-30.md): the contrast rests on two 12 h filters in one month; do not quote ± 0.05) | [delhi_run_length_test_20261124.ipynb](../research/improve_hips_offset/delhi_run_length_test_20261124.ipynb); `#sc-delhi-test` |
 | The MA350's loading constant can be set without FTIR: the tape-advance step and Kyan's BC–ATN criterion agree at Addis (k 0.0115 IR, 0.0102 Red, 0.0089 Blue), so the aethalometer is not tuned to FTIR | [aeth-loading-k-2026-11-24.md](aeth-loading-k-2026-11-24.md); Aethalometer, Loading compensation k |
 
 ## Corrections to what was said on 24 Nov
@@ -41,7 +41,20 @@ the public gallery until Warren White and Ann agree.
   the IMPROVE curve. Addis sits above the IMPROVE curve because it absorbs more per µg of EC, which is a different thing.
 - Ann does not like "saturation" for this: use *loading effect*, the term the aethalometer literature uses.
 
-## Open questions
+## Update, 3 December 2026
+
+Questions 1, 2, 3 and 5 below now have answers; 4 is still open. Current position: operate at τ∞ 2.26 with sensitivity 1.9 to 2.6
+(Addis MAC 18 [14, 30]); IMPROVE's ≈ 3 is not supported by SPARTAN's filters
+([hips-ceiling-position-2026-12-03.md](hips-ceiling-position-2026-12-03.md)).
+
+| # | Answer | Where |
+|---|---|---|
+| 1 | Correction × 1.6 to × 2.0 on the median Addis filter (τ∞ 2.6 to 1.9), × 1.75 at 2.26; intercept 0 at 2.26 [2.14, 2.38] | 3 Dec position |
+| 2 | Not a mass offset or FTIR: semi-volatile PM2.5 arriving in the second week of November; the run-length test does not measure the loading effect | [spartan-filter-checks-2026-11-30.md](spartan-filter-checks-2026-11-30.md) |
+| 3 | One ceiling. Addis and Delhi aethalometers agree (1.90, 1.73); Pasadena cannot tell; Beijing's 0.75 is its aethalometer, not HIPS | [hips-ceiling-evidence-2026-11-30.md](hips-ceiling-evidence-2026-11-30.md), 3 Dec position |
+| 5 | The 7 % of rural filters past τ 0.45 are mostly not wildfire; past 1.016 about half of truly rural filters are western smoke | [hips-alpha-tau-2026-11-30.md](hips-alpha-tau-2026-11-30.md) |
+
+## Open questions (as of 24 Nov)
 
 1. **How big the correction is.** Candidates on the median Addis filter run from ×1.1 to ×1.75 (IMPROVE November to June
    curve, White's α 10, the published curve). This decides the Addis MAC (10 to 18) and whether the intercept reaches 0.
@@ -62,6 +75,10 @@ spread the short run through the same days, as Delhi's 6 h runs already are). Si
 from IMPROVE's screen. Design and power: HIPS loading effect, SPARTAN's own HIPS curve (`#sc-power`).
 
 ## Next steps
+
+Drafts of the email to Ann, the questions for Warren and the SPARTAN request, updated with the 30 Nov and 3 Dec results:
+[outreach-drafts-2026-12-03.md](outreach-drafts-2026-12-03.md).
+
 
 - Email Ann: the corrections above, the CSN and Delhi results, the experiment proposal, and the questions for Warren.
 - Questions for Warren: whether the Phoenix drain-disc deposits are uniform and whether we may use those filters; what
