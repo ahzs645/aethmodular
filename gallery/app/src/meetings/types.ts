@@ -23,6 +23,11 @@ export interface MeetingSpec {
   title: string
   /** command that rebuilds the bundle, shown if it cannot be loaded */
   command: string
+  /**
+   * a second bundle from the same workflow run on every filter (Samples → filter set: All filters), drawn instead of
+   * the presented one when the reader explores with All filters; its text is written from its own numbers
+   */
+  allFilters?: { id: string; command: string; about: string }
   intro?: string
   sections: MeetingSection[]
 }

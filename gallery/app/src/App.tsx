@@ -51,6 +51,9 @@ import { useDynamicCalendars } from '@/hooks/useDynamicCalendars'
 import { MAX_IMPROVE_SITES, MONTH_QUARTERS, NETWORK_DEFAULTS, hasImprove, hasSpartan, isNetwork, mergeGroups, networkColor, useNetworkData, type Network } from '@/lib/networks'
 import { siteAka, siteCountry, type SiteItem } from '@/components/SitePicker'
 import { keepUnderSsr, parseSsrHide, ssrCounts, type SsrHide } from '@/lib/ssrFilters'
+import { Segmented } from '@/components/Controls'
+import { markNonPm25, nonPm25Reason } from '@/lib/nonPm25'
+import { FILTER_SETS, FILTER_SET_LABEL, OUTSIDE_PUBLISHED, filterSetParam, outsidePublished, parseFilterSet, type FilterSet } from '@/lib/filterSet'
 import { FilterEditsProvider, HandEditsBadge, type FilterGroup } from '@/lib/filterEdits'
 import { exclModeParam, exclusionReason, exportIn, parseExclMode, type ExclMode } from '@/lib/exclusionMode'
 import { MarkedRowsProvider } from '@/lib/markedRows'
@@ -330,7 +333,7 @@ const parseSpartanSel = (v: string | null): string[] | 'all' | null =>
   v == null || v === '' ? null : v === '*' ? 'all' : v === '-' ? [] : v.split(',').filter(Boolean)
 
 /** tabs whose charts can draw a whole network (Filters sidebar → network) */
-const NETWORK_TABS = ['dashboard', 'builder', 'correlation', 'distribution', 'evolution', 'ranking', 'partOfWhole', 'map', 'weather', 'aeronet', 'aethalometer', 'research'] as const
+const NETWORK_TABS = ['dashboard', 'builder', 'correlation', 'distribution', 'evolution', 'ranking', 'partOfWhole', 'map', 'weather', 'aeronet', 'aethalometer', 'research', 'flow'] as const
 const FILTERS: SubsetCaps = { seasons: true, sites: true, excluded: true, dates: true, fields: 'single', datasetLabel: 'SPARTAN filters' }
 const CAPS: Record<Exclude<TabKey, 'investigations' | 'custom' | 'availability' | 'census' | 'baseline' | 'similarity' | 'meeting' | 'blanks' | TopicTab | 'ml'>, SubsetCaps> = {
   correlation: { ...FILTERS, fields: 'pair', networks: true, fits: true },
@@ -346,7 +349,7 @@ const CAPS: Record<Exclude<TabKey, 'investigations' | 'custom' | 'availability' 
   aethalometer: { ...FILTERS, networks: true, fits: true },
   research: { ...FILTERS, networks: true, fits: true },
   map: FILTERS,
-  flow: { ...FILTERS, fields: 'none' },
+  flow: { ...FILTERS, fields: 'none', networks: true },
   pmf: {
     fits: true,
     seasons: true,
@@ -524,6 +527,8 @@ export default function App() {
   const [pmfOnly, setPmfOnly] = useState(init.get('pmfonly') === '1')
   // hide filters whose black carbon is the reflectometer's (lib/ssrFilters): '' keeps them
   const [ssrHide, setSsrHide] = useState<SsrHide>(() => parseSsrHide(init.get('ssr')))
+  // the focus sites' filters: every one the gallery has (default) or the original study table's only (lib/filterSet)
+  const [filterSet, setFilterSet] = useState<FilterSet>(() => parseFilterSet(init.get('fset')))
   const [dateRange, setDateRange] = useState<DateRange | null>(
     init.get('from') && init.get('to') ? [init.get('from')!, init.get('to')!] : null
   )
@@ -643,11 +648,12 @@ export default function App() {
     pmfon: pmfOn ? '1' : null,
     pmfonly: pmfOnly ? '1' : null,
     ssr: ssrHide || null,
+    fset: filterSetParam(filterSet),
     from: dateRange?.[0],
     to: dateRange?.[1],
     excl: exclModeParam(exclMode),
     incl: !includeExcluded && inclIds.size ? [...inclIds].join(',') : null,
-  }), [convention, customSeasons, rainRule, calVariants, activeSeasons, activeSites, network, spartanSel, improveSites, pmfScheme, activePmf, seasonsOn, pmfOn, pmfOnly, ssrHide, dateRange, exclMode, includeExcluded, inclIds])
+  }), [convention, customSeasons, rainRule, calVariants, activeSeasons, activeSites, network, spartanSel, improveSites, pmfScheme, activePmf, seasonsOn, pmfOn, pmfOnly, ssrHide, filterSet, dateRange, exclMode, includeExcluded, inclIds])
   const samplesNow = useMemo(() => samplesIn({ get: (k) => sampleValues[k] ?? null }), [sampleValues])
   const openPreset = useMemo(() => presetPage(tab, sectionPage, meeting), [tab, sectionPage, meeting])
 
@@ -668,6 +674,7 @@ export default function App() {
     setPmfOn(p.get('pmfon') === '1')
     setPmfOnly(p.get('pmfonly') === '1')
     setSsrHide(parseSsrHide(p.get('ssr')))
+    setFilterSet(parseFilterSet(p.get('fset')))
     setDateRange(p.get('from') && p.get('to') ? [p.get('from')!, p.get('to')!] : null)
     setExclMode(parseExclMode(p.get('excl')))
     setInclIds(idSet(p.get('incl')) ?? new Set())
@@ -832,7 +839,7 @@ export default function App() {
     const paint = (name: string) => colour.get(name)
     const all = sites.map((x) => ({ ...x, color: paint(x.name) ?? '#9aa5b1' }))
     const chosenNames = new Set(all.filter((x) => chosenCodes.has(x.code)).map((x) => x.name))
-    // counts in the field pickers follow the exclusion toggle, like every chart (Addis: 189, not 190)
+    // counts in the field pickers follow the exclusion toggle, like every chart (Addis on SPARTAN: 247, not 248; Published set: 189, not 190)
     const inChosen = rows.filter((r) => chosenNames.has(r.site) && exclIn(r))
     const coverage = Object.fromEntries(fields.map((f) => [f, inChosen.filter((r) => typeof r[f] === 'number').length]))
     return { ...netBase, all, chosen: all.filter((x) => chosenCodes.has(x.code)), chosenCodes, chosenNames, nSpartan: spartanCodes.length, paint, coverage }
@@ -981,7 +988,8 @@ export default function App() {
   const exportMac = data?.meta.mac_value ?? 10
   // Rows after the exclusion toggle and calendar relabel — the brush draws these.
   const rawSourceRows = useMemo(() => {
-    const base = netBase ? netBase.rows : focusRows
+    // network rows get the PM10 marks the study table's rows got on load (lib/nonPm25)
+    const base = netBase ? markNonPm25(netBase.rows, data?.nonPm25) : focusRows
     // the network's rows get their spline / VIBES FTIR EC too (focus rows already carry theirs)
     const rows = !baselines ? base : base.map((r) => {
       const b = baselines.rows[r.id]
@@ -1103,7 +1111,14 @@ export default function App() {
   const chartPmf = (NETWORK_TABS as readonly string[]).includes(tab) && !!pmfKeep
   const inChartPmf = useCallback((r: FilterRow) => !chartPmf || (r.code !== pmfSite ? !pmfOnly : pmfKeep!.has(String(r[PMF_SOURCE] ?? NO_PMF))),
     [chartPmf, pmfSite, pmfKeep, pmfOnly])
-  const inSsr = useMemo(() => keepUnderSsr(ssrHide), [ssrHide])
+  const inSsrOnly = useMemo(() => keepUnderSsr(ssrHide), [ssrHide])
+  // Samples → filter set (lib/filterSet): the original study table's ids and the focus sites' codes
+  const publishedIds = useMemo(() => new Set((data?.filters.rows ?? []).map((r) => r.id)), [data])
+  const focusSiteCodes = useMemo(() => new Set((data?.meta.sites ?? []).map((s) => s.code)), [data])
+  const isOutsidePublished = useCallback((id: string | null | undefined) => filterSet === 'pub' && outsidePublished(id, focusSiteCodes, publishedIds),
+    [filterSet, focusSiteCodes, publishedIds])
+  // the row filters share one predicate with the SSR switch, so every list below follows both
+  const inSsr = useCallback((r: FilterRow) => inSsrOnly(r) && !isOutsidePublished(r.id), [inSsrOnly, isOutsidePublished])
   // a site with PMF is among the picked ones: the chart tabs then offer the PMF section
   const pmfSiteInView = useMemo(() => !!pmfSite && baseRows.some((r) => r.code === pmfSite && (netView ? netView.chosenNames.has(r.site) : !activeSites || activeSites.has(r.site))),
     [pmfSite, baseRows, netView, activeSites])
@@ -1111,6 +1126,12 @@ export default function App() {
   // the picked sites' SSR filters: the Samples panel offers to hide them only while there are any
   const ssrInView = useMemo(() => ssrCounts(baseRows.filter((r) => (netView ? netView.chosenNames.has(r.site) : !activeSites || activeSites.has(r.site)))),
     [baseRows, netView, activeSites])
+
+  // the picked focus sites' filters under each filter set (Samples → filter set offers the switch while there are any)
+  const focusInView = useMemo(() => {
+    const inView = baseRows.filter((r) => focusSiteCodes.has(r.code) && (netView ? netView.chosenNames.has(r.site) : !activeSites || activeSites.has(r.site)))
+    return { all: inView.length, pub: inView.filter((r) => publishedIds.has(r.id)).length }
+  }, [baseRows, focusSiteCodes, publishedIds, netView, activeSites])
 
   // what the date brush draws: every filter except the date cut, so its range follows the picked sites
   const brushRows = useMemo(
@@ -1162,9 +1183,17 @@ export default function App() {
   }, [inRange, netView, activeSites, chartPmf, pmfSite, pmfOnly, seasonOf, seasonSel])
   const knownFilter = useCallback((id: string) => sourceById.has(id) || sourceById.has(baseFilterId(id)), [sourceById])
   const markReason = useCallback((id: string) => {
+    if (isOutsidePublished(id)) return OUTSIDE_PUBLISHED
     const r = sourceById.get(id) ?? sourceById.get(baseFilterId(id))
-    return exclusionReason(r ?? { id }, exclState) ?? (r ? null : exclusionReason({ id: baseFilterId(id) }, exclState))
-  }, [sourceById, exclState])
+    if (r) return exclusionReason(r, exclState)
+    // a PM10 filter with no gallery row (an export's own ids): out like ETAD-0248 (Include puts it back)
+    const pm = nonPm25Reason(id, data?.nonPm25)
+    if (pm) return exclusionReason({ id: baseFilterId(id), excluded: true, exclusion_reason: pm }, exclState)
+    return exclusionReason({ id }, exclState) ?? exclusionReason({ id: baseFilterId(id) }, exclState)
+  }, [sourceById, exclState, isOutsidePublished, data])
+  // pages that draw a fixed export's own filters (the HIPS linearise table) keep those markReason leaves in
+  const keepFilter = useCallback((id: string) => markReason(id) === null, [markReason])
+  const samplesContext = useMemo(() => ({ ...gallerySamples, filterSet, keepFilter }), [gallerySamples, filterSet, keepFilter])
 
   // every filter of the sites in view, before the date, season and exclusion filters: what a site measured at
   // all, so the dashboard can tell a field the site never measured from one this view's filters leave out
@@ -1421,6 +1450,7 @@ export default function App() {
       pmfOn,
       pmfCounts,
       ssr: ssrInView.any > 0 ? { mode: ssrHide, ...ssrInView } : undefined,
+      filterSet: focusInView.all > 0 ? { mode: filterSet, ...focusInView } : undefined,
       network: net,
       chosenNetwork: network,
       dropped: dropIds.size,
@@ -1470,6 +1500,7 @@ export default function App() {
       onBasis: setBasis,
       onPmfOnly: setPmfOnly,
       onSsr: setSsrHide,
+      onFilterSet: setFilterSet,
       onMac: setMac,
       onHips: setHipsCeiling,
       onHipsScope: setHipsScope,
@@ -1594,6 +1625,7 @@ export default function App() {
         setSeasonsOn(true)
         setPmfOn(false)
         setSsrHide('')
+        setFilterSet('all')
         setDateRange(null)
         setExclMode('hide')
         setInclIds(new Set())
@@ -1671,11 +1703,15 @@ export default function App() {
       {/* the address is set in the click, not after an await: a window opened later counts as a popup and is blocked */}
       {isEmbed() && !isEmbedChart() && <a className="embed-open" href="#" target="_blank" rel="noopener" onClick={(e) => { e.currentTarget.href = viewHref(currentView()) }}>Open in the gallery ↗</a>}
       {(NETWORK_TABS as readonly string[]).includes(tab) && <BrushBar onKeep={keepFilters} onDrop={dropFilters} />}
-      <GallerySamplesProvider value={gallerySamples}>
+      <GallerySamplesProvider value={samplesContext}>
       <Shell nav={nav} dash={tab === 'dashboard'} onDash={toggleDash} editsBadge={!subset}>
         {/* tabs without the Filters panel: a sidebar for the page's own controls, with the fits where the page fits */}
         {subset ?? ((tab === 'baseline' || tab === 'blanks' || tab === 'meeting' || isTopicTab(tab) || tab === 'similarity' || tab === 'ml')
           && <PageSidebar fits={tab === 'baseline' || meeting === 'followup' && tab === 'meeting'}
+            filterSet={tab === 'similarity' || tab === 'blanks' ? undefined : {
+              value: filterSet, onChange: setFilterSet,
+              note: tab === 'meeting' && presentation === 'presented' ? 'As presented keeps each figure\'s exported filters; switch the meeting figures to Exploring to apply this.' : undefined,
+            }}
             label={tab === 'similarity' ? 'Target' : tab === 'meeting' && ['hips-linearise', 'hips-parts', 'hips-story', 'hips-checks', 'hips-warren'].includes(meeting) ? 'Page' : 'Samples'}
             // the tabs whose charts read HIPS BC get the MAC on a Plot tab, as the Samples-panel tabs do
             mac={tab === 'ml' || isTopicTab(tab) || tab === 'meeting' ? {
@@ -1877,8 +1913,10 @@ function TocToggle() {
  * `label` names it for what it holds (the Similarity tab's is its Target); the page's tab note (SidebarControls `tabNote`)
  * sits under the name on the edge tab.
  */
-function PageSidebar({ fits, label = 'Samples', mac }: {
+function PageSidebar({ fits, label = 'Samples', mac, filterSet }: {
   fits: boolean; label?: string
+  /** Samples → filter set (lib/filterSet), the same switch the Samples panel has; the page's own exports decide what it can change */
+  filterSet?: { value: FilterSet; onChange: (v: FilterSet) => void; note?: string }
   /** the gallery's MAC and HIPS view: given, the sidebar has a Plot tab beside the page's own controls, with the fits and
    * whichever of the two the open page reads (lib/plotUse); none of them, no Plot tab */
   mac?: { value: number; exportMac: number; onMac: (mac: number | null) => void; note?: string
@@ -1897,12 +1935,12 @@ function PageSidebar({ fits, label = 'Samples', mac }: {
   const plot = !!mac && (macRow || hipsRow || fits)
   // the page half only while the open page has controls for it; without a Plot tab it is the whole sidebar, as before
   const pageTab = usePageTab()
-  const hasPage = !plot || !!pageTab
+  const hasPage = !plot || !!pageTab || !!filterSet
   const view: 'page' | 'plot' = !plot ? 'page' : !hasPage || chosenView === 'plot' ? 'plot' : 'page'
   const toggle = (v: 'page' | 'plot') => { if (open && view === v) setOpen(false); else { setView(v === 'plot' ? 'plot' : 'page'); setOpen(true) } }
   const name = view === 'plot' ? 'Plot' : label === 'Page' ? 'Page options' : label
   // a page with neither its own controls nor a Plot setting it reads gets no sidebar (the slot comes back when it registers some)
-  if (mac && !plot && !pageTab) return null
+  if (mac && !plot && !pageTab && !filterSet) return null
   const noun = name.toLowerCase()
   const edge = (v: 'page' | 'plot', text: string, tip: string, count?: string | null) =>
     <button key={v} className={`subset-tab${plot && open && view === v ? ' active' : ''}`} type="button" role={plot ? 'tab' : undefined} aria-selected={plot ? view === v : undefined}
@@ -1919,6 +1957,11 @@ function PageSidebar({ fits, label = 'Samples', mac }: {
       <aside className="panel subset subset-panel" aria-label={name}>
         <header className="subset-head"><strong>{view === 'plot' ? 'Plot options' : name}</strong><span style={{ marginLeft: 'auto' }}><button type="button" className="btn quiet x-btn" onClick={() => setOpen(false)} aria-label={`Close ${noun}`} title="Close"><XIcon /></button></span></header>
         {/* kept mounted on either half so the page's controls keep their state */}
+        {filterSet && view === 'page' && <Row label="filter set">
+          <Segmented value={filterSet.value} options={FILTER_SETS} optionLabel={(m) => FILTER_SET_LABEL[m]} onChange={filterSet.onChange}
+            title="The focus sites' filters: every one the gallery has (the default), or only the original study table's (Addis 189), the set the published comparisons used. A page drawn from a fixed export can only show the filters that export has." />
+          {filterSet.note && <span className="method-note" style={{ display: 'block' }}>{filterSet.note}</span>}
+        </Row>}
         <div hidden={view !== 'page'}><PageSidebarSlot /></div>
         {fits && view === (plot ? 'plot' : 'page') && <RegressionControls />}
         {macRow && view === 'plot' && <Row label="MAC">

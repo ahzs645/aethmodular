@@ -80,8 +80,10 @@ export function RunCrossplot({ run, runs, meta, knownIds, lambda10: lambdaProp, 
   const o = useChartOptions('run-crossplot', [
     // the crossplot's x (the HIPS reference or the deployed SPARTAN EC), picked from its axis title
     { key: 'x', axis: 'x', label: 'Crossplot x', choices: XMODES.map((v) => ({ value: v, label: v === 'reference' ? `HIPS reference (Fabs ÷ MAC${runHipsMark(run)})` : 'Deployed SPARTAN EC' })), default: 'reference', hidden: 'reference', when: (c) => !!c.hasDeployed },
-    { key: 'set', label: 'Test set', choices: SETS, default: 'fixed', hidden: 'fixed', when: (c) => !!c.hasFixed && c.x !== 'deployed EC',
-      title: 'fixed = the filters with a deployed EC (Addis fixed-190); all = every filter with a reference' },
+    // every evaluation filter by default (the gallery shows all filters where it can); Samples → filter set: Published
+    // set, or fixed here, narrows Addis to the original study table's filters
+    { key: 'set', label: 'Test set', choices: SETS, default: 'all', hidden: 'all', when: (c) => !!c.hasFixed && c.x !== 'deployed EC',
+      title: 'all = every evaluation filter with a reference (the default); fixed = the filters with a deployed EC (Addis: the original study table\'s 190, 189 without the excluded PM10 filter)' },
     // only groups that are not seasons take the set's colours: no picker when every group is a season
     { key: 'colours', node: () => groupColours.others.length > 0 ? colours.picker : null },
     { key: 'n', node: () => <span className="control">n = {pts.length}{nOut ? ` (${nOut} excluded)` : ''}{run.extrap_pct !== null ? ` · score OOD ${run.extrap_pct}%` : ''}{run.q_residual_pct !== null ? ` · Q OOD ${run.q_residual_pct}%` : ''}</span> },

@@ -32,7 +32,7 @@ const MODEL_LABEL: Record<string, string> = {
 }
 const label = (m: string) => MODEL_LABEL[m] ?? m
 const runLine = (d: SeasonData) => `season_composition_20261103.ipynb · ${d.source} · ${d.settings?.calendar ?? ''}`
-const FIXED = 'the 2 Nov transfer-diagnosis fits (k 18 on 12,393 IMPROVE filters) and the 231 Addis filters with HIPS'
+const FIXED = 'the 2 Nov transfer-diagnosis fits (k 18 on 12,393 IMPROVE filters) and the 231 Addis filters with both FTIR EC and HIPS Fabs (every such filter except ETAD-0241)'
 
 export function SeasonStudy() {
   const { data, state } = useXp<SeasonData>('season_composition', 'Season or composition?')

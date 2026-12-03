@@ -36,6 +36,7 @@ import { UndoIcon, XIcon } from '@/components/Icons'
 /** the FTIR EC variants the Plot tab offers, in order; anchored and EPO are the 3 Nov candidates (Experimental › Continuum) */
 const FTIR_BASELINE_LABEL = { none: 'None', spline: 'Spline', vibes: 'VIBES', anchored: 'Anchored', epo: 'EPO' } as const
 import { EXCL_MODES, type ExclMode } from '@/lib/exclusionMode'
+import { FILTER_SETS, FILTER_SET_LABEL, type FilterSet } from '@/lib/filterSet'
 import { CiteRef } from '@/components/CiteRef'
 import { ScrubField } from '@/components/ScrubField'
 import { SiteFocusControl, useFocusedSite, useSiteFocusOffered } from '@/lib/siteFocus'
@@ -143,6 +144,8 @@ export interface SubsetState {
   pmfOnly?: boolean
   /** the picked sites' filters with SSR black carbon (lib/ssrFilters) and which of them are hidden; absent when there are none */
   ssr?: { mode: SsrHide; any: number; only: number }
+  /** Samples → filter set (lib/filterSet): every focus-site filter or the original study table's; with the counts each gives */
+  filterSet?: { mode: FilterSet; all: number; pub: number }
   /** filters in view with a sampled volume, of all in view (mass per filter needs one) */
   withVolume?: [number, number]
   /** the ceiling HIPS is linearised with (lib/viewFields), null as measured */
@@ -216,6 +219,7 @@ export interface SubsetActions {
   onBasis?: (b: Basis) => void
   onPmfOnly?: (v: boolean) => void
   onSsr?: (v: SsrHide) => void
+  onFilterSet?: (v: FilterSet) => void
   onMac?: (mac: number | null) => void
   onHips?: (ceiling: number | null) => void
   onHipsScope?: (scope: HipsScope) => void
@@ -711,6 +715,16 @@ export function SubsetBar({
                     'all dates · drag to cut a range'
                   )}
                 </span>
+              </Row>
+            )}
+
+            {s.filterSet && a.onFilterSet && (
+              <Row label="filter set">
+                <Segmented value={s.filterSet.mode} options={FILTER_SETS}
+                  optionLabel={(m) => s.filterSet!.all === s.filterSet!.pub ? FILTER_SET_LABEL[m] : `${FILTER_SET_LABEL[m]} · ${m === 'all' ? s.filterSet!.all : s.filterSet!.pub}`}
+                  onChange={a.onFilterSet}
+                  title="The focus sites' filters. All filters (the default): every filter the gallery has, the original study table's and every later one from the SPARTAN network data and each page's own export. Published set: only the original study table's (Addis 189), the set the published comparisons used. Other sites are not affected; a meeting shown As presented keeps its export." />
+                {explain && <span className="row-note">Counts are the focus sites' filters in view. Pages drawn from a fixed export can only show the filters that export has.</span>}
               </Row>
             )}
 

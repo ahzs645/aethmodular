@@ -333,7 +333,7 @@ function SeasonPanel({ d }: { d: TorData }) {
   const rows = d.seasons.map((s) => ({
     key: s.season, label: `${s.season}${s['Adama pairs'] ? `  ← all ${s['Adama pairs']} Adama pairs` : ''}`, color: s['Adama pairs'] ? ADAMA : ADDIS_ALL, bold: s['Adama pairs'] > 0,
     values: { ratio: { v: k(s['published ÷ HIPS (median)']), lo: k(s['published ÷ HIPS p25']), hi: k(s['published ÷ HIPS p75']) }, slope: { v: k(s['Deming slope']) }, intercept: { v: s['Deming intercept'] } },
-    tip: [s.season, `${s['Addis filters']} Addis filters`, `published FTIR ÷ HIPS (${mac.label}): median ${f2(k(s['published ÷ HIPS (median)']))} (25–75 % ${f2(k(s['published ÷ HIPS p25']))}–${f2(k(s['published ÷ HIPS p75']))})`, fitSummary({ slope: k(s['Deming slope']), intercept: s['Deming intercept'] }, { label: 'Deming', sep: ', ', signedIntercept: true, unit: 'µg/m³' }), `${s['Adama pairs']} Adama pairs`],
+    tip: [s.season, `${s['Addis filters']} Addis filters in the season; the published-FTIR ratio and Deming fit use those with SPARTAN's published EC (the 189 poster filters' share)`, `published FTIR ÷ HIPS (${mac.label}): median ${f2(k(s['published ÷ HIPS (median)']))} (25–75 % ${f2(k(s['published ÷ HIPS p25']))}–${f2(k(s['published ÷ HIPS p75']))})`, fitSummary({ slope: k(s['Deming slope']), intercept: s['Deming intercept'] }, { label: 'Deming', sep: ', ', signedIntercept: true, unit: 'µg/m³' }), `${s['Adama pairs']} Adama pairs`],
   }))
   return (
     <ChartFrame id="xd-season" source={source('SeasonPanel')} provenance={runLine(d)}

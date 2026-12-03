@@ -31,7 +31,8 @@ const samplesOf = (optics: Optics[] | null, ids: ReadonlySet<string>): SamplePoi
     ? [{ ...ref, id: o.id, code: o.code, R1: o.R1, T1: o.T1, fabs: o.fabs, dv: (100 * o.area_cm2) / o.volume_m3 }] : []
 })
 
-/** ftir_47 §2's displayed site table for the four focus sites (whole SPARTAN batch, FB + LB blanks of every site) */
+/** ftir_47 §2's displayed site table for the four focus sites (whole SPARTAN batch, FB + LB blanks of every site): the notebook's n
+ * (Addis 239, its evaluation set), not the live charts' filters */
 const FTIR47_SITES: Record<string, { n: number; below: number; above: number; lineQuad: number; lineQuadP90: number; lotQuad: number }> = {
   ETAD: { n: 239, below: 0.439, above: 0.0, lineQuad: 0.206, lineQuadP90: 0.494, lotQuad: 0.535 },
   INDH: { n: 152, below: 0.178, above: 0.007, lineQuad: 0.606, lineQuadP90: 1.4, lotQuad: 0.718 },

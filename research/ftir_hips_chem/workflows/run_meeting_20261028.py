@@ -15,7 +15,12 @@ Works through the analysis items of the AAAR master to-do list (email to Ann, 22
   11 blh      concentrations normalised by ERA5 boundary-layer height
 
 Run from research/ftir_hips_chem (about 5 min):
-    ~/anaconda3/bin/python workflows/run_meeting_20261028.py
+    ~/anaconda3/bin/python workflows/run_meeting_20261028.py [stages] [--all]
+
+--all (3 Dec 2026) runs the same analysis on every Addis filter with HIPS (233) instead of the poster's 189 with a
+published FTIR EC in the poster table, writing output/tables/meeting_20261028_all/. SPARTAN's published EC for the
+filters the poster table lacks comes from the current public ChemSpec release (gallery network shard). Every stage
+skips a filter where a value it needs is missing, and writes addis_filters.csv, the per-filter values behind it.
 
 Inputs are the poster's (see ann_followup_20261021.ipynb): the frozen spline (AIRSpec) run and its raw-spectra
 bundle, the rank-70 meeting tables (seasonal look-alike sets and Figure 9's seasonal predictions), and the 189 Addis
@@ -47,6 +52,9 @@ from pls_transfer import vip_scores  # noqa: E402
 
 AREA = HERE.parent
 OUT = AREA / "output/tables/meeting_20261028"
+OUT_ALL = AREA / "output/tables/meeting_20261028_all"
+ALL = False                     # set by --all: every Addis filter with HIPS, not only the poster's 189
+NETWORK_INDEX = AREA.parents[1] / "gallery/app/public/data/spartan_network/index.json"
 M = AREA / "output/tables/vibes_fullrange/gallery_rank70_20261002/meeting"
 FED = AREA / "output/tables/improve_validated_archive/raw"
 WEATHER = AREA.parents[1] / "gallery/app/public/data/weather"
@@ -62,6 +70,9 @@ CHEM = {"ChemSpec_Sulfate_Ion_PM2.5": "sulfate", "ChemSpec_Nitrate_Ion_PM2.5": "
         "ChemSpec_Aluminum_PM2.5": "Al", "ChemSpec_Silicon_PM2.5": "Si", "ChemSpec_Titanium_PM2.5": "Ti",
         "ChemSpec_Iron_PM2.5": "Fe", "ChemSpec_Calcium_PM2.5": "Ca", "ChemSpec_Potassium_Ion_PM2.5": "K+",
         "ChemSpec_Filter_PM2.5_mass": "PM2.5"}
+# workflow chemistry column -> network shard field, for the species the public release reports as the unified dataset does
+PUBLIC_SAME = {"sulfate": "Sulfate", "nitrate": "Nitrate", "ammonium": "Ammonium", "Ti": "Titanium", "Fe": "Iron",
+               "Ca": "Calcium (element)", "K+": "Potassium", "PM2.5": "PM2.5 mass"}
 FED_PARAMS = {"SO4f": "sulfate", "NO3f": "nitrate", "OCf": "OC", "ECf": "EC", "SOILf": "soil", "MF": "PM2.5",
               "ALf": "Al", "SIf": "Si"}
 
@@ -88,12 +99,19 @@ def load():
     d["qc"] = rv.qc_keep(rv.raw_rows(cases, lib.row), ctx)
 
     dep = pd.read_csv(rv.DEPLOYED)
-    dep = dep[dep.fit_id.eq("deployed|SPARTAN|current SPARTAN calibration")].dropna(subset=["ftir_ec_ugm3", "Fabs"])
+    dep = dep[dep.fit_id.eq("deployed|SPARTAN|current SPARTAN calibration")].dropna(subset=["Fabs"] if ALL else ["ftir_ec_ugm3", "Fabs"])
     coh = ctx.addis.MediaId.isin(dep.MediaId).to_numpy()
     A = ctx.addis.loc[coh].copy().reset_index(drop=True)
     A["vol"] = A.Volume_m3.astype(float)
     A["hips"] = A.Fabs / ab.MAC_VALUE
     A["spartan"] = A[["MediaId"]].merge(dep[["MediaId", "ftir_ec_ugm3"]], on="MediaId", how="left").ftir_ec_ugm3.to_numpy()
+    if ALL:
+        public = public_ec()
+        base = A.ExternalFilterId.str.extract(r"^([A-Z]{4}-\d+)")[0]
+        filled = A.spartan.isna() & base.map(public).notna()
+        A.loc[filled, "spartan"] = base[filled].map(public)
+        log(f"SPARTAN published EC: {int((~filled & A.spartan.notna()).sum())} from the poster table, "
+            f"{int(filled.sum())} from the public ChemSpec release, {int(A.spartan.isna().sum())} missing")
     A["ec_ug"] = A.hips * A.vol
     A["cartridge"] = A.filter_id.str.rsplit("-", n=1).str[0]
     d["coh"], d["A"], d["XA_raw"], d["XA"] = coh, A, XA_raw[coh], XA[coh]
@@ -126,6 +144,18 @@ def load():
     return d
 
 
+def network_rows(code="ETAD"):
+    """The gallery network shard's rows (current public ChemSpec release and AQRC), by physical filter ID."""
+    import gzip
+    site = next(s for s in json.loads(NETWORK_INDEX.read_text())["sites"] if s["code"] == code)
+    return {r["id"]: r for r in json.loads(gzip.decompress((NETWORK_INDEX.parent.parent / site["filters"]).read_bytes()))["rows"]}
+
+
+def public_ec(code="ETAD"):
+    """SPARTAN's public FTIR EC (ChemSpec) by physical filter ID, from the gallery's network shard."""
+    return {k: r["EC (ChemSpec FTIR)"] for k, r in network_rows(code).items() if r.get("EC (ChemSpec FTIR)") is not None}
+
+
 def addis_fit(d, x, y):
     ctx = d["ctx"]
     st = ab.xy_stats(x, y, lam=ctx.lam, sigma_x=ctx.sigma_x, sigma_y=ab.SIGMA_Y_PROXY)
@@ -146,8 +176,12 @@ def band_areas(X, wn):
 
 
 def partial_spearman(x, y, z):
-    """Spearman ρ of x and y with the (rank-linear) effect of z removed from both."""
-    rx, ry, rz = (rankdata(v) for v in (x, y, z))
+    """Spearman ρ of x and y with the (rank-linear) effect of z removed from both (filters missing any of them left out)."""
+    x, y, z = (np.asarray(v, float) for v in (x, y, z))
+    ok = np.isfinite(x) & np.isfinite(y) & np.isfinite(z)
+    if ok.sum() < 4:
+        return float("nan")
+    rx, ry, rz = (rankdata(v[ok]) for v in (x, y, z))
     res = lambda r: r - np.polyval(np.polyfit(rz, r, 1), rz)
     return float(np.corrcoef(res(rx), res(ry))[0, 1])
 
@@ -159,7 +193,18 @@ def spartan_chem(A):
     e = f.loc[f.Site.eq("ETAD") & f.Parameter.isin(CHEM)].copy()
     e["ugm3"] = np.where(e.Concentration_Units.eq("ng/m3"), e.Concentration / 1000, e.Concentration)
     wide = e.pivot_table(index="FilterId", columns="Parameter", values="ugm3", aggfunc="mean").rename(columns=CHEM)
-    return A[["cartridge"]].merge(wide, left_on="cartridge", right_index=True, how="left").drop(columns="cartridge")
+    out = A[["cartridge"]].merge(wide, left_on="cartridge", right_index=True, how="left").drop(columns="cartridge")
+    if ALL:
+        # filters after the unified dataset's end (Dec 2024): the current public ChemSpec release, but only the species
+        # it reports exactly as the unified dataset does (median ratio 1.000 on the shared filters). Its OC (x1.96) and
+        # Al, Si (x0.86) differ from the version the poster used, so those stay missing rather than mix two versions.
+        net = network_rows()
+        for col, field in PUBLIC_SAME.items():
+            vals = A.cartridge.map(lambda k: net.get(k, {}).get(field))
+            fill = out[col].isna() & vals.notna()
+            out.loc[fill, col] = vals[fill].astype(float)
+            log(f"  {col}: {int(fill.sum())} filled from the public release, {int(out[col].isna().sum())} missing")
+    return out
 
 
 # ------------------------------------------------------------------ 1. OC/EC-chosen calibration sets
@@ -233,7 +278,7 @@ def stage_deficit(d):
                 v = org[m] if b == "organic index" else bands[b].to_numpy()[m]
                 rows.append({"calibration": cal, "season": s, "band": b, "n": int(m.sum()),
                              "partial_rho": partial_spearman(y[m], v, hips[m]),
-                             "rho_ratio": spearmanr(y[m] / hips[m], v / hips[m]).correlation})
+                             "rho_ratio": spearmanr(y[m] / hips[m], v / hips[m], nan_policy="omit").correlation})
             if cal != "SPARTAN published" and s != "All Addis":
                 # for the scatter: error against the organic signal, both with HIPS EC's effect removed
                 ov = bands["C-H 2800-3000"].to_numpy()[m]
@@ -353,6 +398,8 @@ def stage_loading(d):
     # Addis on the same mass scale (HIPS EC on the filter), three calibrations
     for cal, p in (("one baseline-corrected (Figure 7)", d["pred_one"]), ("SPARTAN published", A.spartan.to_numpy())):
         x, pred = A.ec_ug.to_numpy(), p * A.vol.to_numpy()
+        keep = np.isfinite(x) & np.isfinite(pred)
+        x, pred = x[keep], pred[keep]
         b = np.digitize(x, edges) - 1
         for i in np.unique(b):
             q = b == i
@@ -532,7 +579,8 @@ def calibrations(d):
     tr = np.flatnonzero(lot & train & d["qc"])
     d["m_raw"] = PLSRegression(n_components=18, scale=False).fit(d["X_raw"][tr], lib.y.to_numpy()[tr])
     st = addis_fit(d, A.hips.to_numpy(), d["pred_one"])
-    assert abs(st["intercept"] + 1.21) < 0.01 and abs(st["slope"] - 0.59) < 0.01, st   # poster Figure 7
+    if not ALL:
+        assert abs(st["intercept"] + 1.21) < 0.01 and abs(st["slope"] - 0.59) < 0.01, st   # poster Figure 7
     log(f"all-IMPROVE baseline-corrected calibration: k {f.k}, Addis {st['slope']:.2f}x {st['intercept']:+.2f}")
 
 
@@ -541,7 +589,24 @@ STAGES = {"ocec": stage_ocec, "deficit": stage_deficit, "dust": stage_dust, "mac
           "speciation": stage_speciation, "blh": stage_blh}
 
 
+def addis_table(d):
+    """The per-filter values every Addis statistic on the page is computed from."""
+    A, chem = d["A"], d["chem"]
+    w = weather_for(A)
+    t = pd.DataFrame({"MediaId": A.MediaId, "filter_id": A.ExternalFilterId, "date": A.date, "season": A.season,
+                      "Fabs": A.Fabs, "volume_m3": A.vol, "hips": A.hips, "spartan_published": A.spartan,
+                      "pred_season": A.pred_season, "pred_one": d["pred_one"]})
+    if "bands_A" in d:
+        t = pd.concat([t, d["bands_A"].reset_index(drop=True)], axis=1)
+    t = pd.concat([t, chem.reset_index(drop=True), w[["Relative humidity (ERA5)", "Boundary-layer height (ERA5)"]].reset_index(drop=True)], axis=1)
+    save(t, "addis_filters")
+
+
 def main(argv):
+    global ALL, OUT
+    if "--all" in argv:
+        ALL, OUT = True, OUT_ALL
+        argv = [a for a in argv if a != "--all"]
     only = set(argv) or set(STAGES)
     d = load()
     d["chem"] = spartan_chem(d["A"])
@@ -554,9 +619,11 @@ def main(argv):
         if name in only:
             log(f"[{name}]")
             fn(d)
+    addis_table(d)
     (OUT / "provenance.json").write_text(json.dumps({
         "script": "research/ftir_hips_chem/workflows/run_meeting_20261028.py", "stages": sorted(only),
-        "addis_filters": len(d["A"]), "library_filters": len(d["lib"]), "urban_sites": URBAN,
+        "addis_filters": len(d["A"]), "addis_set": "every Addis filter with HIPS" if ALL else "poster 189",
+        "library_filters": len(d["lib"]), "urban_sites": URBAN,
         "generated": pd.Timestamp.now(tz="UTC").isoformat()}, indent=1))
 
 

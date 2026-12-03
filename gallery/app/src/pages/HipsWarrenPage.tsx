@@ -15,7 +15,6 @@ import { ScrubField } from '@/components/ScrubField'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
 import { useColourScheme } from '@/lib/colourSchemes'
-import { useExport } from '@/lib/data'
 import { fmt, signed } from '@/lib/format'
 import {
   clumpedDeposit, compositeModel, curveClearShare, curveVariance, factorOf, fitModel, IMPROVE_HOLES, inverse, patternVariance,
@@ -26,7 +25,7 @@ import { median, quantile } from '@/lib/stats'
 import { FONT, INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
 import { BendFits, BendInFabs, CutTable, DEFAULT_CUT } from '@/pages/HipsBendChecks'
-import { AgainstHips, Bend, CeilingOptions, COMMAND, pathOf, PROVENANCE, range, SIDE, useCeiling, WORKFLOW, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
+import { useLineariseExport, AgainstHips, Bend, CeilingOptions, COMMAND, pathOf, PROVENANCE, range, SIDE, useCeiling, WORKFLOW, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
 import { DataTable, MEASURED, Readouts, type Column } from '@/pages/hipsLineariseParts'
 import { PeriodCharts, usePeriods } from '@/pages/HipsWarrenPeriods'
 import { RouteCharts, useCsn } from '@/pages/HipsWarrenRoutes'
@@ -46,7 +45,7 @@ const PAPER = <>White et al. (2025, JAWMA 75, 209–232), Eq. 15 and 18; h = {IM
 const COLORS = C
 
 export function HipsWarrenPage() {
-  const { data, error } = useExport<Linearise>('hips_linearise/linearise.json')
+  const { data, error } = useLineariseExport()
   const { data: w, error: wError } = useWarren()
   const drain = useDrain()
   const ceil = useCeiling(data)

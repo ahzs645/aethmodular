@@ -153,7 +153,7 @@ export function EcAgainstBc880({ rows }: { rows: FilterRow[] }) {
   const marked = useMarkedPoints((rs) => pointsOf(rs.filter((r) => r.code === 'ETAD')), [openSample])
   return (
     <ChartFrame id="diurnal-ec-bc880" title="Addis · FTIR EC against MA350 BC at 880 nm — the FTIR axis is not where the offset lives"
-      subtitle={`Each Addis filter in view with both: FTIR EC, and the MA350 IR BCc averaged over the filter's sampling window. ftir_28 found intercept +0.32 µg/m³ (95 % CI +0.01 to +0.63), R² 0.868, n = 173 on exact 9 am days, about 13× smaller than the −4.17 against HIPS and of the opposite sign. The fit here is the gallery's live refit of the points drawn, so dates, seasons and hand edits apply.`}
+      subtitle={`Each Addis filter in view with both: FTIR EC, and the MA350 IR BCc averaged over the filter's sampling window. ftir_28 found intercept +0.32 µg/m³ (95 % CI +0.01 to +0.63), R² 0.868, n = 173 on exact 9 am days (172 without the PM10 filter ETAD-0248, which the gallery excludes), about 13× smaller than the −4.17 against HIPS and of the opposite sign. The fit here is the gallery's live refit of the points drawn, so dates, seasons and hand edits apply.`}
       provenance={`${NB} (the related positive result)`}>
       {points.length >= 3 ? <><Crossplot points={points} marked={marked} title="" xLabel="MA350 IR BCc, 880 nm (µg/m³)" yLabel="FTIR EC (µg/m³)" />
         <ExcludedNote count={marked.length} drawn /></>

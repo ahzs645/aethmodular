@@ -17,6 +17,7 @@ import { RESEARCH_SERIES } from '@/lib/palettes'
 import { rowsOf } from '@/lib/table'
 import { FONT, INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
+import { LineariseSetNote } from '@/pages/HipsLinearisePage'
 import type { Ceil, Linearise } from '@/pages/HipsLinearisePage'
 import { DataTable, LINEAR, Readouts, STAT_NAME, useStat } from '@/pages/hipsLineariseParts'
 
@@ -212,7 +213,7 @@ export function FilterDecimals({ data, ceil }: { data: Linearise; ceil: Ceil }) 
         { label: 'Write it as', value: mid.text, sub: c < lo || c > hi ? 'this ceiling is outside the interval' : placeName(mid.place) },
       ]} />
       <Note>The ceiling's range is the larger of the two on {ceilingLarger} of {rows.length} filters, and {whole} of {rows.length} can be written to whole numbers at best. The darkest filter ({dark.f.id}, τ {fmt(dark.f.tau, 2)}) is {fmt(dark.f.hips_bc, 2)} µg/m³ as reported and {fmt(dark.value, 1)} linearised, ± {fmt(dark.fromCeiling, 1)} from the ceiling and ± {fmt(dark.fromNoise, 1)} from noise: {dark.text}. "Write it as" combines the two in quadrature on each side of the value, so its range is lopsided like the ceiling's. Ceiling {ceil.label} sets the value and the noise factor; the range is always the 90 % interval.</Note>
-      <FixedSetNote what="the closure workflow's counted Addis filters" />
+      <LineariseSetNote data={data} />
     </ChartFrame>
   )
 }

@@ -156,7 +156,7 @@ export function OffsetDrivers({ rows: viewRows, meta: viewMeta }: SectionPagePro
         <Key items={[...seasons.map((s) => ({ label: shortSeason(s.name), color: s.color })), { label: 'OLS', color: INK.fit, kind: 'line' }, { label: 'through the origin', color: INK.fit, kind: 'dash' }]} />
       </ChartFrame>
 
-      <ChartFrame id="od-nested" title={`Does ${cov} help? — nested models for ${yF}`} subtitle="Least squares with an intercept on the filters that carry all three measurements. A covariate that matters lifts adjusted R² and lowers the RMSE."
+      <ChartFrame id="od-nested" title={`Does ${cov} help? — nested models for ${yF}`} subtitle="Least squares with an intercept on the filters that carry all three measurements, so n can be smaller than the crossplot's: the Addis station weather covers only the original study table's filters (189 at Addis). A covariate that matters lifts adjusted R² and lowers the RMSE."
         provenance={`${RECURSIVE} (nested model comparison)`} exportable={false}>
         <DataTable rows={nested} rowKey={(r) => r.model} columns={[
           { key: 'm', label: 'Model', value: (r) => r.model },

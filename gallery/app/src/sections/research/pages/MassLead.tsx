@@ -199,7 +199,7 @@ function AddisResidual({ addis, byId, markedById, meta, mac, nb, presetLabel }: 
         { key: 'n', label: 'n', num: true, value: (r) => r.n },
         { key: 's', label: `Slope [95 % bootstrap], MAC ${mac}`, num: true, value: (r) => ci(r.slope, 4) },
         { key: 'i', label: '× mass IQR', num: true, value: (r) => fmt(r.slopeXIqr, 2) },
-        ...(nb ? [{ key: 'nb', label: mac === 10 ? 'ftir_46 (239 filters)' : `ftir_46 × 10/${mac}`, num: true, value: (r: PartialRow) => { const k = kOf(r); return k === null ? 'MAC 10 only' : nbCi(nbOf(r), 'slope', k, 4, 'ci_lo', 'ci_hi') } }] : []),
+        ...(nb ? [{ key: 'nb', label: mac === 10 ? 'ftir_46 (its 239 filters)' : `ftir_46 (239) × 10/${mac}`, num: true, value: (r: PartialRow) => { const k = kOf(r); return k === null ? 'MAC 10 only' : nbCi(nbOf(r), 'slope', k, 4, 'ci_lo', 'ci_hi') } }] : []),
       ]} />
       <Note>Units: per volume, µg/m³ of residual per µg/m³ of mass; per deposit, µg/cm² per µg/cm². The full conditioning adds sample volume and the HIPS lot ({[...new Set(addis.filters.map((f) => f.lot).filter(Boolean))].sort().join(', ')} in view). {BASIS_NOTE}</Note>
     </ChartFrame>

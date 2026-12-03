@@ -16,7 +16,7 @@ import { INK } from '@/lib/theme'
 import { useFirstSampleSite } from '@/lib/gallerySamples'
 import { SitePicker, usePageSite } from '@/lib/siteFocus'
 import { SPEC_MEETINGS } from '@/meetings'
-import { AgainstHips, Bend, CeilingOptions, COMMAND, CorrectionCurve, CorrectionPlot, Limits, PROVENANCE, SeasonLot, SIDE, WORKFLOW, Worked, pathOf, range, useCeiling, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
+import { useLineariseExport, AgainstHips, Bend, CeilingOptions, COMMAND, CorrectionCurve, CorrectionPlot, Limits, PROVENANCE, SeasonLot, SIDE, WORKFLOW, Worked, pathOf, range, useCeiling, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
 import { ImproveReach, LevelChoices } from '@/pages/HipsCaveats'
 import { FilterDecimals, SiteDecimals } from '@/pages/HipsDecimals'
 import { LINEAR, MEASURED, Readouts, StatOptions } from '@/pages/hipsLineariseParts'
@@ -72,7 +72,7 @@ const Part = ({ children }: { children: string }) => <h2 className="meeting-sect
  * places a linearised value can carry (pages/HipsDecimals) are that page's too.
  */
 export function HipsPartsPage() {
-  const { data, error } = useExport<Linearise>('hips_linearise/linearise.json')
+  const { data, error } = useLineariseExport()
   const ceil = useCeiling(data)
   if (error || !data) return (
     <ChartFrame id="hw-missing" title="HIPS on dark filters, part by part" provenance={WORKFLOW}>
@@ -209,7 +209,7 @@ function Downsides({ data, ceil }: { data: Linearise; ceil: Ceil }) {
   const eras = data.improve_ceilings.filter((p) => /^\d{4}/.test(p.population))
   return (
     <Figure kind="table" id="hw-downsides" title="What linearising costs — it corrects after the fact, so noise and the ceiling's uncertainty grow with the correction"
-      subtitle={`Sizes are for the ${taus.length} Addis filters at the chosen ceiling (${fmt(c, 2)}). The first four shrink if the filter is lighter to begin with; the last two need thermal EC on dark filters.`}
+      subtitle={`Sizes are for the ${taus.length} Addis filters with HIPS in view${data.exported && data.exported !== taus.length ? ` (of the export's ${data.exported})` : ''} at the chosen ceiling (${fmt(c, 2)}). The first four shrink if the filter is lighter to begin with; the last two need thermal EC on dark filters.`}
       columns={[{ key: 'cost', label: 'Downside' }, { key: 'size', label: 'How large at Addis' }, { key: 'fix', label: 'What would fix it' }]}
       data={[
         { cost: 'Noise is multiplied', size: `An error in the measured optical depth grows × ${fmt(noiseGain(med, c), 1)} on the median filter and × ${fmt(noiseGain(dark, c), 1)} on the darkest`, fix: 'A lighter filter: less air drawn through it' },

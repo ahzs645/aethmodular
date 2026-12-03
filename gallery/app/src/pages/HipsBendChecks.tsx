@@ -6,7 +6,6 @@ import { Key } from '@/components/Key'
 import { PageToc } from '@/components/PageToc'
 import { Marker } from '@/components/RefLines'
 import { ScatterPlot, type ScatterPoint, type ScatterScales } from '@/components/ScatterPlot'
-import { useExport } from '@/lib/data'
 import { fmt } from '@/lib/format'
 import { useFirstSampleSite } from '@/lib/gallerySamples'
 import { correction, DEPOSIT_AREA_CM2, fitAgainstHips, macForSlopeOne, saturate, type LinFilter } from '@/lib/hipsLinearise'
@@ -15,7 +14,7 @@ import { SitePicker, usePageSite } from '@/lib/siteFocus'
 import { median } from '@/lib/stats'
 import { INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
-import {
+import { useLineariseExport,
   AgainstHips, Bend, CeilingOptions, COMMAND, pathOf, PROVENANCE, range, SIDE, useCeiling, useHipsSiteFilters, WORKFLOW,
   type Ceil, type Linearise,
 } from '@/pages/HipsLinearisePage'
@@ -45,7 +44,7 @@ const URBAN_NAMES: Record<string, string> = {
 }
 
 export function HipsChecksPage() {
-  const { data, error } = useExport<Linearise>('hips_linearise/linearise.json')
+  const { data, error } = useLineariseExport()
   const ceil = useCeiling(data)
   const grouping = useGroupingChoice()
   if (error || !data) return (

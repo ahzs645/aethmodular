@@ -5,6 +5,8 @@ import { BundleContext, Figure, type MeetingBundle } from '@/components/Figure'
 import { MeetingFigureLink } from '@/components/MeetingFigureLink'
 import { PageToc } from '@/components/PageToc'
 import { useExport } from '@/lib/data'
+import { useFilterKeep } from '@/lib/gallerySamples'
+import { usePresentation } from '@/lib/presentation'
 import { Markdown } from '@/lib/markdown'
 import type { MeetingSpec } from '@/meetings/types'
 import { sameTableFigures } from '@/meetings'
@@ -19,9 +21,13 @@ import { sameTableFigures } from '@/meetings'
  * (opened on every chart at once by Explain), with that figure's own description.
  */
 export function MeetingSpecPage({ spec }: { spec: MeetingSpec }) {
-  const { data, error } = useExport<MeetingBundle>(`meetings/${spec.id}.json`, (b) =>
+  // exploring with All filters, a meeting with an all-filters run draws that bundle (text and all) instead
+  const { filterSet } = useFilterKeep()
+  const exploring = usePresentation() === 'exploring'
+  const all = spec.allFilters && exploring && filterSet === 'all' ? spec.allFilters : null
+  const { data, error } = useExport<MeetingBundle>(`meetings/${all ? all.id : spec.id}.json`, (b) =>
     b.schema_version !== 1 ? `schema_version ${b.schema_version}, expected 1` : !b.tables ? 'no tables' : null)
-  if (!data) return <ExportState title={spec.title} what={`the ${spec.label} meeting data`} error={error} command={spec.command} />
+  if (!data) return <ExportState title={spec.title} what={`the ${spec.label} meeting data${all ? ' (all filters)' : ''}`} error={error} command={all ? all.command : spec.command} />
   const text = (t: string) => t.split(/\n\s*\n/).map((p) => {
     const m = /^@([\w-]+)$/.exec(p.trim())
     return m ? data.text[m[1]] ?? `*(no text “${m[1]}” in the bundle)*` : p
@@ -29,6 +35,8 @@ export function MeetingSpecPage({ spec }: { spec: MeetingSpec }) {
   return (
     <BundleContext.Provider value={data}>
       <PageToc>
+        {all && <p className="chart-note excluded-note">{all.about}</p>}
+        {spec.allFilters && !all && exploring && <p className="chart-note">Samples → filter set: Published set, so this page shows the run on the poster's filters, as presented. All filters draws the same analysis on every filter.</p>}
         <TextPanel title={spec.title} note={`Data: ${data.generated_from}`}>
           {spec.intro && <Markdown text={text(spec.intro)} />}
         </TextPanel>

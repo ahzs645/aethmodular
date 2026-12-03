@@ -6,7 +6,7 @@
  *
  * A set is the URL's own form (lib/url), so one parser reads a preset, a remembered set and a link.
  */
-export const SAMPLE_KEYS = ['net', 'ssites', 'isites', 'sites', 'seasons', 'seas', 'cal', 'cs', 'rr', 'cv', 'pmfg', 'pmf', 'pmfon', 'pmfonly', 'ssr', 'from', 'to', 'excl', 'incl'] as const
+export const SAMPLE_KEYS = ['net', 'ssites', 'isites', 'sites', 'seasons', 'seas', 'cal', 'cs', 'rr', 'cv', 'pmfg', 'pmf', 'pmfon', 'pmfonly', 'ssr', 'fset', 'from', 'to', 'excl', 'incl'] as const
 export type SampleKey = typeof SAMPLE_KEYS[number]
 export type SampleSet = Partial<Record<SampleKey, string>>
 

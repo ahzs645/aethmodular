@@ -10,9 +10,8 @@ import { writeAt } from '@/lib/claimDigits'
 import { fmt, pct } from '@/lib/format'
 import { PinRing } from '@/lib/highlight'
 import { linearLevel } from '@/lib/hipsLinearise'
-import { FixedSetNote } from '@/lib/markedRows'
 import { FONT, INK } from '@/lib/theme'
-import { HAS_IMPROVE_GROUPS, ImproveGroupDrawer, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
+import { LineariseSetNote, HAS_IMPROVE_GROUPS, ImproveGroupDrawer, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
 import { useSearchParam } from '@/lib/url'
 import { LINEAR, MEASURED, Readouts, STAT_NAME, useStat } from '@/pages/hipsLineariseParts'
 
@@ -112,7 +111,7 @@ export function ImproveReach({ data, ceil }: { data: Linearise; ceil: Ceil }) {
         { label: 'Past any subset', value: `${beyondAny} of ${taus.length}`, sub: `beyond τ ${fmt(reachAny, 2)} · ${pct(beyondAny / taus.length)}` },
       ]} />
       <Note>So yes: IMPROVE sees the same loss on its own dark filters, against thermal EC. But IMPROVE is mostly rural, and only {(darkest.n / primary.samples * 100).toFixed(1)} % of its samples are in the darkest group. The lightest Addis filter (τ {fmt(Math.min(...taus), 2)}) is already where IMPROVE has lost {pct(1 - response(Math.min(...taus), c) / light)}; the Addis median (τ {fmt(d3.median(taus), 2)}) is at the edge of the all-sites record, and the low-OC/EC and urban subsets reach τ {fmt(reachAny, 2)}. Past the shaded edge the correction rests on the shape of the curve, not on filters.</Note>
-      <FixedSetNote what="the closure workflow's IMPROVE group medians and counted Addis filters" />
+      <LineariseSetNote data={data} />
     </ChartFrame>
   )
 }
@@ -159,7 +158,7 @@ export function LevelChoices({ data }: { data: Linearise }) {
         { label: 'Highest row', value: fmt(most.v, 1), sub: `${most.r.p.population}, ${most.how}` },
       ]} />
       <Note>Two choices move the number as much as the data do. The ceiling: 2015–2025 is the period that contains the Addis record, and its value sits above the central row's whole range. The MAC: SPARTAN divides by {data.mac} m²/g, while IMPROVE's light filters give {fmt(Math.min(...rows.map((r) => r.p.unsaturated_fabs_over_ec)), 1)} to {fmt(Math.max(...rows.map((r) => r.p.unsaturated_fabs_over_ec)), 1)} per unit of thermal EC, which pulls the level back down. A range end drawn to the right edge is beyond {LEVEL_MAX} µg/m³ or has no finite value (hover a row). No row is a measured Addis EC: every one borrows IMPROVE's ceiling, and the hollow marks borrow its MAC too. These are the {data.filters.length} Addis filters in this page's export, so the values differ slightly from the 11 Nov site statistics.</Note>
-      <FixedSetNote what="the closure workflow's counted Addis filters and IMPROVE ceilings" />
+      <LineariseSetNote data={data} />
     </ChartFrame>
   )
 }

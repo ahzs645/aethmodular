@@ -127,7 +127,7 @@ function Coverage({ d }: { d: ContinuumData }) {
   return <ChartFrame id="xc-coverage" title="Physical filters in this comparison" source={source('Coverage')}
     evidence={savedEvidence(d, `${included} counted physical Addis filters of ${total} in this export · ${all.length} rows · calendar belg_feb`)}>
     <BarRows rows={rows} axis={{ label: 'Independent physical filters' }} format={(n) => String(n)} />
-    <Note>{hips} counted filters have HIPS-derived optical BC (MAC 10); {aeth} have an aethalometer comparison. {nOut} exported rows are outside the current inclusion rules. Repeated scans do not add independent filters. The full scan/exclusion ledger belongs to the release bundle; this is the exported cohort, not the separate 232-filter seasonal study.</Note>
+    <Note>{hips} counted filters have HIPS-derived optical BC (MAC 10); {aeth} have an aethalometer comparison. {nOut} exported rows are outside the current inclusion rules. Repeated scans do not add independent filters. The full scan/exclusion ledger belongs to the release bundle; this is the exported cohort, not the separate 231-filter seasonal study.</Note>
   </ChartFrame>
 }
 

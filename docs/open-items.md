@@ -307,8 +307,19 @@ PR #18 merged the recovered FTIR PMF workflow (`src/pmf`, `aeth pmf`) into main.
 Linux Python 3.12/3.13 and the Windows native check passed. Three gates from its own record are still open. Until
 they close, no PMF output counts as a qualified source result:
 
-1. **Native EPA on the private data.** EPA PMF (ME-2) has only been run in CI on public and synthetic inputs. It
-   still has to run against the approved private ETAD/ETBI snapshots on a Windows machine with the EPA runtime.
+1. **Native EPA on the private data: closed for ETAD (3 Dec 2026), ETBI still open.** The official EPA PMF 5.0
+   runtime (installer hash as CI) ran on the AQRC Windows machine against ETAD prepared from the 19 Oct native
+   export: 246 eligible filters of 296, 1,591 channels on the native grid (the archived 1,771-channel grid file was
+   not found, so this is a different grid from the November record). `native-robust`, k = 5, seeds 1/10/100: all
+   three converged in the native log (1,876 / 1,240 / 1,558 steps) and passed, Q_main 4.02608–4.02611 × 10⁶,
+   Q_true 1.66279–1.66318 × 10⁷, recomputed from the returned factors within the rounding bound. The Python Huber
+   reference on the same input reaches Q_true 1.664 × 10⁷ (capped at 3,000 iterations). The smoke test passed all
+   12 public/synthetic cases on that host. The first attempt failed only in parsing: ME-2 prints report fields 8–9
+   as `****` when they overflow (about 78,500 scaled residuals above 4, 20 % of the matrix), so the driver now
+   records those two fields as overflowed and the pin moved to blob `4dcafa9e…` (see
+   [the workflow doc](pmf-implemented-workflow.md#4-run-the-actual-epa-me-2-engine)). Results (private) are in
+   `ETAD-native-gate1-20261203-111259.zip` on Drive beside the network exports. That 20 % of large residuals feeds
+   gate 3.
 2. **ESAT on signed data.** Stock ESAT is not qualified for signed (partly negative) inputs. The opt-in repaired
    semi-NMF path allows signed contributions, so it must not be reported as conventional PMF.
 3. **Scientific review.** Laboratory uncertainty provenance, baseline residuals, factor count and stability, and

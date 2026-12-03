@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { loadJson } from '@/lib/data'
+import { markNonPm25, NO_NON_PM25, type NonPm25 } from '@/lib/nonPm25'
 import { loadCalibration, loadCalibrationRuns } from '@/lib/calibrationFiles'
 import type { CalibFile, CalibRunsFile, CensusFile, FiltersFile, MetaFile, PmfFile } from '@/lib/types'
 import { useTileLegend } from '@/lib/chartFit'
@@ -13,6 +14,11 @@ export interface GalleryData {
   calibration: CalibFile | null
   /** per-filter readouts and cohort diagnostics from the explorer; optional */
   calibrationRuns: CalibRunsFile | null
+  /**
+   * physical filters that are PM10, not PM2.5 (lib/nonPm25, gallery/data/export_spartan_network.py): excluded
+   * wherever a page has them, like ETAD-0248; empty when the file is absent
+   */
+  nonPm25: NonPm25
 }
 
 
@@ -38,9 +44,11 @@ export function useGalleryData(includeCalibration: boolean | 'runs' = false) {
       loadJson<MetaFile>('meta.json'),
       loadJson<CensusFile>('census.json'),
       loadJson<PmfFile>('pmf.json').catch(() => null),
+      loadJson<Partial<NonPm25>>('non_pm25_filters.json').then((f): NonPm25 => ({ ids: f.ids ?? {}, why: f.why ?? {} })).catch(() => NO_NON_PM25),
     ])
-      .then(([filters, meta, census, pmf]) => {
-        if (!cancelled) setData({ filters, meta, census, pmf, calibration: null, calibrationRuns: null })
+      .then(([filters, meta, census, pmf, nonPm25]) => {
+        // the study table's PM10 filters (CHTS-0873/0889) are marked here, so every page that reads it sees them out
+        if (!cancelled) setData({ filters: { ...filters, rows: markNonPm25(filters.rows, nonPm25) }, meta, census, pmf, calibration: null, calibrationRuns: null, nonPm25 })
       })
       .catch((e) => !cancelled && setError(String(e)))
     return () => {

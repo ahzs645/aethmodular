@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { FilterSet } from '@/lib/filterSet'
 import type { Network } from '@/lib/networks'
 import type { SamplePreset } from '@/lib/samplePresets'
 
@@ -19,6 +20,13 @@ export interface GallerySamples {
   setNetwork: (n: Network) => void
   /** SPARTAN sites by code: null = the four focus sites (the default), 'all', or a list */
   spartanSites: string[] | 'all' | null
+  /** Samples → filter set (lib/filterSet) */
+  filterSet?: FilterSet
+  /**
+   * does a filter count, as far as the filter set and Filters → excluded go (the export's exclusions, the PM10
+   * filters, hand exclusions): for pages that draw a fixed export's own filters (the HIPS linearise table)
+   */
+  keepFilter?: ((id: string) => boolean) | null
 }
 
 const Ctx = createContext<GallerySamples | null>(null)
@@ -27,6 +35,12 @@ export const GallerySamplesProvider = Ctx.Provider
 export function useGalleryNetwork(): Pick<GallerySamples, 'network' | 'setNetwork'> {
   const ctx = useContext(Ctx)
   return ctx ?? { network: 'spartan', setNetwork: () => {} }
+}
+
+/** the filter set and the keep test for a page that draws its own export's filters; null keep outside App */
+export function useFilterKeep(): { filterSet: FilterSet; keep: ((id: string) => boolean) | null } {
+  const ctx = useContext(Ctx)
+  return { filterSet: ctx?.filterSet ?? 'all', keep: ctx?.keepFilter ?? null }
 }
 
 /** the first SPARTAN site the Samples pick names (a code), or null for the default four, all sites or none */

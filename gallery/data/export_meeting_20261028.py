@@ -9,6 +9,10 @@ Run from research/ftir_hips_chem after the workflow:
 Reads output/tables/meeting_20261028/ and writes gallery/app/public/data/meetings/meeting-20261028.json
 (see meeting_bundle.py). The figures are declared in gallery/app/src/meetings/meeting-20261028.meeting.ts.
 Nothing is refitted here; every number in the text is read from the tables the figures draw.
+
+With --all (3 Dec 2026) it reads output/tables/meeting_20261028_all/ (the workflow run with --all: every Addis filter
+with HIPS) and writes meetings/meeting-20261028-all.json, which the page shows under Samples -> filter set: All
+filters when exploring. That bundle also carries the per-filter table (addis_filters) behind every Addis number.
 """
 
 from __future__ import annotations
@@ -26,7 +30,9 @@ sys.path.insert(0, str(HERE))
 
 from meeting_bundle import write_bundle  # noqa: E402
 
-T = ROOT / "research/ftir_hips_chem/output/tables/meeting_20261028"
+ALL = "--all" in sys.argv
+T = ROOT / f"research/ftir_hips_chem/output/tables/meeting_20261028{'_all' if ALL else ''}"
+BUNDLE_ID = "meeting-20261028-all" if ALL else "meeting-20261028"
 SEASONS = ["Dry (Oct-Feb)", "Belg (Mar-May)", "Kiremt (Jun-Sep)"]
 SHORT = {s: s.split()[0] for s in SEASONS}
 C_SPEC, C_OCEC, C_BOTH, C_URBAN, C_ALL = "#8F8C84", "#B23327", "#7A4FA3", "#2C6E9E", "#22252A"
@@ -71,6 +77,24 @@ low = cohorts[cohorts.selection.eq("lowest TOR OC/EC")].iloc[0]
 urban_sites = r("urban_sites")
 urban_r2 = r("urban_fits").dropna(subset=["TOR_test_R2"]).TOR_test_R2.iloc[0]
 
+def combined_text():
+    """where the combined selection's slope falls against its two parents, season by season (written from the fits).
+
+    The presented page (189) keeps its original wording, "lands in between", which already missed Kiremt (0.65 against
+    0.75 and 0.94); the all-filters page says it season by season.
+    """
+    if not ALL:
+        return "lands in between"
+    both, low, spec = "spectral top 2,000, lowest OC/EC", "500 lowest TOR OC/EC", "spectral look-alikes (Figure 9)"
+    parts = {"between": [], "above": [], "below": []}
+    for s in [SHORT[x] for x in SEASONS]:
+        b, a1, a2 = (g.loc[(c, s), "slope"] for c in (both, low, spec))
+        where = "above" if b > max(a1, a2) + 0.005 else "below" if b < min(a1, a2) - 0.005 else "between"
+        parts[where].append(f"{s} {b:.2f} against {min(a1, a2):.2f} and {max(a1, a2):.2f}")
+    words = {"between": "lands in between", "above": "is steeper than both", "below": "is flatter than both"}
+    return "; ".join(f"{words[k]} in {', '.join(v)}" for k, v in parts.items() if v)
+
+
 def cmp(cal, s):
     return line(g.loc[(cal, s), "slope"], g.loc[(cal, s), "intercept"]) + f" (R² {g.loc[(cal, s), 'R2']:.2f})"
 
@@ -90,7 +114,7 @@ serves every season. The table below the chart has every fit.
 * The **six urban IMPROVE sites** ({', '.join(urban_sites.name)}; median OC/EC {urban_sites.oc_ec.median():.1f},
   {int(urban_sites.n.sum())} filters) give almost the same answer as the low-OC/EC set, and predict their own sites well
   (leave-one-site-out TOR R² {urban_r2:.2f}).
-* Combining both (the 2,000 most spectrally similar, then the 500 with the lowest OC/EC) lands in between.
+* Combining both (the 2,000 most spectrally similar, then the 500 with the lowest OC/EC) {combined_text()}.
 
 Both chemistry-based sets also predict held-out IMPROVE better than the spectral look-alikes (TOR R²
 {g.loc[('500 lowest TOR OC/EC', 'Dry'), 'TOR_test_R2']:.2f} vs {g.loc[('spectral look-alikes (Figure 9)', 'Dry'), 'TOR_test_R2']:.2f}
@@ -115,11 +139,16 @@ organic material per unit EC are read higher.
 
 So within Dry and Belg the filters with the least organic signal for their EC are the ones read lowest, as the
 organic-deficit explanation predicts. In Kiremt, which already carries the most organic signal per unit EC
-(21 Oct notebook), the error no longer depends on it. This is a correlation within 51–73 filters per season, not
+(21 Oct notebook), the error no longer depends on it. This is a correlation within {dc[dc.band.eq("organic index") & dc.calibration.eq("season-specific (Figure 9)") & dc.season.isin(SEASONS)].n.min()}–{dc[dc.band.eq("organic index") & dc.calibration.eq("season-specific (Figure 9)") & dc.season.isin(SEASONS)].n.max()} filters per season, not
 a proof of mechanism."""
 
 # ------------------------------------------------------------------ 3. dust
 dust = r("dust_by_season")
+if ALL:
+    # Al and Si stay on the poster's chemistry version (the current public release rescales them), so the medians
+    # cover only the filters that have them: n says how many
+    _af = r("addis_filters")
+    dust["n"] = dust.season.map(_af.dropna(subset=["Si"]).groupby("season").size()).fillna(0).astype(int)
 dust["season"] = dust.season.map(SHORT)
 dcor = r("dust_correlations")
 dcor["season"] = dcor.season.map(SHORT)
@@ -280,8 +309,11 @@ in Dry and near zero in Belg and Kiremt. (Concentration × boundary-layer height
 surface site, and the height averaged over each filter's window.)"""
 
 # ------------------------------------------------------------------ summary
+n_addis = len(r("addis_filters")) if (T / "addis_filters.csv").exists() else 189
+ADDIS_SET = (f"every Addis filter with HIPS ({n_addis}; SPARTAN's published EC from the poster table, or from the current public "
+             "ChemSpec release for the filters the poster did not have)") if ALL else "the 189 Addis filters on the poster"
 intro = f"""Work on the analysis items of the AAAR master to-do list (email to Ann, 22 Oct). Unless stated otherwise:
-the 189 Addis filters on the poster; spline baseline-corrected spectra (1425–4000 cm⁻¹); Deming fits of FTIR EC
+{ADDIS_SET}; spline baseline-corrected spectra (1425–4000 cm⁻¹); Deming fits of FTIR EC
 against HIPS EC (Fabs / MAC 10) with the poster's error ratio. The season-specific calibrations are Figure 9's,
 refitted here and checked to reproduce it exactly. Code: `research/ftir_hips_chem/workflows/run_meeting_20261028.py`.
 
@@ -340,5 +372,7 @@ text = {"intro": intro, "ocec": text_ocec, "deficit": text_deficit, "dust": text
         "blh": text_blh, "next": next_steps}
 # the gallery's Markdown (lib/markdown.tsx) knows "- " bullets only
 text = {k: re.sub(r"(?m)^(\s*)(?:\*|\d+\.) (?=\S)", r"\1- ", v) for k, v in text.items()}
-write_bundle("meeting-20261028", generated_from="research/ftir_hips_chem/workflows/run_meeting_20261028.py",
+if ALL:
+    tables["addis_filters"] = r("addis_filters")
+write_bundle(BUNDLE_ID, generated_from="research/ftir_hips_chem/workflows/run_meeting_20261028.py",
              tables=tables, text=text, colors=COLORS, digits={"vip": 3, "ocec_dist": 3})

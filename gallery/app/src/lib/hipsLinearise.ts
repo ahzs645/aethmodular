@@ -236,7 +236,14 @@ export const noiseGain = (tau: number, ceiling: number): number => (tau < ceilin
 export const predictedExponent = (taus: readonly number[], ceiling: number): number =>
   taus.length ? taus.reduce((s, t) => s + Math.min(1, Math.max(0, 1 - t / ceiling)), 0) / taus.length : NaN
 
-export interface LinFilter { id: string; season: string; lot: string | null; tau: number; volume_m3: number; volume_known: boolean; hips_bc: number; ftir: number | null; pm25: number | null }
+export interface LinFilter {
+  id: string; season: string; lot: string | null; tau: number; volume_m3: number; volume_known: boolean; hips_bc: number
+  /** FTIR EC: the closure table's published-set value; exploring, the in-house value for every filter (`ftir_all`) */
+  ftir: number | null
+  /** in-house FTIR EC from the gallery's network shard, for every Addis filter with a spectrum (export_hips_linearise.py) */
+  ftir_all?: number | null
+  pm25: number | null
+}
 
 /** a filter's HIPS BC once linearised at this ceiling (µg/m³), NaN past the ceiling */
 export const linearBc = (f: Pick<LinFilter, 'tau' | 'hips_bc'>, ceiling: number): number => f.hips_bc * correction(f.tau, ceiling)

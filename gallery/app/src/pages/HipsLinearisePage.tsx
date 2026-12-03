@@ -15,14 +15,16 @@ import { StepButton } from '@/components/StepButton'
 import { useChartGrouping } from '@/components/GroupingDialog'
 import { useExport, useLoaded } from '@/lib/data'
 import { loadSpartanIndex } from '@/lib/spartan'
-import { NETWORK_VIEWS, networkOfView, useFirstSampleSite, useGalleryNetwork, viewOfNetwork, type NetworkView } from '@/lib/gallerySamples'
+import { NETWORK_VIEWS, networkOfView, useFilterKeep, useFirstSampleSite, useGalleryNetwork, viewOfNetwork, type NetworkView } from '@/lib/gallerySamples'
+import { usePresentation } from '@/lib/presentation'
 import { NO_BAND_COLOR } from '@/lib/groupings'
 import { ALL_SITES, SitePicker, usePageSite } from '@/lib/siteFocus'
 import type { FilterRow } from '@/lib/types'
 import { fmt, signed } from '@/lib/format'
 import { PinRing, useHighlightActions } from '@/lib/highlight'
-import { ExcludedNote, FixedSetNote, useExclusionSplit } from '@/lib/markedRows'
+import { ExcludedNote, FixedSetNote, useExclMode, useExclusionSplit } from '@/lib/markedRows'
 import { SidebarControls } from '@/lib/pageSidebar'
+import { ChartAside } from '@/lib/singleView'
 import { RESEARCH_SERIES } from '@/lib/palettes'
 import type { SpartanReference } from '@/lib/referencePopulation'
 import { isFiniteNumber, median } from '@/lib/stats'
@@ -87,6 +89,51 @@ export interface Linearise {
   fit_measured: { slope: number; intercept: number; n: number }
   network: { site: string; code: string; n: number; median_optical_depth: number; exponent: number; lo: number; hi: number; predicted: number }[]
   season_lot: { season: string; lot: string; n: number; median_optical_depth: number; published_over_hips: number; published_over_linearised_hips: number; published_over_pm25: number }[]
+  /** set by useLineariseExport: how many Addis filters the export has, and whether the Samples act (Exploring) */
+  exported?: number
+  following?: boolean
+}
+
+/**
+ * linearise.json with its Addis filters narrowed to those the gallery counts: Samples → filter set and
+ * Filters → excluded (the export's exclusions, the PM10 filters, hand exclusions). As presented, a meeting page
+ * keeps the export's filters and the closure table's FTIR EC (the published set's 189), as every meeting figure does;
+ * Exploring applies the Samples and fills FTIR EC from the in-house values (232 of the 233), so the HIPS fits use every
+ * Addis filter. The export already holds every Addis filter with published HIPS Fabs and a sampled volume.
+ */
+export function useLineariseExport(): { data: Linearise | null; error: string | undefined } {
+  const { data, error } = useExport<Linearise>('hips_linearise/linearise.json')
+  const { keep } = useFilterKeep()
+  const following = usePresentation() === 'exploring'
+  const shown = useMemo(() => {
+    if (!data) return data
+    const exported = data.filters.length
+    if (!following) return { ...data, exported, following }
+    // exploring, FTIR EC is the in-house value for every filter with a spectrum (232), not only the published set's 189
+    const filters = data.filters.filter((f) => !keep || keep(f.id)).map((f) => (f.ftir == null && f.ftir_all != null ? { ...f, ftir: f.ftir_all } : f))
+    return { ...data, filters, exported, following }
+  }, [data, keep, following])
+  return { data: shown ?? null, error: error ?? undefined }
+}
+
+/**
+ * Which Addis filters a chart drawn from the linearise table counts, said only when it is not simply all of them:
+ * fewer under Exploring, or the Samples left unapplied As presented.
+ */
+export function LineariseSetNote({ data }: { data: Linearise }) {
+  const { filterSet } = useFilterKeep()
+  const mode = useExclMode()
+  const total = data.exported ?? data.filters.length
+  if (data.following) {
+    if (data.filters.length === total) return null
+    return <ChartAside><p className="chart-note excluded-note">Drawn from {data.filters.length} of the export's {total} Addis filters with HIPS: Samples → filter set and Filters → excluded act here.</p></ChartAside>
+  }
+  const withEc = data.filters.filter((f) => f.ftir != null).length
+  if (withEc < data.filters.length) {
+    return <ChartAside><p className="chart-note excluded-note">As presented: FTIR EC is the published set's ({withEc} of the export's {total} Addis filters with HIPS). Switch the meeting figures to Exploring to fit every filter with an FTIR EC and for Samples → filter set and Filters → excluded to act.</p></ChartAside>
+  }
+  if (filterSet === 'all' && mode === 'hide') return null
+  return <ChartAside><p className="chart-note excluded-note">As presented: this chart draws the export's {total} Addis filters with HIPS. Switch the meeting figures to Exploring for Samples → filter set and Filters → excluded to act.</p></ChartAside>
 }
 
 /**
@@ -128,7 +175,7 @@ export const range = (a: number, b: number, step: number) => Array.from({ length
  * saved fits (linearise.test.mjs).
  */
 export function HipsLinearisePage() {
-  const { data, error } = useExport<Linearise>('hips_linearise/linearise.json')
+  const { data, error } = useLineariseExport()
   const ceil = useCeiling(data)
   if (error || !data) return (
     <ChartFrame id="hl-missing" title="Linearising HIPS at Addis" provenance={WORKFLOW}>
@@ -624,13 +671,13 @@ export function CorrectionCurve({ data, ceil }: { data: Linearise; ceil: Ceil })
   const at = (k: number) => median(shown.map((f) => correction(f.tau, k)).filter(Number.isFinite))
   const heaviest = shown.reduce((m, f) => (f.tau > m.tau ? f : m), shown[0])
   return (
-    <ChartFrame id="hl-correction" title="The correction is small for light filters and large for Addis — correction factor against measured optical depth, every Addis filter"
+    <ChartFrame id="hl-correction" title="The correction is small for light filters and large for Addis — correction factor against measured optical depth, every Addis filter with a sampled volume"
       subtitle={`τ_lin / τ = 1 / (1 − τ/τ∞) against measured τ. The dots are the ${shown.length} Addis filters with a published FTIR EC. Click a dot to open its filter record. Most SPARTAN sites sit to the left of 0.5, where the factor is under 1.3; Addis sits where the curve steepens.`}
       provenance={PROVENANCE}>
       <CorrectionPlot points={points} ceiling={c} lo={lo} hi={hi} median={med} medianLabel={`Addis median τ ${fmt(med, 2)} → × ${fmt(mc, 2)}`} lightBox />
       <Key items={[{ label: `chosen ceiling ${fmt(c, 2)}`, color: LINEAR, kind: 'line' }, { label: `ceiling ${fmt(lo, 2)} to ${fmt(hi, 2)} (90 %)`, color: LINEAR, kind: 'faded' }, { label: 'Addis filters', color: MEASURED, kind: 'dot' }]} />
       <Note explain>Median Addis correction × {fmt(median(facs), 2)} at this ceiling (× {fmt(at(hi), 2)} to × {fmt(at(lo), 2)} across the 90 % interval). The heaviest filter ({heaviest.id}, τ {fmt(heaviest.tau, 2)}) is corrected × {fmt(correction(heaviest.tau, c), 2)}.</Note>
-      <FixedSetNote what="the closure workflow's counted Addis filters with a published FTIR EC" />
+      <LineariseSetNote data={data} />
     </ChartFrame>
   )
 }
@@ -771,7 +818,7 @@ export function AgainstHips({ data, ceil, cutDefault = '' }: { data: Linearise; 
         sub: fit ? `Intercept ${signed(fit.intercept, 2)} µg/m³ · n = ${fit.n}${yKey === 'ftir' ? ` · MAC for slope 1: ${fmt(macForSlopeOne(yFilters, lambda, key === 'linearised' ? c : null, data.mac), 1)} m²/g` : ''}` : undefined }))} />
       {story ? <Note explain>Why this happens: when the high end of the x axis is squashed, a straight line through the cloud has to be steep, and a steep line through the middle of the data crosses zero far below the origin. Straighten the axis and the line flattens and passes through the origin. Across the ceiling's 90 % interval the linearised intercept runs from {signed(band[0]?.intercept, 2)} to {signed(band[1]?.intercept, 2)}, which cannot be told apart from zero.</Note>
         : <Note>Across the ceiling's 90 % interval the linearised intercept here runs from {signed(band[0]?.intercept, 2)} to {signed(band[1]?.intercept, 2)} µg/m³.{addis ? '' : ' The ceiling is IMPROVE\'s; the 11 Nov network page checks it against each site\'s own filters.'}</Note>}
-      {addis ? <FixedSetNote what="the closure workflow's counted Addis filters with a published FTIR EC" /> : <ExcludedNote count={nOut} />}
+      {addis ? <LineariseSetNote data={data} /> : <ExcludedNote count={nOut} />}
     </ChartFrame>
   )
 }
@@ -836,7 +883,7 @@ export function SeasonLot({ data, ceil }: { data: Linearise; ceil: Ceil }) {
       })) }]} panels={[{ label: 'Median FTIR EC ÷ HIPS BC', domain: [0, 1.4], format: (v) => fmt(v, 1) }]} labelWidth={130} noteWidth={110} rowHeight={30} />
       <Key items={[{ label: 'against HIPS as measured', color: MEASURED, kind: 'dot' }, { label: 'against HIPS linearised', color: LINEAR, kind: 'dot' }]} />
       <Note explain>Within lot 251, Bega to Kiremt goes from {fmt(bega?.measured, 2)} to {fmt(kiremt?.measured, 2)} ({fmt(100 * swing('measured'), 0)} %) against HIPS as measured, and from {fmt(bega?.linearised, 2)} to {fmt(kiremt?.linearised, 2)} ({fmt(100 * swing('linearised'), 0)} %) against linearised HIPS. Lot 248 still reads 15 to 20 % low, and it does so against gravimetric mass too, so that offset is not a HIPS effect.</Note>
-      <FixedSetNote what="the closure workflow's counted Addis filters with a published FTIR EC" />
+      <LineariseSetNote data={data} />
     </ChartFrame>
   )
 }

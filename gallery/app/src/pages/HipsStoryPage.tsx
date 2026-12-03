@@ -20,7 +20,7 @@ import type { SpartanReference } from '@/lib/referencePopulation'
 import { median } from '@/lib/stats'
 import { FONT, INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
-import { Bend, CeilingOptions, COMMAND, CorrectionPlot, SIDE, useCeiling, Worked, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
+import { useLineariseExport, Bend, CeilingOptions, COMMAND, CorrectionPlot, SIDE, useCeiling, Worked, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
 import { DataTable, LINEAR, MEASURED, Readouts, type Column } from '@/pages/hipsLineariseParts'
 
 const PROCEDURE = 'hips-procedure-20261111'
@@ -125,7 +125,7 @@ const ruleText = (r: Rule) => (r.rule === 'cut' ? `filters past a ${pct(r.cut)} 
  * drive every chart from part 3 on; nothing there is saved, it is recomputed from the public SPARTAN table.
  */
 export function HipsStoryPage() {
-  const { data, error } = useExport<Linearise>('hips_linearise/linearise.json')
+  const { data, error } = useLineariseExport()
   const ceil = useCeiling(data)
   const net = useNetwork()
   const rule = useRule()
