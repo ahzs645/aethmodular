@@ -10,6 +10,11 @@ mass-per-filter view in [`mass-per-filter.md`](mass-per-filter.md).
 
 ## Decisions needed
 
+3 Dec 2026: every item below is sorted by who decides it in [decision-backlog-2026-12-03.md](decision-backlog-2026-12-03.md)
+(decided by us, for Ann and Satoshi, or for someone outside), with the Drive-dependent steps in
+[colab-runsheet-2026-12-03.md](colab-runsheet-2026-12-03.md) and the drafts to send in
+[outreach-drafts-2026-12-03.md](outreach-drafts-2026-12-03.md). The items stay listed here until the change is made.
+
 ### Decide the training set and k of the IMPROVE EC calibration together (16 Nov 2026)
 
 The 16 Nov settings check settled the VIBES solver, rank and tau (converged, 70, 0.1; no presets in the browser tool) and
@@ -54,7 +59,10 @@ the check should be run within seasons; a rule is proposed that a season failing
 without downgrading the site's other seasons (Johannesburg winter and spring, Kaohsiung winter, Beijing summer). At
 Addis, HIPS per unit FTIR EC stays 1.36 times higher in Bega than in Kiremt after correcting, which is a season effect in
 absorption or in FTIR EC and still unexplained. Account: [hips-seasons-2026-11-11.md](hips-seasons-2026-11-11.md); gallery
-Meeting tab, Nov 11, "HIPS and seasons".
+Meeting tab, Nov 11, "HIPS and seasons". 3 Dec: it is not in absorption. Against the aethalometer HIPS agrees across seasons
+(Bega ÷ Kiremt 1.02 at τ∞ 1.9, 1.13 at 2.26) and season terms do not improve the fit; the gap grows with the ceiling (1.16 at 1.9,
+1.28 at 2.26, 1.44 at 3.0) because Kiremt's filters are the darkest. What remains is FTIR EC per unit absorption by season
+([hips-ceiling-position-2026-12-03.md](hips-ceiling-position-2026-12-03.md), B).
 
 ### Decide how HIPS is handled across the network, and ask about the Addis sampled volume (11 Nov 2026)
 
@@ -86,10 +94,21 @@ over-corrects. Across the published interval the Addis MAC is 13–35. Decision 
 question), and whether to wait for the Addis TOR filters before quoting an Addis level.
 24 Nov, after the meeting: Ann accepts that HIPS, not FTIR, is the main problem; SPARTAN should report FTIR EC and use
 corrected HIPS only as QC; a paper parallel to White et al. (2025) is planned. Delhi's run lengths (24, 12, 6 h at the same
-flow) show a loading effect in SPARTAN's own data; White's CSN test, rerun, fits our curve's shape with a 10 % network offset;
+flow) are consistent with a loading effect but do not measure it (corrected 30 Nov: the contrast rests on two 12 h filters in one
+month, and the placebo is semi-volatile PM2.5); White's CSN test, rerun, fits our curve's shape with a 10 % network offset;
 the Addis MAC is 10 to 18 depending on the ceiling; a paired light/dark experiment (20 pairs) would settle it. Status, open
 questions and corrections to the meeting: [hips-status-2026-11-24.md](hips-status-2026-11-24.md); gallery Experimental,
 SPARTAN's own HIPS curve and Aethalometer loading k.
+30 Nov, Ann's follow-ups: SPARTAN's own filters give τ∞ 1.9 to 2.2 against the Addis aethalometer, and one ceiling serves the
+network (per-site ceilings against FTIR EC are site composition, not loading)
+([hips-ceiling-evidence-2026-11-30.md](hips-ceiling-evidence-2026-11-30.md)); IMPROVE's extra fire-season bend is western smoke,
+and without it IMPROVE gives about 3 ([hips-alpha-tau-2026-11-30.md](hips-alpha-tau-2026-11-30.md)); the Delhi placebo is
+semi-volatile PM2.5 and "not every heavy filter is affected" is scatter ([spartan-filter-checks-2026-11-30.md](spartan-filter-checks-2026-11-30.md)).
+3 Dec, one position: operate at τ∞ 2.26 (unchanged) with sensitivity 1.9 to 2.6, not 3. Against the aethalometer, season terms
+neither move τ∞ (1.85 → 1.92) nor improve the fit, so the Addis season gap is FTIR EC per absorption, not absorption; the reading that
+needs 3 is ruled out. Addis MAC for slope 1: 18 [14, 30]. Beijing's 0.75 is mostly its aethalometer (FTIR EC bends against it too)
+and is dropped from ceiling evidence. Decided by us on the evidence; the level waits for the paired experiment or the Addis TOR
+filters. [hips-ceiling-position-2026-12-03.md](hips-ceiling-position-2026-12-03.md).
 
 ### Decide what the Addis offset finding changes (10 Nov 2026)
 
