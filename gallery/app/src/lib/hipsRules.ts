@@ -21,6 +21,7 @@ export const HIPS_RULES = [
   { key: 'expected', label: 'Sites where expected', short: 'where expected', by: 'site' },
   { key: 'seen', label: 'Sites where seen', short: 'where seen', by: 'site' },
   { key: 'cut', label: 'Filters past a cut-off', short: 'past a cut-off', by: 'filter' },
+  { key: 'excess', label: 'Past a cut-off, no step', short: 'the excess past a cut-off', by: 'filter' },
   { key: 'site', label: 'One factor per site', short: 'one factor per site', by: 'site' },
 ] as const
 export type HipsRule = typeof HIPS_RULES[number]['key']
@@ -70,6 +71,8 @@ export function ruleFactors(filters: readonly NetFilter[], o: RuleOptions, expos
   const c = o.ceiling
   if (o.rule === 'filter') return filters.map((f) => own(f.tau, c))
   if (o.rule === 'cut') { const cut = o.cut ?? 0.2; return filters.map((f) => (underRead(f.tau, CENTRAL_CEILING) > cut ? own(f.tau, c) : 1)) }
+  // only the part of a filter's factor beyond the cut-off's own: 1 at the cut, so no step (4 Dec 2026)
+  if (o.rule === 'excess') { const cut = o.cut ?? 0.2, at = own(cut * CENTRAL_CEILING, c); return filters.map((f) => (underRead(f.tau, CENTRAL_CEILING) > cut ? own(f.tau, c) / at : 1)) }
   if (o.rule === 'site') {
     const by = new Map<string, number[]>()
     for (const f of filters) { const k = own(f.tau, c), list = by.get(f.code); if (list) list.push(k); else by.set(f.code, [k]) }

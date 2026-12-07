@@ -108,7 +108,7 @@ type XScale = d3.ScaleLinear<number, number> | d3.ScaleLogarithmic<number, numbe
 export function SweepPlot({
   series, xScale: kind, xDomain, xLabel, yLabel, yScale = 'linear', yDomain, yClip, include = [], reference,
   xMarkers = [], yMarkers = [], chosen = [], dividers = [], onPoint, height = 240, width: fixedWidth, title,
-  dim, xFormat, yFormat, background, children, minWidth, pick, marks = [], barWidth = 0.6,
+  dim, xFormat, yFormat, background, children, minWidth, pick, marks = [], barWidth = 0.6, square,
 }: {
   series: SweepSeries[]
   xScale?: 'linear' | 'log' | 'time' | 'point'
@@ -148,14 +148,19 @@ export function SweepPlot({
   marks?: readonly SweepMark[]
   /** point scale: the share of a category's step its bars fill together (default 0.6) */
   barWidth?: number
+  /** a cross plot of two measurements: the plot area is square, at most this many px a side, and centred */
+  square?: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const { width: measured } = useDimensions(ref)
   const tip = useTooltip(ref)
   const [hover, setHover] = useState<{ s: string; i: number } | null>(null)
   const m = { top: 12, right: 16, bottom: 46, left: 62 }
-  const w = Math.max(minWidth ?? (fixedWidth != null ? 0 : 260), fixedWidth ?? measured)
-  const iw = w - m.left - m.right, ih = height - m.top - m.bottom
+  const avail = Math.max(minWidth ?? (fixedWidth != null ? 0 : 260), fixedWidth ?? measured)
+  const side = square != null ? Math.max(160, Math.min(square, avail - m.left - m.right)) : null
+  const w = side != null ? side + m.left + m.right : avail
+  const h = side != null ? side + m.top + m.bottom : height
+  const iw = w - m.left - m.right, ih = h - m.top - m.bottom
 
   const all = series.flatMap((s) => s.points)
   const first = all.find((p) => p.x != null)?.x
@@ -239,7 +244,7 @@ export function SweepPlot({
   return (
     <div ref={ref} style={{ position: 'relative', width: fixedWidth }}>
       {title && <div className="facet-title" style={{ marginLeft: m.left }}>{title}</div>}
-      <svg width={w} height={height} fontFamily={FONT.family}>
+      <svg width={w} height={h} fontFamily={FONT.family} style={side != null ? { display: 'block', margin: '0 auto' } : undefined}>
         <g transform={`translate(${m.left},${m.top})`}>
           <YAxis scale={y as d3.ScaleLinear<number, number>} x={0} label={yLabel} tickCount={5} gridWidth={iw} labelX={-50} format={(v) => fmtY(+v)} pick={pick === 'y' || pick === 'both' ? 'y' : undefined} />
           <XAxis scale={x as d3.ScaleLinear<number, number>} y={ih} label={xLabel} tickCount={Math.max(3, Math.min(8, Math.floor(iw / 70)))} labelDy={38} pick={pick === 'x' || pick === 'both' ? 'x' : undefined}

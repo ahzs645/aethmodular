@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { ChartFrame, ExplainOnly, Note, Segmented } from '@/components/ChartFrame'
 import { FindingsList } from '@/components/Findings'
+import { Legend } from '@/components/Legend'
 import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
 import { f2, fmt } from '@/lib/format'
 import { RESEARCH_SERIES } from '@/lib/palettes'
@@ -142,15 +143,17 @@ function AddisAeth({ d }: { d: CurveData }) {
   const xmax = Math.max(...pts.map((p) => p.x)) * 1.05
   const xs = Array.from({ length: 80 }, (_, i) => (i / 79) * xmax)
   const series: SweepSeries[] = [
-    { id: 'pts', label: 'Addis filters', color: INK.negative, line: false, marks: true, r: 2.5, points: pts.map((p) => ({ x: p.x, y: p.tau, id: p.id, tip: [p.id, `aethalometer loading ${fmt(p.x, 1)}`, `τ ${fmt(p.tau, 3)}`] })) },
-    { id: 'lin', label: 'linear (no bend)', color: INK.identity, dash: '4 3', marks: false, points: xs.map((x) => ({ x, y: tape.a * x })) },
+    { id: 'pts', label: `Addis Ababa filters (${pts.length})`, color: INK.negative, line: false, marks: true, r: 2.5, points: pts.map((p) => ({ x: p.x, y: p.tau, id: p.id, tip: [p.id, `aethalometer loading ${fmt(p.x, 1)}`, `τ ${fmt(p.tau, 3)}`] })) },
+    // the no-bend line stops a little above the darkest filter, so it does not set the y range
+    { id: 'lin', label: 'linear (no bend)', color: INK.identity, dash: '4 3', marks: false, points: xs.filter((x) => tape.a * x <= Math.max(...pts.map((p) => p.tau)) * 1.25).map((x) => ({ x, y: tape.a * x })) },
     { id: 'fit', label: `fitted, τ∞ ${f2(tape.tau_inf)}`, color: RESEARCH_SERIES[4], width: 2, marks: false, points: xs.map((x) => ({ x, y: (tape.a * x) / (1 + (tape.a * x) / tape.tau_inf) })) },
   ]
   return (
     <ChartFrame id="sc-addis-aeth" source={source('AddisAeth')} provenance={runLine(d)}
       title="Addis HIPS against the self-calibrated aethalometer: the bend is in HIPS"
-      subtitle={`Aethalometer IR BC with the tape-step k (${d.settings.k_tape}) over each filter’s window, times its volume, against HIPS optical depth. The scale a is free, so only the aethalometer’s linearity matters. ${d.addis.fits.map((f) => `${f.label}: τ∞ ${f2(f.tau_inf)} [${f2(f.lo)}, ${f2(f.hi)}], log-log ${f2(f.loglog)}`).join('; ')}. Errors in x steepen the apparent bend, as grouping IMPROVE by its own TOR did, so these are lower bounds; and with Addis’s constant volume a dark filter is a dirty day.`}>
-      <SweepPlot series={series} xLabel="aethalometer IR BC × sampled volume (µg, arbitrary scale)" yLabel="HIPS optical depth τ" height={280} />
+      subtitle={`Addis Ababa only. x is the Addis MA350’s IR BCc: BC corrected for loading with the tape-step k (${d.settings.k_tape}), set from the tape advance without FTIR, in place of the instrument’s own DualSpot k (both give τ∞ about 1.9; with no loading correction, BC1, ${f2(d.addis.fits.find((f) => f.key === 'bc1')?.tau_inf ?? NaN)}). Averaged over each filter’s window, times its volume, against HIPS optical depth. The scale a is free, so only the aethalometer’s linearity matters. ${d.addis.fits.map((f) => `${f.label}: τ∞ ${f2(f.tau_inf)} [${f2(f.lo)}, ${f2(f.hi)}], log-log ${f2(f.loglog)}`).join('; ')}. Errors in x steepen the apparent bend, as grouping IMPROVE by its own TOR did, so these are lower bounds; and with Addis’s constant volume a dark filter is a dirty day.`}>
+      <SweepPlot series={series} xLabel="Addis aethalometer IR BCc (tape-step k) × sampled volume (µg, arbitrary scale)" yLabel="Addis HIPS optical depth τ" square={460} />
+      <Legend items={series.map((s) => ({ label: s.label, color: s.color, shape: s.id === 'pts' ? undefined : s.dash ? 'dashed' as const : 'line' as const }))} />
     </ChartFrame>
   )
 }
@@ -168,7 +171,7 @@ function MacCurve({ d }: { d: CurveData }) {
     <ChartFrame id="sc-mac" source={source('MacCurve')} provenance={runLine(d)}
       title="The Addis MAC is decided by the ceiling"
       subtitle={`FTIR EC on HIPS BC linearised at each ceiling (Deming λ ${d.settings.lambda} at MAC 10), and the MAC at which the slope is 1 (MAC ÷ slope). Between τ∞ 2.26 and 3.3 the MAC runs from 18 to 10; below 2 it climbs past 30 and the intercept turns positive.`}>
-      <SweepPlot series={series} xLabel="ceiling τ∞" yLabel="Addis MAC for slope 1 (m²/g)" yDomain={[0, 40]} xMarkers={markers} height={240} />
+      <SweepPlot series={series} xLabel="ceiling τ∞" yLabel="Addis MAC for slope 1 (m²/g)" yDomain={[0, 40]} xMarkers={markers} height={300} />
     </ChartFrame>
   )
 }

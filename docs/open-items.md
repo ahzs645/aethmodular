@@ -109,6 +109,11 @@ neither move τ∞ (1.85 → 1.92) nor improve the fit, so the Addis season gap 
 needs 3 is ruled out. Addis MAC for slope 1: 18 [14, 30]. Beijing's 0.75 is mostly its aethalometer (FTIR EC bends against it too)
 and is dropped from ceiling evidence. Decided by us on the evidence; the level waits for the paired experiment or the Addis TOR
 filters. [hips-ceiling-position-2026-12-03.md](hips-ceiling-position-2026-12-03.md).
+4 Dec, after the 3 Dec meeting: Ann asked for a paper outline this week ([hips-paper-outline-2026-12-04.md](hips-paper-outline-2026-12-04.md)).
+New decision for her: "correct only above τ 0.45" with each filter's whole factor puts a × 1.25 step at the cut and does worse on
+SPARTAN's exponents than no correction (median |b − 1| 0.22 against 0.20); correcting only the excess past the cut (factor ÷ 1.25,
+continuous) moves 11 of 23 sites towards 1 and 3 away. Both are in the gallery (crossplot Correct switch; hips-story rule "Past a
+cut-off, no step"). The τ∞ hyperbola follows from Duysens' (1956) sieve model with exponentially distributed clump depths.
 
 ### Decide what the Addis offset finding changes (10 Nov 2026)
 

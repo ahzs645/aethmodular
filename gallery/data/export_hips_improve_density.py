@@ -45,7 +45,13 @@ import run_addis_reference_closure_20261110 as closure  # noqa: E402
 
 OUT = ROOT / "gallery/app/public/data/hips_linearise/improve_density.json"
 # grids: (lower, upper, step) per axis; cells past the upper edge are counted, not drawn
-LOADING_X, LOADING_Y = (0.0, 90.0, 1.0), (0.0, 3.4, 0.04)
+LOADING_X, LOADING_Y = (0.0, 90.0, 1.0), (0.0, 3.4, 0.04)   # the minimum; widened to the data (Ann, 3 Dec: show every filter)
+
+
+def to_data(g: tuple, values: np.ndarray, unit: float) -> tuple:
+    """A grid's upper edge raised, in whole units, past the largest finite value, so no filter falls outside."""
+    top = float(np.nanmax(values[np.isfinite(values)]))
+    return (g[0], max(g[1], round(np.ceil((top + 1e-9) / unit) * unit, 6)), g[2])
 CONC_X, CONC_Y = (0.0, 6.0, 0.05), (0.0, 60.0, 0.5)
 STARTS_UG = (0.0, 5.0, 10.0, 20.0)
 RESIDUALS = ("absolute", "log")
@@ -99,7 +105,8 @@ def fits(samples: pd.DataFrame, n_boot: int) -> list[dict]:
                 a, tau_inf = fit(part.loc[keep, "loading_ug"].to_numpy(), part.loc[keep, "tau"].to_numpy(), residual)
                 boot = []
                 for draw in draws:
-                    L = np.concatenate([by_site[s][0] for s in draw]); T = np.concatenate([by_site[s][1] for s in draw])
+                    L = np.concatenate([by_site[s][0] for s in draw])
+                    T = np.concatenate([by_site[s][1] for s in draw])
                     m = L >= start
                     if m.sum() >= 50:
                         boot.append(fit(L[m], T[m], residual)[1])
@@ -136,7 +143,7 @@ def main() -> int:
         "volume_p10_p90_m3": [round(float(volume.quantile(0.1)), 3), round(float(volume.quantile(0.9)), 3)],
         "deposit_area_cm2": closure.DEPOSIT_AREA_CM2,
         "urban_sites": list(closure.URBAN),
-        "loading": grid(samples["loading_ug"].to_numpy(), samples["tau"].to_numpy(), LOADING_X, LOADING_Y),
+        "loading": grid(samples["loading_ug"].to_numpy(), samples["tau"].to_numpy(), to_data(LOADING_X, samples["loading_ug"].to_numpy(), 10.0), to_data(LOADING_Y, samples["tau"].to_numpy(), 0.2)),
         "concentration": grid(conc_ec, samples["fAbs"].to_numpy(), CONC_X, CONC_Y),
         "fits": fits(samples, args.boot),
     }

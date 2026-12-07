@@ -1847,6 +1847,8 @@ function Shell({ children, nav, editsBadge = false, dash = false, onDash }: { ch
         <div className={container}>
           <div className="app-title-row">
             <h1 className="app-title">Air Gallery</h1>
+            {/* Ann, 3 Dec 2026: shared with collaborators on these terms; it is reachable by link, so the terms sit on the page */}
+            <span className="wip-badge" role="note" title="Work in progress, shared for discussion. Not for public use or publication. Check with Ann Dillner and Ahmad Jalil before sharing it further or using any figure or number in a publication. Results change as the analysis is updated.">Work in progress · not for publication</span>
             {editsBadge && <HandEditsBadge />}
             {nav ?? <span className="nav" />}
             {dash && <div id="dash-bar" className="dash-bar-slot" />}

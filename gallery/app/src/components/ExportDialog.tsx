@@ -37,8 +37,31 @@ const SCALES: { key: string; scale: number; label: string }[] = [
   { key: '4', scale: 4, label: '4× · 384 dpi' },
   { key: '600', scale: 600 / 96, label: '600 dpi · poster' },
 ]
-const LEGENDS: LegendPlacement[] = ['shown', 'inside', 'right', 'bottom', 'top', 'none']
-const LEGEND_LABEL: Record<LegendPlacement, string> = { shown: 'As on screen', inside: 'Inside', right: 'Right', bottom: 'Bottom', top: 'Top', none: 'None' }
+/** where the legend goes; 'separate': the figure without it, and the legend saved as a second file of its own */
+type LegendChoice = LegendPlacement | 'separate'
+const LEGENDS: LegendChoice[] = ['shown', 'inside', 'right', 'left', 'bottom', 'top', 'separate', 'none']
+const LEGEND_LABEL: Record<LegendChoice, string> = { shown: 'As on screen', inside: 'Inside', right: 'Right', left: 'Left', bottom: 'Bottom', top: 'Top', separate: 'Separate file', none: 'None' }
+/**
+ * Dots: charts draw dense dots faint so piles show and single filters can still be hovered; a file cannot be hovered,
+ * and faint dots wash out on a projector or in print. Darker doubles each dot's fill opacity; Solid makes it 1.
+ * Only <circle> marks change (not shaded bands, density cells or legend swatches' shapes other than dots).
+ */
+type Dots = 'screen' | 'darker' | 'solid'
+const DOTS_LABEL: Record<Dots, string> = { screen: 'As on screen', darker: 'Darker', solid: 'Solid' }
+function darkenDots(root: SVGSVGElement, dots: Dots) {
+  if (dots === 'screen') return
+  for (const el of root.querySelectorAll<SVGElement>('circle')) {
+    for (const attr of ['fill-opacity', 'opacity']) {
+      const v = el.getAttribute(attr)
+      if (v == null || !(Number(v) > 0 && Number(v) < 1)) continue
+      el.setAttribute(attr, String(dots === 'solid' ? 1 : Math.min(1, Number(v) * 2)))
+    }
+    const so = el.style.fillOpacity
+    if (so && Number(so) > 0 && Number(so) < 1) el.style.fillOpacity = String(dots === 'solid' ? 1 : Math.min(1, Number(so) * 2))
+  }
+}
+/** a separate legend file: one item per row, or rows wrapping at the chart's width */
+type LegendFlow = 'column' | 'row'
 
 /**
  * Publication style. Widths are Elsevier's artwork columns (90 / 140 / 190 mm; ACS and IEEE are within a
@@ -47,7 +70,24 @@ const LEGEND_LABEL: Record<LegendPlacement, string> = { shown: 'As on screen', i
  * for the narrower figure instead of the whole picture being shrunk; the file is then exactly that wide.
  * Resolution for a raster at that size: 300 dpi halftone, 500–600 dpi combination art, 1000 dpi line art.
  */
-type Style = 'screen' | 'publication'
+type Style = 'screen' | 'slide' | 'publication'
+const STYLE_LABEL: Record<Style, string> = { screen: 'Screen', slide: 'Slide', publication: 'Publication' }
+/**
+ * Slide: the chart redrawn the same way as for a column, but at a slide's width with text at a size read across a
+ * room, so a wide page chart does not shrink to unreadable text on a 16:9 slide. Widths are the picture area of a
+ * 13.33 × 7.5 in slide inside 0.45 in margins (full), and two-thirds and half of it for a chart beside text.
+ * The look stays as on screen (legend, statistics, gridlines); only the width and text size change.
+ * The file always fits the box: a chart too tall for it is first redrawn wider (a chart of fixed height then fills the
+ * slide's width), and what is still too tall is made narrower, so its text comes out under the chosen size.
+ */
+const SLIDE_WIDTHS: { key: string; mm: number; label: string; note: string }[] = [
+  { key: 'full', mm: 315, label: 'Full slide · 12.4 in', note: '315 mm' },
+  { key: 'twothirds', mm: 210, label: 'Two-thirds · 8.3 in', note: '210 mm' },
+  { key: 'half', mm: 155, label: 'Half slide · 6.1 in', note: '155 mm' },
+]
+const SLIDE_PTS = ['12', '14', '16', '18']
+/** the picture area's height on a 16:9 slide under a one-line title: 6.2 in */
+const SLIDE_H_MM = 157
 const COLUMNS: { key: string; label: string; note: string }[] = [
   { key: 'screen', label: 'As on screen', note: 'the chart\'s own width' },
   { key: '90', label: 'Single column · 90 mm', note: '3.5 in' },
@@ -79,14 +119,16 @@ const STATS = ['inside', 'above', 'off'] as const
 const STATS_LABEL = { inside: 'Inside', above: 'Above', off: 'Off' }
 
 interface Settings {
-  format: ExportFormat; scale: string; legend: LegendPlacement; background: ExportBackground; colors: ExportColors
+  format: ExportFormat; scale: string; legend: LegendChoice; legendFlow: LegendFlow; dots: Dots; background: ExportBackground; colors: ExportColors
   style: Style; column: string; dpi: string; stats: PubLayout['stats']; grid: boolean; label: string
   font: string; textPt: string; show: PubShow
+  slideWidth: string; slidePt: string
   /** a moved legend's size, in % (100: as on the page, or the figure's text size in a publication figure) */
   legendSize: number
 }
-const DEFAULTS: Settings = { format: 'png', scale: '2', legend: 'shown', background: 'white', colors: DEFAULT_EXPORT_COLORS,
-  style: 'screen', column: '90', dpi: '600', stats: 'inside', grid: false, label: '', font: 'arial', textPt: '8', show: PUB_SHOW, legendSize: 100 }
+const DEFAULTS: Settings = { format: 'png', scale: '2', legend: 'shown', legendFlow: 'column', dots: 'screen', background: 'white', colors: DEFAULT_EXPORT_COLORS,
+  style: 'screen', column: '90', dpi: '600', stats: 'inside', grid: false, label: '', font: 'arial', textPt: '8', show: PUB_SHOW, legendSize: 100,
+  slideWidth: 'full', slidePt: '14' }
 const KEY = 'gallery.export'
 // the reader's last choices: a per-browser convenience, so the button says what it will save
 function loadSettings(): Settings {
@@ -96,9 +138,11 @@ function loadSettings(): Settings {
       format: FORMATS.some((f) => f.key === s.format) ? s.format : DEFAULTS.format,
       scale: SCALES.some((x) => x.key === s.scale) ? s.scale : DEFAULTS.scale,
       legend: LEGENDS.includes(s.legend) ? s.legend : DEFAULTS.legend,
+      legendFlow: s.legendFlow === 'row' ? 'row' : 'column',
+      dots: s.dots === 'darker' || s.dots === 'solid' ? s.dots : 'screen',
       background: s.background === 'transparent' ? 'transparent' : 'white',
       colors: readExportColors(s.colors),
-      style: s.style === 'publication' ? 'publication' : 'screen',
+      style: s.style === 'publication' || s.style === 'slide' ? s.style : 'screen',
       column: COLUMNS.some((c) => c.key === s.column) ? s.column : DEFAULTS.column,
       dpi: DPIS.some((d) => d.key === s.dpi) ? s.dpi : DEFAULTS.dpi,
       stats: STATS.includes(s.stats) ? s.stats : DEFAULTS.stats,
@@ -108,6 +152,8 @@ function loadSettings(): Settings {
       textPt: TEXT_PTS.includes(s.textPt) ? s.textPt : DEFAULTS.textPt,
       show: Object.fromEntries(Object.entries(PUB_SHOW).map(([k, v]) => [k, typeof s.show?.[k as keyof PubShow] === 'boolean' ? s.show[k as keyof PubShow] : v])) as unknown as PubShow,
       legendSize: Number.isFinite(s.legendSize) ? Math.min(160, Math.max(60, s.legendSize)) : 100,
+      slideWidth: SLIDE_WIDTHS.some((w) => w.key === s.slideWidth) ? s.slideWidth : DEFAULTS.slideWidth,
+      slidePt: SLIDE_PTS.includes(s.slidePt) ? s.slidePt : DEFAULTS.slidePt,
     }
   } catch { return DEFAULTS }
 }
@@ -153,7 +199,14 @@ function ExportDialog({ panel, title, onClose }: { panel: HTMLElement; title: st
   const [s, setS] = useState<Settings>(loadSettings)
   const set = (patch: Partial<Settings>) => setS((cur) => { const next = { ...cur, ...patch }; saveSettings(next); return next })
   const pub = s.style === 'publication'
-  const widthMm = pub && s.column !== 'screen' ? Number(s.column) : undefined
+  const slide = s.style === 'slide'
+  // the width the chart is redrawn for: a journal column, or a slide box's width
+  const drawMm = pub && s.column !== 'screen' ? Number(s.column) : slide ? SLIDE_WIDTHS.find((w) => w.key === s.slideWidth)!.mm : undefined
+  // a slide figure too tall for the box is redrawn this much wider, once (1: not yet)
+  const [widen, setWiden] = useState(1)
+  useEffect(() => { setWiden(1) }, [s.style, s.slideWidth, s.slidePt])
+  // the size the chart's usual text (tick labels) prints at, for the redraw width
+  const targetPt = Number(slide ? s.slidePt : s.textPt)
 
   // The chart is drawn for the file while the dialog is open (lib/exportRender): as on the page, or for a
   // publication at a column's width with its fit statistics handed over to go inside the plot. Copied once
@@ -161,11 +214,13 @@ function ExportDialog({ panel, title, onClose }: { panel: HTMLElement; title: st
   // The first copy is always as on screen, which gives the chart's text size for the column widths.
   const [fig, setFig] = useState<Figure | null | undefined>(undefined)
   const base = useRef<number | null>(null)
+  // the chart's width on the page: a slide redraw is never widened past it (the panel would cut the chart off)
+  const pageWidth = useRef<number | null>(null)
   // a legend series held as hovered (components/Legend LEGEND_FOCUS): the file is drawn with it picked out, and the
   // page keeps it held after the dialog closes (shift-click the legend item to let go). Starts from the page's own hold
   const [focus, setFocus] = useState(() => panel.querySelector<HTMLElement>('.legend-item.pinned')?.dataset.exportSeries ?? '')
   const chooseFocus = (v: string) => { setFocus(v); panel.dispatchEvent(new CustomEvent(LEGEND_FOCUS, { detail: v || null })) }
-  const drawing = `${pub ? `${s.column}|${s.stats}|${s.textPt}` : 'screen'}|${focus}`
+  const drawing = `${pub ? `${s.column}|${s.stats}|${s.textPt}` : slide ? `slide|${s.slideWidth}|${s.slidePt}|${widen}` : 'screen'}|${focus}`
   // the legend's order (components/ExportLegendOrder) moves its items and nothing else, so a new order only waits for them
   const chartKey = panel.dataset.chartKey
   const legendOrder = useLegendOrder(chartKey)?.order.join('\n')
@@ -181,10 +236,12 @@ function ExportDialog({ panel, title, onClose }: { panel: HTMLElement; title: st
         if (!live) return
         const first = composeFigure(panel, sites, seasons)
         base.current = first?.text.median ?? 11
-        if (!pub) { setFig(first); return }
+        pageWidth.current = panel.querySelector('.frame-chart')?.getBoundingClientRect().width ?? null
+        if (!pub && !slide) { setFig(first); return }
       }
       // the column's width in pt, at the chosen size for the chart's usual text; the dialog's pad of 8 px a side comes off
-      const width = widthMm ? (widthMm / 25.4 * 72) * base.current / Number(s.textPt) - 16 : null
+      const fit = drawMm ? (drawMm / 25.4 * 72) * base.current / targetPt - 16 : null
+      const width = fit && slide && widen > 1 ? Math.max(fit, Math.min(fit * widen, pageWidth.current ?? Infinity)) : fit
       if (reorder) await settled(panel, width, 50, 0)
       else {
         setExportRender({ panel, width, statsInside: pub && s.stats !== 'above' })
@@ -196,6 +253,9 @@ function ExportDialog({ panel, title, onClose }: { panel: HTMLElement; title: st
   }, [drawing, legendOrder]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasLegend = !!fig && fig.legends.length > 0
+  // dots drawn see-through on the page (the Dots choice changes nothing otherwise)
+  const hasDots = useMemo(() => !!fig && fig.chart.some((p) => p.els.some((el) => [el, ...el.querySelectorAll('circle')].some((c) => c.tagName === 'circle'
+    && ['fill-opacity', 'opacity'].some((a) => { const v = Number(c.getAttribute(a) ?? 1); return v > 0 && v < 1 })))), [fig])
   // the legend items a hover picks out (charts whose legend reports its hover), hidden ones aside
   const focusable = useMemo(() => [...new Set([...panel.querySelectorAll<HTMLElement>('.legend .legend-item.hoverable[data-export-series]')]
     .filter((el) => !el.classList.contains('off')).map((el) => el.dataset.exportSeries!))], [panel, fig])
@@ -205,11 +265,25 @@ function ExportDialog({ panel, title, onClose }: { panel: HTMLElement; title: st
   const svg = useMemo(() => {
     if (!fig) return null
     const font = PUB_FONTS.find((f) => f.key === s.font)!.css
-    const clone = layoutFigure(fig, legend, s.colors.consolidateSeasons, pub ? { stats: s.stats, grid: s.grid, label: s.label, font, show: s.show } : undefined, s.legendSize / 100)
+    const clone = layoutFigure(fig, legend === 'separate' ? 'none' : legend, s.colors.consolidateSeasons, pub ? { stats: s.stats, grid: s.grid, label: s.label, font, show: s.show } : undefined, s.legendSize / 100)
+    applyExportColors(clone, fig.palette, s.colors)
+    // a held legend item fades the others on purpose: dots are left as drawn then
+    if (!focus) darkenDots(clone, s.dots)
+    return clone
+  }, [fig, legend, s.colors, pub, s.stats, s.grid, s.label, s.font, s.show, s.legendSize, s.dots, focus])
+  // the legend as its own file, laid out as it would sit beside or under the chart
+  const legendSvg = useMemo(() => {
+    if (!fig || legend !== 'separate') return null
+    const font = PUB_FONTS.find((f) => f.key === s.font)!.css
+    const clone = layoutFigure(fig, s.legendFlow === 'row' ? 'bottom' : 'right', s.colors.consolidateSeasons, pub ? { stats: s.stats, grid: s.grid, label: '', font, show: s.show } : undefined, s.legendSize / 100, true)
     applyExportColors(clone, fig.palette, s.colors)
     return clone
-  }, [fig, legend, s.colors, pub, s.stats, s.grid, s.label, s.font, s.show, s.legendSize])
+  }, [fig, legend, s.legendFlow, s.colors, pub, s.stats, s.grid, s.font, s.show, s.legendSize])
   const width = Number(svg?.getAttribute('width') ?? 0), height = Number(svg?.getAttribute('height') ?? 0)
+  // the file's width on paper: the column, or for a slide the box's width unless the figure is too tall for it
+  const tall = slide && drawMm && width && height ? (height / width) / (SLIDE_H_MM / drawMm) : 0
+  const widthMm = tall > 1.005 ? Math.round(drawMm! / tall * 10) / 10 : drawMm
+  useEffect(() => { if (slide && widen === 1 && tall > 1.02) setWiden(Math.min(3, tall)) }, [slide, widen, tall])
   const dpi = Number(s.dpi)
   const scale = rasterScale(width || 1, { scale: SCALES.find((x) => x.key === s.scale)!.scale, widthMm, dpi })
   const raster = s.format === 'png' || s.format === 'jpeg'
@@ -261,9 +335,29 @@ function ExportDialog({ panel, title, onClose }: { panel: HTMLElement; title: st
     return `${px} · ${k === scale ? '' : '≈ '}${fileSize(Math.round(rasterSize * (k / scale) ** 2))}`
   }
   const inches = (px: number) => fmt(raster ? (px * scale) / 300 : px / 96, 1)
+  // the separate legend: the same format, at the figure's own scale (pixels per px, or mm per px on paper), so the
+  // two files print at matching text sizes side by side
+  const [legendOut, setLegendOut] = useState<{ svg: SVGSVGElement; blob: Blob | null; url: string | null; error: string | null } | null>(null)
+  const legendFile = legendOut && legendOut.svg === legendSvg ? legendOut : null
+  useEffect(() => {
+    if (!legendSvg || !width) { setLegendOut(null); return }
+    let live = true, url: string | null = null
+    const lw = Number(legendSvg.getAttribute('width'))
+    const timer = setTimeout(async () => {
+      try {
+        const blob = await renderFigure(legendSvg, { format: s.format, scale, background: s.background, widthMm: widthMm ? Math.round(widthMm * lw / width * 10) / 10 : undefined })
+        if (!live) return
+        url = URL.createObjectURL(s.format === 'pdf' ? await renderFigure(legendSvg, { format: 'svg', scale, background: s.background }) : blob)
+        setLegendOut({ svg: legendSvg, blob, url, error: null })
+      } catch (e) { if (live) setLegendOut({ svg: legendSvg, blob: null, url: null, error: e instanceof Error ? e.message : String(e) }) }
+    }, 150)
+    return () => { live = false; clearTimeout(timer); if (url) URL.revokeObjectURL(url) }
+  }, [legendSvg, s.format, scale, s.background, widthMm, width])
+  const ext = s.format === 'jpeg' ? 'jpg' : s.format
   const save = () => {
     if (!current?.blob) return
-    downloadBlob(current.blob, `${slug(title)}.${s.format === 'jpeg' ? 'jpg' : s.format}`)
+    downloadBlob(current.blob, `${slug(title)}.${ext}`)
+    if (legendFile?.blob) downloadBlob(legendFile.blob, `${slug(title)}-legend.${ext}`)
     onClose(s.format)
   }
 
@@ -281,14 +375,28 @@ function ExportDialog({ panel, title, onClose }: { panel: HTMLElement; title: st
           <div className="export-body">
             <div className={`export-preview ${s.background === 'transparent' && s.format !== 'jpeg' ? 'checker' : ''}`}>
               {previewUrl ? <img src={previewUrl} alt={`Preview of the ${s.format.toUpperCase()} export`} /> : <span className="export-wait">Rendering…</span>}
+              {legend === 'separate' && (legendFile?.url
+                ? <img className="export-legend-preview" src={legendFile.url} alt="Preview of the legend file" />
+                : <span className="export-wait">{legendFile?.error ? `Could not make the legend file: ${legendFile.error}` : 'Rendering the legend…'}</span>)}
             </div>
             <div className="export-options">
               <div className="export-settings">
                 <div className="export-row">
-                  <Segmented label="Style" value={s.style} options={['screen', 'publication'] as Style[]} optionLabel={(o) => (o === 'screen' ? 'Screen' : 'Publication')}
+                  <Segmented label="Style" value={s.style} options={['screen', 'slide', 'publication'] as Style[]} optionLabel={(o) => STYLE_LABEL[o]}
                     onChange={(v) => set({ style: v, ...(v === 'publication' && s.legend === 'shown' ? { legend: 'inside' as LegendPlacement } : {}) })}
-                    title="Screen: the chart as it is on the page. Publication: a journal figure: a column's width with text near 8 pt, the legend and fit statistics inside the plot, Arial / Helvetica, gridlines optional, a panel letter" />
+                    title="Screen: the chart as it is on the page. Slide: redrawn at a slide's width with text at 12 to 18 pt, otherwise as on screen. Publication: a journal figure: a column's width with text near 8 pt, the legend and fit statistics inside the plot, Arial / Helvetica, gridlines optional, a panel letter" />
                 </div>
+                {slide && <>
+                  <div className="export-row">
+                    <Combobox label="Width" value={s.slideWidth} onChange={(v) => set({ slideWidth: v })}
+                      title="How much of a 16:9 slide the chart fills. The chart is redrawn at that width so its text prints at the chosen size; a tall chart may then be scaled to the slide's height"
+                      options={SLIDE_WIDTHS.map((w) => ({ key: w.key, label: w.label, hint: w.note }))} />
+                  </div>
+                  <div className="export-row">
+                    <Segmented label="Text" value={s.slidePt} options={SLIDE_PTS} optionLabel={(o) => `${o} pt`}
+                      onChange={(v) => set({ slidePt: v })} title="The size the tick labels print at on the slide; the rest of the text keeps its proportion. 14 pt reads across a meeting room" />
+                  </div>
+                </>}
                 {pub && <>
                   <div className="export-row">
                     <Combobox label="Width" value={s.column} onChange={(v) => set({ column: v })}
@@ -352,9 +460,19 @@ function ExportDialog({ panel, title, onClose }: { panel: HTMLElement; title: st
                       options={SCALES.map((x) => ({ key: x.key, label: x.label, hint: scaleHint(x.scale) }))} />}
                 </div>
                 <div className="export-row">
-                  <Segmented label="Legend" value={legend} options={hasLegend ? legends : ['none'] as LegendPlacement[]} optionLabel={(o) => LEGEND_LABEL[o]}
-                    onChange={(v) => set({ legend: v })} title={hasLegend ? 'Where the legend sits in the file; the chart on the page is not changed' : 'This chart has no legend'} />
+                  <Combobox label="Legend" value={legend} onChange={(v) => set({ legend: v as LegendChoice })}
+                    options={(hasLegend ? legends : ['none'] as LegendChoice[]).map((o) => ({ key: o, label: LEGEND_LABEL[o], hint: o === 'separate' ? 'a second file' : undefined }))}
+                    title={hasLegend ? 'Where the legend sits in the file; the chart on the page is not changed. Separate file: the figure without its legend, and the legend saved beside it as a second file (…-legend)' : 'This chart has no legend'} />
                 </div>
+                {hasDots && <div className="export-row">
+                  <Segmented label="Dots" value={focus ? 'screen' : s.dots} options={['screen', 'darker', 'solid'] as Dots[]} optionLabel={(o) => DOTS_LABEL[o]}
+                    onChange={(v) => set({ dots: v })}
+                    title={focus ? 'A legend item is held (Focus), which fades the other series on purpose; the dots stay as drawn' : 'The page draws dense dots faint so piles show and single filters can be hovered. A file cannot be hovered: Darker doubles each dot\'s opacity, Solid makes every dot opaque'} />
+                </div>}
+                {legend === 'separate' && <div className="export-row">
+                  <Segmented label="Legend file" value={s.legendFlow} options={['column', 'row'] as LegendFlow[]} optionLabel={(o) => (o === 'column' ? 'Column' : 'Row')}
+                    onChange={(v) => set({ legendFlow: v })} title="Column: one item per row, for beside a chart. Row: items side by side, wrapping at the chart's width, for under it" />
+                </div>}
                 {hasLegend && <div className="export-row">
                   <div className="export-range" title={legend === 'shown' ? 'Move the legend (Inside, Right, Bottom, Top) to size it; as on screen the chart is laid out around it' : pub ? "The legend's size; 100 % is the figure's own text size" : "The legend's size; 100 % is its size on the page"}>
                     <span className="combobox-label">Legend size</span>
@@ -376,19 +494,20 @@ function ExportDialog({ panel, title, onClose }: { panel: HTMLElement; title: st
                 <ExportColorPicker palette={fig.palette} value={s.colors} onChange={colors => set({ colors })} />
                 <p className="export-facts">
                   {widthMm
-                    ? <>{widthMm} × {Math.round(widthMm * height / width)} mm{raster ? ` · ${Math.round(width * scale).toLocaleString()} × ${Math.round(height * scale).toLocaleString()} px at ${dpi} dpi` : s.format === 'pdf' ? ` · vector, Inter font embedded${s.font !== 'screen' ? ' (the PDF can only embed Inter; SVG and PNG use the chosen font)' : ''}` : ' · vector'}</>
+                    ? <>{slide ? `${fmt(widthMm / 25.4, 1)} × ${fmt(widthMm * height / width / 25.4, 1)} in (${widthMm} × ${Math.round(widthMm * height / width)} mm)` : `${widthMm} × ${Math.round(widthMm * height / width)} mm`}{raster ? ` · ${Math.round(width * scale).toLocaleString()} × ${Math.round(height * scale).toLocaleString()} px at ${dpi} dpi` : s.format === 'pdf' ? ` · vector, Inter font embedded${pub && s.font !== 'screen' ? ' (the PDF can only embed Inter; SVG and PNG use the chosen font)' : ''}` : ' · vector'}</>
                     : raster
                     ? <>{Math.round(width * scale).toLocaleString()} × {Math.round(height * scale).toLocaleString()} px · prints at {inches(width)} × {inches(height)} in at 300 dpi</>
                     : <>{width} × {height} px canvas · vector, sharp at any size{s.format === 'pdf' ? ` · page ${fmt(width / 96, 1)} × ${fmt(height / 96, 1)} in, Inter font embedded` : ''}</>}
-                  {pub && textPt && <><br />Text {fmt(textPt.median, 1)} pt, smallest {fmt(textPt.min, 1)} pt{widthMm ? '' : ' at 96 px to the inch'}
-                    {textPt.min < MIN_PT - 0.05 && <span className="export-warn"> · under the usual {MIN_PT} pt minimum{widthMm && s.column !== '190' ? ': try a wider column' : ''}</span>}</>}
+                  {(pub || slide) && textPt && <><br />Text {fmt(textPt.median, 1)} pt, smallest {fmt(textPt.min, 1)} pt{widthMm ? '' : ' at 96 px to the inch'}
+                    {slide && textPt.median < targetPt - 0.5 && <span className="export-warn"> · the chart is too tall for {targetPt} pt in a slide's height: try a wider box or a smaller text size</span>}
+                    {pub && textPt.min < MIN_PT - 0.05 && <span className="export-warn"> · under the usual {MIN_PT} pt minimum{widthMm && s.column !== '190' ? ': try a wider column' : ''}</span>}</>}
                 </p>
                 {current?.error && <p className="export-error">Could not make this file: {current.error}.</p>}
               </div>
               <div className="export-actions">
                 <button type="button" className="btn quiet" onClick={() => onClose()}>Cancel</button>
                 <button type="button" className="btn primary export-download" disabled={!current?.blob} onClick={save}>
-                  Download {s.format.toUpperCase()}{current?.blob ? ` · ${fileSize(current.blob.size)}` : ''}
+                  Download {s.format.toUpperCase()}{current?.blob ? ` · ${fileSize(current.blob.size)}` : ''}{legendFile?.blob ? ` + legend · ${fileSize(legendFile.blob.size)}` : ''}
                 </button>
               </div>
             </div>

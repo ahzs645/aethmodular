@@ -120,6 +120,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
 
 /* ---------- header / nav ---------- */
 
+/* the terms the gallery is shared on (App.tsx Shell): small, beside the title, never hidden */
+.wip-badge { align-self: center; font-size: 11px; line-height: 1.2; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--ink-border);
+  color: var(--ink-muted); white-space: nowrap; cursor: help; }
+@media (max-width: 640px) { .wip-badge { white-space: normal; } }
+html.dash-mode .wip-badge { display: none; }
 .app-header {
   position: sticky;
   top: 0;
@@ -1069,6 +1074,7 @@ html.ctx-open .tooltip { visibility: hidden; }
 .export-preview img { max-width: 100%; max-height: min(62dvh, 600px); object-fit: contain; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12); }
 .export-preview.checker { background: repeating-conic-gradient(#e7eaee 0 25%, #fff 0 50%) 0 0 / 16px 16px; }
 .export-preview.checker img { box-shadow: none; }
+.export-preview .export-legend-preview { max-height: 180px; margin-top: 10px; }
 .export-wait { color: var(--ink-muted); }
 .export-options { display: flex; flex-direction: column; gap: 12px; }
 .export-formats { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }

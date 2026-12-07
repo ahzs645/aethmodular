@@ -16,6 +16,7 @@ import { useSearchParam } from '@/lib/url'
 import { pathOf, range, SIDE, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
 import { DataTable, Readouts, type Column } from '@/pages/hipsLineariseParts'
 import { usePeriods } from '@/pages/HipsWarrenPeriods'
+import { DENSITY_COLOR, DensityCells, type DensityGrid } from '@/pages/hipsDensity'
 import { C, line, macText, pct, ToChart, type Warren } from '@/pages/HipsWarrenParts'
 
 /**
@@ -152,9 +153,25 @@ function Evidence({ csn, w, data }: { csn: Csn; w: Warren; data: Linearise }) {
 }
 
 // ------------------------------------------------------------------ 3. White's test, on the public pairs
+/** the CSN days counted into 0.05 × 0.05 cells over the chart's own range (τ 0 to 1.8, factor 0.5 to 3.5); days outside are counted, not drawn */
+function csnGrid(xy: [number, number][]): DensityGrid {
+  const gx = { lower: 0, upper: 1.8, step: 0.05 }, gy = { lower: 0.5, upper: 3.5, step: 0.05 }
+  const counts = new Map<string, number>()
+  let inside = 0
+  for (const [x, y] of xy) {
+    if (!(x >= gx.lower && x < gx.upper && y >= gy.lower && y < gy.upper)) continue
+    const k = `${Math.floor((x - gx.lower) / gx.step)}/${Math.floor((y - gy.lower) / gy.step)}`
+    counts.set(k, (counts.get(k) ?? 0) + 1); inside++
+  }
+  const cells = [...counts].map(([k, n]) => { const [i, j] = k.split('/').map(Number); return [i, j, n] as [number, number, number] })
+  return { x: gx, y: gy, cells, inside, outside: xy.length - inside, max: Math.max(1, ...cells.map((c) => c[2])) }
+}
+
 function WarrensTest({ csn, ceil, data }: { csn: Csn; ceil: Ceil; data: Linearise }) {
   const [key, setKey] = useSearchParam<string>('wp.csn', 'all', csn.sets.map((s) => s.key))
   const [scale, setScale] = useSearchParam<'free' | 'one'>('wp.csns', 'free', ['free', 'one'])
+  // the single days as dots, or as a count grid behind the medians (Ann, 3 Dec: as on the IMPROVE bend)
+  const [days, setDays] = useSearchParam<'grid' | 'dots'>('wp.csnd', 'grid', ['grid', 'dots'])
   const { data: periods } = usePeriods()
   const rest = periods?.pooled.find((p) => p.season === 'rest')?.tau_inf
   const set = csn.sets.find((s) => s.key === key) ?? csn.sets[0]
@@ -164,10 +181,11 @@ function WarrensTest({ csn, ceil, data }: { csn: Csn; ceil: Ceil; data: Linearis
     const m = +d.slice(5, 7), fire = m >= 7 && m <= 10
     return set.key === 'all' || (set.key === 'rest' && !fire) || (set.key === 'fire' && fire) || (set.key === 'white' && d < '2023') || (set.key === 'later' && d >= '2023') || i === site
   }), [csn, set.key, site])
+  const grid = useMemo<DensityGrid>(() => csnGrid(inSet.map(([, , t, k]) => [t, k * s])), [inSet, s])
   const points = useMemo<ScatterPoint[]>(() => [
-    ...inSet.map(([i, d, t, k], n) => ({ key: `p${n}`, x: t, y: k * s, color: INK.muted, r: 1.8, opacity: 0.22, tip: [`${csn.sites[i].name}, ${d}`, `IMPROVE τ ${fmt(t, 2)}`, `CSN ÷ IMPROVE Fabs ${fmt(k, 2)}${s === 1 ? '' : `, × ${fmt(s, 2)} = ${fmt(k * s, 2)}`}`] })),
+    ...(days === 'grid' ? [] : inSet).map(([i, d, t, k], n) => ({ key: `p${n}`, x: t, y: k * s, color: INK.muted, r: 1.8, opacity: 0.22, tip: [`${csn.sites[i].name}, ${d}`, `IMPROVE τ ${fmt(t, 2)}`, `CSN ÷ IMPROVE Fabs ${fmt(k, 2)}${s === 1 ? '' : `, × ${fmt(s, 2)} = ${fmt(k * s, 2)}`}`] })),
     ...set.groups.map((g, n) => ({ key: `g${n}`, x: g.tau, y: (g.x / g.tau) * s, color: CSN_COLOR, r: 5.5, opacity: 1, tip: [`Group of ${g.n} days`, `IMPROVE τ ${fmt(g.tau, 2)}; CSN implies ${fmt(g.x * s, 2)}`, `factor needed × ${fmt((g.x / g.tau) * s, 2)}${g.lo != null ? ` [${fmt(g.lo * s, 2)}, ${fmt(g.hi! * s, 2)}]` : ''}`] })),
-  ], [inSet, set, s, csn.sites])
+  ], [inSet, set, s, csn.sites, days])
   const models: { label: string; color: string; m: HipsModel; dash?: string }[] = [
     { label: `Our curve, τ∞ ${fmt(ceil.ceiling, 2)} (TOR, all months)`, color: C.curve, m: curveModel('c', '', '', ceil.ceiling) },
     ...(rest ? [{ label: `IMPROVE TOR, November to June, τ∞ ${fmt(rest, 2)}`, color: REST_COLOR, m: curveModel('r', '', '', rest), dash: '7 4' }] : []),
@@ -180,6 +198,7 @@ function WarrensTest({ csn, ceil, data }: { csn: Csn; ceil: Ceil; data: Linearis
     <text x={x(quantile(addis, 0.05)) + 6} y={ih - 8} fontSize={11} fill={INK.muted}>Addis filters, 5th to 95th percentile</text>
     <RefLine orient="h" at={y(1)} from={0} to={iw} />
     <g clipPath="url(#wp-csn-clip)">
+      {days === 'grid' && <DensityCells grid={grid} x={x} y={y} />}
       {models.map((m) => <path key={m.label} d={pathOf(range(0.02, 1.75, 0.01).map((t) => [x(t), y(factorOf(m.m, t))]))} fill="none" stroke={m.color} strokeWidth={2.25} strokeDasharray={m.dash} />)}
       {set.groups.map((g, i) => g.lo != null && <line key={i} x1={x(g.tau)} x2={x(g.tau)} y1={y(g.lo * s)} y2={y(g.hi! * s)} stroke={CSN_COLOR} strokeWidth={1.8} />)}
     </g>
@@ -205,12 +224,13 @@ function WarrensTest({ csn, ceil, data }: { csn: Csn; ceil: Ceil; data: Linearis
   const all = csn.sets[0], later = csn.means.find((m) => m.key === 'later' && m.dark === 'all')!
   return (
     <ChartFrame id="wp-csn" title={`Warren's test, rerun on the public data — against CSN, with no TOR EC in the values and no FTIR, the bend is there at our size: τ∞ ${fmt(all.fits.curve.p[1], 1)} to ${fmt(all.fits.curve1.p[0], 1)}, beside 2.26 [1.82, 2.70] from TOR`}
-      subtitle={`Each grey dot is one day at Birmingham, Fresno, Phoenix or Seattle (${csn.first.slice(0, 7)} to ${csn.last.slice(0, 7)}): how many times more Fabs CSN reports than IMPROVE, against how dark the IMPROVE filter is. Large dots: medians of days grouped by IMPROVE's TOR EC that day, which only sorts the days, with 90 % intervals from resampling site-months. Lines: the factor each correction would apply; none was fitted to these pairs. A correction is right where its line passes through the medians.`}
+      subtitle={`${days === 'grid' ? 'Shaded cells count the days' : 'Each grey dot is one day'} at Birmingham, Fresno, Phoenix or Seattle (${csn.first.slice(0, 7)} to ${csn.last.slice(0, 7)}): how many times more Fabs CSN reports than IMPROVE, against how dark the IMPROVE filter is. Large dots: medians of days grouped by IMPROVE's TOR EC that day, which only sorts the days, with 90 % intervals from resampling site-months. Lines: the factor each correction would apply; none was fitted to these pairs. A correction is right where its line passes through the medians.`}
       provenance={PROV}
       controls={<><Select label="Days" value={set.key} options={csn.sets.map((z) => z.key)} onChange={setKey} optionLabel={(k) => csn.sets.find((z) => z.key === k)?.label ?? k} />
-        <Segmented label="Networks may differ by a constant" value={scale} options={['free', 'one'] as const} onChange={setScale} optionLabel={(v) => (v === 'free' ? `Yes (× ${fmt(set.fits.curve.p[0], 2)})` : 'No')} title="A constant is a difference that is the same on a light and a dark filter (inlet, deposit area, blanks). It cannot make a bend." /></>}>
+        <Segmented label="Networks may differ by a constant" value={scale} options={['free', 'one'] as const} onChange={setScale} optionLabel={(v) => (v === 'free' ? `Yes (× ${fmt(set.fits.curve.p[0], 2)})` : 'No')} title="A constant is a difference that is the same on a light and a dark filter (inlet, deposit area, blanks). It cannot make a bend." />
+        <Segmented label="Single days" value={days} options={['grid', 'dots'] as const} onChange={setDays} optionLabel={(v) => (v === 'grid' ? 'Shaded by count' : 'Dots')} title="Every day drawn as a dot, or counted into cells shaded by how many days fall there (as on the IMPROVE bend)" /></>}>
       <ScatterPlot points={points} xLabel="Optical depth of the IMPROVE filter, as reported" yLabel="Factor needed: CSN Fabs ÷ IMPROVE Fabs" xDomain={[0, 1.8]} yDomain={[0.5, 3.5]} nice={false} maxSide={SIDE} outside="pin" note={false} under={under} />
-      <Key items={[{ label: 'Group medians', color: CSN_COLOR, kind: 'dot' }, { label: 'One day', color: INK.muted, kind: 'faded' }, ...models.map((m) => ({ label: m.label, color: m.color, kind: m.dash ? 'dash' as const : 'line' as const }))]} />
+      <Key items={[{ label: 'Group medians', color: CSN_COLOR, kind: 'dot' }, days === 'grid' ? { label: `Days per cell (${inSet.length.toLocaleString()}, darker = more)`, color: DENSITY_COLOR, kind: 'dot' as const } : { label: 'One day', color: INK.muted, kind: 'faded' as const }, ...models.map((m) => ({ label: m.label, color: m.color, kind: m.dash ? 'dash' as const : 'line' as const }))]} />
       <Readouts items={[
         { label: 'Our curve fitted to these pairs', value: `τ∞ ${fmt(set.fits.curve.p[1], 2)}`, color: CSN_COLOR, sub: `[${fmt(set.fits.curve.lo[1], 2)}, ${fmt(set.fits.curve.hi[1], 2)}], constant ${fmt(set.fits.curve.p[0], 2)}` },
         { label: 'With no constant', value: `τ∞ ${fmt(set.fits.curve1.p[0], 2)}`, color: CSN_COLOR, sub: `[${fmt(set.fits.curve1.lo[0], 2)}, ${fmt(set.fits.curve1.hi[0], 2)}]` },

@@ -153,3 +153,18 @@ test('the MAC for slope 1 is MAC / slope: with λ moved by MAC², the refitted s
   assert.equal(parseHipsScope('past'), 'past'); assert.equal(parseHipsCut(''), 0.45); assert.equal(parseHipsCut('0.6'), 0.6); assert.equal(parseHipsCut('9'), 0.45)
   assert.equal(scopeMark('past', 0.5), ' past τ 0.50'); assert.equal(scopeMark('seen'), ' where seen')
 })
+
+// 3 Dec 2026 (Ann): correct only filters past a cut. The step version jumps at the cut; the excess version is continuous.
+test('linearBcFrom: step jumps at the cut, excess starts from 1 there, light filters are untouched', async () => {
+  const { linearBc, linearBcFrom, correction, fitAgainstHips, CENTRAL_CEILING: c } = await import('./hipsLinearise.ts')
+  const at = (tau) => ({ tau, hips_bc: 1 })
+  const cut = 0.45, k = correction(cut, c)
+  assert.equal(linearBcFrom(at(0.3), c, cut, 'step'), 1)
+  assert.equal(linearBcFrom(at(0.3), c, cut, 'excess'), 1)
+  assert.ok(Math.abs(linearBcFrom(at(cut), c, cut, 'step') - k) < 1e-12, 'step: the whole factor at the cut')
+  assert.ok(Math.abs(linearBcFrom(at(cut), c, cut, 'excess') - 1) < 1e-12, 'excess: 1 at the cut')
+  assert.ok(Math.abs(linearBcFrom(at(0.9), c, cut, 'excess') * k - linearBc(at(0.9), c)) < 1e-12, 'excess = own factor ÷ the cut\'s')
+  assert.equal(linearBcFrom(at(0.3), c, null), linearBc(at(0.3), c), 'no cut: every filter')
+  const filters = [0.2, 0.4, 0.6, 0.8, 1.0].map((tau, i) => ({ id: `f${i}`, season: '', lot: null, tau, volume_m3: 7, volume_known: true, hips_bc: tau * 10, ftir: tau * 10, pm25: null }))
+  assert.deepEqual(fitAgainstHips(filters, 1, c, 0.45, 'step'), fitAgainstHips(filters, 1, c, 0.45))
+})

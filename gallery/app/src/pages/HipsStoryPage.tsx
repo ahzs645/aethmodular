@@ -107,15 +107,15 @@ function useRule() {
   const cut = Math.min(0.4, Math.max(0.05, (Number(cutText) || 20) / 100))
   const control = <>
     <Select label="Applied to" value={rule} options={[...RULE_KEYS]} onChange={(v) => setRule(v as HipsRule)} optionLabel={(k) => ruleLabel(k as HipsRule)}
-      title="The rule by which the one curve is applied. Every filter: each by its own factor. Sites where expected, or seen: the same, only at those sites. Filters past a cut-off: only filters whose expected under-read is past it. One factor per site: the site's median filter's factor on all of its filters." />
-    {rule === 'cut' && <span className="control" title="The expected under-read (optical depth ÷ 2.26) past which a filter is corrected: drag sideways or click to type">Cut-off <ScrubField
+      title="The rule by which the one curve is applied. Every filter: each by its own factor. Sites where expected, or seen: the same, only at those sites. Filters past a cut-off: only filters whose expected under-read is past it. Past a cut-off, no step: the same filters, each by only the part of its factor beyond the cut-off's. One factor per site: the site's median filter's factor on all of its filters." />
+    {(rule === 'cut' || rule === 'excess') && <span className="control" title="The expected under-read (optical depth ÷ 2.26) past which a filter is corrected: drag sideways or click to type">Cut-off <ScrubField
       label="Cut-off" value={Math.round(cut * 100)} min={5} max={40} step={1} width={78} unit="%" onChange={(v) => setCut(String(Math.round(v)))} /></span>}
   </>
   return { rule, cut, control }
 }
 type Rule = ReturnType<typeof useRule>
 
-const ruleText = (r: Rule) => (r.rule === 'cut' ? `filters past a ${pct(r.cut)} under-read` : HIPS_RULES.find((x) => x.key === r.rule)!.short)
+const ruleText = (r: Rule) => (r.rule === 'cut' ? `filters past a ${pct(r.cut)} under-read` : r.rule === 'excess' ? `the excess past a ${pct(r.cut)} under-read` : HIPS_RULES.find((x) => x.key === r.rule)!.short)
 
 /**
  * Linearising HIPS across SPARTAN, as a story: the effect (IMPROVE, against thermal EC), the fix (one curve read
@@ -478,10 +478,11 @@ function RuleTable({ net, ceil, rule }: { net: Network; ceil: Ceil; rule: Rule }
     expected: 'Dark filters at light sites stay as measured; corrected and measured sites share one axis',
     seen: 'The same, and the sites that are dark but untestable or do not show it (Kanpur, Ilorin, Jaipur, Abu Dhabi …) stay as measured',
     cut: `A step of × ${fmt(stepAt(rule.cut, ceil.ceiling), 2)} at the cut-off: the contrast between light and dark filters is overstated`,
+    excess: `No step: a filter past the cut-off takes its factor ÷ ${fmt(stepAt(rule.cut, ceil.ceiling), 2)}, so every filter keeps the cut-off's ${pct(rule.cut)} under-read and the level stays low by that much`,
     site: 'The level moves, the bend does not: every filter of a site is scaled alike, so the exponent is unchanged',
   }
   const columns: Column<(typeof rows)[number]>[] = [
-    { key: 'rule', label: 'Rule', value: (r) => (r.key === 'cut' ? `Filters past a ${pct(rule.cut)} cut-off` : ruleLabel(r.key)) },
+    { key: 'rule', label: 'Rule', value: (r) => (r.key === 'cut' ? `Filters past a ${pct(rule.cut)} cut-off` : r.key === 'excess' ? `The excess past a ${pct(rule.cut)} cut-off` : ruleLabel(r.key)) },
     { key: 'by', label: 'Decided per', value: (r) => HIPS_RULES.find((x) => x.key === r.key)!.by },
     { key: 'corrected', label: 'Filters corrected', value: (r) => `${r.corrected.toLocaleString()} (${pct(r.corrected / n)})`, num: true },
     { key: 'off', label: 'Over a tenth from own factor', value: (r) => `${r.offTenth.toLocaleString()} (${pct(r.offTenth / n)})`, num: true },
@@ -491,7 +492,7 @@ function RuleTable({ net, ceil, rule }: { net: Network; ceil: Ceil; rule: Rule }
     { key: 'leaves', label: 'What it leaves', value: (r) => leaves[r.key] },
   ]
   return (
-    <ChartFrame id="hn-rules" title="The five rules on the same filters — per filter is the only one that is right for every filter; a site rule is a choice about which sites to trust the curve at"
+    <ChartFrame id="hn-rules" title="The six rules on the same filters — per filter is the only one that is right for every filter; a site rule is a choice about which sites to trust the curve at"
       subtitle={`${n.toLocaleString()} SPARTAN filters at the chosen ceiling (${fmt(ceil.ceiling, 2)}); the cut-off row follows the cut-off in Page options. The highlighted row is the rule the charts above are drawn with.`}
       provenance={SOURCE}>
       <DataTable rows={rows} columns={columns} rowKey={(r) => r.key} highlight={(r) => r.key === rule.rule} />

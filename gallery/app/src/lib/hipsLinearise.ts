@@ -247,16 +247,27 @@ export interface LinFilter {
 
 /** a filter's HIPS BC once linearised at this ceiling (µg/m³), NaN past the ceiling */
 export const linearBc = (f: Pick<LinFilter, 'tau' | 'hips_bc'>, ceiling: number): number => f.hips_bc * correction(f.tau, ceiling)
+/**
+ * The same, but only for filters at or past an optical depth `from` (Ann, 3 Dec 2026: "we don't want to correct good data");
+ * lighter filters keep HIPS as measured, and `from` null corrects every filter. `step` multiplies a filter past the cut by its
+ * whole factor, which puts a jump at the cut (× 1.25 at 0.45); `excess` multiplies it by the part of its factor beyond the
+ * cut's, factor(τ) ÷ factor(from), which is continuous and leaves the under-read at the cut (20 % at 0.45) in every filter.
+ * On SPARTAN's exponents (4 Dec) the step pushes more sites away from proportional than no correction does; the excess does not.
+ */
+export type CutMode = 'step' | 'excess'
+export const CUT_MODES: readonly CutMode[] = ['step', 'excess']
+export const linearBcFrom = (f: Pick<LinFilter, 'tau' | 'hips_bc'>, ceiling: number, from: number | null, mode: CutMode = 'step'): number =>
+  from == null ? linearBc(f, ceiling) : f.tau < from ? f.hips_bc : mode === 'excess' ? linearBc(f, ceiling) / correction(from, ceiling) : linearBc(f, ceiling)
 
 /**
  * The Deming fit of FTIR EC on HIPS BC, as measured (ceiling null) or linearised at a ceiling, with the error ratio
  * λ the closure workflow uses (closeout LAMBDA_ADDIS). Filters past the ceiling drop out, as in the workflow.
  */
-export function fitAgainstHips(filters: readonly LinFilter[], lambda: number, ceiling: number | null): { slope: number; intercept: number; n: number } | null {
+export function fitAgainstHips(filters: readonly LinFilter[], lambda: number, ceiling: number | null, from: number | null = null, mode: CutMode = 'step'): { slope: number; intercept: number; n: number } | null {
   const xs: number[] = [], ys: number[] = []
   for (const f of filters) {
     if (f.ftir == null) continue
-    const x = ceiling == null ? f.hips_bc : linearBc(f, ceiling)
+    const x = ceiling == null ? f.hips_bc : linearBcFrom(f, ceiling, from, mode)
     if (Number.isFinite(x)) { xs.push(x); ys.push(f.ftir) }
   }
   const d = deming(xs, ys, lambda)
@@ -269,8 +280,8 @@ export function fitAgainstHips(filters: readonly LinFilter[], lambda: number, ce
  * convention under which a MAC pivot survives a Deming fit exactly (pls_transfer.deming_regression, ftir_31). The
  * slope then scales with the MAC and the intercept is unchanged, so the MAC for slope 1 is MAC ÷ slope.
  */
-export function macForSlopeOne(filters: readonly LinFilter[], lambda: number, ceiling: number | null, mac: number): number {
-  const slope = fitAgainstHips(filters, lambda, ceiling)?.slope ?? NaN
+export function macForSlopeOne(filters: readonly LinFilter[], lambda: number, ceiling: number | null, mac: number, from: number | null = null, mode: CutMode = 'step'): number {
+  const slope = fitAgainstHips(filters, lambda, ceiling, from, mode)?.slope ?? NaN
   return slope > 0 ? mac / slope : NaN
 }
 

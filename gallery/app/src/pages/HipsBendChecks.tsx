@@ -214,6 +214,7 @@ interface CutRow {
   measured: ReturnType<typeof fitAgainstHips>; macMeasured: number
   belowFit: ReturnType<typeof fitAgainstHips>; macBelow: number
   linear: ReturnType<typeof fitAgainstHips>; macLinear: number
+  linearPast: ReturnType<typeof fitAgainstHips>; macLinearPast: number
 }
 const MIN_BELOW = 10
 
@@ -238,6 +239,7 @@ export function CutTable({ data, ceil }: { data: Linearise; ceil: Ceil }) {
         measured: fitAgainstHips(own, lambda, null), macMeasured: macForSlopeOne(own, lambda, null, data.mac),
         belowFit: fitBelow, macBelow: fitBelow ? macForSlopeOne(below, lambda, null, data.mac) : NaN,
         linear: fitAgainstHips(own, lambda, c), macLinear: macForSlopeOne(own, lambda, c, data.mac),
+        linearPast: fitAgainstHips(own, lambda, c, cut), macLinearPast: macForSlopeOne(own, lambda, c, data.mac, cut),
       }]
     }).sort((a, b) => b.past - a.past)
   }, [sites, bySite, counted, data, cut, c])
@@ -253,16 +255,19 @@ export function CutTable({ data, ceil }: { data: Linearise; ceil: Ceil }) {
     { key: 'mb', label: 'MAC for 1:1', value: (r) => mac(r.macBelow), num: true },
     { key: 'l', label: 'All, linearised', value: (r) => line(r.linear), num: true },
     { key: 'ml', label: 'MAC for 1:1', value: (r) => mac(r.macLinear), num: true },
+    { key: 'lp', label: `All, linearised past τ ${fmt(cut, 2)} only`, value: (r) => line(r.linearPast), num: true },
+    { key: 'mlp', label: 'MAC for 1:1', value: (r) => mac(r.macLinearPast), num: true },
   ]
   const addis = rows.find((r) => r.code === ADDIS), delhi = rows.find((r) => r.code === DELHI)
   return (
     <ChartFrame id="hc-cut" title={`Every SPARTAN site, all filters against only those below τ ${fmt(cut, 2)} — the light filters alone give an intercept near zero without any correction`}
-      subtitle={`Deming fits of FTIR EC (y) on HIPS BC = Fabs ÷ ${data.mac} (x), as on the crossplot above (λ ${data.lambda} at Addis, 1 elsewhere). "MAC for 1:1" is the MAC at which the same fit has slope 1; the intercept does not depend on it. A fit below the cut needs ${MIN_BELOW} filters. The cut follows the crossplot's "τ below" (0.45 when it shows all filters); linearised fits use the ceiling in Page options. Sites with 20 or more filters, darkest first.`}
+      subtitle={`Deming fits of FTIR EC (y) on HIPS BC = Fabs ÷ ${data.mac} (x), as on the crossplot above (λ ${data.lambda} at Addis, 1 elsewhere). "MAC for 1:1" is the MAC at which the same fit has slope 1; the intercept does not depend on it. A fit below the cut needs ${MIN_BELOW} filters. The cut follows the crossplot's "τ below" (0.45 when it shows all filters); linearised fits use the ceiling in Page options, either on every filter or (last two columns) only on the filters at or past the cut, the rest kept as measured. Sites with 20 or more filters, darkest first.`}
       provenance={PROVENANCE}>
       {!loaded ? <LoadState what="the SPARTAN filters" /> : <>
         <DataTable rows={rows} columns={columns} rowKey={(r) => r.code} highlight={(r) => r.code === ADDIS || r.code === DELHI} />
         <Note>{delhi && <>Delhi: {Math.round(100 * delhi.past)} % of its {delhi.n} filters are past τ {fmt(cut, 2)} (not about a tenth, as said on 19 Nov); the {delhi.below} below it give {line(delhi.belowFit)}, slope 1 at MAC {mac(delhi.macBelow)}. </>}
-          {addis && <>Addis: {addis.below === 0 ? `no filter is below τ ${fmt(cut, 2)}, so the cut cannot be tested there` : `${addis.below} filters below τ ${fmt(cut, 2)}`}; all {addis.n} linearised give {line(addis.linear)}, slope 1 at MAC {mac(addis.macLinear)}.</>}</Note>
+          {addis && <>Addis: {addis.below === 0 ? `no filter is below τ ${fmt(cut, 2)}, so the cut cannot be tested there` : `${addis.below} filters below τ ${fmt(cut, 2)}`}; all {addis.n} linearised give {line(addis.linear)}, slope 1 at MAC {mac(addis.macLinear)}.</>}
+          {delhi && <> Correcting only Delhi's filters past the cut gives {line(delhi.linearPast)} (MAC {mac(delhi.macLinearPast)}), against {line(delhi.linear)} when every filter is corrected.</>}</Note>
       </>}
     </ChartFrame>
   )
