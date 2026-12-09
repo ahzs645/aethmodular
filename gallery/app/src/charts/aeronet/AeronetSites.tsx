@@ -89,10 +89,12 @@ export function AeronetSiteTable({ rows, meta, stations, current, onSite }: {
 export function ScaleHeightStrip({ rows, meta, by = 'site', onSite }: {
   rows: FilterRow[]; meta: MetaFile; by?: 'site' | 'season'; onSite?: (code: string) => void
 }) {
+  // the MAC the rows are viewed at: surface Fabs from public BC is BC × MAC (a bare map(scaleHeight) passed the index)
+  const { mac } = useMac()
   const blocks = useMemo(() => {
     const key = (r: FilterRow) => (by === 'site' ? r.site : String(r.season ?? ''))
     const groups = d3.groups(rows, key).map(([name, rs]) => ({
-      name, code: rs[0]?.code ?? '', hs: rs.map(scaleHeight).filter((v): v is number => v !== null).sort(d3.ascending),
+      name, code: rs[0]?.code ?? '', hs: rs.map((r) => scaleHeight(r, mac)).filter((v): v is number => v !== null).sort(d3.ascending),
     })).filter((g) => g.name && g.hs.length >= 5).map((g) => ({ ...g, box: boxStats(g.hs, { minN: 1 })! }))
     // sites by their median; seasons in the calendar's order
     const order = meta.seasons.map((x) => x.name)
@@ -107,11 +109,11 @@ export function ScaleHeightStrip({ rows, meta, by = 'site', onSite }: {
       }
     })
     return [{ key: by, rows: out }]
-  }, [rows, meta, by, onSite])
+  }, [rows, meta, by, onSite, mac])
   const any = blocks[0].rows.length > 0
   return (
     <ChartFrame id="aeronet-scale-height" title={`Column against surface — the absorption scale height by ${by}`}
-      subtitle={`H = AAOD 675 nm (AERONET inversions in the filter's window) ÷ surface Fabs (HIPS, 633 nm; public BC × 10 where HIPS Fabs is absent). Median and interquartile range by ${by}, at least 5 filters each. Filters that read more absorption than the column above them supports sit low. H is not a boundary-layer height and only compares sites measured the same way.`}
+      subtitle={`H = AAOD 675 nm (AERONET inversions in the filter's window) ÷ surface Fabs (HIPS, 633 nm; public BC × MAC where HIPS Fabs is absent). Median and interquartile range by ${by}, at least 5 filters each. Filters that read more absorption than the column above them supports sit low. H is not a boundary-layer height and only compares sites measured the same way.`}
       provenance="research/ftir_ec_phase3/AERONET_SPARTAN_2026-08-22.md: Addis H ≈ 230 m against 540–890 m at Delhi, Beijing and Pasadena">
       {any ? <IntervalStrip blocks={blocks} panels={[{ label: 'Scale height H (m)', format: (v) => fmt(v, 0) }]} noteWidth={50} />
         : <Empty>No {by} in view has at least 5 filters with both an AERONET inversion and a surface Fabs.</Empty>}
