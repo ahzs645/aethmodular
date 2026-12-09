@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type SVGProps } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type SVGProps } from 'react'
 import { ColorLegend } from '@/components/ColorLegend'
 import type { SchemeChoice } from '@/components/ColourSchemePicker'
 import { HeatCellBody } from '@/components/HeatCell'
@@ -135,6 +135,16 @@ export interface HeatMatrixProps {
   onCell?: (i: number, j: number) => void
   /** a click on a row's label (or its cells, without onCell) */
   onRow?: (i: number) => void
+  /** a click on a column's label */
+  onCol?: (j: number) => void
+  /**
+   * reach the cells from the keyboard: Tab onto the matrix, the arrows move the ring and its tooltip from cell to cell
+   * (announced to a screen reader), Enter or Space is a click, Escape lets go; row and column labels with onRow / onCol
+   * become buttons in the Tab order
+   */
+  keyboard?: boolean
+  /** with `keyboard`, the cell the arrows start from (the current choice; default the first cell) */
+  focusCell?: readonly [number, number] | null
   /** the row drawn tinted, its label bold */
   selectedRow?: number | null
   /** what follows the pointer: a ring on the cell, its row and column, or nothing */
@@ -339,6 +349,53 @@ export function HeatMatrix(p: HeatMatrixProps) {
     else p.onRow?.(ij[0])
   }
 
+  // ---- the keyboard (p.keyboard): the same ring and tooltip as the pointer, moved by the arrows
+  const liveRef = useRef<HTMLSpanElement>(null)
+  const keyShow = (ij: [number, number]) => {
+    hover.set(ij)
+    const body = tipOf(ij[0], ij[1])
+    const box = bgRef.current?.getBoundingClientRect()
+    if (box) tip.showAt(box.left + ij[1] * cw + cw / 2, box.top + tops[ij[0]] + ch, body)
+    if (liveRef.current) liveRef.current.textContent = Array.isArray(body) ? body.join('. ') : `${labelOf(R[ij[0]])}, ${labelOf(C[ij[1]])}`
+  }
+  const startCell = (): [number, number] => {
+    const f = p.focusCell
+    if (f && grid[f[0]]?.[f[1]]) return [f[0], f[1]]
+    for (let i = 0; i < nR; i++) for (let j = 0; j < nC; j++) if (grid[i][j]) return [i, j]
+    return [0, 0]
+  }
+  const STEPS: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
+  const onKey = (e: KeyboardEvent) => {
+    const cur = hover.get() ?? startCell()
+    const step = STEPS[e.key]
+    if (step) {
+      e.preventDefault(); e.stopPropagation()
+      // past an absent cell to the next one there is, or stay at the edge
+      let [i, j] = cur
+      for (;;) {
+        i += step[0]; j += step[1]
+        if (i < 0 || j < 0 || i >= nR || j >= nC) { [i, j] = cur; break }
+        if (grid[i][j]) break
+      }
+      keyShow([i, j])
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      tip.hide()
+      if (p.onCell) p.onCell(cur[0], cur[1])
+      else p.onRow?.(cur[0])
+    } else if (e.key === 'Escape' && hover.get()) { hover.set(null); tip.hide() }
+  }
+  const keyProps = p.keyboard ? {
+    tabIndex: 0, role: 'application', className: 'heat-keys', onKeyDown: onKey, onBlur: onLeave,
+    'aria-label': `${p.ariaLabel ?? `${nR} rows by ${nC} columns`}: arrow keys move between cells${clickable ? ', Enter picks one' : ''}`,
+    onFocus: (e: FocusEvent) => { if ((e.currentTarget as Element).matches?.(':focus-visible')) keyShow(hover.get() ?? startCell()) },
+  } : {}
+  /** a row or column label as a button in the Tab order (p.keyboard) */
+  const labelButton = (act: (() => void) | undefined, name: string) => (p.keyboard && act ? {
+    tabIndex: 0, role: 'button', 'aria-label': name, className: 'heat-label-btn',
+    onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act() } },
+  } : {})
+
   // ---- labels
   const rowLabelY = (i: number) => top + tops[i] + (ch - gy) / 2
   const colX = (j: number) => cellsX + j * cw + (p.colLabelAlign === 'start' ? 0 : cw / 2)
@@ -394,19 +451,24 @@ export function HeatMatrix(p: HeatMatrixProps) {
   return (
     <div ref={wrapRef} className={`chart-wrap${p.center ? ' centered' : ''}`}>
       {nR === 0 || nC === 0 ? null : (
-        <svg width={width} height={height} fontFamily={FONT.family} style={svgStyle} role="img" aria-label={p.ariaLabel ?? `${nR} rows by ${nC} columns`}>
+        <svg width={width} height={height} fontFamily={FONT.family} style={svgStyle} role={p.keyboard ? 'group' : 'img'} aria-label={p.ariaLabel ?? `${nR} rows by ${nC} columns`}>
           {p.selectedRow != null && p.selectedRow >= 0 && p.selectedRow < nR && <rect x={0} y={top + tops[p.selectedRow]} width={width} height={ch - gy} fill={INK.tint} />}
           {p.title != null && <text x={cellsX} y={before + 13} fontSize={12} fontWeight={600} fill={p.titleColor ?? INK.text}>{p.title}</text>}
           {p.colHeader && <text x={cellsX + innerW / 2} y={yHeader} textAnchor="middle" fontSize={11} fill={INK.muted}>{p.colHeader}</text>}
           {p.rowHeader && <text x={labelRight} y={top - 8} textAnchor="end" fontSize={11} fill={INK.muted}>{p.rowHeader}</text>}
           {groupLabelsDrawn.map((g) => <text key={g.group + g.index} x={g.x} y={yGroups} fontSize={colSize} fill={INK.text}>{g.group}</text>)}
-          {C.map(colLabel)}
+          {C.map((c, j) => {
+            const label = colLabel(c, j)
+            if (!p.onCol || !label) return label
+            return <g key={c.key} style={{ cursor: 'pointer' }} onClick={() => p.onCol!(j)} {...labelButton(() => p.onCol!(j), c.title ?? labelOf(c))}>{label}</g>
+          })}
           {extras.map((e, k) => e.header && <text key={e.key} x={extraPos[k] + 4} y={top - 8} fontSize={10.5} fill={INK.muted}>{e.header}</text>)}
           {R.map((r, i) => {
             const t = rowText[i], size = r.size ?? rowSize, on = p.selectedRow === i
             const x = align === 'start' ? groupW + (r.dot ? 14 : 0) : labelRight
             const rowTip = r.tip ?? (t.cut ? [r.title ?? labelOf(r)] : undefined)
-            return <g key={r.key} style={p.onRow ? { cursor: 'pointer' } : undefined} onClick={p.onRow ? () => p.onRow!(i) : undefined} {...showTip(rowTip)}>
+            return <g key={r.key} style={p.onRow ? { cursor: 'pointer' } : undefined} onClick={p.onRow ? () => p.onRow!(i) : undefined} {...showTip(rowTip)}
+              {...labelButton(p.onRow ? () => p.onRow!(i) : undefined, r.title ?? labelOf(r))}>
               {r.dot && <circle cx={groupW + 5} cy={rowLabelY(i)} r={5} fill={r.dot} />}
               {t.shown && <text x={x} y={rowLabelY(i)} dy="0.35em" textAnchor={align} fontSize={size} fontWeight={on ? 650 : r.weight} fontStyle={r.italic ? 'italic' : undefined} fontFamily={r.mono ? FONT.mono : undefined} fill={r.color ?? INK.text}>
                 {t.shown}{r.suffix && <tspan fill={INK.muted} fontFamily={FONT.mono} fontSize={size * 0.9}> {r.suffix}</tspan>}
@@ -416,7 +478,7 @@ export function HeatMatrix(p: HeatMatrixProps) {
           })}
           {p.groupLabels && groupStarts(R.map((r) => r.group)).map((g) => <text key={g.group + g.index} x={0} y={top + tops[g.index] + Math.min(ch, 13) - 1} fontSize={rowSize} fontWeight={600} fill={INK.text}>{g.group}</text>)}
           <g transform={`translate(${cellsX},${top})`} onMouseMove={onMove} onMouseLeave={onLeave} onClick={clickable ? onClick : undefined}
-            style={clickable ? { cursor: 'pointer' } : undefined} shapeRendering={p.crisp ? 'crispEdges' : undefined}>
+            style={clickable ? { cursor: 'pointer' } : undefined} shapeRendering={p.crisp ? 'crispEdges' : undefined} {...keyProps}>
             <rect ref={bgRef} width={innerW} height={innerH} fill="transparent" />
             {cells}
           </g>
@@ -430,6 +492,7 @@ export function HeatMatrix(p: HeatMatrixProps) {
         {p.legendExtra}
       </Key>}
       {p.footer}
+      {p.keyboard && <span ref={liveRef} className="visually-hidden" aria-live="polite" />}
       {tip.node}
     </div>
   )
