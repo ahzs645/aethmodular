@@ -96,12 +96,14 @@ function Mark({ shape = 'dot', cx, cy, r, ...paint }: { shape?: ScatterShape; cx
  *    its own orientation in the URL. Points, ranges, reference lines and the refit (λ inverted) follow the swap; layers
  *    drawn by `under` / `children` are handed the original axes' scales and transposed with the points
  *  - `under` / `children`: render props for the odd extra mark under or over the points (a band, labels, a line)
+ *  - `over`: drawn above the pointer layer, for a handle the reader drags (components/ChartPuck): it takes the pointer
+ *    where it sits, the points keep it everywhere else
  */
 export function ScatterPlot({
   points, title, xLabel, yLabel, xScale = 'linear', yScale = 'linear', xDomain, yDomain, xClip, yClip, xInclude = [], yInclude = [],
   nice = true, identity = false, outside = 'pin', maxSide = 420, minSide = 200, height, margin, labelX, xTicks, yTicks, xFormat, yFormat,
   xBands, yBands, bandStripes = false, bandLabelSize = 11, refX = [], refY = [], fit, errorRatio, density = 'sparse', pick,
-  note = 'hand', onPick, focusR = 6, swap = false, under, children,
+  note = 'hand', onPick, focusR = 6, swap = false, under, children, over,
 }: {
   points: ScatterPoint[]
   /** a title over the plot (12.5/600, in exports), as the Crossplot draws one */
@@ -164,6 +166,8 @@ export function ScatterPlot({
   swap?: boolean | string
   under?: (s: ScatterScales) => ReactNode
   children?: (s: ScatterScales) => ReactNode
+  /** above the pointer layer: handles the reader drags */
+  over?: (s: ScatterScales) => ReactNode
 }) {
   // the axis swap: everything below draws the swapped plot, and hands its render props the original axes' scales
   const canSwap = !!swap && !xBands && !yBands && xScale !== 'time'
@@ -335,6 +339,7 @@ export function ScatterPlot({
             <defs><clipPath id={clipId}><rect width={iw} height={ih} /></clipPath></defs>
             <g clipPath={`url(#${clipId})`}>{layer}</g>
           </> : layer}
+          {layered(over)}
         </g>
       </svg>
       {tip.node}

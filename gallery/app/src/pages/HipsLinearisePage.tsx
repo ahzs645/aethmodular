@@ -37,6 +37,8 @@ import { FilterDecimals, SiteDecimals } from '@/pages/HipsDecimals'
 import { ImproveReach, LevelChoices } from '@/pages/HipsCaveats'
 import { DataTable, LINEAR, MEASURED, Readouts, StatOptions } from '@/pages/hipsLineariseParts'
 import { CEILING_RANGE, CENTRAL_CEILING, correction, CUT_MODES, fitAgainstHips, linearBcFrom, linearise, noiseGain, opticalDepth, predictedExponent, previousLoadingGroups, ratioMedians, saturate, SPARTAN_LOADING_MAX_GAP_DAYS, underRead, macForSlopeOne, type CutMode, type LinFilter, type LoadingGroup } from '@/lib/hipsLinearise'
+import { useCeilingPuck } from '@/pages/hipsCeilingPuck'
+import { LineariseDerivation } from '@/pages/HipsDerivation'
 import { DENSITY_COLOR, DensityCells, fitKey, fitLabel, IMPROVE_DENSITY_COMMAND, PRIMARY_POPULATION, SINGLE_FIT_COLOR, useImproveDensity } from '@/pages/hipsDensity'
 
 export const COMMAND = 'uv run python gallery/data/export_hips_linearise.py'
@@ -190,6 +192,7 @@ export function HipsLinearisePage() {
       <CeilingOptions ceil={ceil} />
       <StatOptions />
       <Bend data={data} ceil={ceil} />
+      <LineariseDerivation data={data} ceil={ceil} />
       <Worked data={data} ceil={ceil} />
       <EquationGraph data={data} ceil={ceil} />
       <CorrectionCurve data={data} ceil={ceil} />
@@ -206,6 +209,16 @@ export function HipsLinearisePage() {
 }
 
 export type Ceil = ReturnType<typeof useCeiling>
+
+/**
+ * The IMPROVE ceiling's 90 % interval as a range for an equation graph (components/FormulaGraph `bands`): every value
+ * that reads τ∞ is shown with what it becomes from one end of the interval to the other.
+ */
+export function ceilingBands(data: Linearise): { bands: Record<string, [number, number]>; bandsLabel: string } | Record<string, never> {
+  const lo = data.ceilings.find((k) => k.key === 'lo')?.tau_inf, hi = data.ceilings.find((k) => k.key === 'hi')?.tau_inf
+  if (lo == null || hi == null) return {}
+  return { bands: { tinf: [lo, hi] }, bandsLabel: `Each value that reads τ∞, with its range across the IMPROVE ceiling's 90 % interval (τ∞ ${fmt(lo, 2)} to ${fmt(hi, 2)}) and every other number as set on the graph; the strip marks where the value at the chosen τ∞ sits in that range (hollow: outside it).` }
+}
 
 export function CeilingOptions({ ceil }: { ceil: Ceil }) {
   return <SidebarControls title="Ceiling τ∞" tabNote={`τ∞ ${fmt(ceil.ceiling, 2)}`}>
@@ -631,6 +644,7 @@ export function EquationGraph({ data, ceil }: { data: Linearise; ceil: Ceil }) {
       title="The same steps as connected equations — drag any number and everything downstream follows"
       subtitle={`Starts on ${f.id}, the filter above. An arrow runs from the formula that makes a quantity to each place it is used; hover a formula to light up what it depends on and what depends on it. Left: our ceiling τ∞. Right: White et al.'s (2025) screen α. Dragging τ∞ here sets the page's ceiling.`}>
       <FormulaGraph dag={dag} values={values} label={`The HIPS reading equations for ${f.id}`}
+        {...ceilingBands(data)}
         onCommit={(v) => { if (Number.isFinite(v.tinf) && Math.abs(v.tinf - shown) > 1e-9) ceil.applyCustom(v.tinf) }} />
     </ChartFrame>
   )
@@ -642,12 +656,14 @@ export function EquationGraph({ data, ceil }: { data: Linearise; ceil: Ceil }) {
  * the ceiling's 90 % interval, and a set of filters on it with their median marked. The curve is the same for every
  * set of filters; only where the filters fall on it differs (Addis here, any SPARTAN site on the part-by-part page).
  */
-export function CorrectionPlot({ points, ceiling, lo, hi, median: med, medianLabel, lightBox = false }: {
+export function CorrectionPlot({ points, ceiling, lo, hi, median: med, medianLabel, lightBox = false, over }: {
   points: ScatterPoint[]; ceiling: number; lo: number; hi: number
   /** the median optical depth of the filters shown, marked with a dashed line up to the curve */
   median?: number; medianLabel?: string
   /** the dashed box where most SPARTAN sites sit (τ under 0.5, factor under 1.3) */
   lightBox?: boolean
+  /** a handle over the plot (hipsCeilingPuck: drag the curve to set the ceiling) */
+  over?: (s: ScatterScales) => ReactNode
 }) {
   const clip = useId()
   const mc = med == null ? NaN : correction(med, ceiling)
@@ -684,11 +700,13 @@ export function CorrectionPlot({ points, ceiling, lo, hi, median: med, medianLab
     </g>
   }
   return <ScatterPlot points={points} xLabel="Measured HIPS optical depth τ" yLabel="Correction factor τ_lin / τ" xDomain={[0, 1.6]} yDomain={[0.9, 4.2]} nice={false}
-    maxSide={SIDE} outside="pin" note={false} under={under}>{children}</ScatterPlot>
+    maxSide={SIDE} outside="pin" note={false} under={under} over={over}>{children}</ScatterPlot>
 }
 
 export function CorrectionCurve({ data, ceil }: { data: Linearise; ceil: Ceil }) {
-  const c = ceil.ceiling
+  // the puck on the curve: while it is dragged this chart follows its ceiling, and on release the page does
+  const puck = useCeilingPuck(ceil)
+  const c = puck.ceiling
   const { lo, hi } = { lo: data.ceilings.find((k) => k.key === 'lo')!.tau_inf, hi: data.ceilings.find((k) => k.key === 'hi')!.tau_inf }
   const shown = useMemo(() => data.filters.filter((f) => f.ftir != null), [data])
   const points = useMemo<ScatterPoint[]>(() => shown.flatMap((f) => {
@@ -713,9 +731,9 @@ export function CorrectionCurve({ data, ceil }: { data: Linearise; ceil: Ceil })
   const heaviest = shown.reduce((m, f) => (f.tau > m.tau ? f : m), shown[0])
   return (
     <ChartFrame id="hl-correction" title="The correction is small for light filters and large for Addis — correction factor against measured optical depth, every Addis filter with a sampled volume"
-      subtitle={`τ_lin / τ = 1 / (1 − τ/τ∞) against measured τ. The dots are the ${shown.length} Addis filters with a published FTIR EC. Click a dot to open its filter record. Most SPARTAN sites sit to the left of 0.5, where the factor is under 1.3; Addis sits where the curve steepens.`}
+      subtitle={`τ_lin / τ = 1 / (1 − τ/τ∞) against measured τ. The dots are the ${shown.length} Addis filters with a published FTIR EC. Click a dot to open its filter record. Most SPARTAN sites sit to the left of 0.5, where the factor is under 1.3; Addis sits where the curve steepens. Drag the handle on the curve (or focus it and use the arrow keys) to pull the curve to another ceiling; on release every chart on the page follows.`}
       provenance={PROVENANCE}>
-      <CorrectionPlot points={points} ceiling={c} lo={lo} hi={hi} median={med} medianLabel={`Addis median τ ${fmt(med, 2)} → × ${fmt(mc, 2)}`} lightBox />
+      <CorrectionPlot points={points} ceiling={c} lo={lo} hi={hi} median={med} medianLabel={`Addis median τ ${fmt(med, 2)} → × ${fmt(mc, 2)}`} lightBox over={puck.over} />
       <Key items={[{ label: `chosen ceiling ${fmt(c, 2)}`, color: LINEAR, kind: 'line' }, { label: `ceiling ${fmt(lo, 2)} to ${fmt(hi, 2)} (90 %)`, color: LINEAR, kind: 'faded' }, { label: 'Addis filters', color: MEASURED, kind: 'dot' }]} />
       <Note explain>Median Addis correction × {fmt(median(facs), 2)} at this ceiling (× {fmt(at(hi), 2)} to × {fmt(at(lo), 2)} across the 90 % interval). The heaviest filter ({heaviest.id}, τ {fmt(heaviest.tau, 2)}) is corrected × {fmt(correction(heaviest.tau, c), 2)}.</Note>
       <LineariseSetNote data={data} />
