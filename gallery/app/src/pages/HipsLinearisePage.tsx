@@ -13,6 +13,7 @@ import { ScatterPlot, type ScatterPoint, type ScatterScales } from '@/components
 import { ScrubField } from '@/components/ScrubField'
 import { StepButton } from '@/components/StepButton'
 import { useChartGrouping } from '@/components/GroupingDialog'
+import { FormulaGraph } from '@/components/FormulaGraph'
 import { useExport, useLoaded } from '@/lib/data'
 import { loadSpartanIndex } from '@/lib/spartan'
 import { NETWORK_VIEWS, networkOfView, useFilterKeep, useFirstSampleSite, useGalleryNetwork, viewOfNetwork, type NetworkView } from '@/lib/gallerySamples'
@@ -21,6 +22,7 @@ import { NO_BAND_COLOR } from '@/lib/groupings'
 import { ALL_SITES, SitePicker, usePageSite } from '@/lib/siteFocus'
 import type { FilterRow } from '@/lib/types'
 import { fmt, signed } from '@/lib/format'
+import { readingGraph } from '@/lib/hipsEquations'
 import { PinRing, useHighlightActions } from '@/lib/highlight'
 import { ExcludedNote, FixedSetNote, useExclMode, useExclusionSplit } from '@/lib/markedRows'
 import { SidebarControls } from '@/lib/pageSidebar'
@@ -188,6 +190,7 @@ export function HipsLinearisePage() {
       <StatOptions />
       <Bend data={data} ceil={ceil} />
       <Worked data={data} ceil={ceil} />
+      <EquationGraph data={data} ceil={ceil} />
       <CorrectionCurve data={data} ceil={ceil} />
       <AgainstHips data={data} ceil={ceil} />
       <NetworkExponents data={data} />
@@ -605,6 +608,28 @@ export function Worked({ data, ceil }: { data: Linearise; ceil: Ceil }) {
         { key: 'n', label: '#', num: true, value: (_r) => String(rows.indexOf(_r) + 1) },
         { key: 's', label: 'Step', value: (r) => r.step }, { key: 'w', label: 'Formula', value: (r) => <code>{r.what}</code> }, { key: 'v', label: 'This filter', value: (r) => r.value }]} />
       <Note explain>Ceiling {ceil.label}. V is this filter's sampled air volume{f.volume_known ? '' : ' (not on its HIPS row: the Addis median stands in, volumes vary by under 2 %)'}. The loading L is "EC on the filter as IMPROVE's light filters would rate it", so it carries IMPROVE's light-filter MAC and is not a measured Addis EC.</Note>
+    </ChartFrame>
+  )
+}
+
+/**
+ * Every equation of the worked example as one graph (lib/hipsEquations, components/FormulaGraph): an arrow from the
+ * formula that makes a quantity to each place it is used, our ceiling and White's screen side by side. It starts on the
+ * worked example's filter; dragging τ∞ here sets the page's own ceiling, and the page's ceiling moves it.
+ */
+export function EquationGraph({ data, ceil }: { data: Linearise; ceil: Ceil }) {
+  const [id] = useSearchParam<string>('hl.filter', 'ETAD-0019')
+  const f = data.filters.find((r) => r.id === id) ?? data.filters[0]
+  const dag = useMemo(() => readingGraph({ hips_bc: f.hips_bc, volume_m3: f.volume_m3, mac: data.mac, area: data.deposit_area_cm2, ceiling: CENTRAL_CEILING }),
+    [f.hips_bc, f.volume_m3, data.mac, data.deposit_area_cm2])
+  const shown = Math.round(ceil.ceiling * 100) / 100
+  const values = useMemo(() => ({ tinf: shown }), [shown])
+  return (
+    <ChartFrame id="hl-equations" exportable={false} provenance={<>Formulas and values from <code>lib/hipsEquations.ts</code> (the page's own <code>lib/hipsLinearise.ts</code>, White's screen from <code>lib/hipsPattern.ts</code>); drawn with wigglystuff's FormulaDAG (MIT).</>}
+      title="The same steps as connected equations — drag any number and everything downstream follows"
+      subtitle={`Starts on ${f.id}, the filter above. An arrow runs from the formula that makes a quantity to each place it is used; hover a formula to light up what it depends on and what depends on it. Left: our ceiling τ∞. Right: White et al.'s (2025) screen α. Dragging τ∞ here sets the page's ceiling.`}>
+      <FormulaGraph dag={dag} values={values} label={`The HIPS reading equations for ${f.id}`}
+        onCommit={(v) => { if (Number.isFinite(v.tinf) && Math.abs(v.tinf - shown) > 1e-9) ceil.applyCustom(v.tinf) }} />
     </ChartFrame>
   )
 }

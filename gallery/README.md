@@ -55,6 +55,16 @@ browser. Its sizable editor bundle is excluded from the ordinary page load.
 Upstream branding is retained; the pinned source's Apache and branding licenses
 ship in `app/public/licenses/graphic-walker.txt` and are linked from the builder.
 
+Equations are typeset by [KaTeX](https://katex.org), bundled from npm and loaded
+on first use (`app/src/lib/katex.ts`; `components/Tex` for inline and numbered
+equations). Graphs of connected, draggable equations (`components/FormulaGraph`)
+use the front-end of [wigglystuff](https://github.com/koaning/wigglystuff)'s
+FormulaDAG, vendored in `app/src/vendor/wigglystuff/` (MIT,
+`app/public/licenses/wigglystuff.txt`) and patched only where it loads KaTeX and
+follows the theme. Its Python layout is ported in `lib/formulaDag.ts`, which a
+fixture written by the Python widget checks (`formulaDag.test.mjs`); the HIPS
+graphs and their reference values are in `lib/hipsEquations.ts`.
+
 Two things live here, in three subfolders:
 
 1. **A census** of every figure the repo's notebooks draw, classified against

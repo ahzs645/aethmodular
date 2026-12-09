@@ -1,0 +1,1022 @@
+{
+ "docstring": {
+  "input": {
+   "formulas": {
+    "mu": "\\mu = \\frac{1}{n}\\sum_i x_i",
+    "var": "\\sigma^2 = \\frac{1}{n}\\sum_i (x_i - \\use{mu})^2",
+    "sigma": "\\sigma = \\sqrt{\\use{var}}",
+    "z": "z_i = \\frac{x_i - \\use{mu}}{\\note{scale}{\\use{sigma}}}",
+    "band": "b = \\use{mu} \\pm \\tangle{k}\\,\\use{sigma}"
+   },
+   "parameters": {
+    "k": {
+     "value": 2,
+     "min_value": 0,
+     "max_value": 4,
+     "step": 0.5
+    }
+   },
+   "notes": {
+    "scale": "measured in standard deviations"
+   }
+  },
+  "expected": {
+   "formulas": [
+    {
+     "name": "mu",
+     "lhs": "\\mu",
+     "tex": " \\frac{1}{n}\\sum_i x_i",
+     "out_note": null,
+     "inputs": [],
+     "label": "mu",
+     "symbol": "\\mu",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#246bce",
+      "dark": "#75a7ff"
+     }
+    },
+    {
+     "name": "var",
+     "lhs": "\\sigma^2",
+     "tex": " \\frac{1}{n}\\sum_i (x_i - \\use{mu})^2",
+     "out_note": null,
+     "inputs": [],
+     "label": "var",
+     "symbol": "\\sigma^2",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#b45b1b",
+      "dark": "#ffad66"
+     }
+    },
+    {
+     "name": "sigma",
+     "lhs": "\\sigma",
+     "tex": " \\sqrt{\\use{var}}",
+     "out_note": null,
+     "inputs": [],
+     "label": "sigma",
+     "symbol": "\\sigma",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#147a68",
+      "dark": "#5ed5bd"
+     }
+    },
+    {
+     "name": "z",
+     "lhs": "z_i",
+     "tex": " \\frac{x_i - \\use{mu}}{\\note{scale}{\\use{sigma}}}",
+     "out_note": null,
+     "inputs": [],
+     "label": "z",
+     "symbol": "z_i",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     }
+    },
+    {
+     "name": "band",
+     "lhs": "b",
+     "tex": " \\use{mu} \\pm \\tangle{k}\\,\\use{sigma}",
+     "out_note": null,
+     "inputs": [],
+     "label": "band",
+     "symbol": "b",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     }
+    }
+   ],
+   "layers": [
+    [
+     "mu"
+    ],
+    [
+     "!wdag_wp0",
+     "var",
+     "!wdag_wp2"
+    ],
+    [
+     "!wdag_wp1",
+     "sigma",
+     "!wdag_wp3"
+    ],
+    [
+     "z",
+     "band"
+    ]
+   ],
+   "routes": [
+    [
+     "mu",
+     "var"
+    ],
+    [
+     "var",
+     "sigma"
+    ],
+    [
+     "mu",
+     "!wdag_wp0",
+     "!wdag_wp1",
+     "z"
+    ],
+    [
+     "sigma",
+     "z"
+    ],
+    [
+     "mu",
+     "!wdag_wp2",
+     "!wdag_wp3",
+     "band"
+    ],
+    [
+     "sigma",
+     "band"
+    ]
+   ],
+   "parameters": {
+    "k": {
+     "value": 2.0,
+     "min_value": 0.0,
+     "max_value": 4.0,
+     "step": 0.5,
+     "digits": 1,
+     "display": "number",
+     "symbol": "k",
+     "label": "parameter k",
+     "pixels_per_step": 7,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     },
+     "order": 0
+    }
+   },
+   "notes": {
+    "scale": {
+     "text": "measured in standard deviations",
+     "side": "auto",
+     "color": {
+      "light": "#6b6459",
+      "dark": "#b8b0a4"
+     },
+     "param": null,
+     "formula": "z"
+    }
+   },
+   "values": {
+    "k": 2.0
+   },
+   "legend": true,
+   "theme": "auto"
+  },
+  "edges": [
+   [
+    "mu",
+    "var"
+   ],
+   [
+    "var",
+    "sigma"
+   ],
+   [
+    "mu",
+    "z"
+   ],
+   [
+    "sigma",
+    "z"
+   ],
+   [
+    "mu",
+    "band"
+   ],
+   [
+    "sigma",
+    "band"
+   ]
+  ]
+ },
+ "hips_reading": {
+  "input": {
+   "formulas": {
+    "tau": {
+     "tex": "\\tau = \\frac{\\tangle{fabs}\\,\\tangle{vol}}{100\\,\\tangle{area}}",
+     "label": "HIPS optical depth"
+    },
+    "bc": "\\mathrm{BC} = \\frac{\\tangle{fabs}}{\\tangle{mac}}",
+    "u": "u = \\frac{\\use{tau}}{\\tangle{tinf}}",
+    "k": {
+     "tex": "k = \\frac{1}{1 - \\use{tau}/\\tangle{tinf}}",
+     "color": {
+      "light": "#a04f1b",
+      "dark": "#df7f42"
+     }
+    },
+    "tlin": "\\tau_{\\mathrm{lin}} = \\frac{\\use{tau}}{1 - \\use{tau}/\\tangle{tinf}} = \\use{k}\\,\\use{tau}",
+    "bclin": "\\mathrm{BC}_{\\mathrm{lin}} = \\use{k}\\cdot\\use{bc}",
+    "w": "\\omega = 1 + (\\tangle{alpha} - 1)\\,\\tangle{h}",
+    "xw": {
+     "tex": "x = \\text{root of}\\;\\; \\use{tau} = -\\ln\\!\\left[h\\,e^{-\\alpha x/\\use{w}} + (1-h)\\,e^{-x/\\use{w}}\\right]",
+     "symbol": "x"
+    },
+    "kw": {
+     "tex": "k_W = \\frac{\\use{xw}}{\\use{tau}}",
+     "color": "#5932ce"
+    },
+    "bcw": "\\mathrm{BC}_W = \\use{kw}\\cdot\\use{bc}"
+   },
+   "parameters": {
+    "fabs": {
+     "value": 40.2,
+     "min_value": 0,
+     "max_value": 200,
+     "step": 0.5,
+     "symbol": "F_{\\mathrm{abs}}"
+    },
+    "vol": {
+     "value": 7.11,
+     "min_value": 1,
+     "max_value": 40,
+     "step": 0.1,
+     "digits": 2
+    },
+    "area": {
+     "value": 3.53,
+     "min_value": 2,
+     "max_value": 4,
+     "step": 0.01,
+     "digits": 2,
+     "label": "deposit area"
+    },
+    "mac": {
+     "value": 10,
+     "min_value": 4,
+     "max_value": 20,
+     "step": 0.1
+    },
+    "tinf": {
+     "value": 2.26,
+     "min_value": 1,
+     "max_value": 4,
+     "step": 0.01,
+     "digits": 2,
+     "symbol": "\\tau_\\infty"
+    },
+    "alpha": {
+     "value": 10,
+     "min_value": 1,
+     "max_value": 60,
+     "step": 0.5,
+     "display": "symbol"
+    },
+    "h": {
+     "value": 0.638,
+     "min_value": 0.3,
+     "max_value": 0.9,
+     "step": 0.001,
+     "digits": 3,
+     "pixels_per_step": 3
+    }
+   }
+  },
+  "expected": {
+   "formulas": [
+    {
+     "name": "tau",
+     "lhs": "\\tau",
+     "tex": " \\frac{\\tangle{fabs}\\,\\tangle{vol}}{100\\,\\tangle{area}}",
+     "out_note": null,
+     "inputs": [],
+     "label": "HIPS optical depth",
+     "symbol": "\\tau",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#246bce",
+      "dark": "#75a7ff"
+     }
+    },
+    {
+     "name": "bc",
+     "lhs": "\\mathrm{BC}",
+     "tex": " \\frac{\\tangle{fabs}}{\\tangle{mac}}",
+     "out_note": null,
+     "inputs": [],
+     "label": "bc",
+     "symbol": "\\mathrm{BC}",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#b45b1b",
+      "dark": "#ffad66"
+     }
+    },
+    {
+     "name": "u",
+     "lhs": "u",
+     "tex": " \\frac{\\use{tau}}{\\tangle{tinf}}",
+     "out_note": null,
+     "inputs": [],
+     "label": "u",
+     "symbol": "u",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     }
+    },
+    {
+     "name": "k",
+     "lhs": "k",
+     "tex": " \\frac{1}{1 - \\use{tau}/\\tangle{tinf}}",
+     "out_note": null,
+     "inputs": [],
+     "label": "k",
+     "symbol": "k",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#a04f1b",
+      "dark": "#df7f42"
+     }
+    },
+    {
+     "name": "tlin",
+     "lhs": "\\tau_{\\mathrm{lin}}",
+     "tex": " \\frac{\\use{tau}}{1 - \\use{tau}/\\tangle{tinf}} = \\use{k}\\,\\use{tau}",
+     "out_note": null,
+     "inputs": [],
+     "label": "tlin",
+     "symbol": "\\tau_{\\mathrm{lin}}",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     }
+    },
+    {
+     "name": "bclin",
+     "lhs": "\\mathrm{BC}_{\\mathrm{lin}}",
+     "tex": " \\use{k}\\cdot\\use{bc}",
+     "out_note": null,
+     "inputs": [],
+     "label": "bclin",
+     "symbol": "\\mathrm{BC}_{\\mathrm{lin}}",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     }
+    },
+    {
+     "name": "w",
+     "lhs": "\\omega",
+     "tex": " 1 + (\\tangle{alpha} - 1)\\,\\tangle{h}",
+     "out_note": null,
+     "inputs": [],
+     "label": "w",
+     "symbol": "\\omega",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#a23b78",
+      "dark": "#f08bc2"
+     }
+    },
+    {
+     "name": "xw",
+     "lhs": "x",
+     "tex": " \\text{root of}\\;\\; \\use{tau} = -\\ln\\!\\left[h\\,e^{-\\alpha x/\\use{w}} + (1-h)\\,e^{-x/\\use{w}}\\right]",
+     "out_note": null,
+     "inputs": [],
+     "label": "xw",
+     "symbol": "x",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#6f5cbd",
+      "dark": "#b9a8ff"
+     }
+    },
+    {
+     "name": "kw",
+     "lhs": "k_W",
+     "tex": " \\frac{\\use{xw}}{\\use{tau}}",
+     "out_note": null,
+     "inputs": [],
+     "label": "kw",
+     "symbol": "k_W",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#5932ce",
+      "dark": "#5932ce"
+     }
+    },
+    {
+     "name": "bcw",
+     "lhs": "\\mathrm{BC}_W",
+     "tex": " \\use{kw}\\cdot\\use{bc}",
+     "out_note": null,
+     "inputs": [],
+     "label": "bcw",
+     "symbol": "\\mathrm{BC}_W",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     }
+    }
+   ],
+   "layers": [
+    [
+     "tau",
+     "w",
+     "bc"
+    ],
+    [
+     "u",
+     "k",
+     "xw",
+     "!wdag_wp0",
+     "!wdag_wp1",
+     "!wdag_wp2",
+     "!wdag_wp3"
+    ],
+    [
+     "tlin",
+     "bclin",
+     "kw",
+     "!wdag_wp4"
+    ],
+    [
+     "bcw"
+    ]
+   ],
+   "routes": [
+    [
+     "tau",
+     "u"
+    ],
+    [
+     "tau",
+     "k"
+    ],
+    [
+     "tau",
+     "!wdag_wp0",
+     "tlin"
+    ],
+    [
+     "k",
+     "tlin"
+    ],
+    [
+     "k",
+     "bclin"
+    ],
+    [
+     "bc",
+     "!wdag_wp1",
+     "bclin"
+    ],
+    [
+     "tau",
+     "xw"
+    ],
+    [
+     "w",
+     "xw"
+    ],
+    [
+     "xw",
+     "kw"
+    ],
+    [
+     "tau",
+     "!wdag_wp2",
+     "kw"
+    ],
+    [
+     "kw",
+     "bcw"
+    ],
+    [
+     "bc",
+     "!wdag_wp3",
+     "!wdag_wp4",
+     "bcw"
+    ]
+   ],
+   "parameters": {
+    "fabs": {
+     "value": 40.2,
+     "min_value": 0.0,
+     "max_value": 200.0,
+     "step": 0.5,
+     "digits": 1,
+     "display": "number",
+     "symbol": "F_{\\mathrm{abs}}",
+     "label": "parameter fabs",
+     "pixels_per_step": 7,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     },
+     "order": 0
+    },
+    "vol": {
+     "value": 7.11,
+     "min_value": 1.0,
+     "max_value": 40.0,
+     "step": 0.1,
+     "digits": 2,
+     "display": "number",
+     "symbol": "vol",
+     "label": "parameter vol",
+     "pixels_per_step": 7,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     },
+     "order": 1
+    },
+    "area": {
+     "value": 3.53,
+     "min_value": 2.0,
+     "max_value": 4.0,
+     "step": 0.01,
+     "digits": 2,
+     "display": "number",
+     "symbol": "area",
+     "label": "deposit area",
+     "pixels_per_step": 7,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     },
+     "order": 2
+    },
+    "mac": {
+     "value": 10.0,
+     "min_value": 4.0,
+     "max_value": 20.0,
+     "step": 0.1,
+     "digits": 1,
+     "display": "number",
+     "symbol": "mac",
+     "label": "parameter mac",
+     "pixels_per_step": 7,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     },
+     "order": 3
+    },
+    "tinf": {
+     "value": 2.26,
+     "min_value": 1.0,
+     "max_value": 4.0,
+     "step": 0.01,
+     "digits": 2,
+     "display": "number",
+     "symbol": "\\tau_\\infty",
+     "label": "parameter tinf",
+     "pixels_per_step": 7,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     },
+     "order": 4
+    },
+    "alpha": {
+     "value": 10.0,
+     "min_value": 1.0,
+     "max_value": 60.0,
+     "step": 0.5,
+     "digits": 1,
+     "display": "symbol",
+     "symbol": "alpha",
+     "label": "parameter alpha",
+     "pixels_per_step": 7,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     },
+     "order": 5
+    },
+    "h": {
+     "value": 0.638,
+     "min_value": 0.3,
+     "max_value": 0.9,
+     "step": 0.001,
+     "digits": 3,
+     "display": "number",
+     "symbol": "h",
+     "label": "parameter h",
+     "pixels_per_step": 3,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     },
+     "order": 6
+    }
+   },
+   "notes": {},
+   "values": {
+    "fabs": 40.2,
+    "vol": 7.11,
+    "area": 3.53,
+    "mac": 10.0,
+    "tinf": 2.26,
+    "alpha": 10.0,
+    "h": 0.638
+   },
+   "legend": true,
+   "theme": "auto"
+  },
+  "edges": [
+   [
+    "tau",
+    "u"
+   ],
+   [
+    "tau",
+    "k"
+   ],
+   [
+    "tau",
+    "tlin"
+   ],
+   [
+    "k",
+    "tlin"
+   ],
+   [
+    "k",
+    "bclin"
+   ],
+   [
+    "bc",
+    "bclin"
+   ],
+   [
+    "tau",
+    "xw"
+   ],
+   [
+    "w",
+    "xw"
+   ],
+   [
+    "xw",
+    "kw"
+   ],
+   [
+    "tau",
+    "kw"
+   ],
+   [
+    "kw",
+    "bcw"
+   ],
+   [
+    "bc",
+    "bcw"
+   ]
+  ]
+ },
+ "long_edges_rows_notes": {
+  "input": {
+   "formulas": {
+    "a": "\\note{why}{a} = \\tangle{p} + 1",
+    "b": "b = 2\\,\\use{a}",
+    "c": {
+     "tex": "c = \\use{b} + \\note{width}{\\tangle{q}}",
+     "row": 2
+    },
+    "d": "d = \\use{a} + \\use{c}",
+    "e": {
+     "tex": "\\use{a} - \\use{b}",
+     "label": "no left-hand side"
+    },
+    "f": "f = \\use{a}\\use{d}\\use{e}",
+    "g": "g_{x=1} = 3"
+   },
+   "parameters": {
+    "p": {
+     "value": 1
+    },
+    "q": {
+     "value": 2,
+     "color": "#123456"
+    }
+   },
+   "notes": {
+    "why": {
+     "text": "the reason",
+     "side": "top"
+    },
+    "width": "how wide"
+   }
+  },
+  "expected": {
+   "formulas": [
+    {
+     "name": "a",
+     "lhs": "\\note{why}{a}",
+     "tex": " \\tangle{p} + 1",
+     "out_note": "why",
+     "inputs": [],
+     "label": "a",
+     "symbol": "a",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#246bce",
+      "dark": "#75a7ff"
+     }
+    },
+    {
+     "name": "b",
+     "lhs": "b",
+     "tex": " 2\\,\\use{a}",
+     "out_note": null,
+     "inputs": [],
+     "label": "b",
+     "symbol": "b",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#b45b1b",
+      "dark": "#ffad66"
+     }
+    },
+    {
+     "name": "c",
+     "lhs": "c",
+     "tex": " \\use{b} + \\note{width}{\\tangle{q}}",
+     "out_note": null,
+     "inputs": [],
+     "label": "c",
+     "symbol": "c",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#147a68",
+      "dark": "#5ed5bd"
+     }
+    },
+    {
+     "name": "d",
+     "lhs": "d",
+     "tex": " \\use{a} + \\use{c}",
+     "out_note": null,
+     "inputs": [],
+     "label": "d",
+     "symbol": "d",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#a23b78",
+      "dark": "#f08bc2"
+     }
+    },
+    {
+     "name": "e",
+     "lhs": "",
+     "tex": "\\use{a} - \\use{b}",
+     "out_note": null,
+     "inputs": [],
+     "label": "no left-hand side",
+     "symbol": "\\mathrm{e}",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#6f5cbd",
+      "dark": "#b9a8ff"
+     }
+    },
+    {
+     "name": "f",
+     "lhs": "f",
+     "tex": " \\use{a}\\use{d}\\use{e}",
+     "out_note": null,
+     "inputs": [],
+     "label": "f",
+     "symbol": "f",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     }
+    },
+    {
+     "name": "g",
+     "lhs": "g_{x=1}",
+     "tex": " 3",
+     "out_note": null,
+     "inputs": [],
+     "label": "g",
+     "symbol": "g_{x=1}",
+     "digits": 3,
+     "has_fn": false,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     }
+    }
+   ],
+   "layers": [
+    [
+     "a",
+     "g"
+    ],
+    [
+     "b",
+     "!wdag_wp0",
+     "!wdag_wp2",
+     "!wdag_wp3"
+    ],
+    [
+     "c",
+     "!wdag_wp1",
+     "e",
+     "!wdag_wp4"
+    ],
+    [
+     "d",
+     "!wdag_wp6",
+     "!wdag_wp5"
+    ],
+    [
+     "f"
+    ]
+   ],
+   "routes": [
+    [
+     "a",
+     "b"
+    ],
+    [
+     "b",
+     "c"
+    ],
+    [
+     "a",
+     "!wdag_wp0",
+     "!wdag_wp1",
+     "d"
+    ],
+    [
+     "c",
+     "d"
+    ],
+    [
+     "a",
+     "!wdag_wp2",
+     "e"
+    ],
+    [
+     "b",
+     "e"
+    ],
+    [
+     "a",
+     "!wdag_wp3",
+     "!wdag_wp4",
+     "!wdag_wp5",
+     "f"
+    ],
+    [
+     "d",
+     "f"
+    ],
+    [
+     "e",
+     "!wdag_wp6",
+     "f"
+    ]
+   ],
+   "parameters": {
+    "p": {
+     "value": 1.0,
+     "min_value": -100.0,
+     "max_value": 100.0,
+     "step": 1.0,
+     "digits": 1,
+     "display": "number",
+     "symbol": "p",
+     "label": "parameter p",
+     "pixels_per_step": 7,
+     "color": {
+      "light": "#25221d",
+      "dark": "#f2eee8"
+     },
+     "order": 0
+    },
+    "q": {
+     "value": 2.0,
+     "min_value": -100.0,
+     "max_value": 100.0,
+     "step": 1.0,
+     "digits": 1,
+     "display": "number",
+     "symbol": "q",
+     "label": "parameter q",
+     "pixels_per_step": 7,
+     "color": {
+      "light": "#123456",
+      "dark": "#123456"
+     },
+     "order": 1
+    }
+   },
+   "notes": {
+    "why": {
+     "text": "the reason",
+     "side": "top",
+     "color": {
+      "light": "#6b6459",
+      "dark": "#b8b0a4"
+     },
+     "param": null,
+     "formula": "a"
+    },
+    "width": {
+     "text": "how wide",
+     "side": "auto",
+     "color": {
+      "light": "#123456",
+      "dark": "#123456"
+     },
+     "param": "q",
+     "formula": "c"
+    }
+   },
+   "values": {
+    "p": 1.0,
+    "q": 2.0
+   },
+   "legend": true,
+   "theme": "auto"
+  },
+  "edges": [
+   [
+    "a",
+    "b"
+   ],
+   [
+    "b",
+    "c"
+   ],
+   [
+    "a",
+    "d"
+   ],
+   [
+    "c",
+    "d"
+   ],
+   [
+    "a",
+    "e"
+   ],
+   [
+    "b",
+    "e"
+   ],
+   [
+    "a",
+    "f"
+   ],
+   [
+    "d",
+    "f"
+   ],
+   [
+    "e",
+    "f"
+   ]
+  ]
+ }
+}

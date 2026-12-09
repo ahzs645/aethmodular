@@ -2263,30 +2263,20 @@ html[data-single='1'] .configuration-section[data-single-path] { border: 0; bord
 }
 @media print { .os-scrollbar { display: none !important; } }
 
-/* ---- Maths (components/MathText): typeset equations without LaTeX ----
-   A serif maths face, italic variables, upright numbers, operators and function names, stacked fractions, and a
-   displayed equation centred with its number on the right. Colours follow the ink tokens (dark theme). */
-.math { font-family: 'STIX Two Math', 'STIX Two Text', 'Cambria Math', 'Latin Modern Math', 'Times New Roman', serif; font-size: 1.1em; white-space: nowrap; font-style: normal; }
-.math-var { font-style: italic; }
-.math-var .math-sub, .math-var .math-sup { font-style: normal; }
-.math-sub { font-size: 0.68em; vertical-align: -0.3em; line-height: 0; margin-left: 0.04em; }
-.math-sup { font-size: 0.7em; vertical-align: 0.55em; line-height: 0; margin-left: 0.04em; }
-.math-sup .math-sup { font-size: 0.85em; }
-.math-op { padding: 0 0.26em; }
-.math-sup .math-op, .math-sub .math-op { padding: 0 0.1em; }
-.math-fn { font-style: normal; margin-right: 0.12em; }
-/* two rows of equal height, so the bar sits in the middle of the box and vertical-align puts it on the maths axis
-   (level with the = and the minus), however tall the denominator is */
-.math-frac { display: inline-grid; grid-auto-rows: 1fr; justify-items: center; vertical-align: middle; margin: 0 0.14em; text-align: center; }
-.math-num { align-self: end; padding: 0 0.22em 0.1em; border-bottom: 1px solid currentColor; line-height: 1.2; justify-self: stretch; }
-.math-den { align-self: start; padding: 0.1em 0.22em 0; line-height: 1.2; }
-.math-frac .math-frac { font-size: 0.86em; }
-.math-paren { display: inline-flex; align-items: center; }
-.math-paren-in { display: inline-block; }
-.math-delim { font-size: 1.45em; line-height: 1; font-style: normal; font-weight: 300; padding: 0 0.08em; }
+/* ---- Maths (components/Tex, typeset by KaTeX; lib/katex loads it with its own stylesheet) ----
+   A displayed equation centred with its number on the right, definition lists and asides. Colours follow the ink
+   tokens; the \red{…} … \purple{…} macros pick a light or dark shade (the same as the vendored equation widgets). */
+.tex .katex { font-size: 1.08em; }
+.tex-pending { visibility: hidden; }
+.tex-source { font-family: var(--mono, ui-monospace, monospace); font-size: 0.9em; color: var(--ink-muted); }
+.wiggly-math-red { color: #a32b20; } .wiggly-math-orange { color: #a04f1b; } .wiggly-math-green { color: #2b6a4e; }
+.wiggly-math-blue { color: #1f4acd; } .wiggly-math-purple { color: #5932ce; }
+:root[data-theme="dark"] .wiggly-math-red { color: #e3796f; } :root[data-theme="dark"] .wiggly-math-orange { color: #df7f42; }
+:root[data-theme="dark"] .wiggly-math-green { color: #44a87b; } :root[data-theme="dark"] .wiggly-math-blue { color: #7793ea; }
+:root[data-theme="dark"] .wiggly-math-purple { color: #9f88e3; }
 .math-display { position: relative; display: flex; align-items: center; justify-content: center; margin: 10px 0; padding: 6px 44px; min-height: 2.4em;
   font-size: calc(17px * var(--text-scale)); color: var(--ink-text); overflow-x: auto; }
-.math-display > .math { font-size: 1em; line-height: 1.3; }
+.math-display .katex-display { margin: 0; }
 .math-number { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-family: var(--font); font-size: calc(12.5px * var(--text-scale)); color: var(--ink-muted); }
 .math-when { font-family: var(--font); font-size: 0.72em; color: var(--ink-muted); margin-left: 1.2em; }
 .math-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
@@ -2331,3 +2321,9 @@ html[data-single='1'] .configuration-section[data-single-path] { border: 0; bord
 .question-sources li { margin: 8px 0; }
 .question-sources small { display: block; }
 @media (max-width: 900px) { .question-workspace { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Equation graphs (components/FormulaGraph, the vendored FormulaDAG): the widget's own surface and ink follow the page */
+.formula-graph { margin-top: 8px; }
+.formula-graph-host .formula-dag, .formula-graph-host .formula-dag.formula-dag--dark { --fd-ink: var(--ink-text); --fd-muted: var(--ink-muted); --fd-accent: var(--accent);
+  --fd-surface: var(--ink-panel); font-family: var(--font); }
+.formula-graph-error { color: var(--danger); font-size: calc(12.5px * var(--text-scale)); }

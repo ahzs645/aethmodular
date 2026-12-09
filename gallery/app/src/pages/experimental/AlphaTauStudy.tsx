@@ -1,13 +1,16 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo } from 'react'
 import { ChartFrame, ExplainOnly, Note, Segmented, Toggle } from '@/components/ChartFrame'
 import { FindingsList } from '@/components/Findings'
 import { Key } from '@/components/Key'
-import { Eq, Fn, Frac, M, Op, Paren, Sup, V } from '@/components/MathText'
 import { ScrubField } from '@/components/ScrubField'
 import { Marker } from '@/components/RefLines'
+import { Def, Defs, Eq, Tex } from '@/components/Tex'
+import { FormulaGraph } from '@/components/FormulaGraph'
 import { ScatterPlot, type ScatterPoint, type ScatterScales } from '@/components/ScatterPlot'
 import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
 import { f2, fmt, pct, signed } from '@/lib/format'
+import { curveGraph } from '@/lib/hipsEquations'
+import { CENTRAL_CEILING } from '@/lib/hipsLinearise'
 import { IMPROVE_HOLES, inverse, pixelationLimit, twoZone } from '@/lib/hipsPattern'
 import { RESEARCH_SERIES } from '@/lib/palettes'
 import { INK } from '@/lib/theme'
@@ -129,13 +132,12 @@ function Findings({ d }: { d: AlphaTau }) {
 }
 
 // ------------------------------------------------------------------ the equations
-/** τ∞ as a symbol: τ with an upright ∞ subscript */
-const TauInf = () => <V sub="∞">τ</V>
-const Defs = ({ children }: { children: ReactNode }) => <dl className="math-defs">{children}</dl>
-const Def = ({ sym, children }: { sym: ReactNode; children: ReactNode }) => <><dt><M>{sym}</M></dt><dd>{children}</dd></>
+const T = String.raw
 
 function Equations({ d }: { d: AlphaTau }) {
   const h = IMPROVE_HOLES
+  const sigma = d.settings.a_per_ug * 100 * d.settings.area_cm2 // m²/g on light filters: a = σ / (100 A)
+  const graph = useMemo(() => curveGraph({ a_per_ug: d.settings.a_per_ug, area: d.settings.area_cm2, ceiling: CENTRAL_CEILING }), [d.settings.a_per_ug, d.settings.area_cm2])
   return (
     <ChartFrame id="xat-equations" source={source('Equations')} exportable={false}
       title="The two equations, side by side"
@@ -143,42 +145,43 @@ function Equations({ d }: { d: AlphaTau }) {
       <div className="math-columns">
         <div>
           <strong>Ours (the gallery’s curve)</strong>
-          <Eq n={1} label="tau equals L over one plus L over tau infinity">
-            <V>τ</V><Op>=</Op><Frac num={<V>L</V>} den={<>1<Op>+</Op><Frac num={<V>L</V>} den={<TauInf />} /></>} />
-          </Eq>
-          <Eq n={2} label="L equals a times the TOR EC on the filter"><V>L</V><Op>=</Op><V>a</V><Op>·</Op><V sub="EC">m</V></Eq>
+          <Eq n={1} label="tau equals x over one plus x over tau infinity">{T`\tau = \frac{x}{1 + x/\tau_\infty}`}</Eq>
+          <Eq n={2} label="x equals a times L">{T`x = a\,L`}</Eq>
           <Defs>
-            <Def sym={<V>τ</V>}>the optical depth HIPS reports, <M><V sub="abs">F</V><Op>×</Op><V>V</V><Op>÷</Op>(100<Op>×</Op><V>A</V>)</M>, with <M><V>V</V></M> the sampled volume and <M><V>A</V></M> the deposit area.</Def>
-            <Def sym={<V sub="EC">m</V>}>TOR EC on the filter, µg.</Def>
-            <Def sym={<V>a</V>}>absorption per µg of EC on light filters, {d.settings.a_per_ug} µg<sup>−1</sup> (13.1 m²/g on a {d.settings.area_cm2} cm² deposit).</Def>
-            <Def sym={<V>L</V>}>the optical depth if every µg of EC were read the same way.</Def>
-            <Def sym={<TauInf />}>our ceiling: the optical depth the curve approaches and never reaches. Smaller <M><TauInf /></M>, stronger loading effect.</Def>
+            <Def sym={T`\tau`}>the optical depth HIPS reports, <Tex>{T`F_\mathrm{abs}\,V/(100\,A)`}</Tex>, with <Tex>V</Tex> the sampled volume and <Tex>A</Tex> the deposit area.</Def>
+            <Def sym="L">TOR EC on the filter, µg.</Def>
+            <Def sym="a">absorption per µg of EC on light filters, {d.settings.a_per_ug} µg<sup>−1</sup> ({fmt(sigma, 1)} m²/g on a {d.settings.area_cm2} cm² deposit).</Def>
+            <Def sym="x">the optical depth if every µg of EC were read the same way (an evenly spread deposit).</Def>
+            <Def sym={T`\tau_\infty`}>our ceiling: the optical depth the curve approaches and never reaches. Smaller <Tex>{T`\tau_\infty`}</Tex>, stronger loading effect.</Def>
           </Defs>
-          <p className="math-aside">Deposit: clumps scattered at random (a Poisson number of clumps of random thickness), thickness variance <M><V sup="2">σ</V><Op>=</Op><Frac num="2" den={<TauInf />} /></M>.</p>
+          <p className="math-aside">Deposit: clumps scattered at random (a Poisson number of clumps of random thickness), thickness variance <Tex>{T`\sigma^2 = 2/\tau_\infty`}</Tex>.</p>
         </div>
         <div>
           <strong>White et al. (2025), Eq. 15</strong>
-          <Eq n={3} label="tau equals minus the natural log of h e to the minus alpha x over w plus one minus h times e to the minus x over w">
-            <V>τ</V><Op>=</Op>−<Fn>ln</Fn><Paren>
-              <V>h</V><V>e</V><Sup>−<V>α</V><V>x</V>/<V>w</V></Sup><Op>+</Op>(1<Op>−</Op><V>h</V>)<V>e</V><Sup>−<V>x</V>/<V>w</V></Sup>
-            </Paren>
+          <Eq n={3} label="tau equals minus the natural log of h e to the minus alpha x over omega plus one minus h times e to the minus x over omega">
+            {T`\tau = -\ln\!\left[h\,e^{-\alpha x/\omega} + (1-h)\,e^{-x/\omega}\right]`}
           </Eq>
-          <Eq n={4} label="w equals one plus alpha minus one times h"><V>w</V><Op>=</Op>1<Op>+</Op>(<V>α</V><Op>−</Op>1)<V>h</V></Eq>
+          <Eq n={4} label="omega equals one plus alpha minus one times h">{T`\omega = 1 + (\alpha - 1)\,h`}</Eq>
           <Defs>
-            <Def sym={<V>x</V>}>the optical depth an evenly spread deposit would have (the same role as <M><V>L</V></M>).</Def>
-            <Def sym={<V>h</V>}>the share of the filter over the support screen’s holes, {h} on IMPROVE’s screen.</Def>
-            <Def sym={<V>α</V>}>White’s screen contrast: how many times thicker the deposit is over the holes than between them. <M><V>α</V><Op>=</Op>1</M> is an even deposit.</Def>
-            <Def sym={<V>w</V>}>keeps the mean thickness at 1, so both curves start with slope 1.</Def>
+            <Def sym="x">the same <Tex>{T`x = a\,L`}</Tex> as in ours: the optical depth of an evenly spread deposit.</Def>
+            <Def sym="h">the share of the filter over the support screen’s holes, {h} on IMPROVE’s screen.</Def>
+            <Def sym={T`\alpha`}>White’s screen contrast: how many times thicker the deposit is over the holes than between them. <Tex>{T`\alpha = 1`}</Tex> is an even deposit.</Def>
+            <Def sym={T`\omega`}>keeps the mean thickness at 1, so both curves start with slope 1.</Def>
           </Defs>
-          <p className="math-aside">As <M><V>α</V><Op>→</Op>∞</M> (fully pixelated), <M><V>τ</V></M> cannot pass <M>−<Fn>ln</Fn>(1<Op>−</Op><V>h</V>)<Op>=</Op>{fmt(pixelationLimit(), 3)}</M>, the pixelation limit.
-            Thickness variance <M><V sup="2">σ</V><Op>=</Op><Frac num={<><V>h</V>(1<Op>−</Op><V>h</V>)(<V>α</V><Op>−</Op>1)<Sup>2</Sup></>} den={<V sup="2">w</V>} /></M>, at most <M><Frac num={<>1<Op>−</Op><V>h</V></>} den={<V>h</V>} /><Op>=</Op>{fmt((1 - h) / h, 2)}</M>.</p>
+          <p className="math-aside">As <Tex>{T`\alpha \to \infty`}</Tex> (fully pixelated), <Tex>{T`\tau`}</Tex> cannot pass <Tex>{T`-\ln(1-h) = ${fmt(pixelationLimit(), 3)}`}</Tex>, the pixelation limit.
+            Thickness variance <Tex>{T`\sigma^2 = h(1-h)(\alpha-1)^2/\omega^2`}</Tex>, at most <Tex>{T`(1-h)/h = ${fmt((1 - h) / h, 2)}`}</Tex>.</p>
         </div>
       </div>
       <div className="math-compare">
         <strong>How they compare</strong>
-        <Eq n={5} label="the correction factor equals x over tau"><V>c</V><Op>=</Op><Frac num={<V>x</V>} den={<V>τ</V>} /></Eq>
-        <Eq n={6} label="near zero, tau is about x minus sigma squared x squared over two"><V>τ</V><Op>≈</Op><V>x</V><Op>−</Op><Frac num={<><V sup="2">σ</V><V sup="2">x</V></>} den="2" /><span className="math-when">as <M><V>τ</V><Op>→</Op>0</M></span></Eq>
-        <p className="math-aside"><M><V>c</V></M> is the correction factor on a filter (<M><V>L</V><Op>÷</Op><V>τ</V></M> in ours): how much more absorption there is than HIPS reports. Near zero both curves bend by the same number, the thickness variance <M><V sup="2">σ</V></M>, so the early bend compares directly. The same early bend is possible only for <M><TauInf /><Op>≥</Op>{fmt(d.mapping.variance_limit_tau_inf, 2)}</M>, because no pattern on IMPROVE’s screen is more uneven than <M>(1<Op>−</Op><V>h</V>)/<V>h</V></M>. Model code: <code>lib/hipsPattern.ts</code>.</p>
+        <Eq n={5} label="the correction factor equals x over tau">{T`c = \frac{x}{\tau}`}</Eq>
+        <Eq n={6} label="near zero, tau is about x minus sigma squared x squared over two" when={<>as <Tex>{T`\tau \to 0`}</Tex></>}>{T`\tau \approx x - \frac{\sigma^2 x^2}{2}`}</Eq>
+        <p className="math-aside"><Tex>c</Tex> is the correction factor on a filter (<Tex>{T`1/(1 - \tau/\tau_\infty)`}</Tex> in ours): how much more absorption there is than HIPS reports. Near zero both curves bend by the same number, the thickness variance <Tex>{T`\sigma^2`}</Tex>, so the early bend compares directly. The same early bend is possible only for <Tex>{T`\tau_\infty \ge ${fmt(d.mapping.variance_limit_tau_inf, 2)}`}</Tex>, because no pattern on IMPROVE’s screen is more uneven than <Tex>{T`(1-h)/h`}</Tex>. Model code: <code>lib/hipsPattern.ts</code>.</p>
+      </div>
+      <div className="math-compare">
+        <strong>The same equations, connected</strong>
+        <p className="math-aside">From TOR EC on the filter to what HIPS reports, under both deposit models. Drag any number (or a chip under the graph) and every value downstream follows; <Tex>{T`\tau_\infty^{\,\mathrm{eq}}`}</Tex> is the ceiling whose early bend equals White’s at this <Tex>{T`\alpha`}</Tex>. Hover a formula to light up what it depends on and what depends on it.</p>
+        <FormulaGraph dag={graph} label="The forward HIPS curve under both deposit models" />
       </div>
     </ChartFrame>
   )
