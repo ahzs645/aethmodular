@@ -41,6 +41,86 @@
   ],
   "records": [
     {
+      "id": "decision_workbook_20261022",
+      "title": "What should we do about FTIR EC where the IMPROVE calibration does not transfer? (22 Oct 2026)",
+      "family": "recent",
+      "source": "research/ftir_hips_chem/decision_workbook_20261022.ipynb",
+      "sourceAvailable": true,
+      "sourceDate": "2026-12-03",
+      "tracked": true,
+      "evidence": "saved",
+      "summary": "SPARTAN reports FTIR EC (elemental carbon from the filter's infrared spectrum) from a PLS calibration trained on IMPROVE filters (rural US network) against their TOR EC (thermal-optical reflectance, a combustion measurement). At Addis Ababa that calibration disagrees with HIPS light absorption (HIPS BC = Fabs ÷ MAC 10 m²/g), while the network as a whole agrees. This workbook lays out the options and tests each with the data we already have. | Option | The idea | Tested here by | |---|---|---| | A. One better model | A single calibration (preprocessing, number of PLS components k, or a local calibration per filter) that also works on the hard filters | Sections 7 and 7b | | B. Several models and a rule to pick one | Specialist calibrations (heavy loading, low OC/BC, smoke, urban, Addis-like spectra, or each filter's own analogs) chosen per filter, site or season | Section 4 | | C. A flag for filters the calibration cannot be trusted on | Detect, from each filter's own spectrum (and its HIPS), when FTIR EC is likely wrong; report which sites and seasons are affected | Sections 5, 6 and 6b | | D. New reference data | The ~10 Addis TOR filters expected, later a collocated campaign | Section 8 (what they must show, written down before they arrive) | What can be judged with what. Only IMPROVE has an independent EC truth (TOR), so every fair test of A, B and C is run inside IMPROVE, h",
+      "caveats": [],
+      "charts": [
+        {
+          "tab": "ml",
+          "page": "decision",
+          "label": "Decision workbook",
+          "primaryExports": [
+            "ml/decision.json"
+          ]
+        }
+      ],
+      "notebook": {
+        "cells": 20,
+        "executed": 20,
+        "outputs": 18,
+        "errors": 0
+      }
+    },
+    {
+      "id": "experiments_20261022",
+      "title": "Follow-up experiments (22 Oct 2026)",
+      "family": "recent",
+      "source": "research/ftir_hips_chem/experiments_20261022.ipynb",
+      "sourceAvailable": true,
+      "sourceDate": "2026-12-03",
+      "tracked": true,
+      "evidence": "saved",
+      "summary": "The protocol review of 22 Oct listed tests that can run on data we already have. The flag study (tests 1 and 2) is Section 6b of the decision workbook. This notebook runs the rest, each judged the same way as there: against TOR inside IMPROVE, holding out whole sites (or years), with SPARTAN Addis read against HIPS only as a cross-check. | Section | Test | Question | |---|---|---| | 3 | Loading-matched analogs | Does choosing calibration neighbours by deposited mass as well as spectral shape move Addis toward HIPS while IMPROVE holds? | | 4 | Attribution grid | How much do preprocessing, spectral window, calibration pool and k each move IMPROVE error and the Addis intercept, and do they interact? | | 5 | Error-predicting selector | Does predicting each model's error (and abstaining when all look risky) beat picking a winner? | | 6 | Earlier years → later years | Does the calibration transfer to a later year as well as to a new site? | | 7 | Season calendar | Do the Addis seasonal slopes survive moving February from Dry to Belg? | | 8 | Adama TOR study | Where do the Adama pilot pairs sit against IMPROVE, the SPARTAN network and SPARTAN Addis, where would they need to sit to test the Addis problem, how precise can ~10 pairs be, and what counts as a pass? | The first cells are copied from the decision workbook (data, toolbox, out-of-site predictions), so every number here uses th",
+      "caveats": [],
+      "charts": [
+        {
+          "tab": "protocol",
+          "page": "attribution",
+          "label": "Attribution grid",
+          "primaryExports": [
+            "experimental/attribution.json"
+          ]
+        },
+        {
+          "tab": "protocol",
+          "page": "analogs",
+          "label": "Loading-matched analogs",
+          "primaryExports": [
+            "experimental/analogs.json"
+          ]
+        },
+        {
+          "tab": "protocol",
+          "page": "selector",
+          "label": "Error-predicting selector",
+          "primaryExports": [
+            "experimental/selector.json"
+          ]
+        },
+        {
+          "tab": "protocol",
+          "page": "forward",
+          "label": "Earlier → later years",
+          "primaryExports": [
+            "experimental/forward.json"
+          ]
+        }
+      ],
+      "notebook": {
+        "cells": 14,
+        "executed": 14,
+        "outputs": 11,
+        "errors": 0
+      }
+    },
+    {
       "id": "vibes_rank_tau_ec_20261116",
       "title": "VIBES rank and tau: how far fixed-model EC moves (16 Nov 2026)",
       "family": "recent",
@@ -512,86 +592,6 @@
         "cells": 14,
         "executed": 14,
         "outputs": 13,
-        "errors": 0
-      }
-    },
-    {
-      "id": "experiments_20261022",
-      "title": "Follow-up experiments (22 Oct 2026)",
-      "family": "recent",
-      "source": "research/ftir_hips_chem/experiments_20261022.ipynb",
-      "sourceAvailable": true,
-      "sourceDate": "2026-10-28",
-      "tracked": true,
-      "evidence": "saved",
-      "summary": "The protocol review of 22 Oct listed tests that can run on data we already have. The flag study (tests 1 and 2) is Section 6b of the decision workbook. This notebook runs the rest, each judged the same way as there: against TOR inside IMPROVE, holding out whole sites (or years), with SPARTAN Addis read against HIPS only as a cross-check. | Section | Test | Question | |---|---|---| | 3 | Loading-matched analogs | Does choosing calibration neighbours by deposited mass as well as spectral shape move Addis toward HIPS while IMPROVE holds? | | 4 | Attribution grid | How much do preprocessing, spectral window, calibration pool and k each move IMPROVE error and the Addis intercept, and do they interact? | | 5 | Error-predicting selector | Does predicting each model's error (and abstaining when all look risky) beat picking a winner? | | 6 | Earlier years → later years | Does the calibration transfer to a later year as well as to a new site? | | 7 | Season calendar | Do the Addis seasonal slopes survive moving February from Dry to Belg? | | 8 | Adama TOR study | Where do the Adama pilot pairs sit against IMPROVE, the SPARTAN network and SPARTAN Addis, where would they need to sit to test the Addis problem, how precise can ~10 pairs be, and what counts as a pass? | The first cells are copied from the decision workbook (data, toolbox, out-of-site predictions), so every number here uses th",
-      "caveats": [],
-      "charts": [
-        {
-          "tab": "protocol",
-          "page": "attribution",
-          "label": "Attribution grid",
-          "primaryExports": [
-            "experimental/attribution.json"
-          ]
-        },
-        {
-          "tab": "protocol",
-          "page": "analogs",
-          "label": "Loading-matched analogs",
-          "primaryExports": [
-            "experimental/analogs.json"
-          ]
-        },
-        {
-          "tab": "protocol",
-          "page": "selector",
-          "label": "Error-predicting selector",
-          "primaryExports": [
-            "experimental/selector.json"
-          ]
-        },
-        {
-          "tab": "protocol",
-          "page": "forward",
-          "label": "Earlier → later years",
-          "primaryExports": [
-            "experimental/forward.json"
-          ]
-        }
-      ],
-      "notebook": {
-        "cells": 14,
-        "executed": 14,
-        "outputs": 11,
-        "errors": 0
-      }
-    },
-    {
-      "id": "decision_workbook_20261022",
-      "title": "What should we do about FTIR EC where the IMPROVE calibration does not transfer? (22 Oct 2026)",
-      "family": "recent",
-      "source": "research/ftir_hips_chem/decision_workbook_20261022.ipynb",
-      "sourceAvailable": true,
-      "sourceDate": "2026-10-27",
-      "tracked": true,
-      "evidence": "saved",
-      "summary": "SPARTAN reports FTIR EC (elemental carbon from the filter's infrared spectrum) from a PLS calibration trained on IMPROVE filters (rural US network) against their TOR EC (thermal-optical reflectance, a combustion measurement). At Addis Ababa that calibration disagrees with HIPS light absorption (HIPS BC = Fabs ÷ MAC 10 m²/g), while the network as a whole agrees. This workbook lays out the options and tests each with the data we already have. | Option | The idea | Tested here by | |---|---|---| | A. One better model | A single calibration (preprocessing, number of PLS components k, or a local calibration per filter) that also works on the hard filters | Sections 7 and 7b | | B. Several models and a rule to pick one | Specialist calibrations (heavy loading, low OC/BC, smoke, urban, Addis-like spectra, or each filter's own analogs) chosen per filter, site or season | Section 4 | | C. A flag for filters the calibration cannot be trusted on | Detect, from each filter's own spectrum (and its HIPS), when FTIR EC is likely wrong; report which sites and seasons are affected | Sections 5, 6 and 6b | | D. New reference data | The ~10 Addis TOR filters expected, later a collocated campaign | Section 8 (what they must show, written down before they arrive) | What can be judged with what. Only IMPROVE has an independent EC truth (TOR), so every fair test of A, B and C is run inside IMPROVE, h",
-      "caveats": [],
-      "charts": [
-        {
-          "tab": "ml",
-          "page": "decision",
-          "label": "Decision workbook",
-          "primaryExports": [
-            "ml/decision.json"
-          ]
-        }
-      ],
-      "notebook": {
-        "cells": 20,
-        "executed": 20,
-        "outputs": 18,
         "errors": 0
       }
     },

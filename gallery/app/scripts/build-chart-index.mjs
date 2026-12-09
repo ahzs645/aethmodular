@@ -29,6 +29,7 @@ const FILE_TABS = [
   [/^pages\/BlanksPage/, () => 'blanks'],
   [/^pages\/CensusPage/, () => 'census'],
   [/^meetings\/(.+)\.meeting\.ts$/, (m) => `meeting:${meetingId(m.input)}`],
+  [/^sections\/instruments\/study\//, () => 'section:aethalometer:addis-study'],
 ]
 
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -167,10 +168,11 @@ export function buildIndex() {
     if (!found.length) continue
     const places = placesOf(f)
     for (const c of found) for (const p of places.length ? places : ['']) {
-      const [tab, meeting] = p.startsWith('meeting:') ? ['meeting', p.slice(8)] : [p, undefined]
+      const [tab, meeting, page] = p.startsWith('section:') ? [p.split(':')[1], undefined, p.split(':')[2]]
+        : p.startsWith('meeting:') ? ['meeting', p.slice(8), undefined] : [p, undefined, undefined]
       if (!tab) continue
-      if (!charts.some(chart => chart.tab === tab && chart.meeting === meeting && chart.id === c.id && chart.title === c.title && chart.file === f)) {
-        charts.push({ ...c, tab, ...(meeting ? { meeting } : {}), file: f })
+      if (!charts.some(chart => chart.tab === tab && chart.meeting === meeting && chart.page === page && chart.id === c.id && chart.title === c.title && chart.file === f)) {
+        charts.push({ ...c, tab, ...(meeting ? { meeting } : {}), ...(page ? { page } : {}), file: f })
       }
     }
   }

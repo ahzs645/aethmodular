@@ -43,7 +43,7 @@ export function InvestigationsPage({ areas, onOpen, history, questionRecords, ca
         : history && view !== 'areas' ? <InvestigationHistory history={history} view={view} onOpen={onOpen} canOpen={canOpen} /> : <div className="area-cards">
         {areas.map((a) => (
           <section key={a.tab} className="panel area-card">
-            <button type="button" className="area-card-head" onClick={() => onOpen(a.tab)} title={`Open ${a.label}`}>
+            <button type="button" className="area-card-head" onClick={() => onOpen(a.tab, a.pages[0]?.key)} title={`Open ${a.label}`}>
               <strong>{a.label}</strong>
               <span className="area-card-n">{a.pages.length} {a.pages.length === 1 ? 'page' : 'pages'}</span>
             </button>
