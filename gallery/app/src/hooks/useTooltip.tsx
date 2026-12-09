@@ -53,6 +53,11 @@ export function useTooltip(wrapRef: RefObject<Element>, { large = false, id }: {
     [wrapRef, method, store]
   )
   const hide = useCallback(() => store.set(null), [store])
+  /** open the card at a point in the window (clientX, clientY), for a mark reached by the keyboard rather than the pointer */
+  const showAt = useCallback((x: number, y: number, body: TipBody) => {
+    if (!wrapRef.current) return
+    store.set({ x, y, body: Array.isArray(body) ? body.map(l => estimatorText(l, method)) : body })
+  }, [wrapRef, method, store])
   const bind = useCallback((body: TipBody | (() => TipBody)): TipHandlers => {
     const open = (e: React.MouseEvent | React.FocusEvent) => show(e, typeof body === 'function' ? body() : body)
     // keyboard focus only: a click focuses a focusable mark too, and its card would reopen under the pointer
@@ -62,7 +67,7 @@ export function useTooltip(wrapRef: RefObject<Element>, { large = false, id }: {
   const active = useSyncExternalStore(store.subscribe, () => store.get() !== null, () => false)
   // one element for the life of the chart: the owner's re-renders pass it through untouched
   const node = useMemo(() => <TooltipCard store={store} hide={hide} large={large} id={id} />, [store, hide, large, id])
-  return useMemo(() => ({ show, hide, bind, node, active }), [show, hide, bind, node, active])
+  return useMemo(() => ({ show, showAt, hide, bind, node, active }), [show, showAt, hide, bind, node, active])
 }
 
 /** The handlers `tip.bind(body)` returns: spread them on the mark. */

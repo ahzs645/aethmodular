@@ -2375,3 +2375,40 @@ html[data-single='1'] .configuration-section[data-single-path] { border: 0; bord
 .derivation-why { margin: 0 0 2px; font-size: calc(12.5px * var(--text-scale)); color: var(--ink-text); line-height: 1.45; }
 .derivation-numbers { margin: 2px 0 0; font-size: calc(12.5px * var(--text-scale)); color: var(--ink-muted); }
 .derivation-case { font-family: var(--mono, ui-monospace, monospace); font-size: 0.92em; }
+/* ------------------------------------------------------------------------------------------------
+   Warren page prototypes (α × τ∞ grid picker, guided tour). One block, appended, so it merges cleanly.
+   ------------------------------------------------------------------------------------------------ */
+/* text only a screen reader reads (components/HeatMatrix's keyboard announcements) */
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* components/HeatMatrix with `keyboard`: the cells take focus as one control; labels that pick a row or column are buttons */
+.heat-keys:focus { outline: none; }
+.heat-keys:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.heat-label-btn:focus { outline: none; }
+.heat-label-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.heat-label-btn:hover text { fill: var(--accent); }
+
+/* components/PageTour: the launcher, the dimmed page with its lit chart, and the popover */
+.page-tour-launch { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 0 0 -4px; }
+.page-tour-launch .page-tour-btn, .page-tour-side .btn { display: inline-flex; align-items: center; gap: 6px; }
+.page-tour-launch .page-tour-btn { color: var(--accent); border-color: var(--ink-border); }
+.page-tour-side { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.page-tour-hint { font-size: calc(11.5px * var(--text-scale)); color: var(--ink-muted); }
+.page-tour-dim { position: fixed; inset: 0; z-index: 1040; background: rgba(15, 19, 24, 0.5); }
+:root[data-theme="dark"] .page-tour-dim { background: rgba(0, 0, 0, 0.62); }
+.page-tour-ring { position: fixed; z-index: 1041; pointer-events: none; border-radius: 10px; box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent); }
+.page-tour-backdrop { position: fixed; inset: 0; z-index: 1050; pointer-events: none; }
+.page-tour-pop {
+  position: fixed; pointer-events: auto; width: min(380px, calc(100vw - 24px)); padding: 12px 14px; background: var(--ink-panel); color: var(--ink-text);
+  border: 1px solid var(--ink-border); border-radius: 12px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28); font-size: calc(13px * var(--text-scale));
+}
+.page-tour-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+.page-tour-count { font-size: calc(11px * var(--text-scale)); font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--ink-muted); }
+.page-tour-close { min-width: 28px; padding: 2px 6px; }
+.page-tour-title { margin: 2px 0 6px; font-size: calc(15px * var(--text-scale)); line-height: 1.3; }
+.page-tour-text { margin: 0 0 12px; line-height: 1.5; color: var(--ink-text); }
+.page-tour-foot { display: flex; align-items: center; gap: 8px; }
+.page-tour-dots { display: flex; gap: 5px; margin-right: auto; }
+.page-tour-dot { width: 8px; height: 8px; padding: 0; border-radius: 50%; border: 1px solid var(--ink-muted); background: transparent; cursor: pointer; }
+.page-tour-dot.on { background: var(--accent); border-color: var(--accent); }
+.page-tour-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.page-tour-pop .btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }

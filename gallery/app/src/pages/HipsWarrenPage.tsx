@@ -10,6 +10,7 @@ import { HeatCell } from '@/components/HeatCell'
 import { IntervalStrip, type IntervalMark } from '@/components/IntervalStrip'
 import { Key } from '@/components/Key'
 import { PageToc } from '@/components/PageToc'
+import { PageTour } from '@/components/PageTour'
 import { IdentityLine, Marker, RefLine } from '@/components/RefLines'
 import { ScatterPlot, type ScatterPoint, type ScatterScales } from '@/components/ScatterPlot'
 import { ScrubField } from '@/components/ScrubField'
@@ -30,6 +31,8 @@ import { useSearchParam } from '@/lib/url'
 import { BendFits, BendInFabs, CutTable, DEFAULT_CUT } from '@/pages/HipsBendChecks'
 import { useLineariseExport, AgainstHips, Bend, CeilingOptions, COMMAND, pathOf, PROVENANCE, range, SIDE, useCeiling, WORKFLOW, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
 import { DataTable, MEASURED, Readouts, type Column } from '@/pages/hipsLineariseParts'
+import { ModelGrid } from '@/pages/HipsWarrenGrid'
+import { WARREN_TOUR } from '@/pages/HipsWarrenTour'
 import { PeriodCharts, usePeriods } from '@/pages/HipsWarrenPeriods'
 import { RouteCharts, useCsn } from '@/pages/HipsWarrenRoutes'
 import {
@@ -87,6 +90,7 @@ function Body(p: Props) {
   return <>
     <ModelOptions m={p.models} />
     <CeilingOptions ceil={p.ceil} />
+    <PageTour steps={WARREN_TOUR} name="the main charts" />
     <Part>1. What we can say, and how firmly</Part>
     <Claims {...p} />
     <Part>2. How Warren got there, and how we got there</Part>
@@ -95,6 +99,7 @@ function Body(p: Props) {
     <Picture {...p} />
     <Curves {...p} />
     <CurveEquations ceil={p.ceil} data={p.data} />
+    <ModelGrid {...p} site={site} />
     <Part>4. The evidence on IMPROVE, inside Warren's trusted samples</Part>
     <Bend data={p.data} ceil={p.ceil} improveDefault="filters" />
     <BendFits data={p.data} />
