@@ -2,7 +2,7 @@ import { ChartFrame } from '@/components/ChartFrame'
 import type { SectionPageProps } from '../../types'
 import { RESEARCH_PAGES } from '../pages'
 
-/** The section's first page: what each diagnostic page holds and the notebooks it reproduces. */
+/** What each diagnostic page holds and the notebooks it reproduces. */
 export function Index(_props: SectionPageProps) {
   const rest = RESEARCH_PAGES.filter((p) => p.key !== 'index')
   return (

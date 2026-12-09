@@ -568,3 +568,122 @@ dictionary and checks the distinct parameter names actually present in
 See [Davis reference exports](aqrc-reference-exports.md) for setup, output files,
 timeouts and interpretation. This exporter has offline fixture coverage; writing
 it does not establish that its new queries have run successfully on Davis.
+
+## December 3 full snapshot through the SQL bridge
+
+`Networks_1_0` was exported whole from the Mac, with nobody at the Windows
+machine, through the reader v2 bridge
+([`aqrc_snapshot_export.py`](../scripts/diagnostics/aqrc_snapshot_export.py)).
+It writes one CSV per base table in primary-key order, the column schema and
+primary keys, every query text, and a manifest with SHA-256. Each table's CSV
+row count must equal `COUNT_BIG(*)` from the same run, and any truncated cell
+stops the export. The `admin.*` membership tables and `dbo.sysdiagrams` are
+excluded on purpose. Cell conventions match the October Windows exports (NULL as
+empty, binary as base64), except that floats now keep full round-trip precision:
+wavenumber endpoints differ from the 19 Oct text by at most 1.2 × 10⁻¹⁵ relative.
+All 5,233 scans present in both exports have byte-identical `Data`.
+
+`aqrc_networks_snapshot_20261203.zip` (69 tables, 66 MB, every entry re-read and
+hash-matched) and a `_checks` folder sit in Drive `New Folder With Items/dec/`,
+beside the October exports.
+
+| Quantity (whole tables) | 19 Oct / 28 Oct local | 3 Dec |
+|---|---:|---:|
+| `spartan.Filters` | 4,371 | 4,491 |
+| `ftir.SampleAnalysis` (SPARTAN + AMOD + standards) | 5,032 | 5,302 |
+| `ftir.Scan` | 5,683 | 6,027 |
+| `hips.SampleAnalysis` / `hips.Results` | 5,111 / 8,605 | 5,231 / 8,845 |
+| `csu_amod.Filters` / `analysis.Media` | 669 / 5,160 | 738 / 5,229 |
+
+What is new relative to the local October copies:
+
+- 123 FTIR and 120 HIPS analyses at INDH, CLTA, CLST and INJA (PM2.5 plus a few
+  field blanks), sampled March–August 2026 and ingested 26 Oct–19 Nov.
+- 102 FTIR analyses on 99 SPARTAN **lab blanks** (`ExternalFilterType = LB`,
+  no `SiteId`). They predate October; the per-site FTIR export skipped them.
+- 45 polystyrene standard scans with no `MediaId` (instrument checks).
+- Tables never exported before: per-scan `ftir.AcquisitionParameters`,
+  `FtParameters`, `InstrumentParameters`, `OpticParameters` (one row per scan),
+  `ftir.FilterIntegrityIssues` (18), `import.ImportNotes` (1,062) and
+  `ImportNoteSets`, `analysis.MediaComments` (1,902), `frm.Filters` (3,577),
+  shipments and the analysis/QC lookups.
+
+Checks in the same run: every scan referenced by an FTIR analysis is present and
+non-empty; every parameter row keys to a scan; every HIPS result has its
+analysis; no October analysis ID has disappeared. Per filter, every PM2.5, PM10,
+field-blank and lab-blank filter has both FTIR and HIPS except five PM2.5
+filters: three with FTIR only (INDH ×2, CHTS ×1) and two CHTS filters with
+neither. The 827 public EC filters without raw data (19 Oct parity) are still
+absent: that gap is upstream of this database. `Improve_2.1` (221 tables) was not
+exported; IMPROVE comes from its own public source. The public ChemSpec mirror
+was unchanged on 3 Dec (`aeth spartan pull --check-updates`).
+
+### Gallery bundles from the 3 Dec snapshot
+
+The gallery's network step reads the October per-site layout, not one CSV per
+table. [`aqrc_snapshot_to_bundles.py`](../scripts/diagnostics/aqrc_snapshot_to_bundles.py)
+rebuilds that layout from the snapshot, choosing rows the way the October
+session did. For each site, it takes every filter at that site, every FTIR
+analysis on those filters and every scan they reference. Whole HIPS and
+`spartan` tables are copied byte for byte. It also builds the joined
+`spartan_hips_raw_all.csv` and copies the public ChemSpec mirror.
+
+```sh
+uv run python scripts/diagnostics/aqrc_snapshot_to_bundles.py \
+    --snapshot ~/Downloads/aqrc_networks_snapshot_20261203 --out ~/Downloads
+```
+
+`spartan_ftir_network_20261203_192144` has 28 sites, 4,392 filters, 4,575
+analyses and 5,378 scans. Like October, it leaves out the 727 analyses on
+filters with no site. `spartan_hips_network_20261203_192144` has 7,420 SPARTAN
+HIPS readings and no orphan results.
+
+Compared with the 19 Oct bundles, no row was lost and every shared cell is
+equal. The only exceptions are `IngestDate` and `AnalysisDate`: the October
+text dropped the fraction of a second (at most 0.997 s, and no calendar date
+changes).
+
+`.env` now points at these bundles, and the old lines are kept as comments. The
+rebuilt `spartan_network/` has 5,235 physical PM2.5 filters (it had 5,182).
+CLST, CLTA, INDH and INJA gain 123 FTIR analyses and 240 HIPS readings, and
+CLST and CLTA now run to July and August 2026.
+
+`audit_spartan_update.py` reports no removed filters or analyses, no changed
+shared HIPS measurement, and 74 identical public files. The new analyses have
+raw absorbance only: AIRSpec and VIBES baselines exist only for spectra in the
+19 Oct baseline run.
+
+### Baselines for the 3 Dec analyses, and in the browser
+
+The 123 new analyses (all lot 253) now have stored baselines.
+[`network_baselines_supplement.py`](../research/ftir_hips_chem/workflows/network_baselines_supplement.py)
+applies the 19 Oct method unchanged to analyses that no earlier run attempted:
+
+- AIRSpec with DF1 = 6 and DF2 = 4.
+- VIBES with the 87-blank rank-70 background, tau 0.1, PB loss and the same resampling.
+
+The run took 82 s on the Mac and wrote `output/tables/network_baselines_20261203`. All 123 AIRSpec and
+123 VIBES fits succeeded.
+
+The workflow reads only the shards that the current `index.json` names, because `native/` keeps stale
+content-addressed copies. It also skips the three field blanks whose 19 Oct VIBES fit stopped early
+(analyses 461, 739 and 4391); refitting those would be a separate decision. `export_spartan_network.py`
+loads the supplement after the 19 Oct run and the lot-241 overrides. It refuses a supplement that
+repeats an analysis or uses another background or grid, and records it under `baselines.supplements`
+in `index.json`. After the rebuild, every one of the 4,452 earlier analyses is bit-for-bit unchanged.
+
+The gallery can also solve both baselines itself:
+
+- **AIRSpec** has a TypeScript port in `gallery/app/src/lib/airspec`, a line-for-line port of
+  `src/pmf/vendor/airspec_baseline.py`. It matches the Python port to under 1e-9 on synthetic spectra
+  over three network grids (`airspec.test.mjs`; the expected values come from
+  `gallery/data/airspec_parity_fixture.py`). On 302 real network spectra it matches the stored
+  baselines to 2e-8, the storage step, at about 6 ms per spectrum.
+- **The filter drawer** uses these when an analysis has no stored trace. It solves AIRSpec at once,
+  and VIBES (WebAssembly solver, network background, full rank, tau 0.1) when that trace is ticked.
+  Both are labelled as solved in this browser. On a test with the stored traces withheld, the browser
+  results differed from the stored ones by 1.2e-8 (AIRSpec) and 1.7e-6 absorbance (VIBES, because the
+  solver converges fully).
+- **Data availability** lists native FTIR analyses, native HIPS readings and the latest filter per
+  site. These come from `spartan_network/index.json` and are kept apart from the public-product and
+  delivered-Fabs counts.

@@ -1,17 +1,19 @@
 import { useRef, useState } from 'react'
 import { useExport } from '@/lib/data'
+import { useSearchParam } from '@/lib/url'
 import { ExportState } from '@/components/ExportState'
 import * as d3 from 'd3'
 import { ChartFrame, ExplainOnly, Note, Segmented } from '@/components/ChartFrame'
-import { useDimensions } from '@/hooks/useGalleryData'
-import { FONT, INK, baselineColor } from '@/lib/theme'
+import { baselineName } from '@/lib/labels'
+import { BarRows } from '@/components/BarRows'
+import { INK, baselineColor } from '@/lib/theme'
 import { fixed as f } from '@/lib/format'
 import { useColourScheme } from '@/lib/colourSchemes'
 import { useBaselineColors } from '@/lib/baselineRank'
 import { useHighlightActions } from '@/lib/highlight'
 import { Legend, useLegend } from '@/components/Legend'
 import { BaselineFollowup } from '@/pages/BaselineFollowup'
-import type { ApplicabilityData, ApplicabilityRow, BaselineCohort, BaselineContribution, BaselineData, BaselineMethod, BaselinePair } from '@/lib/baselineComparison'
+import type { ApplicabilityData, BaselineCohort, BaselineContribution, BaselineData, BaselineMethod, BaselinePair } from '@/lib/baselineComparison'
 import { FixedSetNote } from '@/lib/markedRows'
 import { HeatMatrix } from '@/components/HeatMatrix'
 import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
@@ -47,43 +49,46 @@ export function CompletedVibesDiagnostics() {
 
 function ApplicabilityViews({data}:{data:ApplicabilityData}) {
   const COLOR = { AIRSpec:baselineColor('AIRSpec'), VIBES:baselineColor('VIBES', data.background_rank) }
-  const [metric,setMetric]=useState('PCA score distance')
+  const labelOf = (m: BaselineMethod) => baselineName(m, { short: true, backgroundRank: data.background_rank })
+  const diagnostics = ['PCA score distance', 'Unmodeled spectral variation'] as const
+  const [metric,setMetric]=useSearchParam<typeof diagnostics[number]>('baseline-applicability.metric', diagnostics[0], diagnostics)
+  const diagnosticControl = <Segmented label="Spectral diagnostic" value={metric} options={diagnostics} onChange={setMetric}/>
   const key=metricKey(metric)
-  const ref=useRef<HTMLDivElement>(null);const {width}=useDimensions(ref)
   const lg=useLegend()
-  const w=Math.max(300,width),iw=w-105
   const test=data.rows.filter(r=>r.kind==='test')
   const addis=data.rows.filter(r=>r.kind==='addis')
   const bins=[0,20,40,60,80].flatMap(low=>METHODS.map(method=>{
     const values=test.filter(r=>r.method===method && r[key]>=low && (low===80 ? r[key]<=100:r[key]<low+20))
     return {method,low,n:values.length,mae:d3.mean(values,r=>r.abs_error!)??0}
   }))
-  const yDomain=d3.scaleLinear().domain([0,(d3.max(bins.filter(b=>lg.show(b.method)),b=>b.mae)||1)*1.15]).nice().domain() as [number,number]
+  const yDomain=d3.scaleLinear().domain([0,(d3.max(bins.filter(b=>lg.show(labelOf(b.method))),b=>b.mae)||1)*1.15]).nice().domain() as [number,number]
   // one line per method through the five bins, at each bin's centre (components/SweepPlot)
-  const series:SweepSeries[]=METHODS.filter(lg.show).map(method=>({id:method,label:method,color:COLOR[method],group:method,r:4.5,width:2,marks:true,interval:'none',
-    points:bins.filter(b=>b.method===method).map(b=>({x:b.low+10,y:b.mae,tip:[method,`Training percentile ${b.low}–${b.low+20}`,`${b.n} filters; mean |error| ${f(b.mae,3)} µg/filter`]}))}))
-  const high=(rows:ApplicabilityRow[],method:BaselineMethod)=>{
-    const group=rows.filter(r=>r.method===method)
-    return group.filter(r=>r[key]>95).length/group.length*100
-  }
+  const series:SweepSeries[]=METHODS.filter(m=>lg.show(labelOf(m))).map(method=>({id:method,label:labelOf(method),color:COLOR[method],group:labelOf(method),r:4.5,width:2,marks:true,interval:'none',
+    points:bins.filter(b=>b.method===method).map(b=>({x:b.low+10,y:b.mae,tip:[labelOf(method),`Training percentile ${b.low}–${b.low+20}`,`${b.n} filters; mean |error| ${f(b.mae,3)} µg/filter`]}))}))
+  const outside = [{ label: 'IMPROVE', rows: test }, { label: 'Addis', rows: addis }].flatMap(population =>
+    METHODS.map(method => {
+      const group = population.rows.filter(r => r.method === method)
+      const n = group.filter(r => r[key] > 95).length
+      const value = group.length ? 100 * n / group.length : null
+      return { key: population.label + method, group: population.label, label: labelOf(method), value, color: COLOR[method],
+        valueLabel: `${f(value, 1)}%`, tip: [`${population.label} · ${labelOf(method)}`, `${n} of ${group.length} spectra above the training 95th percentile`] }
+    }))
   return <>
-    <ChartFrame title="Distance from training spectra" controls={<Segmented label="Spectral diagnostic" value={metric} options={['PCA score distance','Unmodeled spectral variation']} onChange={setMetric}/>}
+    <ChartFrame title="Distance from training spectra" controls={diagnosticControl}
       subtitle="Mean held-out absolute EC error by percentile of the training-only spectral distribution. Each method uses its own PCA fit.">
       <Note>Full-pool held-out IMPROVE filters only; 2,327 physical test filters per method. {metric==='PCA score distance'?'Score distance (T²) from an eight-component PCA fit. This is not the saved PLS score space.':'Residual spectral RMS (Q) after eight PCA components.'} Values are percentiles of the corresponding training spectra.</Note>
-      <div ref={ref} className="chart-wrap" role="img" aria-label="Mean absolute held-out EC error by training spectral distance percentile">
+      <div className="chart-wrap" role="img" aria-label="Mean absolute held-out EC error by training spectral distance percentile">
         <SweepPlot series={series} xDomain={[0,100]} yDomain={yDomain} height={283} dim={lg.dim} xLabel="Training spectral percentile" yLabel="Mean |error| (µg/filter)"
           background={({x,ih})=><rect x={(x as d3.ScaleLinear<number,number>)(95)} width={(x as d3.ScaleLinear<number,number>)(100)-(x as d3.ScaleLinear<number,number>)(95)} height={ih} fill="#c49442" fillOpacity={.12}/>}/>
-        <Legend items={METHODS.map(m=>({label:m,color:COLOR[m],shape:'line' as const}))} {...lg.props}/>
+        <Legend items={METHODS.map(m=>({label:labelOf(m),color:COLOR[m],shape:'line' as const}))} {...lg.props}/>
       </div>
       <Note>This is an exploratory binning of already inspected test outcomes. Mean errors can rise with EC loading or site composition. No cutoff has been selected or validated.</Note>
       <FixedSetNote what="the frozen held-out IMPROVE test filters" />
     </ChartFrame>
-    <ChartFrame title="How often are spectra beyond the training 95th percentile?" tip={<><p>Full-pool models, {data.counts.test.toLocaleString()} test and {data.counts.addis} Addis physical filters. Addis has no thermal EC reference here; its bars describe spectral placement only.</p><p>Different baseline corrections produce different spectral spaces. A low percentile does not prove accuracy; a high percentile is a prompt to inspect, not grounds for excluding a filter.</p></>} subtitle="Proportion of each population with a spectral diagnostic above its own method's training 95th percentile.">
-      <div className="chart-wrap"><svg width={w} height={255} role="img" aria-label="Percent of held-out IMPROVE and Addis spectra above training 95th percentile"><g transform="translate(70,20)">{['test','addis'].flatMap((kind,i)=>METHODS.map((method,j)=>{
-        const v=high(kind==='test'?test:addis,method)
-        const yy=15+i*96+j*31
-        return <g key={kind+method} fontFamily={FONT.family} fontSize={11}><text x={-10} y={yy+13} textAnchor="end" fill={INK.text}>{kind==='test'?'IMPROVE':'Addis'}</text><rect x={0} y={yy} width={iw} height={16} fill={INK.grid}/><rect x={0} y={yy} width={iw*v/100} height={16} fill={COLOR[method]}/><text x={Math.min(iw-32,iw*v/100+5)} y={yy+13} fill={INK.text}>{f(v,1)}% · {method}</text></g>
-      }))}</g></svg></div>
+    <ChartFrame title="How often are spectra beyond the training 95th percentile?" controls={diagnosticControl} tip={<><p>Full-pool models, {data.counts.test.toLocaleString()} test and {data.counts.addis} Addis physical filters. Addis has no thermal EC reference here; its bars describe spectral placement only.</p><p>Different baseline corrections produce different spectral spaces. A low percentile does not prove accuracy; a high percentile is a prompt to inspect, not grounds for excluding a filter.</p></>} subtitle={`${metric}. Share of each population above its method’s training 95th percentile.`}>
+      <div role="img" aria-label="Percent of held-out IMPROVE and Addis spectra above training 95th percentile">
+        <BarRows rows={outside} groupLabels domain={[0, 100]} axis={{ label: 'Spectra above the training threshold (%)' }} />
+      </div>
       <FixedSetNote what="the frozen held-out IMPROVE test filters and the 253 frozen Addis spectra" />
     </ChartFrame>
   </>
@@ -101,7 +106,7 @@ export function RegionContribution({data,sample}:{data:BaselineData;sample:strin
   const terms=[['spectra',COLOR.VIBES,'Corrected spectra'],['coefficients',COLOR.AIRSpec,'EC coefficients']] as const
   const series:SweepSeries[]=terms.filter(([,,label])=>lg.show(label)).map(([key,color,label])=>({id:key,label,color,group:label,bar:true,fill:1,
     points:entries.map(e=>({x:e.name,y:e[key],tip:[`${e.name} ${key}: ${f(e[key],3)} µg/filter`]}))}))
-  return <ChartFrame title="What moves this prediction?" subtitle="An exact algebraic split of VIBES minus AIRSpec EC prediction for the selected inspected case. Terms depend on both frozen models.">
+  return <ChartFrame title="What moves this prediction?" subtitle="An exact algebraic split of VIBES minus the spline baseline EC prediction for the selected inspected case. Terms depend on both frozen models.">
     <ExplainOnly><Note>{sample}. Each interval has a change from corrected spectra and a change from fitted EC coefficients. A separate intercept and centering term contributes {f(row.intercept_and_centering_delta,3)} µg/filter.</Note></ExplainOnly>
     <div ref={ref} className="chart-wrap" role="img" aria-label="Prediction difference decomposed by spectral region and model coefficient">
       <SweepPlot series={series} xScale="point" yDomain={yDomain} reference={0} height={298} barWidth={.78} dim={lg.dim} xLabel="Wavenumber (cm⁻¹)" yLabel="Δ prediction (µg/filter)"/>
@@ -122,13 +127,13 @@ export function SiteBandPattern({rows,cohort}:{rows:BaselinePair[];cohort:Baseli
   }))
   const bound=d3.quantile(cells.flat().filter(c=>c.n>=5).map(c=>Math.abs(c.delta!)).sort(d3.ascending),.9)||1
   const color=d3.scaleDiverging([-bound,0,bound],d3.interpolateRgbBasis(colours.stops)).clamp(true)
-  return <ChartFrame title="Site and loading pattern" subtitle="Mean VIBES minus AIRSpec absolute EC error in the selected frozen test population. This screens for heterogeneity; it is not a trained model-routing rule.">
-    <ExplainOnly><Note>{cohort==='full_pool'?'Full pool':'Restricted lowest-OC/EC'}, current display subset ({rows.length} paired physical filters). Colors show ΔMAE in µg/filter: the negative end of the palette favors VIBES, the positive end favors the spline baseline (AIRSpec. Cells with fewer than five filters are gray; blank cells have none.</Note></ExplainOnly>
+  return <ChartFrame title="Site and loading pattern" subtitle="Mean difference in absolute EC error (VIBES minus the spline baseline) in the selected frozen test population. This screens for heterogeneity; it is not a trained model-routing rule.">
+    <ExplainOnly><Note>{cohort==='full_pool'?'Full pool':'Restricted lowest-OC/EC'}, current display subset ({rows.length} paired physical filters). Colors show ΔMAE in µg/filter: the negative end of the palette favors VIBES, the positive end favors the spline baseline (AIRSpec). Cells with fewer than five filters are gray; blank cells have none.</Note></ExplainOnly>
     <HeatMatrix rows={sites} columns={bands} cellWidth={[40,400]} cellHeight={22} gap={1.5} rowLabelSize={10} colLabelPosition="bottom" colHeader="Training-defined EC loading quartile" cellLabels="never"
       ariaLabel="Site by training loading quartile heatmap of paired absolute error difference"
       cell={(i,j)=>{const c=cells[i][j];return c.n?{value:c.delta,fill:c.n<5?INK.grid:color(c.delta!),stroke:INK.panel,
         tip:[`${c.site} / ${c.band}`,`${c.n} physical filters`,`ΔMAE ${f(c.delta,3)} µg/filter`,...(c.n<5?['Shown gray: fewer than five filters']:[])]}:undefined}}
-      legend={{scale:color,scheme:colours.scheme,label:'ΔMAE, µg/filter (− VIBES closer · + AIRSpec closer)',width:220,format:v=>f(v,2)}}
+      legend={{scale:color,scheme:colours.scheme,label:'ΔMAE, µg/filter (− VIBES closer · + spline closer)',width:220,format:v=>f(v,2)}}
       legendItems={[{label:'fewer than 5 filters',color:INK.grid,kind:'square'}]}/>
     <ExplainOnly><Note>Color saturates beyond ±{f(bound,2)} µg/filter, the 90th percentile of displayed cell magnitudes; hover gives exact values and counts. The quartiles use measured TOR EC, so they cannot route an Addis prediction without independent EC. The separate CLI notebook evaluates an exploratory spectrum-only router; this heatmap is not that model.</Note></ExplainOnly>
     <FixedSetNote what="the frozen paired IMPROVE test filters of this benchmark" />

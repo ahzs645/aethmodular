@@ -1,3 +1,4 @@
+import { loadingColumns, seasonalCalibration } from './calibrationFigures'
 import type { MeetingSpec } from './types'
 
 // The status page for the supervisor's end-of-December check-in: where the existing-data investigation stands
@@ -28,13 +29,10 @@ export default {
           note: 'Addis values are HIPS optical BC (Fabs / MAC 10), not FTIR or thermal EC; IMPROVE EC is thermal (TOR).',
         },
         {
-          kind: 'table', id: 's1109-loading', table: 'loading',
+          kind: 'table', id: 's1109-loading', sameTableAs: 'a1009-mass-table', table: 'loading',
           title: 'Where the Addis median sits in the IMPROVE distribution',
           subtitle: 'HIPS Fabs / MAC 10, as concentration and as mass on the filter (9 Oct meeting).',
-          columns: [
-            { key: 'measure', label: 'Measure' }, { key: 'IMPROVE median', format: 'f2' }, { key: 'IMPROVE p99', format: 'f2' },
-            { key: 'Addis median', format: 'f2' }, { key: '% of Addis above IMPROVE p99', label: 'Addis above IMPROVE p99', format: 'percent' },
-          ],
+          columns: loadingColumns.filter(c => c.key !== 'IMPROVE p95' && c.key !== 'Addis median, IMPROVE percentile'),
         },
       ],
     },
@@ -70,17 +68,11 @@ export default {
       text: '@seasons',
       figures: [
         {
-          kind: 'intervals', id: 's1109-seasons', table: 'cals', row: 'season', series: 'calibration',
+          kind: 'intervals', id: 's1109-seasons', sameTableAs: 'm1028-cals', table: 'cals', ...seasonalCalibration,
           title: 'Historical dry_feb results: look-alikes bring Kiremt’s optical slope near one',
           subtitle: 'Dry Oct–Feb; Belg Mar–May; Kiremt Jun–Sep. Deming FTIR EC vs HIPS Fabs / MAC 10, 189 poster filters (28 Oct). Under belg_feb, the recorded Belg look-alike slope changes from 0.32 to 0.67; these plotted values retain dry_feb.',
           noteAlways: true,
           note: 'Calendar-dependent optical agreement against HIPS Fabs / MAC 10, not thermal EC. A near-one slope does not validate absolute EC or establish a chemical cause. The 10 Nov page re-reads these against linearised HIPS.',
-          panels: [
-            { value: 'slope', label: 'Slope', reference: 1 },
-            { value: 'intercept', label: 'Intercept (µg/m³)', reference: 0 },
-            { value: 'R2', label: 'R²' },
-          ],
-          labelWidth: 90,
         },
       ],
     },

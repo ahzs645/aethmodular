@@ -208,6 +208,16 @@ STEPS: tuple[Step, ...] = (
     Step("aeth-quality-minute", "export", ("gallery/data/export_aeth_quality_minute.py",),
          "Minute-level flow QC, rolling medians, tape advances, clean mask, and the flow_qc notebook's hourly flow ratio, fractions and checks (Jacros, Pasadena)", "aethalometer/quality/minute/",
          (MINUTE,), ("aeth-quality",)),
+    Step("aeth-loading-k", "export", ("gallery/data/export_aeth_loading_k.py",),
+         "Kyan's manual MA350 loading compensation on a grid of k: filter-window BC, BC-ATN correlation, tape-advance step, diurnal (Jacros, Pasadena)",
+         "gallery/app/public/data/experimental/aeth_loading_k.json", (MINUTE,),
+         note="reads the raw minute CSVs (~3 min each once Drive has them); the Aethalometer page 'Loading compensation k'"),
+    Step("spartan-curve", "export", ("gallery/data/export_spartan_curve.py",),
+         "SPARTAN's own HIPS curve: Delhi run-length test, Addis against the aethalometer, MAC at each ceiling, paired-experiment power",
+         "gallery/app/public/data/experimental/spartan_curve.json",
+         (repo("gallery/app/public/data/experimental/aeth_loading_k.json"), repo("gallery/app/public/data/hips_linearise/linearise.json"),
+          repo("gallery/app/public/data/spartan_reference.json")),
+         note="reads committed exports only; ~10 s"),
     Step("aeth-processing", "export", ("gallery/data/export_processing_comparison.py",),
          "Aligned ONA/CMA/DEMA minute comparison, adaptive windows, lag and daily agreement",
          "gallery/app/public/data/aethalometer/quality/processing.json", (MINUTE,),
@@ -244,11 +254,69 @@ STEPS: tuple[Step, ...] = (
          "IMPROVE HIPS at EC = 0, curvature, blank domain (ftir_26, ftir_37)", "research/improve_origin/",
          (drive("FTIR/local_db/tables/results_tor.csv"),)),
     Step("hips-linearise", "export", ("gallery/data/export_hips_linearise.py",),
-         "Linearising HIPS at Addis: per-filter optical depths and the 10 Nov closure summary (committed inputs only)",
-         "hips_linearise/", (repo("docs/addis-reference-closure-2026-11-10.json"),)),
+         "Linearising HIPS at Addis: per-filter optical depths and the 10 Nov closure summary, and each SPARTAN site's "
+         "reading from the 11 Nov screen for the linearised view (committed inputs only)",
+         "hips_linearise/, src/lib/hipsSites.json",
+         (repo("docs/addis-reference-closure-2026-11-10.json"), repo("docs/hips-network-2026-11-11.json"))),
     Step("hips-linearise-groups", "research", ("gallery/data/export_hips_linearise.py", "--improve-groups"),
          "IMPROVE sample members of the saved HIPS bend groups (local research data)", "research/hips_linearise_groups/",
          (repo("docs/addis-reference-closure-2026-11-10.json"), ftir_table("results_tor.csv"), ftir_table("results_hips.csv"))),
+    Step("hips-improve-density", "export", ("gallery/data/export_hips_improve_density.py",),
+         "Every IMPROVE filter on the HIPS bend, ungrouped: count grids (EC loading against optical depth, EC against Fabs) "
+         "and the saturating curve fitted to single filters with site-resampled intervals (local TOR and HIPS tables; "
+         "the committed json is kept otherwise)",
+         "hips_linearise/improve_density.json",
+         (ftir_table("results_tor.csv"), ftir_table("results_hips.csv"))),
+    Step("hips-improve-groupings", "export", ("gallery/data/export_hips_improve_groupings.py",),
+         "How the IMPROVE ceiling depends on the grouping: fine-binned loading and optical-depth histograms to regroup and "
+         "refit in the browser, and the ceiling under 70 groupings with site-resampled intervals (local TOR and HIPS "
+         "tables, ~6 min; the committed json is kept otherwise)",
+         "hips_linearise/improve_groupings.json",
+         (ftir_table("results_tor.csv"), ftir_table("results_hips.csv"))),
+    Step("hips-ceiling-checks", "export", ("gallery/data/export_hips_ceiling_checks.py",),
+         "Whether the IMPROVE HIPS ceiling is defensible: other instruments for the grouping, one ceiling within sites, "
+         "single-filter fits with errors in both axes (errors from the Phoenix collocated samplers), other curve shapes, "
+         "and what each does to the Addis fit (local TOR and HIPS tables and the cleaned IMPROVE FED cache, ~10 min)",
+         "hips_linearise/ceiling_checks.json",
+         (ftir_table("results_tor.csv"), ftir_table("results_hips.csv"),
+          repo("research/ftir_hips_chem/output/improve_high_fabs_comparison/improve_valid_cleaned.csv"), repo("gallery/app/public/data/hips_linearise/linearise.json"))),
+    Step("hips-warren", "export", ("gallery/data/export_hips_warren.py",),
+         "Warren White's patterned-deposit model beside the IMPROVE curve: fits to the IMPROVE medians, the bend split between a "
+         "screen and the rest, the ceiling in his trusted samples (local TOR and HIPS tables, ~2 min). Also writes the private, "
+         "gitignored research/hips_drain_disc/pairs.json",
+         "hips_linearise/warren.json",
+         (ftir_table("results_tor.csv"), ftir_table("results_hips.csv"),
+          repo("research/ftir_hips_chem/output/improve_high_fabs_comparison/improve_valid_cleaned.csv"))),
+    Step("hips-periods", "export", ("gallery/data/export_hips_improve_periods.py",),
+         "How the IMPROVE groups behind the ceiling are made by period and season: the groups, every group in every year, the bend in "
+         "five-year windows, the same under other groupings (local TOR and HIPS tables, ~12 min)",
+         "hips_linearise/improve_periods.json",
+         (ftir_table("results_tor.csv"), ftir_table("results_hips.csv"))),
+    Step("hips-csn", "export", ("gallery/data/export_hips_csn.py", "--aqs", "data/external/aqs_daily_spec"),
+         "White et al. (2025)'s test rerun: IMPROVE against CSN Fabs at the four collocated cities, and the curve and White's model "
+         "fitted to it (local HIPS and TOR tables; downloads about 90 MB of public EPA AQS files when missing, ~6 min)",
+         "hips_linearise/csn.json",
+         (ftir_table("results_tor.csv"), ftir_table("results_hips.csv"))),
+    Step("hips-ceiling-evidence", "export", ("gallery/data/export_hips_ceiling_evidence.py",),
+         "Which data set defines the HIPS ceiling: every tau_inf estimate by basis (IMPROVE, CSN, SPARTAN's own) with the Addis and "
+         "Delhi fits each implies, HIPS against the aethalometers per site, and per-site ceilings against FTIR EC",
+         "gallery/app/public/data/experimental/hips_ceiling_evidence.json",
+         (PICKLES, repo("gallery/app/public/data/experimental/aeth_loading_k.json"), repo("gallery/app/public/data/experimental/spartan_curve.json"),
+          repo("gallery/app/public/data/hips_linearise/improve_periods.json"), repo("gallery/app/public/data/hips_linearise/csn.json")),
+         ("aeth-loading-k", "spartan-curve", "hips-periods", "hips-csn"), note="committed exports and the 9am pickles; ~70 s; the HIPS loading effect page 'Which ceiling, and one per site?'"),
+    Step("hips-alpha-tau", "export", ("gallery/data/export_hips_alpha_tau.py",),
+         "White's screen contrast alpha beside our ceiling tau_inf (mapping, both families on IMPROVE and CSN, Addis and Delhi "
+         "consequences) and IMPROVE's filters past tau 0.45 and 1.016 by month, site type and a HIPS-free smoke flag",
+         "gallery/app/public/data/experimental/hips_alpha_tau.json",
+         (ftir_table("results_tor.csv"), ftir_table("results_hips.csv"), repo("gallery/app/public/data/hips_linearise/improve_periods.json"),
+          repo("gallery/app/public/data/hips_linearise/csn.json"), repo("gallery/app/public/data/experimental/spartan_curve.json")),
+         ("spartan-curve", "hips-periods", "hips-csn"), note="local TOR and HIPS tables (--cache <improve_all.parquet> skips the read; ~20 s with it); the HIPS loading effect page 'Warren's alpha and our ceiling'"),
+    Step("spartan-filter-checks", "export", ("gallery/data/export_spartan_filter_checks.py",),
+         "The Delhi placebo (FTIR EC per PM2.5 against run length: mass offset, FTIR, or composition) and whether Addis and Delhi "
+         "filters above the 1:1 line are more than measurement error and real spread",
+         "gallery/app/public/data/experimental/spartan_filter_checks.json",
+         (repo("gallery/app/public/data/spartan_reference.json"), repo("gallery/app/public/data/hips_linearise/ceiling_checks.json")),
+         ("spartan-curve",), note="field blanks and lots need SPARTAN spartan_Filters.csv (--hips-bundle or AETHMODULAR_SPARTAN_HIPS_BUNDLE); ~25 s"),
     Step("research-spectral", "export", ("gallery/data/export_research_spectral.py",),
          "The spectral and calibration diagnostics (1617 band, MAC choice, applicability, network map, …)", "research/spectral/",
          note="recomputes spartan_ec 08 where $AETHMODULAR_DRIVE_ROOT holds University/Research/Grad/Data/Davis Data"),
@@ -563,9 +631,9 @@ def private_sections() -> dict[str, dict]:
     return {k: s for k, s in json.loads(SECTIONS.read_text())["sections"].items() if not s.get("public")}
 
 
-def unlisted_sections() -> dict[str, dict]:
-    """Sections a public build compiles and publishes but leaves out of its menu (sections.json "unlisted")."""
-    return {k: s for k, s in json.loads(SECTIONS.read_text())["sections"].items() if s.get("public") == "unlisted"}
+def published_sections() -> dict[str, dict]:
+    """Flagged sections a public build compiles and publishes: listed ("public": true) or left out of the menu ("unlisted")."""
+    return {k: s for k, s in json.loads(SECTIONS.read_text())["sections"].items() if s.get("public")}
 
 
 def section_markers(sections: dict[str, dict] | None = None) -> dict[str, set[str]]:
@@ -584,10 +652,10 @@ def section_markers(sections: dict[str, dict] | None = None) -> dict[str, set[st
 
 def check_public(source_only: bool = False) -> int:
     """Build with VITE_PUBLIC_BUILD=1 and confirm no private section's data paths are in the bundle, then
-    confirm the publish packer leaves the private data folders out of the archive. An unlisted section
-    must be the other way round: its data paths in the bundle and its data in the archive."""
+    confirm the publish packer leaves the private data folders out of the archive. A published section
+    (listed or unlisted) must be the other way round: its data paths in the bundle and its data in the archive."""
     markers = section_markers()
-    shown = section_markers(unlisted_sections())
+    shown = section_markers(published_sections())
     problems = [f"section {k} has no data-path literals to check" for k, m in {**markers, **shown}.items() if not m]
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "site"
@@ -604,7 +672,7 @@ def check_public(source_only: bool = False) -> int:
             problems += [f"{key}: {m} is in the public bundle" for m in leaked]
         for key, ms in shown.items():
             missing = sorted(m for m in ms if m not in bundle)
-            print(f"unlisted section {key}: {len(ms)} data paths checked, {len(missing)} missing from the public bundle")
+            print(f"published section {key}: {len(ms)} data paths checked, {len(missing)} missing from the public bundle")
             problems += [f"{key}: {m} is not in the public bundle" for m in missing]
         if source_only:
             for p in problems:
@@ -623,11 +691,11 @@ def check_public(source_only: bool = False) -> int:
         leaked = [n for n in names if any(n == d or n.startswith(d + "/") for d in dirs)]
         print(f"publish archive: {len(names)} files, {len(leaked)} from private sections")
         problems += [f"archive carries {n}" for n in leaked[:10]]
-        for key, s in unlisted_sections().items():
+        for key, s in published_sections().items():
             n = sum(any(x.startswith(d.strip("/") + "/") for d in s.get("data", [])) for x in names)
-            print(f"publish archive: {n} files from unlisted section {key}")
+            print(f"publish archive: {n} files from published section {key}")
             if not n:
-                problems.append(f"archive carries no data for unlisted section {key}")
+                problems.append(f"archive carries no data for published section {key}")
     for p in problems:
         print("PROBLEM:", p)
     print("public build: OK" if not problems else "public build: NOT OK")

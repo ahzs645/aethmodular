@@ -178,6 +178,7 @@
   },
   {
    "title": "Specification curve — every Addis configuration, sorted by the intercept it produces",
+   "id": "spec-curve",
    "component": "SpecCurve",
    "tab": "calibration",
    "file": "charts/calibration/SpecCurve.tsx"
@@ -232,6 +233,7 @@
   },
   {
    "title": "Scatterplot — the crossplot family",
+   "id": "scatter",
    "component": "Scatterplot",
    "tab": "correlation",
    "file": "charts/correlation/Scatterplot.tsx"
@@ -322,6 +324,7 @@
   },
   {
    "title": "Stacked bars — what the PM2.5 is made of, per site and season",
+   "id": "composition",
    "component": "CompositionTreemap",
    "tab": "partOfWhole",
    "file": "charts/partOfWhole/CompositionTreemap.tsx"
@@ -436,18 +439,21 @@
   },
   {
    "title": "Monthly climate and the season calendar — one panel per site",
+   "id": "weather-climate",
    "component": "MonthlyClimate",
    "tab": "weather",
    "file": "charts/weather/MonthlyClimate.tsx"
   },
   {
    "title": "Polar plot — the measurement by wind direction and speed",
+   "id": "weather-polar",
    "component": "PolarPlot",
    "tab": "weather",
    "file": "charts/weather/PolarPlot.tsx"
   },
   {
    "title": "Pollution rose — the measurement by where the air came from",
+   "id": "weather-pollution-rose",
    "component": "PollutionRose",
    "tab": "weather",
    "file": "charts/weather/PollutionRose.tsx"
@@ -461,6 +467,7 @@
   },
   {
    "title": "Rain washout — the measurement by how wet each filter's window was",
+   "id": "weather-washout",
    "component": "RainWashout",
    "tab": "weather",
    "file": "charts/weather/RainWashout.tsx"
@@ -495,12 +502,14 @@
   },
   {
    "title": "Wind roses — where the air came from while the filters sampled",
+   "id": "weather-roses",
    "component": "WindRoses",
    "tab": "weather",
    "file": "charts/weather/WindRoses.tsx"
   },
   {
    "title": "The measurement by wind speed — dilution or transport",
+   "id": "weather-wind-speed",
    "component": "WindSpeedConcentration",
    "tab": "weather",
    "file": "charts/weather/WindSpeedConcentration.tsx"
@@ -553,14 +562,6 @@
    "component": "FullRangeVibesStatus",
    "tab": "baseline",
    "file": "components/FullRangeVibesStatus.tsx"
-  },
-  {
-   "title": "Spectra",
-   "id": "satoshi-spectra",
-   "component": "SatoshiSpectra",
-   "tab": "meeting",
-   "meeting": "satoshi",
-   "file": "components/SatoshiSpectra.tsx"
   },
   {
    "title": "Spectra",
@@ -633,32 +634,6 @@
    "tab": "aethalometer",
    "page": "addis-study",
    "file": "components/dashboard/NoteTile.tsx"
-  },
-  {
-   "title": "For every chart on this page",
-   "component": "PageChoices",
-   "tab": "baseline",
-   "file": "lib/pageChoices.tsx"
-  },
-  {
-   "title": "For every chart on this page",
-   "component": "PageChoices",
-   "tab": "meeting",
-   "meeting": "satoshi",
-   "file": "lib/pageChoices.tsx"
-  },
-  {
-   "title": "For every chart on this page",
-   "component": "PageChoices",
-   "tab": "blanks",
-   "file": "lib/pageChoices.tsx"
-  },
-  {
-   "title": "For every chart on this page",
-   "component": "PageChoices",
-   "tab": "meeting",
-   "meeting": "followup",
-   "file": "lib/pageChoices.tsx"
   },
   {
    "title": "Held-out IMPROVE vs Addis intercepts — the calibration predicts its own held-out sites with a near-zero intercept; Addis does not",
@@ -747,6 +722,94 @@
    "tab": "meeting",
    "meeting": "ann-20261009",
    "file": "meetings/ann-20261009.meeting.ts"
+  },
+  {
+   "title": "What was asked, and what the sweep found",
+   "id": "cl-glance",
+   "component": "table",
+   "tab": "meeting",
+   "meeting": "calibration-linearised-20261119",
+   "file": "meetings/calibration-linearised-20261119.meeting.ts"
+  },
+  {
+   "title": "With every IMPROVE filter in training: raw spectra rise from 0.30 to 0.57, VIBES to 0.60, the spline baseline stays under 0.25",
+   "id": "cl-by-k",
+   "component": "sweep",
+   "tab": "meeting",
+   "meeting": "calibration-linearised-20261119",
+   "file": "meetings/calibration-linearised-20261119.meeting.ts"
+  },
+  {
+   "title": "By training set, raw spectra: heavy filters in training raise the slope, a cut-off lowers it, and none passes 0.72",
+   "id": "cl-by-training",
+   "component": "sweep",
+   "tab": "meeting",
+   "meeting": "calibration-linearised-20261119",
+   "file": "meetings/calibration-linearised-20261119.meeting.ts"
+  },
+  {
+   "title": "957 fits against linearised HIPS: the largest slope at MAC 10 is 0.72; at MAC 16.4 the raw-spectra fits reach 1 with an intercept near 0",
+   "id": "cl-plane",
+   "component": "scatter",
+   "tab": "meeting",
+   "meeting": "calibration-linearised-20261119",
+   "file": "meetings/calibration-linearised-20261119.meeting.ts"
+  },
+  {
+   "title": "Closest at MAC 10: raw spectra trained on heavy filters only, 0.72x − 0.05, with more than four times the error on IMPROVE",
+   "id": "cl-best-10",
+   "component": "table",
+   "tab": "meeting",
+   "meeting": "calibration-linearised-20261119",
+   "file": "meetings/calibration-linearised-20261119.meeting.ts"
+  },
+  {
+   "title": "Closest at MAC …: raw spectra reach 1.00x + 0.02, and seven of the first eight are raw spectra",
+   "id": "cl-best-urban",
+   "component": "table",
+   "tab": "meeting",
+   "meeting": "calibration-linearised-20261119",
+   "file": "meetings/calibration-linearised-20261119.meeting.ts"
+  },
+  {
+   "title": "For comparison, the plain models: raw spectra with every filter read 0.49x + 0.11 at MAC 10 and 0.81x + 0.11 at the urban IMPROVE MAC",
+   "id": "cl-plain",
+   "component": "table",
+   "tab": "meeting",
+   "meeting": "calibration-linearised-20261119",
+   "file": "meetings/calibration-linearised-20261119.meeting.ts"
+  },
+  {
+   "title": "Addis slope against the level on IMPROVE: raw-spectra fits within 5 % of thermal EC give slopes of 0.39 to 0.71, median 0.56",
+   "id": "cl-cost",
+   "component": "scatter",
+   "tab": "meeting",
+   "meeting": "calibration-linearised-20261119",
+   "file": "meetings/calibration-linearised-20261119.meeting.ts"
+  },
+  {
+   "title": "One model on 233 Addis filters, against linearised HIPS",
+   "id": "cl-drawn",
+   "component": "crossplot",
+   "tab": "meeting",
+   "meeting": "calibration-linearised-20261119",
+   "file": "meetings/calibration-linearised-20261119.meeting.ts"
+  },
+  {
+   "title": "Calibration tab, the nine saved configurations at Addis: as measured against linearised",
+   "id": "cl-saved",
+   "component": "table",
+   "tab": "meeting",
+   "meeting": "calibration-linearised-20261119",
+   "file": "meetings/calibration-linearised-20261119.meeting.ts"
+  },
+  {
+   "title": "With FTIR EC exactly right, the slope at MAC 10 would be 0.53 to 0.76",
+   "id": "cl-mac",
+   "component": "table",
+   "tab": "meeting",
+   "meeting": "calibration-linearised-20261119",
+   "file": "meetings/calibration-linearised-20261119.meeting.ts"
   },
   {
    "title": "Per unit of thermal EC, HIPS reads about a third less at Addis optical depth than on light filters",
@@ -2086,7 +2149,7 @@
    "file": "pages/BaselineExternalPilot.tsx"
   },
   {
-   "title": "Every filter with HIPS and frozen FTIR EC",
+   "title": "Every corrected spectrum: two local bands",
    "id": "baseline-spectral-sites",
    "component": "AllFilterScatter",
    "tab": "baseline",
@@ -2094,7 +2157,6 @@
   },
   {
    "title": "Completed rank-70 calibration selection and routing",
-   "id": "baseline-followup",
    "component": "BaselineFollowup",
    "tab": "baseline",
    "file": "pages/BaselineFollowup.tsx"

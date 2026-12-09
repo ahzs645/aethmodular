@@ -3,6 +3,7 @@ import { RegressionProvider, RegressionControls, parseEstimators, estimatorParam
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useGalleryData } from '@/hooks/useGalleryData'
 import { replacePublicFilter, supplementFilter } from '@/lib/filterMerge'
+import { GallerySamplesProvider, MEETING_PRESETS } from '@/lib/gallerySamples'
 import { useSpartanSource } from '@/lib/spartanSource'
 import { SpartanDataProvider } from '@/components/SpartanDataSettings'
 import { HighlightProvider, baseFilterId, type FilterRecord, useHighlightActions } from '@/lib/highlight'
@@ -22,7 +23,7 @@ import { combineInvestigationHistories } from '@/lib/investigationHistory'
 import { AreaHeader, HUB_TAB, type AreaPage } from '@/components/AreaHeader'
 import { SiteBubbleMap, SpartanCompositionMap } from '@/charts/map/lazy'
 import { SPEC_MEETINGS, meetingLabel } from '@/meetings'
-import { DEFAULT_EXPERIMENT, EXPERIMENTS, LISTED_EXPERIMENTS } from '@/experiments'
+import { TOPIC_TABS, areaOfExperiment, defaultExperiment, experimentsOf, isTopicTab, type TopicTab } from '@/experiments'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { dashParams, parseDash, type DashState, type Scope } from '@/lib/dashboard'
 import type { DashFilters } from '@/components/dashboard/DashHeader'
@@ -34,7 +35,8 @@ import { HeaderMore } from '@/components/HeaderMore'
 import { LINK_PROBLEM_EVENT, clearLinkProblem, currentView, isEmbed, isEmbedChart, linkProblem, viewHref } from '@/lib/views'
 import { useExport } from '@/lib/data'
 import { customSeasonMeta, customSeasonsParam, parseCustomSeasons } from '@/components/SeasonEditor'
-import { HipsControl, MacControl, Row, SideDock, SubsetBar, type SubsetActions, type SubsetCaps, type SubsetState } from '@/components/SubsetBar'
+import { HIPS_EXPLAIN, HipsControl, MacControl, Row, SideDock, SubsetBar, type HipsViewState, type SubsetActions, type SubsetCaps, type SubsetState } from '@/components/SubsetBar'
+import { HIPS_MODEL_KEYS, parseHipsAlpha, parseHipsCut, parseHipsModel, parseHipsScope, scopeSites, siteExposure, siteReading, type HipsModelKey, type HipsScope } from '@/lib/hipsLinearise'
 import { ExportSitesProvider } from '@/lib/exportSites'
 import { SampleDrawer } from '@/components/SampleDrawer'
 import { RecordDrawer } from '@/components/RecordDrawer'
@@ -50,19 +52,23 @@ import { useDynamicCalendars } from '@/hooks/useDynamicCalendars'
 import { MAX_IMPROVE_SITES, MONTH_QUARTERS, NETWORK_DEFAULTS, hasImprove, hasSpartan, isNetwork, mergeGroups, networkColor, useNetworkData, type Network } from '@/lib/networks'
 import { siteAka, siteCountry, type SiteItem } from '@/components/SitePicker'
 import { keepUnderSsr, parseSsrHide, ssrCounts, type SsrHide } from '@/lib/ssrFilters'
+import { Segmented } from '@/components/Controls'
+import { markNonPm25, nonPm25Reason } from '@/lib/nonPm25'
+import { FILTER_SETS, FILTER_SET_LABEL, OUTSIDE_PUBLISHED, filterSetParam, outsidePublished, parseFilterSet, type FilterSet } from '@/lib/filterSet'
 import { FilterEditsProvider, HandEditsBadge, type FilterGroup } from '@/lib/filterEdits'
 import { exclModeParam, exclusionReason, exportIn, parseExclMode, type ExclMode } from '@/lib/exclusionMode'
 import { MarkedRowsProvider } from '@/lib/markedRows'
 import { GroupDrawer } from '@/components/GroupDrawer'
 import { HIDDEN_DUPLICATES } from '@/fieldLineage'
 import { PageSidebarProvider, PageSidebarSlot, SidebarControls, usePageSidebarNote, usePageTab } from '@/lib/pageSidebar'
-import { RATIO_GROUP, RATIO_PRESETS, VOLUME, parseRatios, ratioKey, ratiosParam, viewRows, viewUnits, type Basis, type RatioDef } from '@/lib/viewFields'
+import { HIPS_LOADING_GROUP, HIPS_LOADING_UNITS, HIPS_TAU, RATIO_GROUP, RATIO_PRESETS, VOLUME, withHipsLoading, parseRatios, ratioKey, ratiosParam, viewRows, viewUnits, type Basis, type RatioDef } from '@/lib/viewFields'
 import { RatiosProvider } from '@/components/RatioDialog'
 import { GroupingsProvider } from '@/components/GroupingDialog'
 import { groupingsParam, mergeGroupings, parseGroupings, readSavedGroupings, writeSavedGroupings, type GroupingDef } from '@/lib/groupings'
 import { GlossaryButton } from '@/components/Glossary'
 import { PresentationProvider, PresentationSwitch, type Presentation } from '@/lib/presentation'
 import { LAMBDA_10, MacProvider, demingLambda } from '@/lib/mac'
+import { PlotUseProvider, usePlotUsed } from '@/lib/plotUse'
 import { useSearchParam } from '@/lib/url'
 import { CommandPaletteButton } from '@/components/CommandPalette'
 import { UndoToast } from '@/components/UndoToast'
@@ -93,6 +99,9 @@ const SectionPage = lazyView(() => import('@/pages/SectionPage').then(m => m.Sec
 const SatoshiFollowupPage = lazyView(() => import('@/pages/SatoshiFollowupPage').then(m => m.SatoshiFollowupPage))
 const HipsLinearisePage = lazyView(() => import('@/pages/HipsLinearisePage').then(m => m.HipsLinearisePage))
 const HipsPartsPage = lazyView(() => import('@/pages/HipsPartsPage').then(m => m.HipsPartsPage))
+const HipsStoryPage = lazyView(() => import('@/pages/HipsStoryPage').then(m => m.HipsStoryPage))
+const HipsChecksPage = lazyView(() => import('@/pages/HipsBendChecks').then(m => m.HipsChecksPage))
+const HipsWarrenPage = lazyView(() => import('@/pages/HipsWarrenPage').then(m => m.HipsWarrenPage))
 const MeetingSpecPage = lazyView(() => import('@/pages/MeetingSpecPage').then(m => m.MeetingSpecPage))
 const BlanksPage = lazyView(() => import('@/pages/BlanksPage').then(m => m.BlanksPage))
 const ExperimentalPage = lazyView(() => import('@/pages/ExperimentalPage').then(m => m.ExperimentalPage))
@@ -124,11 +133,7 @@ const SplitFit = lazyView(() => import('@/charts/correlation/SplitFit').then(m =
 const NetworkRankPlacement = lazyView(() => import('@/charts/ranking/NetworkRankPlacement').then(m => m.NetworkRankPlacement))
 const PmfDiagnostics = lazyView(() => import('@/charts/pmf/PmfDiagnostics').then(m => m.PmfDiagnostics))
 
-/**
- * Tabs mirror the react-graph-gallery categories, plus the census. `hidden` tabs
- * stay out of the tab row but still open from a link (#tab=census); the row shows
- * one while it is the open tab.
- */
+/** Tabs mirror the react-graph-gallery categories and include the investigation areas. */
 const TABS = [
   { key: 'census', label: 'Census', title: 'What the notebooks already draw, mapped onto the gallery’s chart types' },
   { key: 'dashboard', label: 'Dashboard', title: 'Your own page of gallery charts: add, arrange and size tiles' },
@@ -140,10 +145,10 @@ const TABS = [
   { key: 'ranking', label: 'Ranking' },
   { key: 'partOfWhole', label: 'Composition', title: 'What the PM2.5 is made of, and the FTIR organic functional groups, per site and season' },
   { key: 'map', label: 'Map' },
-  { key: 'investigations', label: 'Investigations', title: 'Research timeline, experiment connections and evidence graphs, plus the investigation areas' },
+  { key: 'investigations', label: 'Investigations', title: 'Research questions, concept map, experiment timeline and evidence graphs' },
   { key: 'availability', label: 'Data availability', title: 'Notebook coverage analyses, product inventory, sample-day overlap and filter history' },
   { key: 'weather', label: 'Weather', title: 'Weather over each filter’s sampling window: ERA5 at every SPARTAN site, the airport station at Addis' },
-  { key: 'aethalometer', label: 'Aethalometer', title: 'MA350 aethalometers at the focus sites (Instruments section; unlisted in public builds)' },
+  { key: 'aethalometer', label: 'Aethalometer', title: 'MA350 aethalometers at the focus sites (Instruments section)' },
   { key: 'research', label: 'Research diagnostics', title: 'Notebook analyses brought into the gallery (Research section; private in public builds)' },
   { key: 'ml', label: 'Machine learning', title: 'The notebooks’ model-fitting results, as they ran: static (Machine learning section; private in public builds)' },
   { key: 'aeronet', label: 'AERONET', title: 'The sun photometer column over each filter’s sampling window: AOD, absorption AOD and SSA at every SPARTAN site with a station' },
@@ -154,7 +159,10 @@ const TABS = [
   { key: 'similarity', label: 'Spectral similarity' },
   { key: 'meeting', label: 'Meeting', title: 'Meeting follow-ups and Satoshi’s 2 Oct questions' },
   { key: 'blanks', label: 'Blanks', title: 'PTFE field blanks behind the VIBES background' },
-  { key: 'experimental', label: 'Experimental', title: 'Analyses still being worked out: what the FTIR EC flag sees, and where it is blind' },
+  // the topic areas that replaced the one Experimental tab (experiments/index.ts; old links are rewritten in main.tsx)
+  { key: 'hips-loading', label: 'HIPS loading effect', title: 'Why HIPS reads low on dark filters: SPARTAN’s own curve, which ceiling, Warren’s α, and the Delhi checks' },
+  { key: 'protocol', label: 'Calibration protocol review', title: 'The 22 Oct protocol review: what the FTIR EC flag sees, analogs, attribution, the selector, forward tests, season and the Adama TOR pilot' },
+  { key: 'vibes', label: 'VIBES baseline', title: 'The VIBES baseline: solved to convergence, run on one spectrum, lot-aware blanks, and what the continuum keeps' },
 ] as const
 
 type TabKey = (typeof TABS)[number]['key']
@@ -166,18 +174,9 @@ const INVESTIGATION_HISTORY = combineInvestigationHistories(SECTIONS.flatMap(s =
 const SECTION_TABS = new Map(SECTIONS.flatMap((s) => s.tabs.map((t) => [t.key, t] as const)))
 const SECTION_OWNED = new Set<string>(Object.values(SECTIONS_MANIFEST.sections).flatMap((s) => s.tabs))
 const shared = (key: string) => (!SECTION_OWNED.has(key) || SECTION_TABS.has(key)) && (SHARE_TABS.length === 0 || SHARE_TABS.includes(key))
-/** a public build (VITE_PUBLIC_BUILD=1) leaves the Experimental pages out of the menu and the Investigations cards:
- *  they open only from a link (#tab=experimental), and the menu lists them only while one is open.
- *  VITE_SHOW_EXPERIMENTAL=1 lists them there too; any other build always lists them. */
-const SHOW_EXPERIMENTAL = import.meta.env.VITE_PUBLIC_BUILD !== '1' || import.meta.env.VITE_SHOW_EXPERIMENTAL === '1'
-/** a public build's tabs of sections marked "unlisted": compiled, but like Experimental they open from a link
- *  (#tab=aethalometer), and the menu shows their group only while one is open. Any other build lists them. */
-const UNLISTED = new Set<string>(import.meta.env.VITE_PUBLIC_BUILD === '1'
-  ? Object.values(SECTIONS_MANIFEST.sections).filter((s) => s.public === 'unlisted').flatMap((s) => s.tabs) : [])
-/** a public build also leaves the Census out of the menu, the search and the Investigations cards (#tab=census still opens it) */
-const PUBLIC_UNLISTED = import.meta.env.VITE_PUBLIC_BUILD === '1' ? ['census'] : []
-/** tabs the menu, the ⌘K search and the Investigations cards leave out unless one is open */
-const UNLISTED_TABS = new Set<string>([...UNLISTED, ...PUBLIC_UNLISTED, ...(SHOW_EXPERIMENTAL ? [] : ['experimental'])])
+/** Tabs of sections marked "unlisted" in a public build open from links and appear in the menu while open. */
+const UNLISTED_TABS = new Set<string>(import.meta.env.VITE_PUBLIC_BUILD === '1'
+  ? Object.values(SECTIONS_MANIFEST.sections as Record<string, { public: boolean | 'unlisted'; tabs: string[] }>).filter((s) => s.public === 'unlisted').flatMap((s) => s.tabs) : [])
 const isTab = (v: string | null): v is TabKey => !!v && shared(v) && TABS.some((t) => t.key === v)
 /** whether a link can open a tab in this build (`satoshi` is an old name for a meeting page) */
 const isOpenable = (t: string) => isTab(t) || t === 'satoshi'
@@ -187,10 +186,13 @@ const LANDING_TAB = (SHARE_TABS.find((t) => TABS.some((x) => x.key === t)) ?? 'c
 const MEETINGS: { key: string; label: string; title?: string }[] = [
   { key: 'followup', date: '2026-09-17', title: 'The 17 Sep meeting’s follow-ups: the analog bias check and the figures behind it' },
   { key: 'satoshi', date: '2026-10-02', title: 'Satoshi’s 2 Oct questions: analog overlap, the swap test, VIP, the fit ladder and the envelope' },
-  { key: 'hips-linearise', date: '2026-11-10', title: 'Linearising HIPS at Addis: the IMPROVE bend, the inversion, the correction on every filter and the intercept it removes, at any ceiling' },
-  { key: 'hips-parts', date: '2026-11-16', title: 'HIPS on dark filters, part by part: where IMPROVE shows it, what linearising does to a filter, Addis, and how it is made for every SPARTAN site' },
-  ...SPEC_MEETINGS.map((m) => ({ key: m.id, date: m.date, title: m.title })),
-].sort((a, b) => b.date.localeCompare(a.date)).map(({ date, ...m }) => ({ ...m, label: meetingLabel(date) }))
+  { key: 'hips-linearise', date: '2026-11-10', short: 'Linearising HIPS', title: 'Linearising HIPS at Addis: the IMPROVE bend, the inversion, the correction on every filter and the intercept it removes, at any ceiling' },
+  { key: 'hips-parts', date: '2026-11-16', short: 'HIPS on dark filters', title: 'HIPS on dark filters, part by part: where IMPROVE shows it, what linearising does to a filter, Addis, and how it is made for every SPARTAN site' },
+  { key: 'hips-checks', date: '2026-11-24', short: 'HIPS bend checks', title: 'HIPS bend checks from the 19 Nov meeting: every IMPROVE filter and the curve fitted to single filters, the curve in Fabs against EC, and Addis and Delhi below an optical-depth cut with the MAC for slope 1' },
+  { key: 'hips-warren', date: '2026-11-24', short: 'Warren’s deposit model', title: 'Warren White’s deposit model and ours: whether ours is an extreme version of his, what each does to Addis and the network, how much SPARTAN’s unknown support screen matters, and the answers to what Ann asked on 19 Nov' },
+  { key: 'hips-story', date: '2026-11-19', short: 'HIPS across SPARTAN', title: 'Linearising HIPS across SPARTAN: the effect, the fix, where it is expected and seen, and the same filters before and after when it is applied per filter or per site' },
+  ...SPEC_MEETINGS.map((m) => ({ key: m.id, date: m.date, short: m.short, title: m.title })),
+].sort((a, b) => b.date.localeCompare(a.date)).map(({ date, ...m }) => ({ ...m, label: meetingLabel(date, 'short' in m ? m.short : undefined) }))
 type MeetingKey = string
 /** the header's page menu (components/NavMenu): tabs in groups, the meeting pages under Meetings */
 const tabItem = (key: string): NavItem[] => TABS.filter((t) => t.key === key && shared(t.key))
@@ -199,10 +201,10 @@ const tabItem = (key: string): NavItem[] => TABS.filter((t) => t.key === key && 
  * The Investigations tab's areas, in card and menu order: tabs with pages of their own (each drawn under
  * components/AreaHeader). Every compiled section's tab is one, so a new section joins without a change here.
  */
-const AREA_TABS = [...new Set(['meeting', 'experimental', 'research', 'ml', 'aethalometer', ...SECTION_TABS.keys(), 'availability', 'census'])].filter(shared)
+const AREA_TABS = [...new Set(['meeting', ...TOPIC_TABS, 'research', 'ml', 'aethalometer', ...SECTION_TABS.keys(), 'availability', 'census'])].filter(shared)
 const areaPages = (t: string): readonly AreaPage[] =>
-  t === 'meeting' ? MEETINGS : t === 'experimental' ? LISTED_EXPERIMENTS : t === 'availability' ? AVAILABILITY_VIEWS : t === 'census' ? CENSUS_PAGES
-    : (SECTION_TABS.get(t)?.pages ?? []).filter((p) => !p.hidden)
+  t === 'meeting' ? MEETINGS : isTopicTab(t) ? experimentsOf(t) : t === 'availability' ? AVAILABILITY_VIEWS : t === 'census' ? CENSUS_PAGES
+    : SECTION_TABS.get(t)?.pages ?? []
 /** the Census is one page */
 const CENSUS_PAGES: AreaPage[] = [{ key: 'census', label: 'Notebook chart census', title: 'Every figure-producing notebook cell, classified by chart type, against what the gallery already draws' }]
 const tabTitle = (t: string) => { const x = TABS.find((y) => y.key === t); return x && 'title' in x ? x.title : '' }
@@ -255,20 +257,30 @@ const AVAILABILITY_KEYS = AVAILABILITY_VIEWS.map((v) => v.key)
 const OTHER_SITE = '__other_site'
 
 /** what the ⌘K search offers: the tabs this build shows (lib/headerNav) */
-const NAV_TABS = TABS.filter((t) => shared(t.key) && !('hidden' in t && t.hidden) && !UNLISTED_TABS.has(t.key)).map((t) => ({ key: t.key as string, label: t.label as string, title: 'title' in t ? t.title as string : undefined,
+const NAV_TABS = TABS.filter((t) => shared(t.key) && !UNLISTED_TABS.has(t.key)).map((t) => ({ key: t.key as string, label: t.label as string, title: 'title' in t ? t.title as string : undefined,
   // the Dashboard opens from its own header button (DashboardButton), and the search lists it with the charts
   group: t.key === 'dashboard' ? 'Charts' : NAV_GROUPS.find((g) => g.items.some((i) => i.tab === t.key))?.label ?? 'Investigations' }))
 // Keep existing #tab=satoshi links working under the shared Meeting tab.
 const tabFromParams = (p: URLSearchParams): TabKey =>
   p.get('tab') === 'satoshi' && shared('meeting') ? 'meeting' : isTab(p.get('tab')) ? p.get('tab') as TabKey : LANDING_TAB
 /** the open page of a flagged section, with the Samples it is presented on (lib/samplePresets); null elsewhere */
-const presetPage = (tab: string, page: string) => {
+const presetPage = (tab: string, page: string, meeting = '') => {
+  // a meeting page with its own Samples (lib/gallerySamples MEETING_PRESETS: the HIPS pages)
+  if (tab === 'meeting') { const preset = MEETING_PRESETS[meeting]; return preset ? { scope: `meeting/${meeting}`, preset } : null }
   const t = SECTION_TABS.get(tab)
   const key = t?.pages.some((p) => p.key === page) ? page : t ? defaultPage(t.pages) : ''
   const preset = t?.pages.find((p) => p.key === key)?.samples
   return preset ? { scope: `${tab}/${key}`, preset } : null
 }
-const experimentFromParams = (p: URLSearchParams): string => EXPERIMENTS.find((e) => e.key === p.get('xp'))?.key ?? DEFAULT_EXPERIMENT
+/** the open page of a topic area: the link's `xp` when it is one of the area's pages, else the area's first */
+const experimentFromParams = (p: URLSearchParams): string => {
+  const t = p.get('tab')
+  if (!isTopicTab(t)) return ''
+  const xp = p.get('xp') ?? ''
+  return areaOfExperiment(xp) === t ? xp : defaultExperiment(t)
+}
+/** the page to show on a topic tab: the state's when it belongs to that area, else the area's first page */
+const experimentFor = (tab: string, experiment: string) => (isTopicTab(tab) ? (areaOfExperiment(experiment) === tab ? experiment : defaultExperiment(tab)) : experiment)
 const meetingFromParams = (p: URLSearchParams): MeetingKey =>
   p.get('tab') === 'satoshi' ? 'satoshi' : MEETINGS.find((m) => m.key === p.get('meeting'))?.key ?? 'followup'
 
@@ -324,14 +336,15 @@ const parseWhy = (v: string | null): Record<string, string> => {
 const parseMac = (v: string | null): number | null => { const n = Number(v); return v && Number.isFinite(n) && n > 0 ? n : null }
 /** `hips` in the URL: the ceiling HIPS is linearised with (lib/viewFields, lib/hipsLinearise); absent: HIPS as measured */
 const parseCeiling = (v: string | null): number | null => { const n = Number(v); return v && Number.isFinite(n) && n >= 1 && n <= 5 ? n : null }
+/** `hipsat` in the URL: the sites that view covers (lib/hipsLinearise HIPS_SCOPES); absent: every site */
 
 const parseSpartanSel = (v: string | null): string[] | 'all' | null =>
   v == null || v === '' ? null : v === '*' ? 'all' : v === '-' ? [] : v.split(',').filter(Boolean)
 
 /** tabs whose charts can draw a whole network (Filters sidebar → network) */
-const NETWORK_TABS = ['dashboard', 'builder', 'correlation', 'distribution', 'evolution', 'ranking', 'partOfWhole', 'map', 'weather', 'aeronet', 'aethalometer', 'research'] as const
+const NETWORK_TABS = ['dashboard', 'builder', 'correlation', 'distribution', 'evolution', 'ranking', 'partOfWhole', 'map', 'weather', 'aeronet', 'aethalometer', 'research', 'flow'] as const
 const FILTERS: SubsetCaps = { seasons: true, sites: true, excluded: true, dates: true, fields: 'single', datasetLabel: 'SPARTAN filters' }
-const CAPS: Record<Exclude<TabKey, 'investigations' | 'custom' | 'availability' | 'census' | 'baseline' | 'similarity' | 'meeting' | 'blanks' | 'experimental' | 'ml'>, SubsetCaps> = {
+const CAPS: Record<Exclude<TabKey, 'investigations' | 'custom' | 'availability' | 'census' | 'baseline' | 'similarity' | 'meeting' | 'blanks' | TopicTab | 'ml'>, SubsetCaps> = {
   correlation: { ...FILTERS, fields: 'pair', networks: true, fits: true },
   // each tile picks its own fields
   dashboard: { ...FILTERS, fields: 'none', networks: true, fits: true, mac: true },
@@ -345,7 +358,7 @@ const CAPS: Record<Exclude<TabKey, 'investigations' | 'custom' | 'availability' 
   aethalometer: { ...FILTERS, networks: true, fits: true },
   research: { ...FILTERS, networks: true, fits: true },
   map: FILTERS,
-  flow: { ...FILTERS, fields: 'none' },
+  flow: { ...FILTERS, fields: 'none', networks: true },
   pmf: {
     fits: true,
     seasons: true,
@@ -420,7 +433,7 @@ export default function App() {
   const builderEnabled = useChartBuilderEnabled()
   const navTabs = useMemo(() => NAV_TABS.filter(t => t.key !== 'builder' || builderEnabled), [builderEnabled])
   // a link that does not say which samples it wants opens on the page's own (lib/samplePresets)
-  const init = useMemo(() => { const p = readParams(); return withPreset(p, presetPage(tabFromParams(p), p.get('aep') ?? '')?.preset) }, [])
+  const init = useMemo(() => { const p = readParams(); return withPreset(p, presetPage(tabFromParams(p), p.get('aep') ?? '', meetingFromParams(p))?.preset) }, [])
   const [tab, setTab] = useState<TabKey>(() => tabFromParams(init))
   const [dashboardCalibration, setDashboardCalibration] = useState(false)
   const { data, error, calibrationLoading, calibrationError, retryCalibration } = useGalleryData(
@@ -456,13 +469,13 @@ export default function App() {
     if (t === 'meeting') setMeeting(x)
     else if (SECTION_TABS.has(t)) setSectionPage(x)
     else if (t === 'availability') setAvailRef.current(x)
-    else if (t === 'experimental') setExperiment(x)
+    else if (isTopicTab(t)) setExperiment(x)
   }, [])
   // the page the Dashboard button returns to: the last one open before the Dashboard (the landing tab for a link straight to it)
   const beforeDash = useRef<{ tab: string; sub?: string }>({ tab: LANDING_TAB })
   useEffect(() => {
     if (tab === 'dashboard') return
-    const sub = tab === 'meeting' ? meeting : tab === 'experimental' ? experiment : tab === 'availability' ? availView : SECTION_TABS.has(tab) ? sectionPage || undefined : undefined
+    const sub = tab === 'meeting' ? meeting : isTopicTab(tab) ? experimentFor(tab, experiment) : tab === 'availability' ? availView : SECTION_TABS.has(tab) ? sectionPage || undefined : undefined
     beforeDash.current = { tab, sub }
   }, [tab, meeting, experiment, availView, sectionPage])
   const toggleDash = useCallback(() => {
@@ -523,6 +536,8 @@ export default function App() {
   const [pmfOnly, setPmfOnly] = useState(init.get('pmfonly') === '1')
   // hide filters whose black carbon is the reflectometer's (lib/ssrFilters): '' keeps them
   const [ssrHide, setSsrHide] = useState<SsrHide>(() => parseSsrHide(init.get('ssr')))
+  // the focus sites' filters: every one the gallery has (default) or the original study table's only (lib/filterSet)
+  const [filterSet, setFilterSet] = useState<FilterSet>(() => parseFilterSet(init.get('fset')))
   const [dateRange, setDateRange] = useState<DateRange | null>(
     init.get('from') && init.get('to') ? [init.get('from')!, init.get('to')!] : null
   )
@@ -540,6 +555,15 @@ export default function App() {
   const [mac, setMac] = useState<number | null>(() => parseMac(init.get('mac')))
   const [basis, setBasis] = useState<Basis>(init.get('basis') === 'mass' ? 'mass' : 'conc')
   const [hipsCeiling, setHipsCeiling] = useState<number | null>(() => parseCeiling(init.get('hips')))
+  const [hipsScope, setHipsScope] = useState<HipsScope>(() => parseHipsScope(init.get('hipsat')))
+  // under "Filters past a τ", the optical depth filters are linearised from (`hipscut`; the side panel's HipsControl sets it)
+  const [hipsCutText] = useSearchParam<string>('hipscut', '')
+  const hipsCut = parseHipsCut(hipsCutText)
+  // the model that linearises (`hipsm`: our ceiling, or White's screen at α `hipsa`); the side panel's HipsControl sets both.
+  // `hips` (the ceiling) still says whether the view is on, so a link from before the model choice opens as it did
+  const [hipsModelKey] = useSearchParam<HipsModelKey>('hipsm', 'ceiling', HIPS_MODEL_KEYS)
+  const [hipsAlphaText] = useSearchParam<string>('hipsa', '')
+  const hipsModel = parseHipsModel(hipsModelKey), hipsAlpha = parseHipsAlpha(hipsAlphaText)
   // meeting pages: as presented (default) or following the gallery (lib/presentation); ?mview=exploring
   const [presentation, setPresentation] = useSearchParam<Presentation>('mview', 'presented', ['presented', 'exploring'])
   // one chart at a time (lib/singleView); the Dashboard presents its own way
@@ -633,13 +657,14 @@ export default function App() {
     pmfon: pmfOn ? '1' : null,
     pmfonly: pmfOnly ? '1' : null,
     ssr: ssrHide || null,
+    fset: filterSetParam(filterSet),
     from: dateRange?.[0],
     to: dateRange?.[1],
     excl: exclModeParam(exclMode),
     incl: !includeExcluded && inclIds.size ? [...inclIds].join(',') : null,
-  }), [convention, customSeasons, rainRule, calVariants, activeSeasons, activeSites, network, spartanSel, improveSites, pmfScheme, activePmf, seasonsOn, pmfOn, pmfOnly, ssrHide, dateRange, exclMode, includeExcluded, inclIds])
+  }), [convention, customSeasons, rainRule, calVariants, activeSeasons, activeSites, network, spartanSel, improveSites, pmfScheme, activePmf, seasonsOn, pmfOn, pmfOnly, ssrHide, filterSet, dateRange, exclMode, includeExcluded, inclIds])
   const samplesNow = useMemo(() => samplesIn({ get: (k) => sampleValues[k] ?? null }), [sampleValues])
-  const openPreset = useMemo(() => presetPage(tab, sectionPage), [tab, sectionPage])
+  const openPreset = useMemo(() => presetPage(tab, sectionPage, meeting), [tab, sectionPage, meeting])
 
   // set the Samples from a URL's keys (a link, a page's preset, a remembered set); hand exclusions stay as they are
   const applySamples = useCallback((p: URLSearchParams) => {
@@ -658,6 +683,7 @@ export default function App() {
     setPmfOn(p.get('pmfon') === '1')
     setPmfOnly(p.get('pmfonly') === '1')
     setSsrHide(parseSsrHide(p.get('ssr')))
+    setFilterSet(parseFilterSet(p.get('fset')))
     setDateRange(p.get('from') && p.get('to') ? [p.get('from')!, p.get('to')!] : null)
     setExclMode(parseExclMode(p.get('excl')))
     setInclIds(idSet(p.get('incl')) ?? new Set())
@@ -685,7 +711,7 @@ export default function App() {
     writeParams({
       tab,
       meeting: tab === 'meeting' && meeting !== 'followup' ? meeting : null,
-      xp: tab === 'experimental' && experiment !== DEFAULT_EXPERIMENT ? experiment : null,
+      xp: isTopicTab(tab) && experimentFor(tab, experiment) !== defaultExperiment(tab) ? experimentFor(tab, experiment) : null,
       sec: tab === 'custom' ? sec : null,
       aep: SECTION_TABS.has(tab) && sectionPage && sectionPage !== defaultPage(SECTION_TABS.get(tab)!.pages) ? sectionPage : null,
       fits: estimatorParam(estimators),
@@ -707,20 +733,21 @@ export default function App() {
       mac: mac !== null ? String(mac) : null,
       basis: basis === 'mass' ? 'mass' : null,
       hips: hipsCeiling !== null ? String(hipsCeiling) : null,
+      hipsat: hipsCeiling !== null && hipsScope !== 'all' ? hipsScope : null,
       pin: pinnedId,
       eq: axes.identity ? null : '0',
       ax: axes.mode !== DEFAULT_AXES.mode ? axes.mode : null,
       log: axes.log ? '1' : null,
       pax: PAX_PARAM[axes.panels ?? 'Shared'],
     })
-  }, [tab, meeting, sec, experiment, sectionPage, estimators, showCI, sampleValues, samplesNow, openPreset, siteSeasons, siteRules, dropIds, dropWhyParam, keepIds, ftirBaseline, xField, yField, field, dash, ratios, groupings, mac, basis, hipsCeiling, pinnedId, axes])
+  }, [tab, meeting, sec, experiment, sectionPage, estimators, showCI, sampleValues, samplesNow, openPreset, siteSeasons, siteRules, dropIds, dropWhyParam, keepIds, ftirBaseline, xField, yField, field, dash, ratios, groupings, mac, basis, hipsCeiling, hipsScope, pinnedId, axes])
 
   // A pasted link, the back button, or an edited hash should all apply —
   // not just the hash that was there on first load.
   useEffect(() => {
     const onHash = () => {
       const p = readParams()
-      const page = presetPage(tabFromParams(p), p.get('aep') ?? '')
+      const page = presetPage(tabFromParams(p), p.get('aep') ?? '', meetingFromParams(p))
       linkSamples.current = linkSetsSamples(p) ? { scope: page?.scope ?? '', samples: samplesIn(p) } : null
       setEstimators(parseEstimators(p.get('fits')))
       setShowCI(p.get('ci') === '1')
@@ -728,7 +755,7 @@ export default function App() {
         setTab(tabFromParams(p))
         if (tabFromParams(p) === 'meeting') setMeeting(meetingFromParams(p))
         if (tabFromParams(p) === 'custom') setSec(p.get('sec'))
-        if (tabFromParams(p) === 'experimental') setExperiment(experimentFromParams(p))
+        if (isTopicTab(tabFromParams(p))) setExperiment(experimentFromParams(p))
         if (SECTION_TABS.has(tabFromParams(p))) setSectionPage(p.get('aep') ?? '')
       }
       setSiteSeasons(parseSiteSeasons(p.get('sse')) ?? readSavedSiteSeasons())
@@ -747,6 +774,7 @@ export default function App() {
       setMac(parseMac(p.get('mac')))
       setBasis(p.get('basis') === 'mass' ? 'mass' : 'conc')
       setHipsCeiling(parseCeiling(p.get('hips')))
+      setHipsScope(parseHipsScope(p.get('hipsat')))
       setPinnedId(p.get('pin'))
       setAxes({
         identity: p.get('eq') !== '0',
@@ -761,6 +789,8 @@ export default function App() {
 
   // The network only applies on the chart tabs; everything else always shows the focus sites.
   const net: Network = (NETWORK_TABS as readonly string[]).includes(tab) ? network : 'focus'
+  // the Samples for pages without the Samples panel (lib/gallerySamples): the meeting pages' network and sites
+  const gallerySamples = useMemo(() => ({ network, setNetwork, spartanSites: spartanSel }), [network, spartanSel])
   const spartanSource = useSpartanSource()
   const netData = useNetworkData(net, improveSites, spartanSel ?? data?.meta.sites.map(s => s.code) ?? [], spartanSource.source, spartanSource.revision)
   // the chosen network's sites, rows and fields: independent of which sites are picked, so a site
@@ -802,7 +832,7 @@ export default function App() {
   const aeronet = useAeronet(weatherCodes)
   // and the compiled sections' own per-filter fields (the aethalometer); none in a build that omits them,
   // and an unlisted section's only on its own tab, so the other tabs' pickers don't show its group
-  const instrumentFields = instruments.useFields(instruments.tabs.some((t) => UNLISTED.has(t.key)) && !instruments.tabs.some((t) => t.key === tab) ? [] : weatherCodes)
+  const instrumentFields = instruments.useFields(instruments.tabs.some((t) => UNLISTED_TABS.has(t.key)) && !instruments.tabs.some((t) => t.key === tab) ? [] : weatherCodes)
   // the pick on top: the chosen sites, coloured in selection order (`paint` gives a row its site's colour)
   const netView = useMemo(() => {
     if (!netBase) return null
@@ -818,7 +848,7 @@ export default function App() {
     const paint = (name: string) => colour.get(name)
     const all = sites.map((x) => ({ ...x, color: paint(x.name) ?? '#9aa5b1' }))
     const chosenNames = new Set(all.filter((x) => chosenCodes.has(x.code)).map((x) => x.name))
-    // counts in the field pickers follow the exclusion toggle, like every chart (Addis: 189, not 190)
+    // counts in the field pickers follow the exclusion toggle, like every chart (Addis on SPARTAN: 247, not 248; Published set: 189, not 190)
     const inChosen = rows.filter((r) => chosenNames.has(r.site) && exclIn(r))
     const coverage = Object.fromEntries(fields.map((f) => [f, inChosen.filter((r) => typeof r[f] === 'number').length]))
     return { ...netBase, all, chosen: all.filter((x) => chosenCodes.has(x.code)), chosenCodes, chosenNames, nSpartan: spartanCodes.length, paint, coverage }
@@ -841,7 +871,8 @@ export default function App() {
   useEffect(() => {
     if (!data || (netView && !netView.fields.length)) return
     // weather and AERONET fields (lib/weather, lib/aeronet) load on their own, after this first check, so they are known by name
-    const ok = (f: string) => activeFields.includes(f) || ratioFields.includes(f) || isPmfField(f) || /\((ERA5|station|AERONET|aethalometer)\)$/.test(f)
+    // so are the HIPS loading fields, which the network rows are given (lib/viewFields withHipsLoading)
+    const ok = (f: string) => activeFields.includes(f) || ratioFields.includes(f) || isPmfField(f) || /\((ERA5|station|AERONET|aethalometer)\)$/.test(f) || (!!netView && f in HIPS_LOADING_UNITS)
     const d = NETWORK_DEFAULTS[net]
     if (!ok(xField)) setXField(ok(d.x) ? d.x : activeFields[0])
     if (!ok(yField)) setYField(ok(d.y) ? d.y : activeFields[1] ?? activeFields[0])
@@ -962,9 +993,12 @@ export default function App() {
     [dateRange]
   )
 
+  // the reader's view (lib/viewFields): MAC, mass per filter, ratios; the drawer keeps the exported values
+  const exportMac = data?.meta.mac_value ?? 10
   // Rows after the exclusion toggle and calendar relabel — the brush draws these.
   const rawSourceRows = useMemo(() => {
-    const base = netBase ? netBase.rows : focusRows
+    // network rows get the PM10 marks the study table's rows got on load (lib/nonPm25)
+    const base = netBase ? markNonPm25(netBase.rows, data?.nonPm25) : focusRows
     // the network's rows get their spline / VIBES FTIR EC too (focus rows already carry theirs)
     const rows = !baselines ? base : base.map((r) => {
       const b = baselines.rows[r.id]
@@ -985,17 +1019,21 @@ export default function App() {
       const a = instrumentFields.rows[r.id]
       return a ? { ...r, ...Object.fromEntries(instrumentFields.fields.map((f, i) => [f, a[i]])) } : r
     })
-    return withPmf(withSections, data?.pmf ?? null, pmfScheme)
-  }, [netBase, focusRows, weather, aeronet, instrumentFields, data, pmfScheme, baselines])
-  // the reader's view (lib/viewFields): MAC, mass per filter, ratios; the drawer keeps the exported values
-  const exportMac = data?.meta.mac_value ?? 10
+    const withSources = withPmf(withSections, data?.pmf ?? null, pmfScheme)
+    // the network rows carry the sampled volume, so each filter gets its HIPS optical depth and expected under-read
+    return netBase ? withHipsLoading(withSources, exportMac) : withSources
+  }, [netBase, focusRows, weather, aeronet, instrumentFields, data, pmfScheme, baselines, exportMac])
   // HIPS linearised (lib/hipsLinearise) needs each filter's sampled volume, which the network rows carry and the
   // bundled focus rows do not, so it applies on the network tabs; the other tabs stay as measured and say so
   const hipsOn = hipsCeiling !== null && net !== 'focus'
+  // how dark each loaded site's filters are (the export's exclusions left out, as in the 11 Nov screen), and the
+  // sites the view's scope covers: every site, those where the bend is expected, or those where it is seen
+  const hipsExposure = useMemo(() => siteExposure(netBase ? rawSourceRows.filter((r) => !r.excluded && r.code).map((r) => ({ code: r.code as string, tau: r[HIPS_TAU] as number })) : []), [netBase, rawSourceRows])
+  const hipsSites = useMemo(() => (hipsOn ? scopeSites(hipsScope, hipsExposure) : null), [hipsOn, hipsScope, hipsExposure])
   const viewOpts = useMemo(() => ({
-    mac: mac ?? exportMac, exportMac, basis, ratios: ratioView.all, hipsCeiling: hipsOn ? hipsCeiling : null,
+    mac: mac ?? exportMac, exportMac, basis, ratios: ratioView.all, hipsCeiling: hipsOn ? hipsCeiling : null, hipsModel, hipsAlpha, hipsScope: hipsOn ? hipsScope : 'all' as const, hipsSites, hipsCut,
     units: { ...(netBase ? netBase.field_units : data?.meta.field_units ?? {}), ...(weather?.field_units ?? {}), ...(aeronet?.field_units ?? {}), ...(instrumentFields?.field_units ?? {}), [FTIR_VARIANT.spline]: 'ug/m3', [FTIR_VARIANT.vibes]: 'ug/m3', [FTIR_VARIANT.anchored]: 'ug/m3', [FTIR_VARIANT.epo]: 'ug/m3' },
-  }), [mac, exportMac, basis, hipsOn, hipsCeiling, ratioView, netBase, data, weather, aeronet, instrumentFields])
+  }), [mac, exportMac, basis, hipsOn, hipsCeiling, hipsModel, hipsAlpha, hipsScope, hipsSites, hipsCut, ratioView, netBase, data, weather, aeronet, instrumentFields])
   const plainSourceRows = useMemo(() => viewRows(rawSourceRows, viewOpts), [rawSourceRows, viewOpts])
   // the site colours go on last, so a site pick repaints the rows without rebuilding them; the
   // lookups, counts and drawers (colours from meta.sites) take the rows unpainted
@@ -1013,7 +1051,7 @@ export default function App() {
   const dashboardReferenceRows = useMemo(() => plainSourceRows.map(r => ({ ...r, season: seasonForFilter(r) })), [plainSourceRows, seasonForFilter])
   const paintedSourceRows = useMemo(() => (tab === 'meeting' || tab === 'calibration' || tab === 'dashboard' ? paintRows(sourceRows, paint) : sourceRows), [tab, sourceRows, paint])
   // a meeting page as presented: the reader's ratios, but MAC as exported and µg/m³
-  const presentOpts = useMemo(() => ({ ...viewOpts, mac: exportMac, basis: 'conc' as const, hipsCeiling: null }), [viewOpts, exportMac])
+  const presentOpts = useMemo(() => ({ ...viewOpts, mac: exportMac, basis: 'conc' as const, hipsCeiling: null, hipsScope: 'all' as const, hipsSites: null }), [viewOpts, exportMac])
   const presentRows = useMemo(() => (tab === 'meeting' && presentation === 'presented' ? paintRows(viewRows(rawSourceRows, presentOpts), paint) : paintedSourceRows),
     [tab, presentation, rawSourceRows, presentOpts, paintedSourceRows, paint])
   const sourceById = useMemo(() => new Map(sourceRows.map((r) => [r.id, r])), [sourceRows])
@@ -1029,13 +1067,21 @@ export default function App() {
   const baseRows = useMemo(() => paintRows(plainBaseRows, paint), [plainBaseRows, paint])
   // how many filters in view carry each ratio, for the pickers' counts and the dialog
   const inViewRows = useMemo(() => (netView ? baseRows.filter((r) => netView.chosenNames.has(r.site)) : baseRows), [baseRows, netView])
-  // HIPS linearised: how many of the filters in view with HIPS got a linearised value (the rest have no sampled volume or sit past the ceiling)
-  const withHips = useMemo<[number, number] | undefined>(() => {
+  // HIPS linearised: of the filters in view with HIPS, how many got a linearised value, how many sit at a site outside
+  // the scope and stay as measured, and how many dropped out (no sampled volume, or past the ceiling); then the
+  // sites in view on either side of the scope, darkest first
+  const hipsView = useMemo<HipsViewState | undefined>(() => {
     if (!hipsOn) return undefined
     const hasHips = (r: FilterRow) => typeof r['HIPS Fabs'] === 'number' || typeof r['BC (public HIPS)'] === 'number'
     const measured = new Set(rawSourceRows.filter(hasHips).map((r) => r.id))
-    return [inViewRows.filter(hasHips).length, inViewRows.filter((r) => measured.has(r.id)).length]
-  }, [hipsOn, rawSourceRows, inViewRows])
+    const own = inViewRows.filter((r) => measured.has(r.id))
+    const lighter = (r: FilterRow) => hipsScope === 'past' && typeof r[HIPS_TAU] === 'number' && (r[HIPS_TAU] as number) < hipsCut
+    const inScope = (r: FilterRow) => (!hipsSites || hipsSites.has(r.code as string)) && !lighter(r)
+    const linearised = own.filter((r) => inScope(r) && hasHips(r)).length, asMeasured = own.filter((r) => !inScope(r)).length
+    const sites = (netView?.chosen ?? []).flatMap((x) => { const e = hipsExposure.get(x.code); return e ? [{ name: x.name, underRead: e.underRead, on: !hipsSites || hipsSites.has(x.code), reading: siteReading(x.code)?.reading }] : [] })
+      .sort((a, b) => b.underRead - a.underRead)
+    return { scope: hipsScope, cut: hipsCut, model: hipsModel, linearised, asMeasured, dropped: own.length - linearised - asMeasured, sites }
+  }, [hipsOn, hipsModel, hipsScope, hipsSites, hipsCut, hipsExposure, rawSourceRows, inViewRows, netView])
   const ratioCoverage = useMemo(() => Object.fromEntries(ratioFields.map((f) => [f, inViewRows.filter((r) => typeof r[f] === 'number').length])), [ratioFields, inViewRows])
   const countRatio = useCallback((d: RatioDef) =>
     inViewRows.filter((r) => typeof r[d.num] === 'number' && typeof r[d.den] === 'number' && r[d.den] !== 0).length, [inViewRows])
@@ -1074,7 +1120,14 @@ export default function App() {
   const chartPmf = (NETWORK_TABS as readonly string[]).includes(tab) && !!pmfKeep
   const inChartPmf = useCallback((r: FilterRow) => !chartPmf || (r.code !== pmfSite ? !pmfOnly : pmfKeep!.has(String(r[PMF_SOURCE] ?? NO_PMF))),
     [chartPmf, pmfSite, pmfKeep, pmfOnly])
-  const inSsr = useMemo(() => keepUnderSsr(ssrHide), [ssrHide])
+  const inSsrOnly = useMemo(() => keepUnderSsr(ssrHide), [ssrHide])
+  // Samples → filter set (lib/filterSet): the original study table's ids and the focus sites' codes
+  const publishedIds = useMemo(() => new Set((data?.filters.rows ?? []).map((r) => r.id)), [data])
+  const focusSiteCodes = useMemo(() => new Set((data?.meta.sites ?? []).map((s) => s.code)), [data])
+  const isOutsidePublished = useCallback((id: string | null | undefined) => filterSet === 'pub' && outsidePublished(id, focusSiteCodes, publishedIds),
+    [filterSet, focusSiteCodes, publishedIds])
+  // the row filters share one predicate with the SSR switch, so every list below follows both
+  const inSsr = useCallback((r: FilterRow) => inSsrOnly(r) && !isOutsidePublished(r.id), [inSsrOnly, isOutsidePublished])
   // a site with PMF is among the picked ones: the chart tabs then offer the PMF section
   const pmfSiteInView = useMemo(() => !!pmfSite && baseRows.some((r) => r.code === pmfSite && (netView ? netView.chosenNames.has(r.site) : !activeSites || activeSites.has(r.site))),
     [pmfSite, baseRows, netView, activeSites])
@@ -1082,6 +1135,12 @@ export default function App() {
   // the picked sites' SSR filters: the Samples panel offers to hide them only while there are any
   const ssrInView = useMemo(() => ssrCounts(baseRows.filter((r) => (netView ? netView.chosenNames.has(r.site) : !activeSites || activeSites.has(r.site)))),
     [baseRows, netView, activeSites])
+
+  // the picked focus sites' filters under each filter set (Samples → filter set offers the switch while there are any)
+  const focusInView = useMemo(() => {
+    const inView = baseRows.filter((r) => focusSiteCodes.has(r.code) && (netView ? netView.chosenNames.has(r.site) : !activeSites || activeSites.has(r.site)))
+    return { all: inView.length, pub: inView.filter((r) => publishedIds.has(r.id)).length }
+  }, [baseRows, focusSiteCodes, publishedIds, netView, activeSites])
 
   // what the date brush draws: every filter except the date cut, so its range follows the picked sites
   const brushRows = useMemo(
@@ -1133,9 +1192,17 @@ export default function App() {
   }, [inRange, netView, activeSites, chartPmf, pmfSite, pmfOnly, seasonOf, seasonSel])
   const knownFilter = useCallback((id: string) => sourceById.has(id) || sourceById.has(baseFilterId(id)), [sourceById])
   const markReason = useCallback((id: string) => {
+    if (isOutsidePublished(id)) return OUTSIDE_PUBLISHED
     const r = sourceById.get(id) ?? sourceById.get(baseFilterId(id))
-    return exclusionReason(r ?? { id }, exclState) ?? (r ? null : exclusionReason({ id: baseFilterId(id) }, exclState))
-  }, [sourceById, exclState])
+    if (r) return exclusionReason(r, exclState)
+    // a PM10 filter with no gallery row (an export's own ids): out like ETAD-0248 (Include puts it back)
+    const pm = nonPm25Reason(id, data?.nonPm25)
+    if (pm) return exclusionReason({ id: baseFilterId(id), excluded: true, exclusion_reason: pm }, exclState)
+    return exclusionReason({ id }, exclState) ?? exclusionReason({ id: baseFilterId(id) }, exclState)
+  }, [sourceById, exclState, isOutsidePublished, data])
+  // pages that draw a fixed export's own filters (the HIPS linearise table) keep those markReason leaves in
+  const keepFilter = useCallback((id: string) => markReason(id) === null, [markReason])
+  const samplesContext = useMemo(() => ({ ...gallerySamples, filterSet, keepFilter }), [gallerySamples, filterSet, keepFilter])
 
   // every filter of the sites in view, before the date, season and exclusion filters: what a site measured at
   // all, so the dashboard can tell a field the site never measured from one this view's filters leave out
@@ -1234,6 +1301,13 @@ export default function App() {
   // the ChemSpec carbon restates EC / OC (FTIR): keep the values in the rows, out of every picker
   meta.fields = meta.fields.filter((f) => !HIDDEN_DUPLICATES.includes(f))
   meta.field_groups = (meta.field_groups ?? []).map((g) => ({ ...g, fields: g.fields.filter((f) => !HIDDEN_DUPLICATES.includes(f)) })).filter((g) => g.fields.length)
+  // each filter's HIPS loading (lib/viewFields withHipsLoading) joins the pickers where the rows carry a sampled volume
+  const loadingPresent = netView ? Object.keys(HIPS_LOADING_UNITS).filter((f) => sourceRows.some((r) => typeof r[f] === 'number')) : []
+  if (loadingPresent.length) {
+    meta.fields = [...meta.fields, ...loadingPresent.filter((f) => !meta.fields.includes(f))]
+    meta.field_units = { ...meta.field_units, ...HIPS_LOADING_UNITS }
+    meta.field_groups = [...(meta.field_groups ?? []).filter((g) => g.label !== HIPS_LOADING_GROUP), { label: HIPS_LOADING_GROUP, fields: loadingPresent }]
+  }
   // the weather fields join the pickers as their own group, after the measured ones
   if (weather) {
     const present = weather.fields.filter((f) => sourceRows.some((r) => typeof r[f] === 'number'))
@@ -1280,9 +1354,11 @@ export default function App() {
   meta.mac_value = viewOpts.mac
   meta.basis = basis
   meta.hips_ceiling = hipsOn ? hipsCeiling : null
+  meta.hips_model = hipsOn ? hipsModel : null
+  meta.hips_alpha = hipsOn && hipsModel === 'alpha' ? hipsAlpha : null
   meta = stable('meta', meta)
   const presentMeta = presentation === 'presented'
-    ? stable('presentMeta', { ...meta, field_units: viewUnits({ ...presentOpts, units: drawerMeta.field_units }), mac_value: exportMac, basis: 'conc' as const, hips_ceiling: null })
+    ? stable('presentMeta', { ...meta, field_units: viewUnits({ ...presentOpts, units: drawerMeta.field_units }), mac_value: exportMac, basis: 'conc' as const, hips_ceiling: null, hips_model: null, hips_alpha: null })
     : meta
   const eff = (f: string) => (f === 'EC (FTIR)' && ftirBaseline !== 'none' ? FTIR_VARIANT[ftirBaseline] : f)
   const xEff = eff(xField), yEff = eff(yField), fieldEff = eff(field)
@@ -1290,14 +1366,14 @@ export default function App() {
   const nav = (
     <nav className="nav" aria-label="Pages">
       <NavMenu groups={navGroups(tab, builderEnabled)} tab={tab} meeting={meeting} onPick={(i) => openTab(i.tab, i.meeting, i.sub)}
-        sub={SECTION_TABS.has(tab) ? sectionPage || defaultPage(SECTION_TABS.get(tab)!.pages) : tab === 'availability' ? availView : experiment} />
+        sub={SECTION_TABS.has(tab) ? sectionPage || defaultPage(SECTION_TABS.get(tab)!.pages) : tab === 'availability' ? availView : experimentFor(tab, experiment)} />
     </nav>
   )
 
   // the Dashboard's header draws the common filters from the same state and actions (components/dashboard/DashHeader)
   let dashFilters: DashFilters | null = null
   const subset = (() => {
-    if (tab === HUB_TAB || tab === 'custom' || tab === 'availability' || tab === 'census' || tab === 'baseline' || tab === 'similarity' || tab === 'meeting' || tab === 'blanks' || tab === 'experimental' || tab === 'ml') return null
+    if (tab === HUB_TAB || tab === 'custom' || tab === 'availability' || tab === 'census' || tab === 'baseline' || tab === 'similarity' || tab === 'meeting' || tab === 'blanks' || isTopicTab(tab) || tab === 'ml') return null
     const baseCaps = net === 'focus' ? CAPS[tab] : { ...CAPS[tab], datasetLabel: net === 'improve' ? 'IMPROVE samples' : net === 'both' ? 'SPARTAN filters + IMPROVE samples' : 'SPARTAN filters', excluded: sourceRows.some((r) => r.excluded) }
     // the chart tabs offer the PMF section while a site with PMF is picked
     const chartTab = (NETWORK_TABS as readonly string[]).includes(tab)
@@ -1346,7 +1422,10 @@ export default function App() {
 
     const state: SubsetState = {
       pagePreset: openPreset && { label: openPreset.preset.label, at: sameSamples(samplesNow, openPreset.preset.samples) && !dropIds.size && !keepIds },
-      basis, mac: viewOpts.mac, exportMac, hipsCeiling: hipsOn ? hipsCeiling : null, withHips,
+      // the Calibration tab linearises its saved runs itself, from each evaluation filter's Fabs and sampled volume
+      basis, mac: viewOpts.mac, exportMac, hipsCeiling: hipsOn || tab === 'calibration' ? hipsCeiling : null, hipsView,
+      hipsScope: tab === 'calibration' ? hipsScope : undefined,
+      hipsNote: tab === 'calibration' ? 'The saved configurations follow it: the crossplot, the blind-half check and the cross-site transfer are fitted again on each filter\'s linearised HIPS. The grid keeps one fitted line per configuration and stays as measured.' : undefined,
       pmfNote: chartTab && pmfSiteInView ? (pmfOnly ? `Only ${pmf?.site_name ?? 'the PMF site'}'s filters with a PMF day (${pmf?.n ?? 0} days) are drawn; sites without PMF are hidden.` : `Narrows ${pmf?.site_name ?? 'the PMF site'}'s filters only (${pmf?.n ?? 0} PMF days); other sites are unaffected.`) + ' Each source\'s share is also a measurement (PMF sources), and the scatterplot can colour by PMF source (Colour → Value).' : undefined,
       pmfOnly,
       withVolume: basis === 'mass' ? [inViewRows.filter((r) => typeof r[VOLUME] === 'number').length, inViewRows.length] : undefined,
@@ -1380,6 +1459,7 @@ export default function App() {
       pmfOn,
       pmfCounts,
       ssr: ssrInView.any > 0 ? { mode: ssrHide, ...ssrInView } : undefined,
+      filterSet: focusInView.all > 0 ? { mode: filterSet, ...focusInView } : undefined,
       network: net,
       chosenNetwork: network,
       dropped: dropIds.size,
@@ -1429,8 +1509,10 @@ export default function App() {
       onBasis: setBasis,
       onPmfOnly: setPmfOnly,
       onSsr: setSsrHide,
+      onFilterSet: setFilterSet,
       onMac: setMac,
       onHips: setHipsCeiling,
+      onHipsScope: setHipsScope,
       onConvention: (v) => {
         setConvention(v)
         setActiveSeasons(null)
@@ -1552,6 +1634,7 @@ export default function App() {
         setSeasonsOn(true)
         setPmfOn(false)
         setSsrHide('')
+        setFilterSet('all')
         setDateRange(null)
         setExclMode('hide')
         setInclIds(new Set())
@@ -1570,7 +1653,7 @@ export default function App() {
     <HeaderNavProvider tabs={navTabs} meetings={MEETINGS} open={openTab}>
     <RegressionProvider methods={estimators} setMethods={setEstimators} showCI={showCI} setShowCI={setShowCI}>
     <PrefsProvider>
-    <SingleViewProvider on={singleOn} setOn={setSingleOn} available={tab !== 'dashboard' && tab !== 'builder'} page={`${tab}/${meeting}/${experiment}/${sectionPage}`}>
+    <SingleViewProvider on={singleOn} setOn={setSingleOn} available={tab !== 'dashboard' && tab !== 'builder'} page={`${tab}/${meeting}/${experimentFor(tab, experiment)}/${sectionPage}`}>
     {/* Panel axes for every multi-panel crossplot (lib/panelAxes): the sidebar's setting, offered on each chart too */}
     <PanelAxesProvider value={axes.panels ?? 'Shared'} onChange={(panels) => setAxes((a) => ({ ...a, panels }))}>
     <ExportSitesProvider seasons={meta.seasons} sites={[...new Map([...rawMeta.sites, ...meta.sites].map(s => [s.code, s])).values()]}>
@@ -1584,6 +1667,8 @@ export default function App() {
     <GroupingsProvider meta={meta} rows={rows} list={groupings} onSave={saveGrouping} onRemove={removeGrouping}>
     {/* the MAC every chart reads (lib/mac useMac): the reader's, or the export's on a meeting page as presented */}
     <MacProvider mac={tab === 'meeting' && presentation === 'presented' ? exportMac : viewOpts.mac} exportMac={exportMac} lambda10={data?.calibration?.deming_lambda_mac10 ?? LAMBDA_10}>
+    {/* the HIPS view for pages that draw HIPS from their own exports, and which Plot settings the open page reads (lib/plotUse) */}
+    <PlotUseProvider hips={{ ceiling: tab === 'meeting' && presentation === 'presented' ? null : hipsCeiling, model: hipsModel, alpha: hipsAlpha, scope: hipsScope, cut: hipsCut }}>
     <FilterEditsProvider enabled dropped={dropIds} kept={keepIds}
       onDrop={dropFilters} onKeep={keepFilters} onRestore={restoreFilters} group={group} onGroup={setGroup}>
     {/* Filters → excluded: Mark — the excluded filters in view, drawn as × by the point charts, counted by none */}
@@ -1627,22 +1712,27 @@ export default function App() {
       {/* the address is set in the click, not after an await: a window opened later counts as a popup and is blocked */}
       {isEmbed() && !isEmbedChart() && <a className="embed-open" href="#" target="_blank" rel="noopener" onClick={(e) => { e.currentTarget.href = viewHref(currentView()) }}>Open in the gallery ↗</a>}
       {(NETWORK_TABS as readonly string[]).includes(tab) && <BrushBar onKeep={keepFilters} onDrop={dropFilters} />}
+      <GallerySamplesProvider value={samplesContext}>
       <Shell nav={nav} dash={tab === 'dashboard'} onDash={toggleDash} editsBadge={!subset}>
         {/* tabs without the Filters panel: a sidebar for the page's own controls, with the fits where the page fits */}
-        {subset ?? ((tab === 'baseline' || tab === 'blanks' || tab === 'meeting' || tab === 'experimental' || tab === 'similarity' || tab === 'ml')
+        {subset ?? ((tab === 'baseline' || tab === 'blanks' || tab === 'meeting' || isTopicTab(tab) || tab === 'similarity' || tab === 'ml')
           && <PageSidebar fits={tab === 'baseline' || meeting === 'followup' && tab === 'meeting'}
-            label={tab === 'similarity' ? 'Target' : tab === 'meeting' && ['hips-linearise', 'hips-parts'].includes(meeting) ? 'Page' : 'Samples'}
+            filterSet={tab === 'similarity' || tab === 'blanks' ? undefined : {
+              value: filterSet, onChange: setFilterSet,
+              note: tab === 'meeting' && presentation === 'presented' ? 'As presented keeps each figure\'s exported filters; switch the meeting figures to Exploring to apply this.' : undefined,
+            }}
+            label={tab === 'similarity' ? 'Target' : tab === 'meeting' && ['hips-linearise', 'hips-parts', 'hips-story', 'hips-checks', 'hips-warren'].includes(meeting) ? 'Page' : 'Samples'}
             // the tabs whose charts read HIPS BC get the MAC on a Plot tab, as the Samples-panel tabs do
-            mac={tab === 'ml' || tab === 'experimental' || tab === 'meeting' ? {
+            mac={tab === 'ml' || isTopicTab(tab) || tab === 'meeting' ? {
               value: viewOpts.mac, exportMac, onMac: setMac,
               note: tab === 'meeting' && presentation === 'presented' ? `As presented draws the export's MAC (${exportMac}); switch the meeting figures to Exploring to use this one.` : undefined,
-              hipsCeiling, onHips: setHipsCeiling,
+              hipsCeiling, onHips: setHipsCeiling, hipsScope, onHipsScope: setHipsScope,
             } : undefined} />)}
         {netData.error && (NETWORK_TABS as readonly string[]).includes(tab) && <div className="network-data-error" role="alert"><strong>The selected network data could not be loaded.</strong> {netData.error}
           <button className="btn" type="button" onClick={() => setNetwork('focus')}>Open bundled focus sites</button></div>}
         <LinkProblem />
         {tab === 'custom' && <SectionPage sec={sec} setSec={setSec} isTab={isOpenable} />}
-        {tab === HUB_TAB && <InvestigationsPage areas={HUB_AREAS} history={INVESTIGATION_HISTORY} canOpen={isOpenable} onOpen={(t, p) => openTab(t, undefined, p ?? AREAS.find((a) => a.tab === t)?.pages[0]?.key)} />}
+        {tab === HUB_TAB && <InvestigationsPage areas={HUB_AREAS} history={INVESTIGATION_HISTORY} questionRecords={research.questionRecords} canOpen={isOpenable} onOpen={(t, p) => openTab(t, undefined, p ?? AREAS.find((a) => a.tab === t)?.pages[0]?.key)} />}
         {tab === 'availability' && <DataAvailabilityPage />}
         {tab === 'builder' && <ChartBuilderPage rows={rows} meta={meta} enabled={builderEnabled} />}
         {tab === 'census' && <><AreaHeader area="Census" pages={CENSUS_PAGES} value="census" onPage={() => {}} /><CensusPage census={census} /></>}
@@ -1656,12 +1746,15 @@ export default function App() {
             : meeting === 'satoshi' ? <SatoshiFollowupPage />
             : meeting === 'hips-linearise' ? <HipsLinearisePage />
             : meeting === 'hips-parts' ? <HipsPartsPage />
+            : meeting === 'hips-story' ? <HipsStoryPage />
+            : meeting === 'hips-checks' ? <HipsChecksPage />
+            : meeting === 'hips-warren' ? <HipsWarrenPage />
             : <MeetingSpecPage key={meeting} spec={SPEC_MEETINGS.find((m) => m.id === meeting) ?? SPEC_MEETINGS[0]} />}
         </PresentationProvider>}
         {tab === 'blanks' && <BlanksPage />}
-        {tab === 'experimental' && <ExperimentalPage experiment={experiment} onPick={setExperiment} />}
+        {isTopicTab(tab) && <ExperimentalPage area={tab} label={TABS.find((t) => t.key === tab)!.label} experiment={experimentFor(tab, experiment)} onPick={setExperiment} />}
         {tab === 'baseline' && (calibrationLoading ? <p>Loading calibration data…</p> : <BaselineComparisonPage mac={viewOpts.mac} demingLambda={demingLambda(viewOpts.mac, data.calibration?.deming_lambda_mac10 ?? LAMBDA_10)} />)}
-        {tab === 'calibration' && (calibrationLoading ? <p>Loading calibration data…</p> : <CalibrationPage calib={data.calibration} runs={data.calibrationRuns} meta={drawerMeta} galleryRows={paintedSourceRows} sourceRows={rawSourceRows} galleryMeta={meta} knownIds={knownIds} seasonSel={seasonSel} pmfSel={pmfKeep} pmfLabelOfDate={pmfLabelOfDate} />)}
+        {tab === 'calibration' && (calibrationLoading ? <p>Loading calibration data…</p> : <CalibrationPage calib={data.calibration} runs={data.calibrationRuns} hips={{ ceiling: hipsCeiling, model: hipsModel, alpha: hipsAlpha, scope: hipsScope, cut: hipsCut }} meta={drawerMeta} galleryRows={paintedSourceRows} sourceRows={rawSourceRows} galleryMeta={meta} knownIds={knownIds} seasonSel={seasonSel} pmfSel={pmfKeep} pmfLabelOfDate={pmfLabelOfDate} />)}
         {tab === 'dashboard' && <DashboardPage dash={dash} setDash={setDash} filters={dashFilters} onScope={setDashScope} onPickSite={pickDashSite} display={<DisplayToggles />}
           data={{ rows, measured: measuredRows, referenceRows: dashboardReferenceRows, meta, axes,
             provenance: { generated: data.filters.generated, source: data.filters.source, mac: viewOpts.mac, basis, baseline: ftirBaseline, calendar: convention, estimators, sourceMode: spartanSource.source, network: net, publicSources: netData.data?.publicStatus ?? [] },
@@ -1728,8 +1821,10 @@ export default function App() {
             </p>
           ))}
       </Shell>
+      </GallerySamplesProvider>
     </MarkedRowsProvider>
     </FilterEditsProvider>
+    </PlotUseProvider>
     </MacProvider>
     </GroupingsProvider>
     </RatiosProvider>
@@ -1761,6 +1856,8 @@ function Shell({ children, nav, editsBadge = false, dash = false, onDash }: { ch
         <div className={container}>
           <div className="app-title-row">
             <h1 className="app-title">Air Gallery</h1>
+            {/* Ann, 3 Dec 2026: shared with collaborators on these terms; it is reachable by link, so the terms sit on the page */}
+            <span className="wip-badge" role="note" title="Work in progress, shared for discussion. Not for public use or publication. Check with Ann Dillner and Ahmad Jalil before sharing it further or using any figure or number in a publication. Results change as the analysis is updated.">Work in progress · not for publication</span>
             {editsBadge && <HandEditsBadge />}
             {nav ?? <span className="nav" />}
             {dash && <div id="dash-bar" className="dash-bar-slot" />}
@@ -1827,49 +1924,66 @@ function TocToggle() {
  * `label` names it for what it holds (the Similarity tab's is its Target); the page's tab note (SidebarControls `tabNote`)
  * sits under the name on the edge tab.
  */
-function PageSidebar({ fits, label = 'Samples', mac }: {
+function PageSidebar({ fits, label = 'Samples', mac, filterSet }: {
   fits: boolean; label?: string
-  /** the gallery's MAC: given, the sidebar has a Plot tab (the fits and the MAC) beside the page's own controls */
+  /** Samples → filter set (lib/filterSet), the same switch the Samples panel has; the page's own exports decide what it can change */
+  filterSet?: { value: FilterSet; onChange: (v: FilterSet) => void; note?: string }
+  /** the gallery's MAC and HIPS view: given, the sidebar has a Plot tab beside the page's own controls, with the fits and
+   * whichever of the two the open page reads (lib/plotUse); none of them, no Plot tab */
   mac?: { value: number; exportMac: number; onMac: (mac: number | null) => void; note?: string
-    /** HIPS as measured or linearised (lib/viewFields): set here too, though this tab's own figures stay as measured */
-    hipsCeiling?: number | null; onHips?: (ceiling: number | null) => void }
+    /** HIPS as measured or linearised (lib/viewFields); a page reads it with lib/plotUse useHipsView */
+    hipsCeiling?: number | null; onHips?: (ceiling: number | null) => void; hipsScope?: HipsScope; onHipsScope?: (scope: HipsScope) => void }
 }) {
   const [open, setOpen] = useSidePanelOpen()
   const [chosenView, setView] = useSidePanelView()
   const top = useHeaderHeight()
   const note = usePageSidebarNote()
   const { explain } = usePrefs()
+  // the MAC and HIPS rows only where the open page reads them (lib/plotUse), and a Plot tab only with something on it
+  const used = usePlotUsed()
+  const macRow = !!mac && used.mac
+  const hipsRow = !!mac?.onHips && used.hips
+  const plot = !!mac && (macRow || hipsRow || fits)
   // the page half only while the open page has controls for it; without a Plot tab it is the whole sidebar, as before
-  const hasPage = !mac || !!usePageTab()
-  const view: 'page' | 'plot' = !mac ? 'page' : !hasPage || chosenView === 'plot' ? 'plot' : 'page'
+  const pageTab = usePageTab()
+  const hasPage = !plot || !!pageTab || !!filterSet
+  const view: 'page' | 'plot' = !plot ? 'page' : !hasPage || chosenView === 'plot' ? 'plot' : 'page'
   const toggle = (v: 'page' | 'plot') => { if (open && view === v) setOpen(false); else { setView(v === 'plot' ? 'plot' : 'page'); setOpen(true) } }
   const name = view === 'plot' ? 'Plot' : label === 'Page' ? 'Page options' : label
+  // a page with neither its own controls nor a Plot setting it reads gets no sidebar (the slot comes back when it registers some)
+  if (mac && !plot && !pageTab && !filterSet) return null
   const noun = name.toLowerCase()
   const edge = (v: 'page' | 'plot', text: string, tip: string, count?: string | null) =>
-    <button key={v} className={`subset-tab${mac && open && view === v ? ' active' : ''}`} type="button" role={mac ? 'tab' : undefined} aria-selected={mac ? view === v : undefined}
+    <button key={v} className={`subset-tab${plot && open && view === v ? ' active' : ''}`} type="button" role={plot ? 'tab' : undefined} aria-selected={plot ? view === v : undefined}
       aria-expanded={open && view === v} onClick={() => toggle(v)} title={`${open && view === v ? 'Hide' : 'Show'} the ${tip}`}>
       <span className="subset-tab-label">{text}</span>
       {count && <span className="subset-tab-count">{count}</span>}
     </button>
   return <>
-    <SideDock open={open} top={top} onClose={() => setOpen(false)} tab={!mac ? edge('page', label, `${label.toLowerCase()}${note ? ` (${note})` : ''}`, note)
+    <SideDock open={open} top={top} onClose={() => setOpen(false)} tab={!plot ? edge('page', label, `${label.toLowerCase()}${note ? ` (${note})` : ''}`, note)
       : <div className="side-dock-tabs" role="tablist" aria-label="Side panel" aria-orientation="vertical">
         {hasPage && edge('page', label, `${label.toLowerCase()}${note ? ` (${note})` : ''}`, note)}
-        {edge('plot', 'Plot', `plot options: ${fits ? 'fits and ' : ''}the MAC`, mac.hipsCeiling != null ? 'HIPS lin.' : null)}
+        {edge('plot', 'Plot', `plot options: ${[fits && 'fits', macRow && 'the MAC', hipsRow && 'the HIPS view'].filter(Boolean).join(', ')}`, hipsRow && mac!.hipsCeiling != null ? 'HIPS lin.' : null)}
       </div>}>
       <aside className="panel subset subset-panel" aria-label={name}>
         <header className="subset-head"><strong>{view === 'plot' ? 'Plot options' : name}</strong><span style={{ marginLeft: 'auto' }}><button type="button" className="btn quiet x-btn" onClick={() => setOpen(false)} aria-label={`Close ${noun}`} title="Close"><XIcon /></button></span></header>
         {/* kept mounted on either half so the page's controls keep their state */}
+        {filterSet && view === 'page' && <Row label="filter set">
+          <Segmented value={filterSet.value} options={FILTER_SETS} optionLabel={(m) => FILTER_SET_LABEL[m]} onChange={filterSet.onChange}
+            title="The focus sites' filters: every one the gallery has (the default), or only the original study table's (Addis 189), the set the published comparisons used. A page drawn from a fixed export can only show the filters that export has." />
+          {filterSet.note && <span className="method-note" style={{ display: 'block' }}>{filterSet.note}</span>}
+        </Row>}
         <div hidden={view !== 'page'}><PageSidebarSlot /></div>
-        {fits && view === (mac ? 'plot' : 'page') && <RegressionControls />}
-        {mac && view === 'plot' && <Row label="MAC">
-          <MacControl mac={mac.value} exportMac={mac.exportMac} onMac={mac.onMac} />
-          {mac.note && <span className="method-note" style={{ display: 'block' }}>{mac.note}</span>}
+        {fits && view === (plot ? 'plot' : 'page') && <RegressionControls />}
+        {macRow && view === 'plot' && <Row label="MAC">
+          <MacControl mac={mac!.value} exportMac={mac!.exportMac} onMac={mac!.onMac} />
+          {mac!.note && <span className="method-note" style={{ display: 'block' }}>{mac!.note}</span>}
           {explain && <span className="row-note">MAC scales the slope of a fit against HIPS BC; the intercept barely moves (exactly unchanged for OLS)</span>}
         </Row>}
-        {mac?.onHips && view === 'plot' && <Row label="HIPS">
-          <HipsControl ceiling={mac.hipsCeiling} onHips={mac.onHips} />
-          {mac.hipsCeiling != null && <span className="method-note" style={{ display: 'block' }}>This tab's figures are precomputed, or its filters carry no sampled volume, so it shows HIPS as measured. The chart tabs follow the linearised view.</span>}
+        {hipsRow && view === 'plot' && <Row label="HIPS">
+          <HipsControl ceiling={mac!.hipsCeiling} onHips={mac!.onHips!} scope={mac!.hipsScope} onScope={mac!.onHipsScope} />
+          {mac!.hipsCeiling != null && <span className="method-note" style={{ display: 'block' }}>Only this page's charts that draw HIPS from filters with a sampled volume follow it; each says so in its subtitle.</span>}
+          {explain && <span className="row-note">{HIPS_EXPLAIN}</span>}
         </Row>}
       </aside>
     </SideDock>

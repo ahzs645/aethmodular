@@ -17,7 +17,7 @@ from .io import sha256
 from .solver import diagnostics
 
 DRIVER_PATH = 'research/ftir_hips_chem/scripts/python_pmf/me2.py'
-DRIVER_GIT_BLOB = 'da2ae8291ed0d592767f51ac37e85c72516334ab'
+DRIVER_GIT_BLOB = '4dcafa9e9f0a121ddd8cab023931aaa448272e2b'
 DRIVER_COMMIT = '60ee83833571d6adad0a0c1f8e872cdbd63490de'
 
 

@@ -104,3 +104,12 @@ test('undeclared pages and legacy checkout flags do not imply current availabili
   assert.deepEqual(await inspectHistoryExports({ primaryExports: undefined, missingData: ['old-checkout.json'] }, load), [])
   assert.deepEqual(await inspectHistoryExports({ primaryExports: [] }, load), [])
 })
+
+test('each research record lists a destination only once and its question is searchable', () => {
+  for (const record of history.records) {
+    const routes = record.charts.map(c => JSON.stringify([c.tab, c.page]))
+    assert.equal(new Set(routes).size, routes.length, record.id)
+  }
+  const record = { ...history.records[0], question: 'Is this bespoke comparator reproducible?' }
+  assert.deepEqual(filterHistory([record], 'bespoke comparator'), [record])
+})

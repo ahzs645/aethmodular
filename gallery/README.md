@@ -384,6 +384,13 @@ drawn) and, when the open page has any, the page's own controls. A page puts a s
 `lib/siteFocus`) sits first on that tab. On tabs without the Samples panel (Baselines, Meeting, Blanks) the same
 controls go in App's sidebar, and with no dock at all (an embed) they render where they are written.
 
+A setting that drives more than one chart on a page (one URL key read by several charts: the HIPS ceiling, rule and
+site statistic, the aethalometer wavelength, a research page's site or case) goes there once, not in each chart's
+options row; a chart's options keep only what changes that chart alone. The same holds for a group of charts drawn
+from one table (`components/PredictionDiagnostics`: one choice per group, under the group's name, and each chart
+says which rows it draws in its options row). The exception is Panel axes
+(`lib/panelAxes`), the gallery's one setting that every multi-panel chart offers on purpose.
+
 Notes under a chart are either data caveats (always shown) or reading guidance, provenance and method remarks,
 which use `<Note explain>` (or the `legend-note` class) and show only with **Explain** on. Longer explanations,
 such as how per-site fits are drawn, live in this README rather than under every chart.
@@ -417,13 +424,20 @@ codes), `isites` (IMPROVE codes).
 Builds for outside readers (`publish_pages.py`, `build_share.py`) set
 `VITE_HIDE_EXPLAIN=1`, which removes the header's Explain toggle; local dev keeps it.
 
-The **Investigations** tab (`#tab=investigations`) is one card per area of work beyond the chart tabs:
-Meetings, Experimental, Research diagnostics, Aethalometer, Data availability and Census (`AREA_TABS` in `app/src/App.tsx`;
-every compiled section's tab joins on its own). The header menu's Investigations group lists the areas, or,
+**Investigations → Areas** (`?investigations.view=areas#tab=investigations`) shows one card per area of work beyond the chart tabs.
+Each card links directly to every page in its area. The public gallery lists Meetings, HIPS loading effect,
+Calibration protocol review, VIBES baseline, Aethalometer, Data availability and Census. Full builds also list
+Research diagnostics and Machine learning. The header menu's Investigations group lists the areas, or,
 while one is open, that area's own pages (plus a link back to the cards). Each area opens with the same heading (`app/src/components/AreaHeader.tsx`): a way
 back to the cards, "Area · Page", and one Page dropdown, shown only with Explain on (the header menu
 already names the page). The old links still work (`#tab=research&aep=…`,
-`#tab=aethalometer&aep=…`, `#tab=experimental&xp=…`, `?availability.view=…#tab=availability`).
+`#tab=aethalometer&aep=…`, `#tab=hips-loading&xp=…`, `?availability.view=…#tab=availability`).
+
+**Investigations → Concept map** follows the Addis EC question from calibration choices and spectral baselines
+through optical loading, MAC, seasonality and the independent thermal reference. Select a concept to open
+its finding, limits and supporting figures. Lines join concepts that share a figure. Builds that include
+the Meeting tab offer the map. The [gallery review](../docs/gallery-consolidation-review.md) identifies
+repeated meeting tables, distinct tests and candidates for consolidation.
 
 Full builds also offer **Timeline** and **Connections** on Investigations. The private Research section
 contributes a source-backed catalog of the top-level FTIR/HIPS and phase-3 notebooks, retrospective
@@ -448,13 +462,38 @@ execution/evidence labels remain separate from these runtime file-availability o
 Archived notebooks and other research folders are outside its stated coverage. Later notebooks with
 no curated edges stay visible without invented dependencies.
 
-In a public build (`VITE_PUBLIC_BUILD=1`) the **Census** is link-only: it is left out of the menu, the ⌘K
-search and the Investigations cards, and `#tab=census` still opens it (`PUBLIC_UNLISTED` in `app/src/App.tsx`).
+The pages that used to sit under one **Experimental** tab are grouped by topic into three areas (30 Nov 2026):
+**HIPS loading effect** (`#tab=hips-loading`: SPARTAN's own HIPS curve, which ceiling, Warren's α, the Delhi checks),
+**Calibration protocol review** (`#tab=protocol`: the 22 Oct tests, quick fixes, season or composition, the Adama TOR
+study) and **VIBES baseline** (`#tab=vibes`: VIBES to convergence, on one spectrum, lot-aware blanks, the continuum).
+The aethalometer loading k page moved to Aethalometer (`#tab=aethalometer&aep=loading-k`). Pages and their areas are
+in `app/src/experiments/index.ts`. An old link (`#tab=experimental&xp=<key>`) is rewritten to the page's new home
+before the app reads it. The three areas and Census appear in the header menu and ⌘K search in public and full builds.
 
-The **Experimental** pages (tests from the 22 Oct protocol review, the Adama TOR study) are listed in the
-menu, the ⌘K search and the Investigations cards of a local build. A public build leaves them out of all three: they open only from a direct link (`#tab=experimental`, a page with `&xp=<key>`, keys in
-`app/src/experiments/index.ts`), and the menu lists them only while one is open. Set
-`VITE_SHOW_EXPERIMENTAL=1` to list them there too; a local build always lists them.
+### HIPS linearised: which sites, and the story page
+
+The Plot side panel's HIPS row linearises HIPS on every chart tab (`hips=<ceiling>`), and **Apply to** chooses the
+sites it covers (`hipsat=expected|seen`; absent, all sites), or only the filters past an optical depth (`hipsat=past`,
+cut `?hipscut=`, default 0.45). The ceiling is a live field (1 to 4, with the IMPROVE fits and the November to June
+fit 3.26 as quick picks); a drag redraws the charts 150 ms after the pointer pauses, since one change takes about 0.35 s
+with every SPARTAN site in view. **Model** reads HIPS back through our ceiling (default) or White et al. (2025)'s screen
+(`?hipsm=alpha`, contrast `?hipsa=`, 1 to 30, default 10; `lib/hipsPattern.ts` `twoZoneInverse`, tested against the
+Python model in `lib/hipsScreenInverse.test.mjs`); units then read ", linearised (α 10)", and exports carry
+`hips_model` and `hips_alpha` beside `hips_ceiling`. Every network row with a sampled volume also carries
+`HIPS optical depth` and `HIPS expected under-read` as fields (group "HIPS loading"). The Meeting page "Linearising
+HIPS across SPARTAN" (`meeting=hips-story`, `pages/HipsStoryPage.tsx`, `lib/hipsRules.ts`) compares five ways of
+applying the correction on the same filters. The site readings it uses are bundled as `src/lib/hipsSites.json`,
+written by `gallery/data/export_hips_linearise.py`. Account: `docs/hips-linearise-rules-2026-11-19.md`.
+
+The Meeting page "HIPS bend checks" (`meeting=hips-checks`, `pages/HipsBendChecks.tsx`, `pages/hipsDensity.tsx`) has
+the 19 Nov follow-ups: every IMPROVE filter as a count grid under the bend (the bend chart's "IMPROVE: Every filter",
+`?hl.bend.improve=filters`) with the curve fitted to single filters, the curve in Fabs against EC, and the crossplot
+with only filters below a τ (`?hl.hips.cut=`) and the MAC for slope 1, for every site. Its part 2 regroups the IMPROVE
+filters in the browser (`lib/hipsGroupings.ts`; Page options, IMPROVE grouping, `?hc.g.*`) and refits the ceiling, with
+the fit's error at every ceiling, a sweep of 70 groupings and a leave-one-group-out check; a refitted ceiling can drive the
+page (`?hl.ceil=custom&hl.ceilv=`). Data: `hips_linearise/improve_density.json` and `improve_groupings.json` from
+`gallery/data/export_hips_improve_density.py` and `export_hips_improve_groupings.py` (need the FTIR local database's
+TOR and HIPS tables). Account: `docs/hips-bend-checks-2026-11-20.md`.
 
 ### Publishing
 

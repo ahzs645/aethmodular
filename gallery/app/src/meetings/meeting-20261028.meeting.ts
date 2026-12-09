@@ -1,3 +1,4 @@
+import { seasonalCalibration } from './calibrationFigures'
 import type { MeetingSpec } from './types'
 import type { FigureVariant } from '@/components/Figure'
 
@@ -11,6 +12,11 @@ export default {
   date: '2026-10-28',
   title: 'Why Dry and Belg fail, and why the look-alikes err differently: the AAAR to-do list',
   command: 'cd research/ftir_hips_chem && ~/anaconda3/bin/python workflows/run_meeting_20261028.py && ../../.venv/bin/python ../../gallery/data/export_meeting_20261028.py',
+  allFilters: {
+    id: 'meeting-20261028-all',
+    command: 'cd research/ftir_hips_chem && ~/anaconda3/bin/python workflows/run_meeting_20261028.py --all && ../../.venv/bin/python ../../gallery/data/export_meeting_20261028.py --all',
+    about: 'All filters: the same analysis rerun (3 Dec 2026) on every Addis filter with HIPS, not only the poster\'s 189. Every chart, table and number in the text is from that run. Samples → filter set: Published set shows the page as presented.',
+  },
   intro: '@intro',
   sections: [
     {
@@ -19,20 +25,14 @@ export default {
       text: '@ocec',
       figures: [
         {
-          kind: 'intervals', id: 'm1028-cals', table: 'cals', row: 'season', series: 'calibration',
+          kind: 'intervals', id: 'm1028-cals', table: 'cals', ...seasonalCalibration,
           title: 'Addis slope and intercept by season, for five ways of choosing the IMPROVE calibration filters',
-          subtitle: 'Each calibration is fitted on baseline-corrected spectra with the poster’s protocol (site-held-out k; the urban set uses the AQRC app’s interleaved CV because six sites are too few to group). Deming FTIR EC vs HIPS-derived optical BC (Fabs / MAC 10 m²/g) on the 189 poster filters.',
-          panels: [
-            { value: 'slope', label: 'Slope', reference: 1 },
-            { value: 'intercept', label: 'Intercept (µg/m³)', reference: 0 },
-            { value: 'R2', label: 'R²' },
-          ],
-          labelWidth: 90,
+          subtitle: 'Each calibration is fitted on baseline-corrected spectra with the poster’s protocol (site-held-out k; the urban set uses the AQRC app’s interleaved CV because six sites are too few to group). Deming FTIR EC vs HIPS-derived optical BC (Fabs / MAC 10 m²/g) on the 189 poster filters (exploring with Samples → filter set: All filters, every Addis filter with HIPS).',
         },
         {
           kind: 'histogram', id: 'm1028-ocec', table: 'ocec_dist', value: 'oc_ec', series: 'population', log: true,
           title: 'Carbon ratios with different references: IMPROVE and Addis',
-          subtitle: 'IMPROVE: TOR OC / TOR EC, filters with at least 1 µg EC. Addis: SPARTAN OC (FTIR) / HIPS-derived optical BC (MAC 10). These denominators are different measurement products.',
+          subtitle: 'IMPROVE: TOR OC / TOR EC, filters with at least 1 µg EC. Addis: SPARTAN’s public OC (ChemSpec, FTIR-derived, the release the poster used: 175 Addis filters have it, under either filter set) / HIPS-derived optical BC (MAC 10). These denominators are different measurement products.',
           xLabel: 'TOR OC / TOR EC (IMPROVE); FTIR OC / optical BC (Addis)',
           noteAlways: true,
           note: 'Different reference products: IMPROVE uses thermal TOR OC/TOR EC; Addis uses FTIR OC/HIPS-derived optical BC at MAC 10 m²/g. This is a composition comparison, not independent Addis EC validation.',

@@ -6,6 +6,8 @@ import { watchEmbedChart } from './lib/embedChart'
 import { installUndo } from './lib/undo'
 import { watchScrollDirection } from './lib/scrollDirection'
 import { watchScrollEdges } from './lib/scrollEdges'
+import { installPageScrollbar } from './lib/overlayScroll'
+import { upgradeExperimentalLink } from './experiments'
 import './lib/colorTheme'
 import './lib/themeCss'
 import './styles.css'
@@ -14,9 +16,14 @@ import './styles.css'
 if (isEmbed()) document.documentElement.dataset.embed = '1'
 if (isEmbedChart()) watchEmbedChart()
 
+// an old #tab=experimental link opens the page's new topic area (experiments/index.ts); before App reads the hash
+upgradeExperimentalLink()
+window.addEventListener('hashchange', upgradeExperimentalLink)
 watchSharedViews()
 watchScrollDirection()
 watchScrollEdges()
+// the page's scrollbar floats over the content (lib/overlayScroll)
+installPageScrollbar()
 // a shared `#v=<token>` link is expanded into the plain URL the app reads before it renders
 restoreSharedView().finally(() => {
   // ⌘Z / Ctrl+Z over every setting in the URL, from the view the link opened on

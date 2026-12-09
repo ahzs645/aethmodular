@@ -1,3 +1,4 @@
+import { loadingColumns } from './calibrationFigures'
 import type { MeetingSpec } from './types'
 import type { FigureVariant } from '@/components/Figure'
 import { SPECTRAL_REGION } from '@/lib/theme'
@@ -105,11 +106,7 @@ export default {
         },
         {
           kind: 'table', id: 'a1009-mass-table', table: 'loading_summary', title: 'Where the Addis median sits in the IMPROVE distribution',
-          columns: [
-            { key: 'measure', label: 'Measure' }, { key: 'IMPROVE median', format: 'f2' }, { key: 'IMPROVE p95', format: 'f2' }, { key: 'IMPROVE p99', format: 'f2' },
-            { key: 'Addis median', format: 'f2' }, { key: 'Addis median, IMPROVE percentile', label: 'Addis median: IMPROVE percentile', format: 'percent' },
-            { key: '% of Addis above IMPROVE p99', label: 'Addis above IMPROVE p99', format: 'percent' },
-          ],
+          columns: loadingColumns,
         },
       ],
     },

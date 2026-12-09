@@ -118,3 +118,29 @@ def test_dates_and_counts_are_dynamic_in_report(tmp_path):
     text=(tmp_path/'run/report/report.md').read_text()
     assert 'Retained samples: 7' in text and '2031-02-03 to 2031-02-03' in text
     assert '246' not in text.split('## What the numbers mean')[0]
+
+
+def test_native_report_tolerates_overflowed_integer_diagnostics_only():
+    """ME-2 prints fields 8-9 as '****' on large inputs; Q fields stay strict."""
+    import numpy as np
+    import pytest
+    from src.pmf.native_backend import load_driver
+    me2, _ = load_driver()
+    rng = np.random.default_rng(3)
+    g = rng.uniform(.1, 1, (6, 2))
+    h = rng.uniform(.1, 1, (2, 5))
+    x = g @ h + rng.normal(0, .01, (6, 5))
+    u = np.full_like(x, .05)
+    q = float((((x - g @ h) / u) ** 2).sum())
+    report = f'    1 1876   {q:.6E}   {q:.6E}   0.836859E-01   {q:.6E}   0.130077E-03 **** ****    4'
+    metrics = me2.verification(x, u, g, h, report)
+    assert metrics['native_report_overflowed_fields'] == [8, 9]
+    assert metrics['native_report'][7] is None and metrics['native_report'][8] is None
+    assert metrics['native_iterations'] == 1876
+    for bad in (report.replace(f'{q:.6E}', '************', 1),       # a Q field overflowed
+                report.replace(' 4', ' ****').rsplit(' ', 1)[0] + ' ****',  # field 10
+                report.replace('**** ****', '****')):                  # wrong field count
+        with pytest.raises(ValueError):
+            me2.verification(x, u, g, h, bad)
+    clean = report.replace('**** ****', '61 13')
+    assert me2.verification(x, u, g, h, clean)['native_report_overflowed_fields'] == []

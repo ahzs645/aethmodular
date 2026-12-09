@@ -7,7 +7,8 @@ import { Key } from '@/components/Key'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
 import { useColourScheme } from '@/lib/colourSchemes'
-import { dataUrl } from '@/lib/data'
+import { dataUrl, useExport } from '@/lib/data'
+import type { SpartanIndex } from '@/lib/spartan'
 import { useSearchParam } from '@/lib/url'
 import { FONT, INK, themed } from '@/lib/theme'
 import { calendarMonths, daysInMonth, studyOverlap, type AeronetAvailability as AeronetData, type AeronetAvailabilitySite, type AvailabilitySite, type CompletenessRule, type NotebookAvailability } from '@/lib/notebookAvailability'
@@ -38,11 +39,20 @@ export function NetworkAvailability({ data }: { data: NotebookAvailability }) {
   const years = [...new Set(monthly.map(r => r.month.slice(0, 4)))].sort()
   const currentYear = years.includes(year) ? year : 'All years'
   const newer = network.sites.reduce((sum, s) => sum + Object.values(s.products).filter(p => p.newer_date_max).length, 0)
+  // the native AQRC archive behind the drawers (spartan_network/index.json): raw FTIR analyses and raw HIPS readings,
+  // counted apart from the public products and the delivered Fabs, which they never replace
+  const archive = useExport<SpartanIndex>('spartan_network/index.json').data
+  const native = useMemo(() => new Map((archive?.sites ?? []).map(s => [s.code, s])), [archive])
+  const nativeTip = (code: string) => {
+    const n = native.get(code)
+    return n ? `${code} · native AQRC archive: ${fmt(n.n_ftir_analyses)} FTIR analyses and ${fmt(n.n_hips_readings)} HIPS instrument readings, all filter types, repeats included. Raw spectra and T/R readings, not public products or delivered Fabs. Latest PM2.5 filter in the gallery inventory: ${n.date_max || 'none'}.` : `${code} is not in the native archive export`
+  }
   return <>
     <ChartFrame id="availability-products" title="Network product coverage" subtitle="The saved SPARTAN coverage analysis plus the all-site HIPS notebook. Each product has its own unit and sampling population. Filter counts are unique IDs within a product; timestamp counts are not filter counts. Products overlap, so column totals must not be added." about={<>
       <p>Saved analysis snapshot. The public inventory refreshed on {network.public_release} has later dates in {newer} site/product series. The cadence counts below retain the saved analysis; the Filter explorer view uses the gallery’s filter exports.</p>
       <p>HIPS monthly coverage uses the saved filter bridge. Its separate inventory reports {fmt(network.hips_inventory_total)} sample filters and {fmt(network.sites.reduce((sum, s) => sum + s.blanks, 0))} blanks. These snapshots differ. Availability also includes the {network.hips_nonpositive} finite zero/negative Fabs values omitted by the notebook’s positive-only heatmap.</p>
       <p>Counts use filters for chemistry/HIPS and distinct timestamps for daily/hourly products. A dash means no dated records in this analysis.</p>
+      <p>The native columns come from the AQRC archive export behind the filter drawers (spartan_network/index.json), not from this saved analysis: raw FTIR analyses and raw HIPS readings over every filter type, repeats included. A filter sampled after the public release can appear there before it has any public chemistry or delivered Fabs.</p>
     </>} controls={<>
       <label className="control">Search sites <input className="select" aria-label="Search product coverage sites" type="search" value={query} onChange={e => setQuery(e.target.value)} /></label>
       <Select label="Presence" value={presence} options={['All sites', 'Public + HIPS', 'Public only', 'HIPS only', 'Lookup only']} onChange={setPresence} />
@@ -52,11 +62,12 @@ export function NetworkAvailability({ data }: { data: NotebookAvailability }) {
         <span><strong>{network.sites.filter(s => Object.entries(s.products).some(([k, p]) => k !== 'HIPS' && (p.n_samples ?? 0) > 0)).length}</strong> with dated public products</span>
         <span><strong>{network.sites.filter(s => (s.products.HIPS?.n_samples ?? 0) > 0).length}</strong> with HIPS sample filters</span>
         <span><strong>{fmt(network.sites.reduce((sum, s) => sum + (s.products.HIPS?.n_samples ?? 0), 0))}</strong> finite HIPS bridge filters · blanks kept separate</span>
+        {archive && <span title="Raw FTIR analyses and HIPS instrument readings in the native AQRC archive the filter drawers read; counted apart from the public products and delivered Fabs"><strong>{fmt(archive.sites.reduce((sum, s) => sum + s.n_ftir_analyses, 0))}</strong> native FTIR analyses · <strong>{fmt(archive.sites.reduce((sum, s) => sum + s.n_hips_readings, 0))}</strong> native HIPS readings</span>}
       </div>
       <p className="chart-note">Select a product heading to see its monthly sampling and gaps below.</p>
       <div className="chart-scroll availability-matrix" tabIndex={0} role="region" aria-label="Site by product coverage, scroll for all products">
-        <table className="census-table availability-product-table"><thead><tr><th>Site</th>{network.products.map(p => <th key={p.key} className={p.key === product.key ? 'active' : ''}><button className="pill-link" onClick={() => setProduct(p.key)} aria-pressed={p.key === product.key}>{p.label}</button><small>{p.unit}</small></th>)}<th>HIPS blanks<small>separate inventory</small></th></tr></thead><tbody>
-          {sites.map(s => <tr key={s.code}><th scope="row"><strong>{s.code}</strong>{s.name !== s.code && <small>{s.name}</small>}</th>{network.products.map(p => <td key={p.key} className={(s.products[p.key]?.n_samples ?? 0) > 0 ? 'available' : ''} title={`${s.code} · ${p.label}: ${fmt(s.products[p.key]?.n_samples)} ${p.unit}; ${s.products[p.key]?.date_min ?? 'undated'} to ${s.products[p.key]?.date_max ?? 'undated'}`}>{fmt(s.products[p.key]?.n_samples)}</td>)}<td>{fmt(s.blanks)}</td></tr>)}
+        <table className="census-table availability-product-table"><thead><tr><th>Site</th>{network.products.map(p => <th key={p.key} className={p.key === product.key ? 'active' : ''}><button className="pill-link" onClick={() => setProduct(p.key)} aria-pressed={p.key === product.key}>{p.label}</button><small>{p.unit}</small></th>)}<th>HIPS blanks<small>separate inventory</small></th>{archive && <><th className="native-col" title="Raw FTIR analyses in the native AQRC archive (all filter types, repeats included); not a public product">Native FTIR<small>analyses</small></th><th className="native-col" title="Raw HIPS transmittance/reflectance readings in the native AQRC archive; not delivered Fabs">Native HIPS<small>readings</small></th><th className="native-col" title="The latest PM2.5 filter date in the gallery inventory, native-only filters included">Latest filter<small>gallery inventory</small></th></>}</tr></thead><tbody>
+          {sites.map(s => <tr key={s.code}><th scope="row"><strong>{s.code}</strong>{s.name !== s.code && <small>{s.name}</small>}</th>{network.products.map(p => <td key={p.key} className={(s.products[p.key]?.n_samples ?? 0) > 0 ? 'available' : ''} title={`${s.code} · ${p.label}: ${fmt(s.products[p.key]?.n_samples)} ${p.unit}; ${s.products[p.key]?.date_min ?? 'undated'} to ${s.products[p.key]?.date_max ?? 'undated'}`}>{fmt(s.products[p.key]?.n_samples)}</td>)}<td>{fmt(s.blanks)}</td>{archive && <><td className="native-col" title={nativeTip(s.code)}>{fmt(native.get(s.code)?.n_ftir_analyses || null)}</td><td className="native-col" title={nativeTip(s.code)}>{fmt(native.get(s.code)?.n_hips_readings || null)}</td><td className="native-col" title={nativeTip(s.code)}>{native.get(s.code)?.date_max || '—'}</td></>}</tr>)}
         </tbody></table>
       </div>
       {!sites.length && <Empty>No sites match this search and presence filter.</Empty>}

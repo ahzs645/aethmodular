@@ -39,7 +39,7 @@ const SKIP = '.frame-head, .frame-controls, .tooltip, button, select, input, [da
 const HTML_TEXT = '.legend, .facet-title, [data-export="text"]'
 
 export type ExportFormat = 'png' | 'jpeg' | 'svg' | 'pdf'
-export type LegendPlacement = 'shown' | 'right' | 'bottom' | 'top' | 'inside' | 'none'
+export type LegendPlacement = 'shown' | 'right' | 'left' | 'bottom' | 'top' | 'inside' | 'none'
 export type ExportBackground = 'white' | 'transparent'
 
 interface Box { left: number; top: number; right: number; bottom: number }
@@ -344,6 +344,19 @@ export const PUB_SHOW: PubShow = { n: true, r2: true, equation: true, method: tr
  */
 export interface PubLayout { stats: 'inside' | 'above' | 'off'; grid: boolean; label: string; font: string; show: PubShow }
 
+/** a piece's box widened to its text as the file's font draws it (never narrowed) */
+function withTextWidth(it: Piece, family: string): Piece {
+  let right = it.box.right
+  for (const el of it.els) {
+    if (el.tagName !== 'text') continue
+    const x = Number(el.getAttribute('x')), size = parseFloat(el.getAttribute('font-size') ?? '0')
+    if (!Number.isFinite(x) || !(size > 0)) continue
+    const weight = Number(el.getAttribute('font-weight')) || (el.getAttribute('font-weight') === 'bold' ? 700 : 400)
+    right = Math.max(right, x + textWidth(el.textContent ?? '', size, weight, family))
+  }
+  return right === it.box.right ? it : { ...it, box: { ...it.box, right } }
+}
+
 /** a legend item or facet title without its "n=…" count, its box narrowed to what is left */
 function withoutCount(it: Piece): Piece {
   const els = it.els.filter((el) => !(el.tagName === 'text' && /^n=\d+$/.test(el.textContent ?? '')))
@@ -365,8 +378,10 @@ function scaled(it: Piece, k: number): Piece {
  * One <svg> from a composed figure, with the legend where it was asked for. `legendScale` sizes a moved
  * legend (inside, right, top, bottom): 1 is its size on the page, or in a publication figure the figure's
  * own text size. A legend left as on screen keeps its size, since the chart sits around it.
+ * `legendOnly`: the legend alone, laid out as it would be beside the chart (right or left: one item per row; top or
+ * bottom: rows wrapping at the chart's width), for a legend saved as its own file.
  */
-export function layoutFigure(fig: Figure, legend: LegendPlacement = 'shown', consolidateSeasons = false, pub?: PubLayout, legendScale = 1): SVGSVGElement {
+export function layoutFigure(fig: Figure, legend: LegendPlacement = 'shown', consolidateSeasons = false, pub?: PubLayout, legendScale = 1, legendOnly = false): SVGSVGElement {
   if (consolidateSeasons && fig.palette.seasons.length) {
     fig = { ...fig, legends: fig.legends.map(consolidateSeasonLegend) }
     if (legend === 'shown') legend = 'bottom'
@@ -379,13 +394,17 @@ export function layoutFigure(fig: Figure, legend: LegendPlacement = 'shown', con
       legends: fig.legends.map((items) => items.filter((it) => !it.note).map(keep)).filter((items) => items.length) }
   }
   if (legend !== 'shown') {
+    // a moved legend's items are measured in the file's own font: the page may set them in a narrower one, and the
+    // file is sized to the items' boxes, so a long label would otherwise run past its edge
+    const family = pub?.font ?? FONT
+    fig = { ...fig, legends: fig.legends.map((items) => items.map((it) => withTextWidth(it, family))) }
     // a publication legend starts at the figure's text size (the page's legend is set a little larger than the ticks)
     const sizes = fig.legends.flat().flatMap((it) => it.els.filter((el) => el.tagName === 'text').map((el) => parseFloat(el.getAttribute('font-size') ?? '0'))).filter((v) => v > 0)
     const k = (pub && sizes.length ? fig.text.median / Math.max(...sizes) : 1) * legendScale
     if (Math.abs(k - 1) > 0.01) fig = { ...fig, legends: fig.legends.map((items) => items.map((it) => scaled(it, k))) }
   }
   const out = document.createElementNS(NS, 'svg') as SVGSVGElement
-  const placed: { piece: Piece; dx: number; dy: number }[] = fig.chart.map((piece) => ({ piece, dx: 0, dy: 0 }))
+  const placed: { piece: Piece; dx: number; dy: number; key?: boolean }[] = fig.chart.map((piece) => ({ piece, dx: 0, dy: 0 }))
   const chartBox = union(fig.chart.map((p) => p.box))
   const legendPieces = fig.legends.flat()
 
@@ -432,14 +451,16 @@ export function layoutFigure(fig: Figure, legend: LegendPlacement = 'shown', con
   }
 
   if (legend === 'shown') {
-    for (const piece of legendPieces) placed.push({ piece, dx: 0, dy: 0 })
-  } else if (legend === 'right' && legendPieces.length) {
-    // one item per row, legends one under another, top-aligned with the chart
+    for (const piece of legendPieces) placed.push({ piece, dx: 0, dy: 0, key: true })
+  } else if ((legend === 'right' || legend === 'left') && legendPieces.length) {
+    // one item per row, legends one under another, top-aligned with the chart; on the left the column ends 16 px
+    // before the chart and its items start at the column's left edge
     let y = chartBox.top
-    const x = chartBox.right + 16
+    const colW = Math.max(...legendPieces.map((it) => it.box.right - it.box.left))
+    const x = legend === 'right' ? chartBox.right + 16 : chartBox.left - 16 - colW
     for (const items of fig.legends) {
       for (const it of items) {
-        placed.push({ piece: it, dx: x - it.box.left, dy: y - it.box.top })
+        placed.push({ piece: it, dx: x - it.box.left, dy: y - it.box.top, key: true })
         y += it.box.bottom - it.box.top + 5
       }
       y += 8
@@ -462,8 +483,10 @@ export function layoutFigure(fig: Figure, legend: LegendPlacement = 'shown', con
     }
     const height = y - 8
     const top = legend === 'top' ? chartBox.top - 14 - height : chartBox.bottom + 14
-    for (const r of rows) placed.push({ piece: r.it, dx: chartBox.left + r.x - r.it.box.left, dy: top + r.y - r.it.box.top })
+    for (const r of rows) placed.push({ piece: r.it, dx: chartBox.left + r.x - r.it.box.left, dy: top + r.y - r.it.box.top, key: true })
   }
+  if (legendOnly) placed.splice(0, placed.length, ...placed.filter((p) => p.key))
+  if (!placed.length) placed.push({ piece: { els: [], box: { left: 0, top: 0, right: 1, bottom: 1 } }, dx: 0, dy: 0 })
 
   const pad = 8
   const all = union(placed.map(({ piece, dx, dy }) => ({ left: piece.box.left + dx, right: piece.box.right + dx, top: piece.box.top + dy, bottom: piece.box.bottom + dy })))

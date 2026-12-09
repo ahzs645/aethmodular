@@ -1,6 +1,7 @@
-import { useId, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { group as groupBy, rollup } from 'd3'
 import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
+import { AxisChoices, type AxisOption } from '@/components/AxisChoices'
 import { Segmented, Select } from '@/components/Controls'
 import { DrawerScroll, DrawerShell } from '@/components/DrawerShell'
 import { LoadState } from '@/components/ExportState'
@@ -11,11 +12,19 @@ import { IdentityLine, Marker, RefLine } from '@/components/RefLines'
 import { ScatterPlot, type ScatterPoint, type ScatterScales } from '@/components/ScatterPlot'
 import { ScrubField } from '@/components/ScrubField'
 import { StepButton } from '@/components/StepButton'
-import { useExport } from '@/lib/data'
+import { useChartGrouping } from '@/components/GroupingDialog'
+import { useExport, useLoaded } from '@/lib/data'
+import { loadSpartanIndex } from '@/lib/spartan'
+import { NETWORK_VIEWS, networkOfView, useFilterKeep, useFirstSampleSite, useGalleryNetwork, viewOfNetwork, type NetworkView } from '@/lib/gallerySamples'
+import { usePresentation } from '@/lib/presentation'
+import { NO_BAND_COLOR } from '@/lib/groupings'
+import { ALL_SITES, SitePicker, usePageSite } from '@/lib/siteFocus'
+import type { FilterRow } from '@/lib/types'
 import { fmt, signed } from '@/lib/format'
 import { PinRing, useHighlightActions } from '@/lib/highlight'
-import { ExcludedNote, FixedSetNote, useExclusionSplit } from '@/lib/markedRows'
+import { ExcludedNote, FixedSetNote, useExclMode, useExclusionSplit } from '@/lib/markedRows'
 import { SidebarControls } from '@/lib/pageSidebar'
+import { ChartAside } from '@/lib/singleView'
 import { RESEARCH_SERIES } from '@/lib/palettes'
 import type { SpartanReference } from '@/lib/referencePopulation'
 import { isFiniteNumber, median } from '@/lib/stats'
@@ -23,8 +32,9 @@ import { FONT, INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
 import { FilterDecimals, SiteDecimals } from '@/pages/HipsDecimals'
 import { ImproveReach, LevelChoices } from '@/pages/HipsCaveats'
-import { DataTable, LINEAR, MEASURED, Readouts } from '@/pages/hipsLineariseParts'
-import { correction, fitAgainstHips, linearBc, linearise, noiseGain, opticalDepth, predictedExponent, previousLoadingGroups, ratioMedians, saturate, SPARTAN_LOADING_MAX_GAP_DAYS, type LinFilter, type LoadingGroup } from '@/lib/hipsLinearise'
+import { DataTable, LINEAR, MEASURED, Readouts, StatOptions } from '@/pages/hipsLineariseParts'
+import { CEILING_RANGE, CENTRAL_CEILING, correction, CUT_MODES, fitAgainstHips, linearBcFrom, linearise, noiseGain, opticalDepth, predictedExponent, previousLoadingGroups, ratioMedians, saturate, SPARTAN_LOADING_MAX_GAP_DAYS, underRead, macForSlopeOne, type CutMode, type LinFilter, type LoadingGroup } from '@/lib/hipsLinearise'
+import { DENSITY_COLOR, DensityCells, fitKey, fitLabel, IMPROVE_DENSITY_COMMAND, PRIMARY_POPULATION, SINGLE_FIT_COLOR, useImproveDensity } from '@/pages/hipsDensity'
 
 export const COMMAND = 'uv run python gallery/data/export_hips_linearise.py'
 export const WORKFLOW = 'research/ftir_hips_chem/workflows/run_addis_reference_closure_20261110.py'
@@ -32,17 +42,33 @@ const NOTE_DOC = 'docs/addis-reference-closure-2026-11-10.md'
 export const PROVENANCE = <>{WORKFLOW}; summary <code>{NOTE_DOC}</code> and its JSON; per-filter optical depths from the workflow's <code>load()</code> (<code>hips_linearise/linearise.json</code>).</>
 
 
-type CeilingKey = 'central' | 'lo' | 'hi' | 'era'
-const CEILING_KEYS: readonly CeilingKey[] = ['central', 'lo', 'hi', 'era']
+type CeilingKey = 'central' | 'lo' | 'hi' | 'era' | 'custom'
+const CEILING_KEYS: readonly CeilingKey[] = ['central', 'lo', 'hi', 'era', 'custom']
 const HIPS_SERIES = ['measured', 'linearised'] as const
 const HIPS_VIEWS = ['both', ...HIPS_SERIES] as const
 const SITE_VIEWS = ['clear', 'all'] as const
 type BendSampleNetwork = 'IMPROVE' | 'SPARTAN'
-const BEND_NETWORKS = ['IMPROVE', 'SPARTAN', 'Both'] as const
+/** the bend's axes: x is a loading on the filter, y an optical quantity; (EC, τ) is the view the curves are drawn in */
+type BendX = 'ec' | 'pm' | 'fe'
+type BendY = 'tau' | 'fabs' | 'mac'
+const BEND_X: readonly BendX[] = ['ec', 'pm', 'fe']
+const BEND_Y: readonly BendY[] = ['tau', 'fabs', 'mac']
+const BEND_AXES: AxisOption[] = [
+  { key: 'ec', group: 'On the filter (µg)', label: 'EC on the filter (µg)', roles: ['x'], hint: 'IMPROVE: TOR · SPARTAN: FTIR' },
+  { key: 'pm', group: 'On the filter (µg)', label: 'PM2.5 on the filter (µg)', roles: ['x'], hint: 'SPARTAN only' },
+  { key: 'fe', group: 'On the filter (µg)', label: 'Iron on the filter (µg)', roles: ['x'], hint: 'SPARTAN only' },
+  { key: 'tau', group: 'HIPS', label: 'HIPS optical depth τ', roles: ['y'] },
+  { key: 'fabs', group: 'HIPS', label: 'HIPS Fabs (Mm⁻¹)', roles: ['y'], hint: 'SPARTAN only' },
+  { key: 'mac', group: 'HIPS', label: 'Fabs ÷ EC (m²/g)', roles: ['y'] },
+]
+const bendLabel = (k: string, network: NetworkView) => k === 'ec' && network !== 'Both' ? `${network === 'IMPROVE' ? 'TOR' : 'FTIR'} EC on the filter (µg)` : BEND_AXES.find((o) => o.key === k)?.label ?? k
 const SPARTAN_BEND_VIEWS = ['groups', 'filters'] as const
+/** IMPROVE on the bend: its group medians alone, or every filter as a count grid under them */
+export const IMPROVE_BEND_VIEWS = ['groups', 'filters'] as const
 const SPARTAN_BEND_COLOR = RESEARCH_SERIES[2]
 const SPARTAN_GROUP_PREFIX = 'spartan/'
-const HAS_IMPROVE_GROUPS = import.meta.env.VITE_PUBLIC_BUILD !== '1'
+/** the IMPROVE groups' samples ship only with the research build (the public one has the medians alone) */
+export const HAS_IMPROVE_GROUPS = import.meta.env.VITE_PUBLIC_BUILD !== '1'
 /** every x-y chart on the page is a square plot area this wide at most (as the gallery's crossplots are) */
 export const SIDE = 480
 /** a site's exponent is read when its 95 % interval is narrower than this (12 of the 23 sites) */
@@ -63,17 +89,76 @@ export interface Linearise {
   fit_measured: { slope: number; intercept: number; n: number }
   network: { site: string; code: string; n: number; median_optical_depth: number; exponent: number; lo: number; hi: number; predicted: number }[]
   season_lot: { season: string; lot: string; n: number; median_optical_depth: number; published_over_hips: number; published_over_linearised_hips: number; published_over_pm25: number }[]
+  /** set by useLineariseExport: how many Addis filters the export has, and whether the Samples act (Exploring) */
+  exported?: number
+  following?: boolean
 }
 
-/** the page's shared state: the ceiling every chart linearises with (URL `hl.ceil`) */
+/**
+ * linearise.json with its Addis filters narrowed to those the gallery counts: Samples → filter set and
+ * Filters → excluded (the export's exclusions, the PM10 filters, hand exclusions). As presented, a meeting page
+ * keeps the export's filters and the closure table's FTIR EC (the published set's 189), as every meeting figure does;
+ * Exploring applies the Samples and fills FTIR EC from the in-house values (232 of the 233), so the HIPS fits use every
+ * Addis filter. The export already holds every Addis filter with published HIPS Fabs and a sampled volume.
+ */
+export function useLineariseExport(): { data: Linearise | null; error: string | undefined } {
+  const { data, error } = useExport<Linearise>('hips_linearise/linearise.json')
+  const { keep } = useFilterKeep()
+  const following = usePresentation() === 'exploring'
+  const shown = useMemo(() => {
+    if (!data) return data
+    const exported = data.filters.length
+    if (!following) return { ...data, exported, following }
+    // exploring, FTIR EC is the in-house value for every filter with a spectrum (232), not only the published set's 189
+    const filters = data.filters.filter((f) => !keep || keep(f.id)).map((f) => (f.ftir == null && f.ftir_all != null ? { ...f, ftir: f.ftir_all } : f))
+    return { ...data, filters, exported, following }
+  }, [data, keep, following])
+  return { data: shown ?? null, error: error ?? undefined }
+}
+
+/**
+ * Which Addis filters a chart drawn from the linearise table counts, said only when it is not simply all of them:
+ * fewer under Exploring, or the Samples left unapplied As presented.
+ */
+export function LineariseSetNote({ data }: { data: Linearise }) {
+  const { filterSet } = useFilterKeep()
+  const mode = useExclMode()
+  const total = data.exported ?? data.filters.length
+  if (data.following) {
+    if (data.filters.length === total) return null
+    return <ChartAside><p className="chart-note excluded-note">Drawn from {data.filters.length} of the export's {total} Addis filters with HIPS: Samples → filter set and Filters → excluded act here.</p></ChartAside>
+  }
+  const withEc = data.filters.filter((f) => f.ftir != null).length
+  if (withEc < data.filters.length) {
+    return <ChartAside><p className="chart-note excluded-note">As presented: FTIR EC is the published set's ({withEc} of the export's {total} Addis filters with HIPS). Switch the meeting figures to Exploring to fit every filter with an FTIR EC and for Samples → filter set and Filters → excluded to act.</p></ChartAside>
+  }
+  if (filterSet === 'all' && mode === 'hide') return null
+  return <ChartAside><p className="chart-note excluded-note">As presented: this chart draws the export's {total} Addis filters with HIPS. Switch the meeting figures to Exploring for Samples → filter set and Filters → excluded to act.</p></ChartAside>
+}
+
+/**
+ * The page's shared state: the ceiling every chart linearises with (URL `hl.ceil`). Besides the IMPROVE fits, a ceiling
+ * of the reader's own can drive the page: `hl.ceil=custom`, its value in `hl.ceilv`, set by the ceiling field (1 to 4,
+ * the same live field as Plot → HIPS) or by a ceiling refitted from a grouping they chose ("How the ceiling is decided").
+ */
 export function useCeiling(data: Linearise | null) {
   const [key, setKey] = useSearchParam<CeilingKey>('hl.ceil', 'central', CEILING_KEYS)
-  const list = data?.ceilings ?? []
+  const [customText, setCustomText] = useSearchParam<string>('hl.ceilv', '')
+  const custom = Number(customText) >= 0.2 && Number(customText) <= 100 ? Number(customText) : null
+  const list = [...(data?.ceilings ?? []), ...(custom != null ? [{ key: 'custom' as CeilingKey, label: `${fmt(custom, 2)} (your own)`, tau_inf: custom }] : [])]
   const pick = list.find((c) => c.key === key) ?? list[0]
-  const control = <Segmented value={key} options={list.map((c) => c.key)} onChange={setKey}
-    optionLabel={(o) => list.find((c) => c.key === o)?.label ?? o}
-    title="Choose the central fit, either end of its 90 % interval, or the 2015–2025 fit. The ceiling applies across this page." />
-  return { ceiling: pick?.tau_inf ?? NaN, label: pick?.label ?? '', key, control, list }
+  /** drive the page with a refitted ceiling */
+  const applyCustom = (v: number) => { setCustomText(String(+v.toFixed(4))); setKey('custom') }
+  const control = <>
+    <Segmented value={key} options={list.map((c) => c.key)} onChange={setKey}
+      optionLabel={(o) => list.find((c) => c.key === o)?.label ?? o}
+      title="Choose the central fit, either end of its 90 % interval, or the 2015–2025 fit. The ceiling applies across this page." />
+    <span className="control" title="A ceiling of your own: drag sideways or click to type; every chart on the page follows">
+      Your own τ∞ <ScrubField label="Ceiling τ∞" value={pick?.tau_inf ?? CENTRAL_CEILING} min={CEILING_RANGE[0]} max={CEILING_RANGE[1]} step={0.01} width={84}
+        format={(v) => v.toFixed(2)} onChange={(v) => applyCustom(Math.min(CEILING_RANGE[1], Math.max(CEILING_RANGE[0], v)))} />
+    </span>
+  </>
+  return { ceiling: pick?.tau_inf ?? NaN, label: pick?.label ?? '', key: pick?.key ?? key, control, list, applyCustom }
 }
 
 /** a stroke path through (x, y) pairs in plot pixels, skipping non-finite points */
@@ -90,7 +175,7 @@ export const range = (a: number, b: number, step: number) => Array.from({ length
  * saved fits (linearise.test.mjs).
  */
 export function HipsLinearisePage() {
-  const { data, error } = useExport<Linearise>('hips_linearise/linearise.json')
+  const { data, error } = useLineariseExport()
   const ceil = useCeiling(data)
   if (error || !data) return (
     <ChartFrame id="hl-missing" title="Linearising HIPS at Addis" provenance={WORKFLOW}>
@@ -100,6 +185,7 @@ export function HipsLinearisePage() {
   return (
     <>
       <CeilingOptions ceil={ceil} />
+      <StatOptions />
       <Bend data={data} ceil={ceil} />
       <Worked data={data} ceil={ceil} />
       <CorrectionCurve data={data} ceil={ceil} />
@@ -124,11 +210,28 @@ export function CeilingOptions({ ceil }: { ceil: Ceil }) {
 }
 
 // ------------------------------------------------------------------ 1. the bend
-export function Bend({ data, ceil }: { data: Linearise; ceil: Ceil }) {
+export function Bend({ data, ceil, improveDefault = 'groups' }: { data: Linearise; ceil: Ceil; improveDefault?: (typeof IMPROVE_BEND_VIEWS)[number] }) {
   const [tauText, setTau] = useSearchParam<string>('hl.tau', '0.97')
+  // IMPROVE as its group medians, or every filter as a count grid under them (export_hips_improve_density.py)
+  const [improveView, setImproveView] = useSearchParam<(typeof IMPROVE_BEND_VIEWS)[number]>('hl.bend.improve', improveDefault, IMPROVE_BEND_VIEWS)
+  const [singleFit, setSingleFit] = useSearchParam<string>('hl.bend.fit', '10/log')
   const [group, setGroup] = useSearchParam<string>('hl.group', 'none')
-  const [network, setNetwork] = useSearchParam<(typeof BEND_NETWORKS)[number]>('hl.bend.network', 'IMPROVE', BEND_NETWORKS)
-  const [site, setSite] = useSearchParam<string>('hl.bend.site', 'all')
+  // the network is the gallery's (lib/gallerySamples; the HIPS pages open on IMPROVE); `hl.bend.network` is the old key
+  const { network: galleryNetwork, setNetwork: setGalleryNetwork } = useGalleryNetwork()
+  const network = viewOfNetwork(galleryNetwork)
+  const setNetwork = (v: NetworkView) => setGalleryNetwork(networkOfView(v))
+  const [legacyNetwork, setLegacyNetwork] = useSearchParam<string>('hl.bend.network', '')
+  useEffect(() => {
+    if (!(NETWORK_VIEWS as readonly string[]).includes(legacyNetwork)) return
+    setGalleryNetwork(networkOfView(legacyNetwork as NetworkView))
+    setLegacyNetwork('')
+  }, [legacyNetwork]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [xKey, setX] = useSearchParam<BendX>('hl.bend.x', 'ec', BEND_X)
+  const [yKey, setY] = useSearchParam<BendY>('hl.bend.y', 'tau', BEND_Y)
+  // IMPROVE's every-filter axes: to 90 µg (99.8 % of filters, where the bend is readable) or to the darkest filter (Ann, 3 Dec)
+  const [bendRange, setBendRange] = useSearchParam<'core' | 'full'>('hl.bend.range', 'core', ['core', 'full'])
+  /** the view the IMPROVE curves, the construction and the loading groups are drawn in */
+  const canonical = xKey === 'ec' && yKey === 'tau'
   const [spartanView, setSpartanView] = useSearchParam<(typeof SPARTAN_BEND_VIEWS)[number]>('hl.bend.spartan', 'groups', SPARTAN_BEND_VIEWS)
   const [spartanGroup, setSpartanGroup] = useSearchParam<string>('hl.bend.group', 'none')
   const [sampleDrawer, setSampleDrawer] = useState<BendSampleNetwork | null>(null)
@@ -137,25 +240,48 @@ export function Bend({ data, ceil }: { data: Linearise; ceil: Ceil }) {
   const showImprove = network !== 'SPARTAN'
   const showSpartan = network !== 'IMPROVE'
   const bothNetworks = network === 'Both'
+  const everyFilter = showImprove && canonical && improveView === 'filters'
+  const { data: density, error: densityError } = useImproveDensity(everyFilter)
+  const fitOptions = useMemo(() => (density?.fits ?? []).filter((f) => f.population === PRIMARY_POPULATION), [density])
+  const fit = everyFilter ? fitOptions.find((f) => fitKey(f) === singleFit) ?? null : null
   const { data: spartan, error: spartanError } = useExport<SpartanReference>(showSpartan ? 'spartan_reference.json' : null)
   const spartanRows = useMemo(() => (spartan?.rows ?? []).flatMap((row) => {
     const ec = row['EC (FTIR)'], fabs = row['HIPS Fabs'], volume = row['Sampled volume']
     if (!isFiniteNumber(ec) || !isFiniteNumber(fabs) || fabs <= 0 || !isFiniteNumber(volume) || volume <= 0) return []
-    return [{ row, fabs, volume, x: ec * volume, y: opticalDepth(fabs, volume) }]
+    const pm = row['PM2.5 mass'], fe = row['Iron']
+    // every quantity the axes offer, per filter (loadings in µg; Fabs ÷ EC in m²/g)
+    const values: Record<BendX | BendY, number> = { ec: ec * volume, pm: isFiniteNumber(pm) ? pm * volume : NaN, fe: isFiniteNumber(fe) ? fe * volume : NaN,
+      tau: opticalDepth(fabs, volume), fabs, mac: ec > 0 ? fabs / ec : NaN }
+    return [{ row, fabs, volume, values, x: values.ec, y: values.tau }]
   }), [spartan])
-  const sites = useMemo(() => new Map(spartanRows.map(({ row }) => [row.code, row.site])), [spartanRows])
-  const activeSite = sites.has(site) ? site : 'all'
+  // the site is the gallery's page site (lib/siteFocus `psite`), first the Samples' first site; `hl.bend.site` is the old key
+  const names = useSpartanNames()
+  const siteList = useMemo(() => [...new Map(spartanRows.map(({ row }) => [row.code, { code: row.code, name: names.get(row.code) ?? row.site }])).values()]
+    .sort((a, b) => a.name.localeCompare(b.name)), [spartanRows, names])
+  const firstSample = useFirstSampleSite()
+  const sitePick = usePageSite(siteList, { legacy: ['hl.bend.site'], prefer: firstSample ?? ALL_SITES, all: `All ${siteList.length} sites` })
+  const activeSite = sitePick.all ? 'all' : sitePick.code
   const siteRows = useMemo(() => spartanRows.filter(({ row }) => activeSite === 'all' || row.code === activeSite), [spartanRows, activeSite])
-  const spartanPoints = useMemo(() => siteRows
-    .map<ScatterPoint>(({ row, fabs, volume, x, y }) => ({
-      id: row.id, key: row.id, x, y, color: SPARTAN_BEND_COLOR, r: 3, opacity: 0.65,
-      tip: [row.id, `${row.site} · ${row.date}`, `FTIR EC ${fmt(x, 2)} µg`, `HIPS optical depth τ ${fmt(y, 3)}`],
-      rec: { id: row.id, site: row.site, date: row.date, source: 'The bend · SPARTAN', fields: [
-        ['FTIR EC loading (µg)', x], ['HIPS optical depth τ', y], ['Sampled volume (m³)', volume], ['HIPS Fabs (Mm⁻¹)', fabs],
+  // the reader's grouping (lib/groupings, `grp` in a link) colours the individual filters; URL `hl-bend.group`
+  const groupRows = useMemo(() => siteRows.map(({ row }) => row as unknown as FilterRow), [siteRows])
+  const { grp, picker: groupingPicker, missingNote } = useChartGrouping('hl-bend', groupRows, () => setSpartanView('filters'))
+  const spartanPoints = useMemo(() => siteRows.flatMap<ScatterPoint>(({ row, fabs, volume, values }) => {
+    const x = values[xKey], y = values[yKey]
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return []
+    const band = grp?.labelOf(row as unknown as FilterRow) ?? null
+    const site = names.get(row.code) ?? row.site
+    return [{
+      id: row.id, key: row.id, x, y, color: grp ? (band ? grp.colorOf(band) : NO_BAND_COLOR) : SPARTAN_BEND_COLOR, r: 3, opacity: 0.65,
+      tip: [row.id, `${site} · ${row.date}`, `${bendLabel(xKey, 'SPARTAN')} ${fmt(x, 2)}`, `${bendLabel(yKey, 'SPARTAN')} ${fmt(y, 3)}`, ...(grp ? [`${grp.labels.length ? band ?? 'No data' : ''}`] : [])],
+      rec: { id: row.id, site, date: row.date, source: 'The bend · SPARTAN', fields: [
+        ['FTIR EC loading (µg)', values.ec], ['HIPS optical depth τ', values.tau], ['Sampled volume (m³)', volume], ['HIPS Fabs (Mm⁻¹)', fabs],
+        ['PM2.5 loading (µg)', values.pm], ['Iron loading (µg)', values.fe], ['Fabs ÷ EC (m²/g)', values.mac],
       ] },
-    })), [siteRows])
+    }]
+  }), [siteRows, xKey, yKey, grp, names])
   const { counted, nOut } = useExclusionSplit(siteRows, ({ row }) => row.id)
-  const showSpartanGroups = spartanView === 'groups' && !!data.loading_edges_ug?.length
+  // the loading groups bin by EC loading and take median τ: drawn only in the (EC, τ) view, and not under a grouping
+  const showSpartanGroups = spartanView === 'groups' && !!data.loading_edges_ug?.length && canonical && !grp
   const spartanGroups = useMemo(() => {
     if (!showSpartanGroups || !data.loading_edges_ug) return []
     return previousLoadingGroups(counted.map(({ row, x, y }) => ({ id: row.id, site: row.code, date: row.date, loading: x, tau: y })), data.loading_edges_ug).map((bin) => {
@@ -179,6 +305,16 @@ export function Bend({ data, ceil }: { data: Linearise; ceil: Ceil }) {
       openRecord(record)
     }
   }
+  // IMPROVE's axes reach its darkest filter (Ann, 3 Dec: show all the data): the every-filter grid's own edges, 90 µg and τ 3.4 at least
+  const improveTop: [number, number] = bendRange === 'full' ? [Math.max(90, density?.loading.x.upper ?? 90), Math.max(3.4, density?.loading.y.upper ?? 3.4)] : [90, 3.4]
+  // the filters past the 90 µg × τ 3.4 frame, said in the subtitle whichever range is drawn
+  const beyond = useMemo(() => {
+    const g = density?.loading
+    if (!g) return null
+    let n = 0, top = 0
+    for (const [i, j, k] of g.cells) { const x = g.x.lower + i * g.x.step, y = g.y.lower + j * g.y.step; if (x >= 90 || y >= 3.4) n += k; if (k > 0) top = Math.max(top, x + g.x.step) }
+    return { n, top, share: n / (g.inside + g.outside) }
+  }, [density])
   const spartanDomain = useMemo<[number, number]>(() => [
     Math.min(0, ...spartanRows.map(({ x }) => x)), Math.max(90, ...spartanRows.map(({ x }) => x)),
   ], [spartanRows])
@@ -191,41 +327,55 @@ export function Bend({ data, ceil }: { data: Linearise; ceil: Ceil }) {
   const points = useMemo(() => data.strata.map((s, i) => {
     const details = [`TOR EC ${fmt(s.loading_ug, 1)} µg`, `optical depth τ ${fmt(s.tau, 3)}`, `Fabs ÷ EC ${fmt(s.fabs_over_ec, 1)} m²/g`, `${s.n.toLocaleString()} samples`]
     return {
-      key: String(i + 1), x: s.loading_ug, y: s.tau, n: s.n, color: INK.muted, r: 3 + Math.sqrt(s.n) / 40, opacity: 0.85,
+      key: String(i + 1), x: s.loading_ug, y: yKey === 'mac' ? s.fabs_over_ec : s.tau, n: s.n, color: INK.muted, r: 3 + Math.sqrt(s.n) / 40, opacity: 0.85,
       details, tip: ['IMPROVE group median', ...details, HAS_IMPROVE_GROUPS ? 'Click to view the samples in this group' : 'Click to select or clear this group'],
     }
-  }), [data.strata])
-  const selected = points.find((p) => p.key === group)
+  }), [data.strata, yKey])
+  /** IMPROVE's groups carry TOR EC loading, τ and Fabs ÷ EC only */
+  const improveHasAxes = xKey === 'ec' && yKey !== 'fabs'
+  const selected = improveHasAxes ? points.find((p) => p.key === group) : undefined
   const pickGroup = (key: string) => {
     setGroup(key)
     setSampleDrawer(HAS_IMPROVE_GROUPS && key !== 'none' ? 'IMPROVE' : null)
   }
   const spartanMarks = showSpartanGroups ? spartanGroups : spartanPoints
-  const plotPoints = useMemo(() => bothNetworks ? [...points, ...spartanMarks] : showImprove ? points : spartanMarks,
-    [bothNetworks, showImprove, points, spartanMarks])
+  const improveMarks = improveHasAxes ? points : []
+  const plotPoints = useMemo(() => bothNetworks ? [...improveMarks, ...spartanMarks] : showImprove ? improveMarks : spartanMarks,
+    [bothNetworks, showImprove, improveMarks, spartanMarks])
   const pickPoint = ({ key, rec }: ScatterPoint) => {
     if (rec) { closeSamples(); openRecord(rec); return }
     if (!key) return
     if (key.startsWith(SPARTAN_GROUP_PREFIX)) pickSpartanGroup(key.slice(SPARTAN_GROUP_PREFIX.length))
     else pickGroup(!HAS_IMPROVE_GROUPS && key === group ? 'none' : key)
   }
+  const ciLo = data.ceilings.find((x) => x.key === 'lo')?.tau_inf, ciHi = data.ceilings.find((x) => x.key === 'hi')?.tau_inf
+  const ciBand = ciLo != null && ciHi != null ? [ciLo, ciHi] as const : null
   const under = ({ x, y, iw, ih }: ScatterScales) => {
-    if (!showImprove) return <Marker orient="h" at={y(c)} from={0} to={iw} color={MEASURED} label={`IMPROVE ceiling τ∞ = ${fmt(c, 2)}`} />
+    if (!canonical) return null
+    // SPARTAN alone gets the same reference as IMPROVE: its curves are IMPROVE's (thermal EC), drawn here to compare FTIR EC against
     const maxLoading = x.domain()[1]
     const xs = range(0, maxLoading, 0.5)
     return <g>
       <defs><clipPath id={clip}><rect width={iw} height={ih} /></clipPath></defs>
       <g clipPath={`url(#${clip})`}>
+        {everyFilter && density && <DensityCells grid={density.loading} x={x} y={y} />}
         <rect x={0} y={y(hi)} width={iw} height={y(lo) - y(hi)} fill={MEASURED} opacity={0.1} />
         <text x={iw - 6} y={y(hi) - 6} textAnchor="end" fontSize={10.5} fontFamily={FONT.mono} fill={INK.muted}>Addis filters, τ {fmt(lo, 2)}–{fmt(hi, 2)}</text>
-        <Marker orient="h" at={y(c)} from={0} to={iw} color={MEASURED} label={`ceiling τ∞ = ${fmt(c, 2)}`} />
+        {ciBand && <g pointerEvents="none">
+          <rect x={0} y={y(ciBand[1])} width={iw} height={Math.max(0, y(ciBand[0]) - y(ciBand[1]))} fill={INK.muted} opacity={0.08} />
+          {ciBand.map((v) => <line key={v} x1={0} x2={iw} y1={y(v)} y2={y(v)} stroke={INK.muted} strokeWidth={1} strokeDasharray="1 3" />)}
+          <text x={6} y={y(ciBand[1]) - 4} fontSize={10} fontFamily={FONT.mono} fill={INK.muted}>90 % interval of the IMPROVE fit, {fmt(ciBand[0], 2)}–{fmt(ciBand[1], 2)}</text>
+        </g>}
+        <Marker orient="h" at={y(c)} from={0} to={iw} color={MEASURED} label={`${showImprove ? '' : 'IMPROVE '}ceiling τ∞ = ${fmt(c, 2)} (${ceil.key === 'custom' ? 'your own' : ceil.key === 'era' ? '2015–2025' : ceil.key === 'central' ? 'central' : '90 % ' + (ceil.key === 'lo' ? 'low' : 'high')})`} />
         <path d={pathOf([[x(0), y(0)], [x(maxLoading), y(a * maxLoading)]])} fill="none" stroke={LINEAR} strokeWidth={2} strokeDasharray="6 4" />
         <path d={pathOf(xs.map((v) => [x(v), y(saturate(a * v, c))]))} fill="none" stroke={MEASURED} strokeWidth={2} />
+        {fit && <path d={pathOf(xs.filter((v) => v >= fit.from_ug).map((v) => [x(v), y(saturate(fit.a_per_ug * v, fit.tau_inf))]))} fill="none"
+          stroke={SINGLE_FIT_COLOR} strokeWidth={2} strokeDasharray="8 3 2 3" />}
       </g>
     </g>
   }
   const construction = ({ x, y, iw }: ScatterScales) => {
-    if (!Number.isFinite(tl)) return null
+    if (!Number.isFinite(tl) || !canonical) return null
     const onChart = x(L) < iw - 4
     // labels go left of the construction when it sits in the right part of the plot (a phone, a high ceiling)
     const flip = x(L) > iw - 110
@@ -247,49 +397,71 @@ export function Bend({ data, ceil }: { data: Linearise; ceil: Ceil }) {
     ? `SPARTAN groups use the IMPROVE loading bins and FTIR EC from the previous eligible date at that site, within ${SPARTAN_LOADING_MAX_GAP_DAYS} days. If several filters share that date, their median sets the bin. Click a square to see its filters by site.`
     : 'Each SPARTAN dot is an individual filter. FTIR EC loading is the reported concentration multiplied by sampled volume. Click a dot to open its filter record.'
   return (
-    <ChartFrame id="hl-bend" title={network === 'IMPROVE' ? 'The bend — HIPS optical depth against thermal EC on the filter, IMPROVE 2005–2025'
+    <ChartFrame id="hl-bend" title={!canonical ? `The bend, other axes — ${bendLabel(yKey, network)} against ${bendLabel(xKey, network)}, ${network === 'Both' ? 'IMPROVE and SPARTAN' : network}`
+      : network === 'IMPROVE' ? 'The bend — HIPS optical depth against thermal EC on the filter, IMPROVE 2005–2025'
       : bothNetworks ? 'The bend — HIPS optical depth against EC on the filter, IMPROVE and SPARTAN'
       : 'The bend — HIPS optical depth against FTIR EC on the filter, SPARTAN'}
-      subtitle={bothNetworks
+      subtitle={!canonical
+        ? `The IMPROVE curves and the τ construction are drawn on EC against optical depth only. IMPROVE's groups carry TOR EC loading, τ and Fabs ÷ EC, so they show on EC against τ or Fabs ÷ EC; PM2.5, iron and Fabs are SPARTAN's (each filter's concentration × its sampled volume). Click an axis title to change it.${showSpartan ? ` ${spartanDescription}` : ''}`
+        : bothNetworks
         ? `The grey dots and reference curves come from IMPROVE thermal EC (TOR). SPARTAN is overlaid at its FTIR-derived EC loading for visual comparison. ${spartanDescription}`
-        : showSpartan ? `${spartanDescription} Optical depth uses measured HIPS Fabs and sampled volume. The dashed line marks the IMPROVE optical-depth ceiling.`
-        : `Each grey dot is the median of one IMPROVE group, binned by the previous sample’s TOR EC loading at the same site (${primary.samples.toLocaleString()} samples at ${primary.sites} sites in the parent population). Dot size shows group sample count.${HAS_IMPROVE_GROUPS ? ' Click a dot to see its samples.' : ''} The dashed blue line shows a proportional response with a = ${fmt(a, 4)} µg⁻¹ (${fmt(primary.unsaturated_fabs_over_ec, 1)} m²/g on light filters). The orange curve shows the fitted saturating response. Move the measured τ to trace the conversion to linearised τ.`}
+        : showSpartan ? `${spartanDescription} Optical depth uses measured HIPS Fabs and sampled volume. The reference is IMPROVE's, as on the IMPROVE view: the dashed blue line is the proportional response (a = ${fmt(a, 4)} µg⁻¹), the orange curve the fitted saturating response, the dashed orange line its ceiling, and the shaded band the Addis filters' τ range. Move the measured τ to trace the conversion to linearised τ.`
+        : `${everyFilter && beyond ? `${beyond.n.toLocaleString()} filters (${fmt(100 * beyond.share, 1)} %) lie past 90 µg or τ 3.4, up to ${fmt(beyond.top, 0)} µg, most of them western wildfire days; ${bendRange === 'full' ? 'all are drawn' : 'Range → To the darkest filter draws them'}. ` : ''}Each grey dot is the median of one IMPROVE group, binned by the previous sample’s TOR EC loading at the same site (${primary.samples.toLocaleString()} samples at ${primary.sites} sites in the parent population). Dot size shows group sample count.${HAS_IMPROVE_GROUPS ? ' Click a dot to see its samples.' : ''} The dashed blue line shows a proportional response with a = ${fmt(a, 4)} µg⁻¹ (${fmt(primary.unsaturated_fabs_over_ec, 1)} m²/g on light filters). The orange curve shows the fitted saturating response.${everyFilter && density ? ` The purple cells are every one of the ${density.samples.toLocaleString()} filters (${density.first.slice(0, 4)}–${density.last.slice(0, 4)}), ungrouped, darker where more filters fall (log scale); ${density.loading.outside.toLocaleString()} past 90 µg or τ 3.4 are not drawn. The dash-dot curve is the same equation fitted to single filters, not to the group medians.` : ''} Move the measured τ to trace the conversion to linearised τ.`}
       provenance={<>{showImprove && PROVENANCE}{showSpartan && <> <code>spartan_reference.json</code> · paired FTIR EC, HIPS Fabs and sampled volume by filter ID.</>}</>}
       controls={<>
-        <Segmented label="Network" value={network} options={BEND_NETWORKS} onChange={(value) => { setNetwork(value); closeSamples() }} />
-        {showSpartan && sites.size > 0 && <>
-          <Select label="SPARTAN site" value={activeSite} options={['all', ...sites.keys()]}
-            onChange={(value) => { setSite(value); closeSamples() }} optionLabel={(code) => sites.get(code) ?? `All ${sites.size} sites`} />
-          {!!data.loading_edges_ug?.length && <Segmented label="SPARTAN view" value={spartanView} options={SPARTAN_BEND_VIEWS}
+        {showImprove && canonical && everyFilter && !showSpartan && <Segmented label="Range" value={bendRange} options={['core', 'full'] as const} onChange={setBendRange}
+          optionLabel={(v) => (v === 'core' ? 'To 90 µg (99.8 %)' : 'To the darkest filter')} title="IMPROVE's axes: to 90 µg of EC and τ 3.4, where 99.8 % of filters are and the bend can be read, or out to the darkest filter on file" />}
+        <Segmented label="Network" value={network} options={NETWORK_VIEWS} onChange={(value) => { setNetwork(value); closeSamples() }}
+          title="The gallery's network (Samples): on this page it stays with the page" />
+        {showSpartan && siteList.length > 0 && <>
+          <SitePicker label="SPARTAN site" as="select" {...sitePick.picker} onChange={(value) => { sitePick.set(value); closeSamples() }}
+            title="The gallery's page site (psite): the other one-site charts on this page follow it" />
+          {groupingPicker}
+          {!!data.loading_edges_ug?.length && canonical && !grp && <Segmented label="SPARTAN view" value={spartanView} options={SPARTAN_BEND_VIEWS}
             optionLabel={(value) => value === 'groups' ? 'Group medians' : 'Individual filters'} onChange={(value) => { setSpartanView(value); closeSamples() }} />}
           {showSpartanGroups && <Select label="SPARTAN group" value={selectedSpartan?.binKey ?? 'none'}
             options={['none', ...spartanGroups.map((p) => p.binKey)]} onChange={pickSpartanGroup}
             optionLabel={(key) => { const g = spartanGroups.find((p) => p.binKey === key)?.bin; return g ? loadingRange(g) : 'None' }} />}
         </>}
-        {showImprove && <>
-          <span className="control" title="The measured HIPS optical depth the construction follows: drag sideways across the Addis range or click to type">Measured τ <ScrubField label="Measured τ" value={t} min={0.05} max={+hi.toFixed(2)} step={0.01} width={96} format={(v) => fmt(v, 2)} onChange={(v) => setTau(String(+v.toFixed(2)))} /></span>
+        {canonical && <span className="control" title="The measured HIPS optical depth the construction follows: drag sideways across the Addis range or click to type">Measured τ <ScrubField label="Measured τ" value={t} min={0.05} max={+hi.toFixed(2)} step={0.01} width={96} format={(v) => fmt(v, 2)} onChange={(v) => setTau(String(+v.toFixed(2)))} /></span>}
+        {showImprove && canonical && <>
+          <Segmented label="IMPROVE" value={improveView} options={IMPROVE_BEND_VIEWS} onChange={setImproveView}
+            optionLabel={(v) => v === 'groups' ? 'Group medians' : 'Every filter'}
+            title="Group medians: the 17 medians the ceiling is fitted through. Every filter: all IMPROVE filters as a count grid under the medians, with the curve also fitted to single filters." />
+          {everyFilter && fitOptions.length > 0 && <Select label="Single-filter fit" value={fit ? fitKey(fit) : 'none'} options={['none', ...fitOptions.map(fitKey)]}
+            onChange={setSingleFit} optionLabel={(k) => { const f = fitOptions.find((o) => fitKey(o) === k); return f ? `${fitLabel(f)} (τ∞ ${fmt(f.tau_inf, 2)})` : 'None' }}
+            title="The same equation fitted to single IMPROVE filters (all sites), from a lowest EC loading, with residuals in τ or in log τ. The group-median curve stays the one the gallery linearises with." />}
           <Select label="IMPROVE group" value={selected?.key ?? 'none'} options={['none', ...points.map((p) => p.key)]} onChange={pickGroup}
             optionLabel={(key) => points.find((p) => p.key === key)?.details[0] ?? 'None'} />
         </>}
       </>}>
       {plotPoints.length > 0 && <>
-        <ScatterPlot points={plotPoints} xLabel={bothNetworks ? 'EC on the filter (µg)' : `${showImprove ? 'TOR' : 'FTIR'} EC on the filter (µg)`}
-          yLabel="HIPS optical depth τ" xDomain={showSpartan ? spartanDomain : [0, 90]} yDomain={[0, 3.4]} nice={false}
+        <AxisChoices options={BEND_AXES} x={[xKey, (v) => setX(v as BendX)]} y={[yKey, (v) => setY(v as BendY)]} noun="quantities">
+        <ScatterPlot points={plotPoints} xLabel={bendLabel(xKey, network)} yLabel={bendLabel(yKey, network)} pick swap="hl-bend"
+          {...(canonical ? { xDomain: showSpartan ? [spartanDomain[0], Math.max(spartanDomain[1], improveTop[0])] as [number, number] : [0, improveTop[0]] as [number, number], yDomain: [0, improveTop[1]] as [number, number], nice: false }
+            : { xInclude: [0], yInclude: [0], xClip: [0, 0.995] as [number, number], yClip: [0, 0.995] as [number, number] })}
           maxSide={SIDE} outside={showSpartan ? 'pin' : 'clip'} note={showSpartan && !showSpartanGroups ? 'mark' : false} under={under} onPick={pickPoint}>
           {(scales) => <>
-            {showImprove && construction(scales)}
+            {construction(scales)}
             {showImprove && selected && <PinRing cx={scales.x(selected.x)} cy={scales.y(selected.y)} r={selected.r} />}
             {showSpartan && selectedSpartan && <PinRing cx={scales.x(selectedSpartan.x)} cy={scales.y(selectedSpartan.y)} r={selectedSpartan.r} />}
           </>}
         </ScatterPlot>
+        </AxisChoices>
         <Key items={[
-          ...(showImprove ? [{ label: 'IMPROVE group medians (TOR EC)', color: INK.muted, kind: 'dot' as const },
-            { label: 'IMPROVE proportional response', color: LINEAR, kind: 'dash' as const },
+          ...(showImprove && improveHasAxes ? [{ label: 'IMPROVE group medians (TOR EC)', color: INK.muted, kind: 'dot' as const }] : []),
+          ...(everyFilter && density ? [{ label: 'Every IMPROVE filter (count, log)', color: DENSITY_COLOR, kind: 'square' as const }] : []),
+          ...(fit ? [{ label: `Fit to single filters, ${fitLabel(fit)}`, color: SINGLE_FIT_COLOR, kind: 'dash' as const }] : []),
+          ...(canonical ? [{ label: 'IMPROVE proportional response', color: LINEAR, kind: 'dash' as const },
             { label: 'IMPROVE saturating fit', color: MEASURED, kind: 'line' as const },
             { label: 'Addis τ range', color: MEASURED, kind: 'faded' as const }] : []),
-          ...(showSpartan && spartanMarks.length ? [{ label: spartanLabel, color: SPARTAN_BEND_COLOR, kind: showSpartanGroups ? 'square' as const : 'dot' as const }] : []),
+          ...(showSpartan && spartanMarks.length && !grp ? [{ label: spartanLabel, color: SPARTAN_BEND_COLOR, kind: showSpartanGroups ? 'square' as const : 'dot' as const }] : []),
+          ...(showSpartan && grp ? [...grp.labels.map((label) => ({ label: `SPARTAN · ${label}`, color: grp.colorOf(label), kind: 'dot' as const })),
+            { label: 'SPARTAN · no data', color: NO_BAND_COLOR, kind: 'dot' as const }] : []),
         ]} />
+        {showSpartan && missingNote('drawn in grey')}
       </>}
+      {showImprove && !improveHasAxes && !showSpartan && <Empty>IMPROVE's groups carry TOR EC loading, optical depth and Fabs ÷ EC only. Choose SPARTAN or Both for PM2.5, iron or Fabs, or click an axis title to go back.</Empty>}
       {showSpartan && (!spartan ? <LoadState what="SPARTAN filter measurements" error={spartanError} /> : spartanMarks.length === 0 && <Empty>{showSpartanGroups
         ? 'No eligible SPARTAN sample pairs at this site. Choose Individual filters to see its measurements.'
         : 'No paired SPARTAN FTIR EC, HIPS Fabs and sampled volume measurements.'}</Empty>)}
@@ -310,22 +482,37 @@ export function Bend({ data, ceil }: { data: Linearise; ceil: Ceil }) {
           <button type="button" className="btn" onClick={() => setSampleDrawer('IMPROVE')}>{bothNetworks ? 'View IMPROVE group samples' : 'View group samples'}</button>
           {sampleDrawer === 'IMPROVE' && <ImproveGroupDrawer key={selected.key} group={selected} onClose={closeSamples} />}
         </>}
-        <Readouts items={[
-          { label: 'Measured τ', value: fmt(t, 2), color: MEASURED },
-          { label: 'Linearised τ', value: Number.isFinite(tl) ? fmt(tl, 2) : '—', color: LINEAR },
-          { label: 'Correction ×', value: Number.isFinite(tl) ? fmt(tl / t, 2) : '—' },
-          { label: 'Noise amplified ×', value: Number.isFinite(tl) ? fmt(noiseGain(t, c), 1) : '—', sub: '1 / (1 − τ/τ∞)²' },
-        ]} />
-        <Note>Set the ceiling under Page options. The noise factor is the slope of the inverse, 1 / (1 − τ/τ∞)². At 70 % of the ceiling it is about 11.</Note>
       </>}
+      {canonical && <><Readouts items={[
+        { label: 'Measured τ', value: fmt(t, 2), color: MEASURED },
+        { label: 'Linearised τ', value: Number.isFinite(tl) ? fmt(tl, 2) : '—', color: LINEAR },
+        { label: 'Correction ×', value: Number.isFinite(tl) ? fmt(tl / t, 2) : '—' },
+        { label: 'Noise amplified ×', value: Number.isFinite(tl) ? fmt(noiseGain(t, c), 1) : '—', sub: '1 / (1 − τ/τ∞)²' },
+        ...(fit ? [{ label: 'τ∞, single filters', value: fmt(fit.tau_inf, 2), color: SINGLE_FIT_COLOR,
+          sub: `[${fmt(fit.tau_inf_lo, 2)}, ${fmt(fit.tau_inf_hi, 2)}] · ×${fmt(correction(t, fit.tau_inf), 2)} at τ ${fmt(t, 2)} · ${fit.samples.toLocaleString()} filters` }] : []),
+      ]} />
+      {everyFilter && !density && <LoadState what="every IMPROVE filter" error={densityError} command={IMPROVE_DENSITY_COMMAND} />}
+      <CurveEquation a={a} ceiling={c} tau={t} unsaturated={primary.unsaturated_fabs_over_ec} />
+      <Note>Set the ceiling under Page options. The noise factor is the slope of the inverse, 1 / (1 − τ/τ∞)². At 70 % of the ceiling it is about 11.{!showImprove && ' The curves and the construction are IMPROVE\'s, fitted on thermal (TOR) EC; SPARTAN is drawn against FTIR EC, so a gap between its filters and the curves is partly the difference between the two ECs.'}</Note></>}
     </ChartFrame>
   )
+}
+
+/** the curve the page linearises with, written out (Ann, 19 Nov 2026: put the equation beside the curve) */
+export function CurveEquation({ a, ceiling, tau, unsaturated }: { a: number; ceiling: number; tau: number; unsaturated: number }) {
+  const k = correction(tau, ceiling)
+  return <p className="chart-note">
+    <strong>The curve:</strong> τ = aL / (1 + aL/τ∞), with L the EC on the filter (µg), a = {fmt(a, 4)} µg⁻¹ (Fabs ÷ EC of {fmt(unsaturated, 1)} m²/g
+    on light filters) and τ∞ = {fmt(ceiling, 2)}. It is proportional on light filters and levels off at τ∞ (a saturating curve, not a quadratic).
+    Read back through it: expected under-read = τ/τ∞, linearised τ = τ / (1 − τ/τ∞), so the factor is 1 / (1 − τ/τ∞).
+    At τ = {fmt(tau, 2)}: {Math.round(100 * underRead(tau, ceiling))} % under-read, × {Number.isFinite(k) ? fmt(k, 2) : '—'}.
+  </p>
 }
 
 const GROUP_PAGE_SIZE = 50
 const loadingRange = (g: LoadingGroup) => g.upper == null ? `≥ ${fmt(g.lower, 1)} µg` : `${fmt(g.lower, 1)}–<${fmt(g.upper, 1)} µg`
 
-function ImproveGroupDrawer({ group, onClose }: { group: { key: string; n: number; details: string[] }; onClose: () => void }) {
+export function ImproveGroupDrawer({ group, onClose }: { group: { key: string; n: number; details: string[] }; onClose: () => void }) {
   const { data, error } = useExport<LoadingGroup>(`research/hips_linearise_groups/${group.key}.json.gz`, (d) =>
     d.rows.length === group.n ? null : 'sample count differs from the plotted group')
   return <LoadingGroupDrawer network="IMPROVE" details={group.details} data={data} onClose={onClose}
@@ -364,11 +551,14 @@ function LoadingGroupDrawer({ network, details, data, onClose, pending, onOpenFi
         <Select label="Site" value={site} options={['all', ...bySite.keys()]}
           optionLabel={(code) => code === 'all' ? `All ${bySite.size} sites` : `${code} (${bySite.get(code)?.length.toLocaleString()})`}
           onChange={(value) => { setSite(value); setPage(0) }} />
-        <input type="search" aria-label="Search by site code or date" placeholder="Site code or YYYY-MM-DD" value={search}
-          onChange={(event) => { setSearch(event.target.value); setPage(0) }} />
-        <StepButton dir="prev" label="Previous sample page" disabled={page === 0} onClick={() => setPage(page - 1)} />
-        <span role="status">{matches.length ? `${(start + 1).toLocaleString()}–${end.toLocaleString()} of ${matches.length.toLocaleString()}` : 'No matching samples'}</span>
-        <StepButton dir="next" label="Next sample page" disabled={end >= matches.length} onClick={() => setPage(page + 1)} />
+        {/* the gallery's labelled field, as the Site box beside it (label in muted text, the box in .select) */}
+        <label className="control">Search <input className="select" type="search" aria-label="Search by site code or date" placeholder="Site or YYYY-MM-DD" style={{ width: 150 }} value={search}
+          onChange={(event) => { setSearch(event.target.value); setPage(0) }} /></label>
+        <span className="control">
+          <StepButton dir="prev" label="Previous sample page" disabled={page === 0} onClick={() => setPage(page - 1)} />
+          <span role="status">{matches.length ? `${(start + 1).toLocaleString()}–${end.toLocaleString()} of ${matches.length.toLocaleString()}` : 'No matching samples'}</span>
+          <StepButton dir="next" label="Next sample page" disabled={end >= matches.length} onClick={() => setPage(page + 1)} />
+        </span>
       </div>
       <DrawerScroll label={`Samples in this ${network} group`}><table className="placement group-rows">
         <thead><tr>{onOpenFilter && <th scope="col">Filter</th>}<th scope="col">Sample date</th><th scope="col" className="num">Previous {ec} (µg)</th><th scope="col" className="num">{ec} (µg)</th><th scope="col" className="num">HIPS τ</th></tr></thead>
@@ -451,11 +641,19 @@ export function CorrectionPlot({ points, ceiling, lo, hi, median: med, medianLab
   }
   const children = ({ x, y, iw }: ScatterScales) => {
     if (med == null || !Number.isFinite(mc)) return null
-    // the label sits right of the median line, or left of it when the line is in the right part of the plot
+    // the label sits in the empty space above the curve, on a leader from the median point: right of it, or left when
+    // the point is in the right part of the plot; a halo in the panel colour keeps it legible over the band and dots
     const flip = x(med) > iw * 0.55
+    const px = x(med), py = y(mc), ly = Math.max(14, py - 72)
     return <g pointerEvents="none">
-      <line x1={x(med)} x2={x(med)} y1={y(0.9)} y2={y(mc)} stroke={INK.text} strokeDasharray="3 3" />
-      {medianLabel && <text x={x(med) + (flip ? -6 : 6)} y={y(mc) + (flip ? -10 : 28)} textAnchor={flip ? 'end' : 'start'} fontSize={11} fontFamily={FONT.mono} fill={INK.text}>{medianLabel}</text>}
+      <line x1={px} x2={px} y1={y(0.9)} y2={py} stroke={INK.text} strokeDasharray="3 3" />
+      <line x1={x(0)} x2={px} y1={py} y2={py} stroke={INK.text} strokeDasharray="3 3" />
+      <circle cx={px} cy={py} r={5} fill="none" stroke={INK.text} strokeWidth={1.75} />
+      {medianLabel && <>
+        <path d={`M${px},${py - 6}V${ly + 4}h${flip ? -6 : 6}`} fill="none" stroke={INK.text} strokeWidth={1} />
+        <text x={px + (flip ? -9 : 9)} y={ly + 8} textAnchor={flip ? 'end' : 'start'} fontSize={11.5} fontWeight={600} fontFamily={FONT.mono}
+          fill={INK.text} stroke={INK.panel} strokeWidth={4} strokeLinejoin="round" paintOrder="stroke">{medianLabel}</text>
+      </>}
     </g>
   }
   return <ScatterPlot points={points} xLabel="Measured HIPS optical depth τ" yLabel="Correction factor τ_lin / τ" xDomain={[0, 1.6]} yDomain={[0.9, 4.2]} nice={false}
@@ -487,64 +685,167 @@ export function CorrectionCurve({ data, ceil }: { data: Linearise; ceil: Ceil })
   const at = (k: number) => median(shown.map((f) => correction(f.tau, k)).filter(Number.isFinite))
   const heaviest = shown.reduce((m, f) => (f.tau > m.tau ? f : m), shown[0])
   return (
-    <ChartFrame id="hl-correction" title="The correction is small for light filters and large for Addis — correction factor against measured optical depth, every Addis filter"
+    <ChartFrame id="hl-correction" title="The correction is small for light filters and large for Addis — correction factor against measured optical depth, every Addis filter with a sampled volume"
       subtitle={`τ_lin / τ = 1 / (1 − τ/τ∞) against measured τ. The dots are the ${shown.length} Addis filters with a published FTIR EC. Click a dot to open its filter record. Most SPARTAN sites sit to the left of 0.5, where the factor is under 1.3; Addis sits where the curve steepens.`}
       provenance={PROVENANCE}>
       <CorrectionPlot points={points} ceiling={c} lo={lo} hi={hi} median={med} medianLabel={`Addis median τ ${fmt(med, 2)} → × ${fmt(mc, 2)}`} lightBox />
       <Key items={[{ label: `chosen ceiling ${fmt(c, 2)}`, color: LINEAR, kind: 'line' }, { label: `ceiling ${fmt(lo, 2)} to ${fmt(hi, 2)} (90 %)`, color: LINEAR, kind: 'faded' }, { label: 'Addis filters', color: MEASURED, kind: 'dot' }]} />
       <Note explain>Median Addis correction × {fmt(median(facs), 2)} at this ceiling (× {fmt(at(hi), 2)} to × {fmt(at(lo), 2)} across the 90 % interval). The heaviest filter ({heaviest.id}, τ {fmt(heaviest.tau, 2)}) is corrected × {fmt(correction(heaviest.tau, c), 2)}.</Note>
-      <FixedSetNote what="the closure workflow's counted Addis filters with a published FTIR EC" />
+      <LineariseSetNote data={data} />
     </ChartFrame>
   )
 }
 
 // ------------------------------------------------------------------ 4. FTIR EC against HIPS
-export function AgainstHips({ data, ceil }: { data: Linearise; ceil: Ceil }) {
+type HipsY = 'ftir' | 'pm25'
+const HIPS_Y: readonly HipsY[] = ['ftir', 'pm25']
+const HIPS_Y_AXES: AxisOption[] = [
+  { key: 'ftir', group: 'On the y axis', label: 'FTIR EC (µg/m³)', roles: ['y'], hint: 'SPARTAN published' },
+  { key: 'pm25', group: 'On the y axis', label: 'PM2.5 mass (µg/m³)', roles: ['y'] },
+]
+const ADDIS_CODE = 'ETAD'
+/** a site needs this many filters with FTIR EC, HIPS Fabs and a sampled volume to be offered */
+const MIN_SITE_FILTERS = 20
+
+/** SPARTAN site names by code (the network index): spartan_reference.json names only the four focus sites */
+export function useSpartanNames() {
+  const { data: index } = useLoaded('spartan-index', loadSpartanIndex)
+  return useMemo(() => new Map((index?.sites ?? []).map((s) => [s.code, s.name])), [index])
+}
+
+/** the filters "Stretch the HIPS axis" draws at a site: Addis is the closure workflow's set; any other site is rebuilt from the public SPARTAN rows */
+export function useHipsSiteFilters(data: Linearise) {
+  const { data: spartan } = useExport<SpartanReference>('spartan_reference.json')
+  const bySite = useMemo(() => {
+    const out = new Map<string, { name: string; filters: LinFilter[] }>()
+    for (const row of spartan?.rows ?? []) {
+      const ec = row['EC (FTIR)'], fabs = row['HIPS Fabs'], volume = row['Sampled volume'], pm = row['PM2.5 mass']
+      if (!isFiniteNumber(ec) || !isFiniteNumber(fabs) || fabs <= 0 || !isFiniteNumber(volume) || volume <= 0) continue
+      const site = out.get(row.code) ?? { name: row.site, filters: [] }
+      site.filters.push({ id: row.id, season: '', lot: null, tau: opticalDepth(fabs, volume), volume_m3: volume, volume_known: true,
+        hips_bc: fabs / data.mac, ftir: ec, pm25: isFiniteNumber(pm) ? pm : null })
+      out.set(row.code, site)
+    }
+    return out
+  }, [spartan, data.mac])
+  const refById = useMemo(() => new Map((spartan?.rows ?? []).map((r) => [r.id, r])), [spartan])
+  const names = useSpartanNames()
+  const sites = useMemo(() => {
+    const list = [...bySite].filter(([code, s]) => code === ADDIS_CODE || s.filters.length >= MIN_SITE_FILTERS)
+      .map(([code, s]) => ({ code, name: names.get(code) ?? s.name, n: code === ADDIS_CODE ? data.filters.filter((f) => f.ftir != null).length : s.filters.length }))
+    if (!list.some((s) => s.code === ADDIS_CODE)) list.push({ code: ADDIS_CODE, name: 'Addis Ababa', n: data.filters.filter((f) => f.ftir != null).length })
+    return list.sort((a, b) => a.name.localeCompare(b.name))
+  }, [bySite, data.filters, names])
+  return { bySite, refById, sites, loaded: !!spartan }
+}
+
+export function AgainstHips({ data, ceil, cutDefault = '' }: { data: Linearise; ceil: Ceil; cutDefault?: string }) {
   const [view, setView] = useSearchParam<(typeof HIPS_VIEWS)[number]>('hl.hips', 'both', HIPS_VIEWS)
+  // only the filters lighter than an optical depth (Ann, 19 Nov: the crossplot without the dark filters); '' keeps every filter
+  const [cutText, setCut] = useSearchParam<string>('hl.hips.cut', cutDefault)
+  const cut = Number(cutText) > 0 ? Number(cutText) : null
+  // which filters the linearised series corrects (Ann, 3 Dec): '' every filter, else only those at or past this optical depth
+  const [fromText, setFrom] = useSearchParam<string>('hl.hips.from', '')
+  const from = Number(fromText) > 0 ? Number(fromText) : null
+  // past the cut: the whole factor (a step at the cut) or only the part beyond the cut's own factor (continuous)
+  const [modeText, setMode] = useSearchParam<CutMode>('hl.hips.fromk', 'step', CUT_MODES)
+  const mode: CutMode = modeText
+  const [yKey, setY] = useSearchParam<HipsY>('hl.hips.y', 'ftir', HIPS_Y)
   const c = ceil.ceiling
+  // the site is the gallery's page site (psite), first the Samples' first site; Addis keeps the closure workflow's filters and λ
+  const { bySite, refById, sites } = useHipsSiteFilters(data)
+  const sitePick = usePageSite(sites, { prefer: useFirstSampleSite() ?? ADDIS_CODE })
+  const code = sitePick.code || ADDIS_CODE
+  const addis = code === ADDIS_CODE
+  const siteName = sites.find((s) => s.code === code)?.name ?? 'Addis Ababa'
+  const siteFilters = useMemo(() => (addis ? data.filters : bySite.get(code)?.filters ?? []), [addis, data.filters, bySite, code])
+  // another site's filters follow Filters → excluded; the Addis set is the workflow's own
+  const { counted, nOut } = useExclusionSplit(addis ? [] : siteFilters, (f) => f.id)
+  const allFilters = addis ? siteFilters : counted
+  const filters = useMemo(() => (cut == null ? allFilters : allFilters.filter((f) => f.tau < cut)), [allFilters, cut])
+  const nAll = allFilters.filter((f) => f.ftir != null).length
+  /** the Addis Deming λ is the closure workflow's (FTIR EC on HIPS); every other site and PM2.5 use λ = 1 */
+  const lambda = addis && yKey === 'ftir' ? data.lambda : 1
+  // the y the fit and the points read: FTIR EC or PM2.5 (fitAgainstHips reads `ftir`)
+  const yFilters = useMemo(() => filters.map((f) => (yKey === 'ftir' ? f : { ...f, ftir: f.pm25 })), [filters, yKey])
+  const yLabel = HIPS_Y_AXES.find((o) => o.key === yKey)!.label
+  const yName = yKey === 'ftir' ? 'FTIR EC' : 'PM2.5'
+  const groupRows = useMemo(() => yFilters.flatMap((f) => { const r = refById.get(f.id); return r ? [r as unknown as FilterRow] : [] }), [yFilters, refById])
+  const { grp, picker: groupingPicker, missingNote } = useChartGrouping('hl-against-hips', groupRows)
   const series = useMemo(() => HIPS_SERIES.filter((s) => view === 'both' || view === s).map((key) => {
     const lin = key === 'linearised'
     return { key, lin, label: lin ? 'Linearised' : 'As measured', color: lin ? LINEAR : MEASURED,
-      fit: fitAgainstHips(data.filters, data.lambda, lin ? c : null) }
-  }), [data.filters, data.lambda, c, view])
-  const shown = useMemo(() => data.filters.filter((f) => f.ftir != null), [data])
+      fit: fitAgainstHips(yFilters, lambda, lin ? c : null, from, mode) }
+  }), [yFilters, lambda, c, view, from, mode])
+  const shown = useMemo(() => yFilters.filter((f) => f.ftir != null), [yFilters])
   const points = useMemo<ScatterPoint[]>(() => series.flatMap(({ key, lin, label, color }) => shown.flatMap((f) => {
-    const xl = linearBc(f, c), x = lin ? xl : f.hips_bc
-    return Number.isFinite(x) ? [{ id: f.id, key: `${f.id}/${key}`, x, y: f.ftir!, color, hollow: lin,
-      tip: [`${f.id} · ${label}`, `${f.season}${f.lot ? ` · lot ${f.lot}` : ''}`, `FTIR EC ${fmt(f.ftir, 2)} µg/m³`,
-        `HIPS BC ${fmt(f.hips_bc, 2)} → linearised ${fmt(xl, 2)} µg/m³`, `τ ${fmt(f.tau, 2)}`] }] : []
-  })), [shown, c, series])
-  const domain = useMemo<[number, number]>(() => [0, Math.max(24, Math.ceil(Math.max(...points.map(({ x, y }) => Math.max(x, y))) / 6) * 6)], [points])
-  const top = useMemo(() => 1.08 * Math.max(...shown.map((f) => f.ftir!)), [shown])
+    const xl = linearBcFrom(f, c, from, mode), x = lin ? xl : f.hips_bc
+    const ref = refById.get(f.id)
+    const band = grp && ref ? grp.labelOf(ref as unknown as FilterRow) : null
+    return Number.isFinite(x) ? [{ id: f.id, key: `${f.id}/${key}`, x, y: f.ftir!, color: grp ? (band ? grp.colorOf(band) : NO_BAND_COLOR) : color, hollow: lin,
+      tip: [`${f.id} · ${label}`, addis ? `${f.season}${f.lot ? ` · lot ${f.lot}` : ''}` : `${siteName}${ref ? ` · ${ref.date}` : ''}`, `${yName} ${fmt(f.ftir, 2)} µg/m³`,
+        `HIPS BC ${fmt(f.hips_bc, 2)} → linearised ${fmt(xl, 2)} µg/m³`, `τ ${fmt(f.tau, 2)}`, ...(grp ? [band ?? 'No data'] : [])] }] : []
+  })), [shown, c, from, mode, series, grp, refById, addis, siteName, yName])
+  // FTIR EC against HIPS BC is one quantity twice: one square range with the 1:1 line (Addis keeps its 24 µg/m³).
+  // PM2.5 is not, so each axis takes its own range.
+  const span = (top: number, floor: number): [number, number] => { const step = top > 12 ? 6 : 2; return [0, Math.max(floor, Math.ceil(top / step) * step)] }
+  const domain = useMemo<[number, number]>(() => span(Math.max(0, ...points.map(({ x, y }) => (yKey === 'ftir' ? Math.max(x, y) : x))), addis && yKey === 'ftir' ? 24 : 2), [points, addis, yKey])
+  const yDomain = useMemo<[number, number]>(() => (yKey === 'ftir' ? domain : span(Math.max(0, ...points.map(({ y }) => y)), 2)), [points, yKey, domain])
+  const top = useMemo(() => 1.08 * Math.max(0, ...shown.map((f) => f.ftir!)), [shown])
   const band = useMemo(() => data.ceilings.filter(({ key }) => key === 'lo' || key === 'hi')
-    .map(({ tau_inf }) => fitAgainstHips(data.filters, data.lambda, tau_inf)), [data.ceilings, data.filters, data.lambda])
+    .map(({ tau_inf }) => fitAgainstHips(yFilters, lambda, tau_inf, from, mode)), [data.ceilings, yFilters, lambda, from, mode])
   const children = ({ x, y }: ScatterScales) => series.map(({ key, fit, lin, color }) => {
     if (!fit || fit.slope <= 0) return null
     const x0 = Math.max(domain[0], -fit.intercept / fit.slope)
-    const x1 = Math.min(domain[1], (Math.min(domain[1], top) - fit.intercept) / fit.slope)
+    const x1 = Math.min(domain[1], (Math.min(yDomain[1], top) - fit.intercept) / fit.slope)
     if (x1 < x0) return null
     return <g key={key} pointerEvents="none">
       <line x1={x(x0)} y1={y(fit.slope * x0 + fit.intercept)} x2={x(x1)} y2={y(fit.slope * x1 + fit.intercept)} stroke={color} strokeWidth={2} strokeDasharray={lin ? '5 3' : undefined} />
       <circle cx={x(x0)} cy={y(fit.slope * x0 + fit.intercept)} r={5} fill="none" stroke={color} strokeWidth={2} />
     </g>
   })
+  const story = addis && yKey === 'ftir'
   return (
-    <ChartFrame id="hl-against-hips" title="Stretch the HIPS axis back out and the negative intercept disappears — SPARTAN published FTIR EC against HIPS BC, Addis Ababa"
-      subtitle={`The ${shown.length} Addis filters keep the same FTIR EC on the y-axis. In Both, each filter appears at its measured and linearised HIPS BC where available. The Deming fits use λ = ${data.lambda}, with linearisation at the page’s selected ceiling.`}
-      provenance={PROVENANCE}
-      controls={<Segmented label="HIPS" value={view} options={HIPS_VIEWS} onChange={setView} optionLabel={(o) => o === 'measured' ? 'As measured' : o === 'linearised' ? 'Linearised' : 'Both'} />}>
-      <ScatterPlot points={points} xLabel="HIPS BC (µg/m³)" yLabel="FTIR EC (µg/m³)"
-        xDomain={domain} yDomain={domain} nice={false} maxSide={SIDE} outside="pin" note={false}
-        under={({ x, y }) => <><RefLine orient="h" at={y(0)} from={x(0)} to={x(domain[1])} />
-          <IdentityLine x1={x(0)} y1={y(0)} x2={x(domain[1])} y2={y(domain[1])} /></>}>{children}</ScatterPlot>
+    <ChartFrame id="hl-against-hips" title={story ? 'Stretch the HIPS axis back out and the negative intercept disappears — SPARTAN published FTIR EC against HIPS BC, Addis Ababa'
+      : `Stretch the HIPS axis back out — ${yKey === 'ftir' ? 'SPARTAN published FTIR EC' : 'PM2.5 mass'} against HIPS BC, ${siteName}`}
+      subtitle={`${cut != null ? `Shown: only filters with HIPS optical depth τ below ${fmt(cut, 2)}, ${shown.length} of ${nAll}. ` : ''}${from != null ? `Corrected: only filters at or past τ ${fmt(from, 2)} (${shown.filter((f) => f.tau >= from).length} of ${shown.length}); lighter ones keep HIPS as measured${mode === 'excess' ? `, and each corrected filter takes only the part of its factor beyond the cut's (its factor ÷ ${fmt(correction(from, c), 2)}), so there is no step` : `, which puts a step of ×${fmt(correction(from, c), 2)} at the cut`}. ` : ''}The ${shown.length} ${siteName.split(',')[0]} filters keep the same ${yName} on the y-axis. In Both, each filter appears at its measured and linearised HIPS BC where available. The Deming fits use λ = ${lambda}${lambda === 1 && addis ? ' (the closure λ is for FTIR EC)' : lambda === 1 ? ' (the closure λ was set for Addis, so it is not reused here)' : ''}, with linearisation at the page’s selected ceiling.${addis ? '' : ` HIPS BC is the public Fabs ÷ MAC ${data.mac}, optical depth from Fabs × sampled volume.`}`}
+      provenance={<>{PROVENANCE}{!addis && <> Other sites: <code>spartan_reference.json</code> (public FTIR EC, HIPS Fabs, sampled volume, PM2.5).</>}</>}
+      controls={<>
+        <SitePicker as="select" {...sitePick.picker} optionLabel={(v) => { const s = sites.find((x) => x.code === v); return s ? `${s.name} (${s.n})` : v }}
+          title="The gallery's page site (psite): the other one-site charts on this page follow it" />
+        <Segmented label="HIPS" value={view} options={HIPS_VIEWS} onChange={setView} optionLabel={(o) => o === 'measured' ? 'As measured' : o === 'linearised' ? 'Linearised' : 'Both'} />
+        <Segmented label="Show" value={cut == null ? 'all' : 'below'} options={['all', 'below'] as const}
+          onChange={(v) => setCut(v === 'all' ? '' : String(cut ?? 0.45))} optionLabel={(o) => o === 'all' ? 'All filters' : 'Only light filters'}
+          title="Which filters are drawn and fitted: all, or only the light ones whose HIPS optical depth is below a cut. This does not choose which filters are corrected; Correct does." />
+        {cut != null && <span className="control" title="Draw and fit only filters with HIPS optical depth below this">show τ below <ScrubField label="show τ below" value={cut} min={0.1} max={2} step={0.01} width={84}
+          format={(v) => fmt(v, 2)} onChange={(v) => setCut(String(+v.toFixed(2)))} /></span>}
+        <Segmented label="Correct" value={from == null ? 'every' : 'past'} options={['every', 'past'] as const}
+          onChange={(v) => setFrom(v === 'every' ? '' : String(from ?? 0.45))} optionLabel={(o) => o === 'every' ? 'Every filter' : 'Only past a τ'}
+          title="Which filters the linearised series corrects: every filter by its own factor, or only those at or past an optical depth (lighter ones keep HIPS as measured). 0.45 is a 20 % expected under-read at the central ceiling." />
+        {from != null && <span className="control" title="Correct only filters with HIPS optical depth at or past this">correct from τ <ScrubField label="correct from τ" value={from} min={0.1} max={2} step={0.01} width={84}
+          format={(v) => fmt(v, 2)} onChange={(v) => setFrom(String(+v.toFixed(2)))} /></span>}
+        {from != null && <Segmented label="Past the cut" value={mode} options={CUT_MODES} onChange={setMode} optionLabel={(o) => (o === 'step' ? 'Whole factor (step)' : 'Only the excess (no step)')}
+          title="Whole factor: a filter past the cut gets its full correction, so the response jumps at the cut. Only the excess: it gets its factor divided by the cut's, so the correction starts from 1 at the cut and every filter keeps the cut's under-read." />}
+        {groupingPicker}
+      </>}>
+      <AxisChoices options={HIPS_Y_AXES} y={[yKey, (v) => setY(v as HipsY)]} noun="measurements">
+        <ScatterPlot points={points} xLabel="HIPS BC (µg/m³)" yLabel={yLabel} pick="y" swap="hl-against-hips"
+          xDomain={domain} yDomain={yDomain} nice={false} maxSide={SIDE} outside="pin" note={false}
+          under={({ x, y }) => <><RefLine orient="h" at={y(0)} from={x(0)} to={x(domain[1])} />
+            {yKey === 'ftir' && <IdentityLine x1={x(0)} y1={y(0)} x2={x(domain[1])} y2={y(domain[1])} />}</>}>{children}</ScatterPlot>
+      </AxisChoices>
       <Key items={[...series.flatMap(({ label, lin, color }) => [
-        { label: `HIPS ${label.toLowerCase()}`, color, kind: lin ? 'hollow' as const : 'dot' as const },
+        { label: `HIPS ${label.toLowerCase()}`, color: grp ? INK.muted : color, kind: lin ? 'hollow' as const : 'dot' as const },
         { label: `${label} Deming fit`, color, kind: lin ? 'dash' as const : 'line' as const },
-      ]), { label: '1:1', color: INK.identity, kind: 'dash' }]} />
-      <Readouts items={series.map(({ label, fit, color }) => ({ label, value: eq(fit), color,
-        sub: fit ? `Intercept ${signed(fit.intercept, 2)} µg/m³ · n = ${fit.n}` : undefined }))} />
-      <Note explain>Why this happens: when the high end of the x axis is squashed, a straight line through the cloud has to be steep, and a steep line through the middle of the data crosses zero far below the origin. Straighten the axis and the line flattens and passes through the origin. Across the ceiling's 90 % interval the linearised intercept runs from {signed(band[0]?.intercept, 2)} to {signed(band[1]?.intercept, 2)}, which cannot be told apart from zero.</Note>
-      <FixedSetNote what="the closure workflow's counted Addis filters with a published FTIR EC" />
+      ]), ...(grp ? [...grp.labels.map((label) => ({ label, color: grp.colorOf(label), kind: 'dot' as const })), { label: 'No data', color: NO_BAND_COLOR, kind: 'dot' as const }] : []),
+      ...(yKey === 'ftir' ? [{ label: '1:1', color: INK.identity, kind: 'dash' as const }] : [])]} />
+      {missingNote('drawn in grey')}
+      {shown.length === 0 && <Empty>No {siteName.split(',')[0]} filter has an optical depth below {fmt(cut, 2)} (lightest {fmt(Math.min(...allFilters.map((f) => f.tau)), 2)}). Raise the cut or pick another site.</Empty>}
+      <Readouts items={series.map(({ key, label, fit, color }) => ({ label, value: eq(fit), color,
+        sub: fit ? `Intercept ${signed(fit.intercept, 2)} µg/m³ · n = ${fit.n}${yKey === 'ftir' ? ` · MAC for slope 1: ${fmt(macForSlopeOne(yFilters, lambda, key === 'linearised' ? c : null, data.mac, from, mode), 1)} m²/g` : ''}` : undefined }))} />
+      {story ? <Note explain>Why this happens: when the high end of the x axis is squashed, a straight line through the cloud has to be steep, and a steep line through the middle of the data crosses zero far below the origin. Straighten the axis and the line flattens and passes through the origin. Across the ceiling's 90 % interval the linearised intercept runs from {signed(band[0]?.intercept, 2)} to {signed(band[1]?.intercept, 2)}, which cannot be told apart from zero.</Note>
+        : <Note>Across the ceiling's 90 % interval the linearised intercept here runs from {signed(band[0]?.intercept, 2)} to {signed(band[1]?.intercept, 2)} µg/m³.{addis ? '' : ' The ceiling is IMPROVE\'s; the 11 Nov network page checks it against each site\'s own filters.'}</Note>}
+      {addis ? <LineariseSetNote data={data} /> : <ExcludedNote count={nOut} />}
     </ChartFrame>
   )
 }
@@ -609,7 +910,7 @@ export function SeasonLot({ data, ceil }: { data: Linearise; ceil: Ceil }) {
       })) }]} panels={[{ label: 'Median FTIR EC ÷ HIPS BC', domain: [0, 1.4], format: (v) => fmt(v, 1) }]} labelWidth={130} noteWidth={110} rowHeight={30} />
       <Key items={[{ label: 'against HIPS as measured', color: MEASURED, kind: 'dot' }, { label: 'against HIPS linearised', color: LINEAR, kind: 'dot' }]} />
       <Note explain>Within lot 251, Bega to Kiremt goes from {fmt(bega?.measured, 2)} to {fmt(kiremt?.measured, 2)} ({fmt(100 * swing('measured'), 0)} %) against HIPS as measured, and from {fmt(bega?.linearised, 2)} to {fmt(kiremt?.linearised, 2)} ({fmt(100 * swing('linearised'), 0)} %) against linearised HIPS. Lot 248 still reads 15 to 20 % low, and it does so against gravimetric mass too, so that offset is not a HIPS effect.</Note>
-      <FixedSetNote what="the closure workflow's counted Addis filters with a published FTIR EC" />
+      <LineariseSetNote data={data} />
     </ChartFrame>
   )
 }

@@ -1,6 +1,14 @@
 import { test, expect } from '@playwright/test'
 
 const panel = (id: string) => `[data-chart-key="${id}"]`
+test('a missing continuum export points to the exporter for its saved measurements', async ({ page }) => {
+  await page.route('**/baseline_validation.json', route => route.fulfill({ status: 404, body: 'missing' }))
+  await page.goto('/#tab=baseline&net=focus')
+  const state = page.locator('section.panel').filter({ has: page.getByRole('heading', { name: 'VIBES signal-preservation check', exact: true }) })
+  await expect(state).toContainText('gallery/data/export_vibes_validation.py')
+  await expect(state).toContainText('saved run receipt')
+})
+
 test('native continuum results share sidebar signal/window controls and survive a copied URL', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import fs from 'node:fs'
 import { buildIndex } from '../../scripts/build-chart-index.mjs'
+import { QUESTIONS, RESEARCH_CHECKS } from './researchQuestions.ts'
 
 test('the ⌘K chart index matches the source (run npm run index:charts after adding a chart)', () => {
   const saved = JSON.parse(fs.readFileSync(new URL('../chartIndex.json', import.meta.url), 'utf8'))
@@ -18,4 +19,23 @@ test('the ⌘K chart index matches the source (run npm run index:charts after ad
     assert.ok(saved.charts.some(c => c.id === id && c.tab === 'aethalometer' && c.page === 'addis-study'),
       `Study figure ${id} must open its section page`)
   }
+})
+
+test('identical search destinations collapse and the optical and spectral pilots stay distinct', () => {
+  const { charts } = JSON.parse(fs.readFileSync(new URL('../chartIndex.json', import.meta.url), 'utf8'))
+  const keys = charts.map(c => JSON.stringify([c.tab, c.meeting, c.id, c.title]))
+  assert.equal(new Set(keys).size, keys.length)
+  assert.ok(!charts.some(c => c.component === 'PageChoices'))
+  assert.equal(charts.find(c => c.id === 'baseline-spectral-sites').title, 'Every corrected spectrum: two local bands')
+  assert.equal(charts.find(c => c.id === 'baseline-optical-sites').title, 'Every filter with HIPS and frozen FTIR EC')
+})
+
+test('each concept cites a unique meeting figure that can be opened from chart search', () => {
+  const { charts } = buildIndex()
+  assert.equal(new Set(RESEARCH_CHECKS.map(c => c.figure)).size, RESEARCH_CHECKS.length)
+  for (const check of RESEARCH_CHECKS) {
+    assert.equal(charts.filter(c => c.tab === 'meeting' && c.id === check.figure).length, 1, check.figure)
+    assert.ok(check.questions.length && check.questions.every(id => QUESTIONS.some(q => q.id === id)), check.label)
+  }
+  for (const q of QUESTIONS) assert.ok(RESEARCH_CHECKS.some(c => c.questions.includes(q.id)), q.id)
 })

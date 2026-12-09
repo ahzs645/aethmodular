@@ -20,7 +20,7 @@ import hashlib
 import json
 import os
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -41,19 +41,14 @@ from spectrum_codec import DEFAULT_STEP, encode  # noqa: E402
 BASELINES = ROOT / 'research/ftir_hips_chem/output/tables/network_baselines_20261019'
 # lot 241/241a re-corrected with their own lot's blanks (research/ftir_hips_chem/workflows/vibes_lot241_20261026.py apply)
 VIBES_OVERRIDES = ROOT / 'research/ftir_hips_chem/output/tables/vibes_lot241_20261026/apply'
+# the same method on analyses added after 19 Oct (research/ftir_hips_chem/workflows/network_baselines_supplement.py)
+SUPPLEMENTS = [ROOT / 'research/ftir_hips_chem/output/tables/network_baselines_20261203']
 
 
-def load_baselines(folder, overrides=VIBES_OVERRIDES):
-    """Precomputed baselines by analysis id (research/ftir_hips_chem/workflows/network_baselines_20261019.py).
-
-    airspec: (start index on the native grid, baseline values) over the spline's 1425-4000 cm-1 span.
-    vibes: the corrected spectrum on the VIBES background's own grid (resampled input minus baseline),
-    with vibes_model naming the background; `overrides` replaces the lot 241/241a analyses (the 87-blank
-    background has no blank of those lots) and adds the backgrounds' lots and the held-out blank check.
-    Returns ({}, None) when the run is absent; the export then carries raw spectra only.
-    """
+def _load_run(folder):
+    """One network_baselines run folder: ({analysis_id: series}, VIBES grid wavenumbers, its bundle MANIFEST, failed fits)."""
     folder = Path(folder)
-    out, grid = defaultdict(dict), None
+    out, wn, manifest, failed = defaultdict(dict), None, None, 0
     if (folder / 'airspec_baselines.npz').exists():
         z = np.load(folder / 'airspec_baselines.npz')
         native_n = pd.read_csv(folder / 'airspec_cases.csv', dtype={'analysis_id': str}).set_index('analysis_id').native_n.to_dict()
@@ -74,9 +69,30 @@ def load_baselines(folder, overrides=VIBES_OVERRIDES):
                 out[c.analysis_id]['vibes_model'] = 'b87'
         wn = np.load(bundle / 'background_model.npz')['wn']
         manifest = json.loads((bundle / 'MANIFEST.json').read_text())
+        failed = int(len(diag) - len(ok))
+    return out, wn, manifest, failed
+
+
+def load_baselines(folder, overrides=VIBES_OVERRIDES, supplements=SUPPLEMENTS):
+    """Precomputed baselines by analysis id (research/ftir_hips_chem/workflows/network_baselines_20261019.py).
+
+    airspec: (start index on the native grid, baseline values) over the spline's 1425-4000 cm-1 span.
+    vibes: the corrected spectrum on the VIBES background's own grid (resampled input minus baseline),
+    with vibes_model naming the background; `overrides` replaces the lot 241/241a analyses (the 87-blank
+    background has no blank of those lots) and adds the backgrounds' lots and the held-out blank check.
+    `supplements` are later runs of the same method on analyses the main run never had
+    (workflows/network_baselines_supplement.py); one that repeats an analysis, or uses another VIBES
+    background or grid, is refused.
+    Returns ({}, None) when the run is absent; the export then carries raw spectra only.
+    """
+    out, wn, manifest, failed = _load_run(folder)
+    if not out and wn is None:
+        return {}, None   # no base run: a supplement only ever extends one
+    grid = None
+    if wn is not None:
         grid = dict(first=float(wn[0]), last=float(wn[-1]), n=int(len(wn)), model=manifest['model'],
                     model_rank=manifest['model_rank'], model_blanks=manifest['model_blanks'], resampling=manifest['resampling'],
-                    fits_failed=int(len(diag) - len(ok)))
+                    fits_failed=failed)
         if overrides and (Path(overrides) / 'MANIFEST.json').exists():
             om = json.loads((Path(overrides) / 'MANIFEST.json').read_text())
             oc = pd.read_csv(Path(overrides) / 'cases.csv', dtype={'analysis_id': str})
@@ -89,6 +105,26 @@ def load_baselines(folder, overrides=VIBES_OVERRIDES):
                     out[c.analysis_id]['vibes_model'] = om['override_model']
             grid.update(models=om['models'], lot_check=om['lot_check'], overrides=str(Path(overrides).relative_to(ROOT)),
                         n_overridden=int(oc.success.sum()))
+    used = []
+    for sup in supplements or []:
+        if not Path(sup).exists():
+            continue
+        extra, swn, sman, sfailed = _load_run(sup)
+        if swn is not None:
+            if wn is None or len(swn) != len(wn) or not np.allclose(swn, wn, rtol=0, atol=1e-9) \
+                    or sman['model'] != manifest['model'] or sman['model_rank'] != manifest['model_rank']:
+                raise ValueError(f'Supplement {sup} uses another VIBES background or grid')
+            grid['fits_failed'] += sfailed
+        for aid, series in extra.items():
+            for key in ('airspec', 'vibes'):
+                if key in series and key in out.get(aid, {}):
+                    raise ValueError(f'Supplement {sup} repeats the {key} baseline of analysis {aid}')
+            out[aid].update(series)
+        rel = Path(sup).resolve()
+        used.append(dict(source=str(rel.relative_to(ROOT)) if rel.is_relative_to(ROOT) else str(rel), airspec=sum('airspec' in s for s in extra.values()),
+                         vibes=sum('vibes' in s for s in extra.values())))
+    if grid is not None and used:
+        grid['supplements'] = used
     return out, grid
 
 
@@ -239,6 +275,82 @@ def refresh_exclusions(data):
     return changed
 
 
+def public_types(folder):
+    """Physical filter IDs in the public SPARTAN ChemSpec files, by the file each is published in (PM2.5 or PM10)."""
+    out = defaultdict(set)
+    for kind, label in (('ChemSpecPM25', 'PM2.5'), ('ChemSpecPM10', 'PM10')):
+        for path in sorted((folder / kind).glob('*.csv')):
+            with path.open(encoding='utf-8-sig', newline='') as stream:
+                for r in csv.DictReader(line for line in stream if not line.startswith('#')):
+                    out[r['Filter_ID']].add(label)
+    return out
+
+
+def sampling_record(f, filters):
+    """What the AQRC sampling record says a filter was: PM2.5 or PM10, and why.
+
+    Read only where the AQRC type and the public file disagree. A SPARTAN cartridge holds six PM2.5 filters, a
+    field blank and an eighth filter whose default is PM10; a PM10 filter draws about 0.3 of the PM2.5 volume, or
+    runs the whole cartridge (54 days). An eighth filter that drew the PM2.5 filters' volume over one day, on the
+    next day of their sampling cycle, is a seventh PM2.5 sample (Beijing 2022: AQRC PM10, public PM2.5).
+    """
+    sibs = [g for g in filters if g['SiteId'] == f['SiteId'] and g['CartridgeNumber'] == f['CartridgeNumber']
+            and g['ExternalFilterType'] == 'PM2.5' and g is not f]
+    start, end = date(f['SamplingStartDate']), date(f['SamplingEndDate'])
+    if not sibs or not start or not end:
+        return None, 'no PM2.5 filters in its cartridge to compare with'
+    days = (datetime.fromisoformat(end) - datetime.fromisoformat(start)).days
+    starts = sorted({date(g['SamplingStartDate']) for g in sibs if date(g['SamplingStartDate'])})
+    steps = [(datetime.fromisoformat(b) - datetime.fromisoformat(a)).days for a, b in zip(starts, starts[1:])]
+    step = float(np.median(steps)) if steps else None
+    on_cycle = step is not None and abs((datetime.fromisoformat(start) - datetime.fromisoformat(starts[-1])).days - step) <= 1
+    vols = [v for v in (number(g.get('SampleVolume_m3')) for g in sibs) if v]
+    vol = number(f.get('SampleVolume_m3'))
+    ratio = vol / float(np.median(vols)) if vol and vols else None
+    seen = f'{days}-day run, volume {"unknown" if ratio is None else f"{ratio:.2f} of its cartridge PM2.5 filters"}'
+    if days <= 2 and on_cycle and (ratio is None or 0.85 <= ratio <= 1.15):
+        return 'PM2.5', f'{seen}, on the next day of their {step:g}-day cycle'
+    return 'PM10', seen
+
+
+def write_non_pm25(filters, site_ids, data, public_folder):
+    """Physical filters that are PM10, not PM2.5, from the AQRC database and the public SPARTAN files together.
+
+    Where both agree (or only one has the filter) its type is theirs. Where they disagree the sampling record
+    decides (sampling_record). Several exports carry such filters among PM2.5 ones (the saved calibration runs'
+    evaluation sets hold Addis and Beijing PM10 filters), so the app marks every one of them excluded like
+    ETAD-0248 (Filters -> excluded: Include brings them back). Rebuilt on every export, so a later AQRC pull or
+    public release that changes a filter's type changes the list. Written to non_pm25_filters.json.
+    """
+    public = public_types(public_folder) if public_folder.exists() else {}
+    if not public:
+        print(f'non_pm25_filters.json: no public ChemSpec files under {public_folder}; using AQRC types alone')
+    by_key = defaultdict(list)
+    for f in filters:
+        if f['SiteId'] and f['ExternalFilterType'] in ('PM2.5', 'PM10'):
+            by_key[base_filter_id(f['ExternalFilterId'])].append(f)
+    ids, why, conflicts = {}, {}, []
+    for key, fs in sorted(by_key.items()):
+        aqrc, pub = {f['ExternalFilterType'] for f in fs}, set(public.get(key, ()))
+        if len(fs) == 1 and pub and pub != aqrc:
+            decided, seen = sampling_record(fs[0], filters)
+            decided = decided or next(iter(pub))
+            note = (f'AQRC lists it as {"/".join(sorted(aqrc))}, the public SPARTAN files as {"/".join(sorted(pub))}; '
+                    f'its sampling record says {decided} ({seen})')
+            conflicts.append(dict(id=key, aqrc='/'.join(sorted(aqrc)), public='/'.join(sorted(pub)), decided=decided, record=seen))
+            if decided == 'PM10':
+                ids[key], why[key] = 'PM10', note
+        elif 'PM2.5' not in aqrc | pub:
+            ids[key] = 'PM10'
+    body = dict(schema_version=2, generated=datetime.now(timezone.utc).isoformat(),
+                note=('Physical filter IDs that are PM10, not PM2.5: AQRC (spartan.Filters) and the public SPARTAN ChemSpec '
+                      'files where they agree, the sampling record where they do not (conflicts).'),
+                ids=ids, why=why, conflicts=conflicts)
+    (data / 'non_pm25_filters.json').write_text(json.dumps(body, indent=1) + '\n')
+    settled = ', '.join(f"{c['id']} -> {c['decided']}" for c in conflicts)
+    print(f'non_pm25_filters.json: {len(ids)} PM10 filters; {len(conflicts)} AQRC/public conflicts settled by the sampling record ({settled})')
+
+
 def build(ftir, hips, data, baselines_dir=BASELINES, step=DEFAULT_STEP):
     baselines, vibes_grid = load_baselines(baselines_dir)
     ftir_receipt = verify_bundle(ftir)
@@ -287,6 +399,7 @@ def build(ftir, hips, data, baselines_dir=BASELINES, step=DEFAULT_STEP):
         if key in native_pm25[code]:
             raise ValueError(f'Ambiguous native PM2.5 physical ID: {key}')
         native_pm25[code][key] = f
+    write_non_pm25(filters, site_ids, data, hips / 'public_chemspec')
 
     focus = {cfg['code']: name for name, cfg in SITES.items()}
     sites = []
@@ -387,7 +500,8 @@ def build(ftir, hips, data, baselines_dir=BASELINES, step=DEFAULT_STEP):
             vibes=dict(method='VIBES, ELBO + MAP, tau 0.1, PB loss: the saved 87-blank gallery background (no refit), '
                        'except lot 241/241a filters, corrected with that background plus their lots\' SPARTAN field blanks '
                        '(each analysis\'s vibes_model; models and the held-out blank check per lot in grid)', grid=vibes_grid) if vibes_grid else None,
-            source=str(Path(baselines_dir).relative_to(ROOT)) if baselines else None))
+            source=str(Path(baselines_dir).relative_to(ROOT)) if baselines else None,
+            supplements=(vibes_grid or {}).get('supplements') or None))
     # Publish the index last: every content-addressed asset is complete before readers see it.
     temp = out / 'index.tmp'
     temp.write_bytes(json_bytes(index))

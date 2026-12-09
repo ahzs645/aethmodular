@@ -1,6 +1,7 @@
 /**
- * Which filters the chart tabs draw: the four focus sites (filters.json, HIPS + FTIR,
- * the default), or a whole network chosen in the Filters sidebar.
+ * Which filters the chart tabs draw: SPARTAN by default (starting on the four focus sites, whose filters.json rows are
+ * joined with their later network filters; Samples → filter set: Published set keeps only the filters.json ones), IMPROVE,
+ * or the four focus sites' filters.json rows alone (net=focus, kept for links).
  *
  * - SPARTAN: one compressed filter file per chosen site (spartan_network/index.json). EC/OC are FTIR-derived. HIPS (Fabs, uncertainty, MDL, BC = Fabs / MAC) at
  *   the 27 sites in HIPS batches 1–51 and FTIR functional groups (lab batches 2–3, 4 V2 and 5, 2020–Oct 2024) at

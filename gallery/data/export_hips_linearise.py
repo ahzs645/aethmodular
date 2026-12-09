@@ -16,8 +16,11 @@ filter in the browser at whichever ceiling the reader picks, with the same formu
 All inputs are committed (the closeout, filters.json, the unified filter dataset, the closure summary); no
 Drive and no aethalometer data are needed.
 
-Writes gallery/app/public/data/hips_linearise/linearise.json. With --improve-groups, exports just the
-group members from the local TOR and HIPS tables, under the private research data folder.
+Writes gallery/app/public/data/hips_linearise/linearise.json, and gallery/app/src/lib/hipsSites.json: the
+11 Nov screen's reading of each SPARTAN site (docs/hips-network-2026-11-11.json, hips_loading.identify and
+check), which the gallery's linearised view uses to correct only the sites where the bend is seen
+(lib/viewFields). With --improve-groups, exports just the group members from the local TOR and HIPS
+tables, under the private research data folder.
 """
 
 from __future__ import annotations
@@ -41,6 +44,12 @@ import run_addis_reference_closure_20261110 as closure  # noqa: E402
 
 OUT = ROOT / "gallery/app/public/data/hips_linearise"
 GROUP_OUT = OUT.parent / "research/hips_linearise_groups"
+# the 11 Nov network screen's summary (run_hips_network_20261111.py) and the per-site readings the app bundles
+NETWORK_SUMMARY = ROOT / "docs/hips-network-2026-11-11.json"
+SITES_OUT = ROOT / "gallery/app/src/lib/hipsSites.json"
+# the gallery's SPARTAN network shards: the in-house FTIR EC of every Addis filter, not only the published set's
+NETWORK_INDEX = ROOT / "gallery/app/public/data/spartan_network/index.json"
+NETWORK_EC = "EC (FTIR)"
 # the ceilings the page offers: the central IMPROVE fit, both ends of its 90 % interval, and the later era
 ERA = "2015–2025"
 
@@ -91,6 +100,35 @@ def export_improve_groups(saved: list[dict]) -> None:
     print(f"wrote {len(strata)} IMPROVE groups with {strata['n'].sum():,} samples")
 
 
+def export_sites() -> int:
+    """Each SPARTAN site's reading from the 11 Nov screen: is the bend expected there, and do its own filters show it."""
+    summary = json.loads(NETWORK_SUMMARY.read_text())
+    checked = {r["code"]: r for r in summary["checked"]}
+    keep = ("code", "site", "filters", "median_tau", "expected_under_read", "tested_filters", "exponent", "exponent_lo", "exponent_hi",
+            "exponent_predicted", "reading")
+    sites = [{**{k: clean(r.get(k)) for k in keep}, "exponent_after": clean(checked.get(r["code"], {}).get("exponent_after")),
+              "verdict": checked.get(r["code"], {}).get("verdict")} for r in summary["identified"]]
+    payload = {"source": "docs/hips-network-2026-11-11.json (identified, checked); gallery/data/export_hips_linearise.py",
+               "ceiling": summary["ceiling"]["central"], "sites": sites}
+    SITES_OUT.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n")
+    return len(sites)
+
+
+def network_ec(code: str = "ETAD") -> dict[str, float]:
+    """In-house FTIR EC by filter from the gallery's network shard (gallery/data/export_spartan_network.py).
+
+    The closure table's FTIR EC is the published set's (189 Addis filters); the shard has the same in-house values
+    for every filter with a spectrum (they agree to 0.003 ug/m3 on the 189). The page uses these, as `ftir_all`, only
+    when the reader explores (Samples -> filter set: All filters); As presented keeps the closure table's column.
+    """
+    if not NETWORK_INDEX.exists():
+        print(f"no {NETWORK_INDEX}: ftir_all left empty")
+        return {}
+    site = next(s for s in json.loads(NETWORK_INDEX.read_text())["sites"] if s["code"] == code)
+    rows = json.loads(gzip.decompress((NETWORK_INDEX.parent.parent / site["filters"]).read_bytes()))["rows"]
+    return {r["id"]: r[NETWORK_EC] for r in rows if r.get(NETWORK_EC) is not None}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--improve-groups", action="store_true", help="Export the private IMPROVE group members")
@@ -107,6 +145,7 @@ def main() -> int:
         "tau": table["tau"], "volume_m3": table["volume_m3"], "volume_known": table["volume_known"],
         "hips_bc": table["hips_bc"], "ftir": table[closure.PUBLISHED], "pm25": table["pm25"],
     }).dropna(subset=["tau", "hips_bc"])
+    filters["ftir_all"] = filters["id"].map(network_ec())
 
     ceilings = pd.DataFrame(summary["improve_ceiling"])
     primary = ceilings[ceilings.population.eq(closure.IMPROVE_PRIMARY)].iloc[0]
@@ -143,8 +182,10 @@ def main() -> int:
     }
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "linearise.json").write_text(json.dumps(payload, separators=(",", ":"), ensure_ascii=False))
+    print(f"wrote {SITES_OUT}: {export_sites()} SPARTAN sites with a reading")
     with_ftir = int(filters["ftir"].notna().sum())
-    print(f"wrote {OUT / 'linearise.json'}: {len(filters)} Addis filters ({with_ftir} with published FTIR EC), "
+    print(f"wrote {OUT / 'linearise.json'}: {len(filters)} Addis filters ({with_ftir} with published FTIR EC, "
+          f"{int(filters['ftir_all'].notna().sum())} with in-house FTIR EC), "
           f"{len(strata)} IMPROVE strata, {len(network)} network sites")
     return 0
 

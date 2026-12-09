@@ -133,7 +133,12 @@ independent Huber path or native EPA robust path, without conflating their objec
 
 PR #13's independently reviewed `research/ftir_hips_chem/scripts/python_pmf/me2.py`
 is preserved, not replaced. The bridge verifies Git blob
-`da2ae8291ed0d592767f51ac37e85c72516334ab` before loading it. It verifies the original
+`4dcafa9e9f0a121ddd8cab023931aaa448272e2b` before loading it. That pin
+(3 Dec 2026) differs from the PR #13 blob `da2ae829…` by one change only: the
+native `PMFreport.txt` line may carry `****` in fields 8 and 9, fixed-width
+integer diagnostics that overflow on large inputs (the private ETAD run, about
+78,500 scaled residuals above 4). Those two fields are recorded as overflowed;
+every Q field stays strict, and Q is still recomputed from the returned factors. It verifies the original
 runtime executable, sealed script and key by SHA-256, uses the original parameter
 contract, and does not bundle or modify those runtime files.
 

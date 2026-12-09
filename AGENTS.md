@@ -15,8 +15,9 @@ different patterns — do not mix them.
 ## Python environment
 
 Python 3.13 is the recommended interpreter. The environment is defined by
-`pyproject.toml` and `uv.lock`; create it with `uv sync --python 3.13` and run
-repo commands with `uv run`. Do not use the macOS system `python3`, which lacks
+`pyproject.toml` and `uv.lock`; create it with `uv sync --python 3.13 --extra vibes` and run
+repo commands with `uv run`. Without `--extra vibes` (cvxpy) 14 VIBES-continuum and closeout-acceptance
+tests fail on import; CI installs it the same way. Do not use the macOS system `python3`, which lacks
 the scientific dependencies. Run `uv run aeth doctor` to verify the active
 environment and data paths before executing notebooks or pipelines.
 

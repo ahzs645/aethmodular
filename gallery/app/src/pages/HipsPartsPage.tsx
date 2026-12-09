@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { ChartFrame, ExplainOnly, Note } from '@/components/ChartFrame'
-import { Select } from '@/components/Controls'
 import { ExportState, LoadState } from '@/components/ExportState'
 import { BundleContext, Figure, type FigureSpec, type MeetingBundle } from '@/components/Figure'
 import { Key } from '@/components/Key'
@@ -14,12 +13,13 @@ import { Markdown } from '@/lib/markdown'
 import { median, quantile } from '@/lib/stats'
 import { rowsOf } from '@/lib/table'
 import { INK } from '@/lib/theme'
-import { useSearchParam } from '@/lib/url'
+import { useFirstSampleSite } from '@/lib/gallerySamples'
+import { SitePicker, usePageSite } from '@/lib/siteFocus'
 import { SPEC_MEETINGS } from '@/meetings'
-import { AgainstHips, Bend, CeilingOptions, COMMAND, CorrectionCurve, CorrectionPlot, Limits, PROVENANCE, SeasonLot, SIDE, WORKFLOW, Worked, pathOf, range, useCeiling, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
+import { useLineariseExport, AgainstHips, Bend, CeilingOptions, COMMAND, CorrectionCurve, CorrectionPlot, Limits, PROVENANCE, SeasonLot, SIDE, WORKFLOW, Worked, pathOf, range, useCeiling, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
 import { ImproveReach, LevelChoices } from '@/pages/HipsCaveats'
 import { FilterDecimals, SiteDecimals } from '@/pages/HipsDecimals'
-import { LINEAR, MEASURED, Readouts } from '@/pages/hipsLineariseParts'
+import { LINEAR, MEASURED, Readouts, StatOptions } from '@/pages/hipsLineariseParts'
 
 /** the meeting pages this one borrows figures from (src/meetings/<id>.meeting.ts, data/meetings/<id>.json) */
 const CLOSURE = 'closure-20261110'
@@ -27,6 +27,7 @@ const NETWORK = 'hips-network-20261111'
 const PROCEDURE = 'hips-procedure-20261111'
 const SEASONS = 'hips-seasons-20261111'
 const ADDIS = 'Addis Ababa, Ethiopia'
+const ADDIS_CODE = 'ETAD'
 
 /** a figure declared on another meeting page: its id there, with an optional patch and the bundle text shown under "?" */
 type Borrowed = string | { id: string; patch?: Partial<FigureSpec>; about?: string }
@@ -71,7 +72,7 @@ const Part = ({ children }: { children: string }) => <h2 className="meeting-sect
  * places a linearised value can carry (pages/HipsDecimals) are that page's too.
  */
 export function HipsPartsPage() {
-  const { data, error } = useExport<Linearise>('hips_linearise/linearise.json')
+  const { data, error } = useLineariseExport()
   const ceil = useCeiling(data)
   if (error || !data) return (
     <ChartFrame id="hw-missing" title="HIPS on dark filters, part by part" provenance={WORKFLOW}>
@@ -83,6 +84,7 @@ export function HipsPartsPage() {
   return (
     <PageToc>
       <CeilingOptions ceil={ceil} />
+      <StatOptions />
       <Figure kind="table" id="hw-parts" title="HIPS reads low on dark filters, part by part — where it is seen, what linearising does, Addis, and every SPARTAN site"
         subtitle={`One curve, measured on IMPROVE against thermal EC (ceiling ${band}), read backwards on each filter. The ceiling in Page options drives every interactive chart on this page.`}
         columns={[{ key: 'part', label: 'Part' }, { key: 'question', label: 'Question' }, { key: 'shows', label: 'What it shows' }]}
@@ -178,13 +180,16 @@ function usePoints() {
   const sites = useMemo(() => {
     const by = new Map<string, number[]>()
     for (const r of all) by.set(r.site, [...(by.get(r.site) ?? []), r.tau])
-    return [...by].map(([site, taus]) => ({ site, tau: median(taus) })).sort((a, b) => b.tau - a.tau)
+    // a site's code is its filter ids' prefix (ETAD-0017 → ETAD), so the choice is the gallery's page site (psite)
+    const code = new Map(all.map((r) => [r.site, r.id.split('-')[0]]))
+    return [...by].map(([site, taus]) => ({ site, code: code.get(site) ?? site, name: site, tau: median(taus) })).sort((a, b) => b.tau - a.tau)
   }, [all])
-  const [chosen, setSite] = useSearchParam<string>('hw.site', ADDIS)
-  const site = sites.some((s) => s.site === chosen) ? chosen : sites[0]?.site ?? ADDIS
+  // the gallery's page site (lib/siteFocus `psite`), first the Samples' first site; `hw.site` (a name) is the old key
+  const pick = usePageSite(sites, { legacy: ['hw.site'], prefer: useFirstSampleSite() ?? ADDIS_CODE })
+  const site = pick.site?.name ?? ADDIS
   const rows = useMemo(() => all.filter((r) => r.site === site), [all, site])
-  const control = <Select label="Site" value={site} options={sites.map((s) => s.site)} onChange={setSite}
-    optionLabel={(o) => `${o} · τ ${fmt(sites.find((s) => s.site === o)?.tau, 2)}`} />
+  const control = <SitePicker as="select" {...pick.picker} optionLabel={(c) => { const s = sites.find((x) => x.code === c); return s ? `${s.site} · τ ${fmt(s.tau, 2)}` : c }}
+    title="The gallery's page site (psite): the other one-site charts on this page follow it" />
   return { bundle, error, all, rows, site, control }
 }
 
@@ -204,7 +209,7 @@ function Downsides({ data, ceil }: { data: Linearise; ceil: Ceil }) {
   const eras = data.improve_ceilings.filter((p) => /^\d{4}/.test(p.population))
   return (
     <Figure kind="table" id="hw-downsides" title="What linearising costs — it corrects after the fact, so noise and the ceiling's uncertainty grow with the correction"
-      subtitle={`Sizes are for the ${taus.length} Addis filters at the chosen ceiling (${fmt(c, 2)}). The first four shrink if the filter is lighter to begin with; the last two need thermal EC on dark filters.`}
+      subtitle={`Sizes are for the ${taus.length} Addis filters with HIPS in view${data.exported && data.exported !== taus.length ? ` (of the export's ${data.exported})` : ''} at the chosen ceiling (${fmt(c, 2)}). The first four shrink if the filter is lighter to begin with; the last two need thermal EC on dark filters.`}
       columns={[{ key: 'cost', label: 'Downside' }, { key: 'size', label: 'How large at Addis' }, { key: 'fix', label: 'What would fix it' }]}
       data={[
         { cost: 'Noise is multiplied', size: `An error in the measured optical depth grows × ${fmt(noiseGain(med, c), 1)} on the median filter and × ${fmt(noiseGain(dark, c), 1)} on the darkest`, fix: 'A lighter filter: less air drawn through it' },
@@ -277,8 +282,13 @@ function SiteOnCurve({ data, ceil }: { data: Linearise; ceil: Ceil }) {
   const colors = bundle?.colors ?? {}
   const points = useMemo<ScatterPoint[]>(() => rows.flatMap((r) => {
     const k = correction(r.tau, c)
-    return Number.isFinite(k) ? [{ key: r.id, x: r.tau, y: k, color: colors[r.status] ?? INK.muted,
-      tip: [`${r.id} · ${r.date}`, `Fabs ${fmt(r.fabs, 1)} Mm⁻¹ × ${fmt(r.volume, 2)} m³ → τ ${fmt(r.tau, 2)}`, `× ${fmt(k, 2)} → ${fmt(r.fabs * k, 1)} Mm⁻¹`, r.status] }] : []
+    // id + rec: a dot clicks like every filter in the gallery (pinned on every chart, `pin` in a link, its record in the drawer)
+    return Number.isFinite(k) ? [{ id: r.id, key: r.id, site: r.id.split('-')[0], x: r.tau, y: k, color: colors[r.status] ?? INK.muted,
+      tip: [`${r.id} · ${r.date}`, `Fabs ${fmt(r.fabs, 1)} Mm⁻¹ × ${fmt(r.volume, 2)} m³ → τ ${fmt(r.tau, 2)}`, `× ${fmt(k, 2)} → ${fmt(r.fabs * k, 1)} Mm⁻¹`, r.status],
+      rec: { id: r.id, site: r.site, date: r.date, source: "Linearising HIPS · one site's filters on the curve", fields: [
+        ['Status', r.status], ['HIPS Fabs (Mm⁻¹)', r.fabs], ['Sampled volume (m³)', r.volume], ['HIPS optical depth τ', r.tau],
+        ['Ceiling τ∞', fmt(c, 2)], ['Correction factor', `× ${fmt(k, 3)}`], ['HIPS Fabs linearised (Mm⁻¹)', r.fabs * k],
+      ] } }] : []
   }), [rows, c, colors])
   if (!bundle) return <ExportState title="One site's filters on the curve" what="the 11 Nov procedure data" error={error} command={SPEC_MEETINGS.find((m) => m.id === PROCEDURE)?.command} />
   const taus = rows.map((r) => r.tau), med = median(taus)

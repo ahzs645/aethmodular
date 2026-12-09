@@ -61,7 +61,7 @@ export const relationLabel = (type: string) => RELATION_LABELS[type] ?? type.rep
 export function filterHistory(records: HistoryRecord[], search: string, family = 'all', evidence = 'all') {
   const words = search.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean)
   return records.filter(r => (family === 'all' || r.family === family) && (evidence === 'all' || r.evidence === evidence)
-    && words.every(w => [r.id, r.title, r.source ?? '', r.summary, ...r.caveats, ...(r.corrections ?? []).map(c => c.reading)].join(' ').toLocaleLowerCase().includes(w)))
+    && words.every(w => [r.id, r.title, r.question ?? '', r.source ?? '', r.summary, ...r.caveats, ...(r.corrections ?? []).map(c => c.reading)].join(' ').toLocaleLowerCase().includes(w)))
 }
 /** Only documented edges are used. Chronology and family membership never create edges. */
 export function historyNeighborhood(history: InvestigationHistory, id: string) {

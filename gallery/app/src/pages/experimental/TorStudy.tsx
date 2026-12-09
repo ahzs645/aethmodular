@@ -15,7 +15,8 @@ import { useSearchParam } from '@/lib/url'
 import { useExport } from '@/lib/data'
 import { useMac } from '@/lib/mac'
 import { ADDIS_ALL, FONT, IMPROVE_GREY, INK, themed } from '@/lib/theme'
-import { dotFill } from '@/lib/highlight'
+import { baseFilterId, dotFill, useHighlightActions } from '@/lib/highlight'
+import { ScatterLayer } from '@/components/ScatterLayer'
 import { coef, coefSigned, f2, fitSummary, pct, signed } from '@/lib/format'
 import { hashUnit } from '@/lib/stats'
 import { Crossplot } from '@/components/Crossplot'
@@ -24,7 +25,7 @@ import { BarRows, type BarRow } from '@/components/BarRows'
 import { AxisChoices } from '@/components/AxisChoices'
 import { Forest, Scatter, num, placeLabels, rowsOf, runLine, sourceOf, useCounted, useXp, type Cols, type XpBase } from './shared'
 import { ExcludedNote, FixedSetNote, useCountedFilter, useMarkReason } from '@/lib/markedRows'
-import { crossPath, markTip } from '@/lib/exclusionMode'
+import { markTip } from '@/lib/exclusionMode'
 import { FindingsList } from '@/components/Findings'
 import { DrawerShell } from '@/components/DrawerShell'
 import { XIcon } from '@/components/Icons'
@@ -167,8 +168,10 @@ function PilotPosition({ d }: { d: TorData }) {
   const targets = d.target.map(liveTarget)
   const verdict = (t: TorData['target'][number]) => t['Adama inside Addis 25-75'] >= 0.6 ? { text: 'inside Addis\'s middle half', color: INK.good }
     : t['Adama inside Addis 5-95'] >= 0.6 ? { text: 'inside Addis\'s range, off-centre', color: INK.warn } : { text: 'outside Addis\'s range', color: INK.negative }
+  const addisPts = pts.filter((p) => p.population === 'SPARTAN Addis')
   const series: RangeSeries[] = [
     { key: 'addis', label: 'SPARTAN Addis filters (5–95 %, 25–75 %, median)', color: ADDIS_ALL, kind: 'band' },
+    { key: 'addisEach', label: 'SPARTAN Addis filters, each', color: ADDIS_ALL, kind: 'strip' },
     { key: 'adama', label: 'Adama pilot pairs', color: ADAMA, kind: 'points', symbol: 'diamond' },
     { key: 'improve', label: 'IMPROVE median', color: IMPROVE_GREY, kind: 'tick' },
     { key: 'network', label: 'SPARTAN-network median', color: SPARTAN, kind: 'tick' },
@@ -179,19 +182,20 @@ function PilotPosition({ d }: { d: TorData }) {
       key: t.axis, label: info.label, unit: info.unit, log: info.log,
       band: { lo: t['Addis p5'], q1: t['Addis p25'], mid: t['Addis median'], q3: t['Addis p75'], hi: t['Addis p95'] },
       ticks: { improve: t['IMPROVE median'], network: t['SPARTAN network median'] },
-      points: { adama: ada.map((p) => num(p[t.axis])) },
+      points: { adama: ada.map((p) => num(p[t.axis])), addisEach: addisPts.map((p) => num(p[t.axis])) },
+      ids: { adama: ada.map(pointId), addisEach: addisPts.map(pointId) },
       verdict: { ...verdict(t), detail: `Adama at Addis's ${nth(t['Adama percentile in Addis'])} pct` },
     }
   })
   return (
     <ChartFrame id="xd-position" source={source('PilotPosition')} provenance={runLine(d)}
       title="Is the pilot where it needs to be? — Adama against SPARTAN Addis, axis by axis"
-      subtitle="To test the Addis problem, a pilot must sit where SPARTAN Addis sits. Each row is one axis on its own scale: SPARTAN Addis's filters as a band (5–95 % light, 25–75 % dark, median tick), the five Adama pairs as diamonds, and the IMPROVE and SPARTAN-network medians as dashed ticks. The verdict on the right counts the Adama pairs inside Addis's middle half or its 5–95 % range. Click a legend item to hide it; each axis rescales."
+      subtitle="To test the Addis problem, a pilot must sit where SPARTAN Addis sits. Each row is one axis on its own scale: SPARTAN Addis's filters as a band (5–95 % light, 25–75 % dark, median tick) with each filter as a small dot, the five Adama pairs as diamonds, and the IMPROVE and SPARTAN-network medians as dashed ticks. The verdict on the right counts the Adama pairs inside Addis's middle half or its 5–95 % range. Click a filter to pin it on every row and open its record; right-click it for the filter menu. Click a legend item to hide it; each axis rescales."
       tip={<>Season is the one axis this chart cannot show: see "Season" below. Adama EC is TOR and SPARTAN EC is the published FTIR product, so the EC and OC/EC rows compare two methods; spectral distance compares like with like.</>}>
-      <RangeRows rows={rows} series={series}
+      <RangeRows rows={rows} series={series} recordSource="Is the pilot where it needs to be?"
         pointTip={(r, _s, v, j) => {
           const t = targets.find((x) => x.axis === r.key)!
-          return [`Adama pair ${j + 1}`, `${r.label}: ${f2(v)} ${r.unit ?? ''}`, `Addis 25–75 %: ${f2(t['Addis p25'])}–${f2(t['Addis p75'])}`]
+          return [`Adama pair ${j + 1} (${ada[j]?.id ?? ''})`, `${r.label}: ${f2(v)} ${r.unit ?? ''}`, `Addis 25–75 %: ${f2(t['Addis p25'])}–${f2(t['Addis p75'])}`]
         }} />
       {addisOut > 0 && <Note>The SPARTAN Addis bands and verdicts are taken from the run's Addis filters that count under Filters → excluded; the IMPROVE and SPARTAN-network ticks are the run's.</Note>}
       <ExcludedNote count={nOut} />
@@ -329,7 +333,7 @@ function SeasonPanel({ d }: { d: TorData }) {
   const rows = d.seasons.map((s) => ({
     key: s.season, label: `${s.season}${s['Adama pairs'] ? `  ← all ${s['Adama pairs']} Adama pairs` : ''}`, color: s['Adama pairs'] ? ADAMA : ADDIS_ALL, bold: s['Adama pairs'] > 0,
     values: { ratio: { v: k(s['published ÷ HIPS (median)']), lo: k(s['published ÷ HIPS p25']), hi: k(s['published ÷ HIPS p75']) }, slope: { v: k(s['Deming slope']) }, intercept: { v: s['Deming intercept'] } },
-    tip: [s.season, `${s['Addis filters']} Addis filters`, `published FTIR ÷ HIPS (${mac.label}): median ${f2(k(s['published ÷ HIPS (median)']))} (25–75 % ${f2(k(s['published ÷ HIPS p25']))}–${f2(k(s['published ÷ HIPS p75']))})`, fitSummary({ slope: k(s['Deming slope']), intercept: s['Deming intercept'] }, { label: 'Deming', sep: ', ', signedIntercept: true, unit: 'µg/m³' }), `${s['Adama pairs']} Adama pairs`],
+    tip: [s.season, `${s['Addis filters']} Addis filters in the season; the published-FTIR ratio and Deming fit use those with SPARTAN's published EC (the 189 poster filters' share)`, `published FTIR ÷ HIPS (${mac.label}): median ${f2(k(s['published ÷ HIPS (median)']))} (25–75 % ${f2(k(s['published ÷ HIPS p25']))}–${f2(k(s['published ÷ HIPS p75']))})`, fitSummary({ slope: k(s['Deming slope']), intercept: s['Deming intercept'] }, { label: 'Deming', sep: ', ', signedIntercept: true, unit: 'µg/m³' }), `${s['Adama pairs']} Adama pairs`],
   }))
   return (
     <ChartFrame id="xd-season" source={source('SeasonPanel')} provenance={runLine(d)}
@@ -482,11 +486,10 @@ function WhereItSits({ d }: { d: TorData }) {
   const sites = useNetwork(d).network.filter((r) => r.population === 'IMPROVE (TOR)')
   const siteVal: Record<string, keyof NetRow> = { 'EC µg/filter': 'ec_ug', 'EC µg/m³': 'ec_ugm3', 'OC/EC': 'ocec', 'PM2.5 µg/filter': 'pm_ug', 'distance percentile': 'distance', 'volume m³': 'volume' }
   const labelW = 210, rowH = 74, pw = Math.max(300, width - labelW - 30)
-  const jitter = (i: number) => hashUnit(i)
   return (
     <ChartFrame id="xd-where" source={source('WhereItSits')} provenance={runLine(d)}
       title="Every population on the same axes — IMPROVE, the SPARTAN network, SPARTAN Addis and Adama"
-      subtitle="Grey band: IMPROVE calibration filters (5–95 % light, 25–75 % dark, median line; axes cover IMPROVE's 1st–99th percentiles), grey ticks each IMPROVE site's median. Purple band below it: the other SPARTAN sites' filters. Orange dots: SPARTAN Addis filters (EC from FTIR). Green diamonds: the five Adama pilot pairs (EC and OC from TOR). A pilot that is to test the calibration at Addis should overlap the orange, not only the grey.">
+      subtitle="Grey band: IMPROVE calibration filters (5–95 % light, 25–75 % dark, median line; axes cover IMPROVE's 1st–99th percentiles), grey ticks each IMPROVE site's median. Purple band below it: the other SPARTAN sites' filters. Orange dots: SPARTAN Addis filters (EC from FTIR). Green diamonds: the five Adama pilot pairs (EC and OC from TOR). A pilot that is to test the calibration at Addis should overlap the orange, not only the grey. Click a filter to pin it on every row and open its record; right-click it for the filter menu.">
       <div ref={ref} style={{ position: 'relative' }}>
         <svg width={labelW + pw + 20} height={VARS.length * rowH + 10} fontFamily={FONT.family}>
           {VARS.map((v, vi) => {
@@ -513,15 +516,10 @@ function WhereItSits({ d }: { d: TorData }) {
                   <line x1={x(q(nv, 0.5))} x2={x(q(nv, 0.5))} y1={midN - 5} y2={midN + 5} stroke={SPARTAN} strokeWidth={2} />
                 </>}
                 {sites.map((s) => { const val = s[siteVal[v.key]] as number; return Number.isFinite(val) && (!v.log || val > 0) ? <line key={s.site} x1={x(val)} x2={x(val)} y1={mid + 11} y2={mid + 16} stroke={IMPROVE_GREY} strokeWidth={0.8} /> : null })}
-                {addMarked.length > 0 && <g fill="none" stroke={INK.muted} strokeWidth={1.3} strokeOpacity={0.85} strokeLinecap="round">
-                  {addMarked.map((p, i) => { const val = num(p[v.key]); return Number.isFinite(val) && (!v.log || val > 0) && val >= x.domain()[0] && val <= x.domain()[1]
-                    ? <path key={i} d={crossPath(x(val), mid - 6 + jitter(add.length + i) * 12, 2.6)}><title>{markTip({ id: String(p.id), site: String(p.site) }, reasonOf(String(p.id)) ?? 'excluded', [`${v.label}: ${v.fmt(val)}`]).join('\n')}</title></path> : null })}
-                </g>}
-                {add.map((p, i) => { const val = num(p[v.key]); return Number.isFinite(val) && (!v.log || val > 0) ? <circle key={i} cx={x(val)} cy={mid - 6 + jitter(i) * 12} r={2} fill={ADDIS_ALL} {...dotFill('dense')} /> : null })}
-                {ada.map((p, i) => { const val = num(p[v.key]); return Number.isFinite(val) && (!v.log || val > 0)
-                  ? <path key={i} d={d3.symbol(d3.symbolDiamond, 70)() ?? ''} transform={`translate(${x(val)},${mid})`} fill={ADAMA} stroke={INK.panel} strokeWidth={1}
-                    onMouseEnter={(e) => tip.show(e, [`Adama ${p.id}`, `${v.label}: ${v.fmt(val)}`])} onMouseLeave={tip.hide} /> : null })}
                 <XAxis scale={x} y={midN + 8} tickCount={6} format={(t) => v.fmt(+t)} />
+                <g transform={`translate(0,${vi * rowH})`}>
+                  <WhereMarks v={v} x={x} mid={mid - vi * rowH} width={pw} height={rowH} add={add} ada={ada} addMarked={addMarked} tip={tip} reasonOf={reasonOf} />
+                </g>
               </g>
             </g>
           })}
@@ -533,6 +531,48 @@ function WhereItSits({ d }: { d: TorData }) {
       <ExcludedNote count={nOut} drawn={addMarked.length > 0} />
     </ChartFrame>
   )
+}
+
+/** one Addis dot or Adama diamond on a row of WhereItSits */
+interface WhereMark { p: Record<string, any>; adama: boolean; val: number; key: string; at: [number, number] }
+
+/**
+ * A row's SPARTAN Addis dots and Adama diamonds, through components/ScatterLayer: each hovers across the card, a click
+ * pins the filter on every row and opens its record, a right-click opens the filter menu; Addis filters left out under
+ * Filters → excluded: Mark are the muted × marks.
+ */
+function WhereMarks({ v, x, mid, width, height, add, ada, addMarked, tip, reasonOf }: {
+  v: typeof VARS[number]; x: d3.ScaleContinuousNumeric<number, number>; mid: number; width: number; height: number
+  add: Record<string, any>[]; ada: Record<string, any>[]; addMarked: Record<string, any>[]
+  tip: ReturnType<typeof useTooltip>; reasonOf: (id: string) => string | null | undefined
+}) {
+  const hl = useHighlightActions()
+  const ok = (val: number) => Number.isFinite(val) && (!v.log || val > 0)
+  const items = useMemo(() => [
+    ...add.flatMap((p, i): WhereMark[] => { const val = num(p[v.key]); return ok(val) ? [{ p, adama: false, val, key: baseFilterId(pointId(p)), at: [x(val), mid - 6 + hashUnit(i) * 12] }] : [] }),
+    ...ada.flatMap((p): WhereMark[] => { const val = num(p[v.key]); return ok(val) ? [{ p, adama: true, val, key: baseFilterId(pointId(p)), at: [x(val), mid] }] : [] }),
+  ], [add, ada, v, x, mid]) // eslint-disable-line react-hooks/exhaustive-deps
+  const xy = useMemo(() => items.map((m) => m.at), [items])
+  const marks = useMemo(() => addMarked.flatMap((p, i) => {
+    const val = num(p[v.key])
+    if (!ok(val) || val < x.domain()[0] || val > x.domain()[1]) return []
+    return [{ id: String(p.id), at: [x(val), mid - 6 + hashUnit(add.length + i) * 12] as const, tip: markTip({ id: String(p.id), site: String(p.site) }, reasonOf(String(p.id)) ?? 'excluded', [`${v.label}: ${v.fmt(val)}`]) }]
+  }), [addMarked, add.length, v, x, mid]) // eslint-disable-line react-hooks/exhaustive-deps
+  const diamond = (big: boolean) => d3.symbol(d3.symbolDiamond, big ? 150 : 70)() ?? ''
+  const dots = useMemo(() => <>
+    {items.filter((m) => !m.adama).map((m, i) => <circle key={`a${i}`} cx={m.at[0]} cy={m.at[1]} r={2} fill={ADDIS_ALL} {...dotFill('dense')} />)}
+    {items.filter((m) => m.adama).map((m, i) => <path key={`d${i}`} d={diamond(false)} transform={`translate(${m.at[0]},${m.at[1]})`} fill={ADAMA} stroke={INK.panel} strokeWidth={1} />)}
+  </>, [items]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <ScatterLayer items={items} xy={xy} idOf={(m) => m.key} dots={dots} width={width} height={height} tip={tip} hit={10} marks={marks}
+    tipOf={(m) => [`${m.adama ? 'Adama pilot' : 'SPARTAN Addis'} ${m.p.id}`, `${v.label}: ${v.fmt(m.val)}`, 'click to pin it on every chart and open its record']}
+    focus={(m) => m.adama
+      ? <path d={diamond(true)} transform={`translate(${m.at[0]},${m.at[1]})`} fill={ADAMA} stroke={INK.text} strokeWidth={2} />
+      : <circle cx={m.at[0]} cy={m.at[1]} r={4.5} fill={ADDIS_ALL} stroke={INK.text} strokeWidth={2} />}
+    focusR={(m) => (m.adama ? 8 : 4.5)}
+    onPick={(m) => {
+      hl.openRecord({ id: pointId(m.p), source: 'Every population on the same axes', site: m.p.site == null ? undefined : String(m.p.site), fields: [[v.label, v.fmt(m.val)]] })
+      hl.setPinned(m.key)
+    }} />
 }
 
 const SITE_AXES = ['EC µg/filter', 'EC µg/m³', 'OC/EC', 'PM2.5 µg/filter', 'distance percentile', 'volume m³'] as const

@@ -2,7 +2,7 @@
  * The Aethalometer tab's sub-pages, in menu order. Each is its own file under ./pages; the first is the
  * default. Adding one: write the component (it takes SectionPageProps) and list it here.
  */
-import type { ComponentType } from 'react'
+import { createElement, lazy, Suspense, type ComponentType } from 'react'
 import type { SectionPage, SectionPageProps } from '../types'
 import { Overview } from './pages/Overview'
 import { FilterComparison } from './pages/FilterComparison'
@@ -11,6 +11,11 @@ import { Quality } from './pages/Quality'
 import { Diurnal } from './pages/Diurnal'
 import { AddisStudy } from './pages/AddisStudy'
 
+// Kyan's manual loading compensation, adjustable (was Experimental → Aethalometer loading k; its export stays in
+// public/data/experimental/aeth_loading_k.json); loaded when opened
+const AethLoadingStudy = lazy(() => import('@/pages/experimental/AethLoadingStudy').then((m) => ({ default: m.AethLoadingStudy })))
+const LoadingK: ComponentType<SectionPageProps> = () => createElement(Suspense, { fallback: null }, createElement(AethLoadingStudy))
+
 export const AETH_PAGES: (SectionPage & { Page: ComponentType<SectionPageProps> })[] = [
   { key: 'overview', label: 'Overview', title: 'Daily black carbon at five wavelengths, by site and season', Page: Overview },
   { key: 'addis-study', label: 'Addis study', title: 'Shlipak et al. (2026): published context, saved Jacros BC, coverage, seasons and festival traces', Page: AddisStudy },
@@ -18,4 +23,5 @@ export const AETH_PAGES: (SectionPage & { Page: ComponentType<SectionPageProps> 
   { key: 'sources', label: 'Sources (AAE)', title: 'Absorption Ångström exponent and the source classes it implies', Page: Sources },
   { key: 'quality', label: 'Data quality', title: 'Flow fix, smoothing, attenuation and coverage', Page: Quality },
   { key: 'diurnal', label: 'Diurnal', title: 'The day inside a 24 h filter', Page: Diurnal },
+  { key: 'loading-k', label: 'Loading compensation k', title: 'Kyan’s manual loading compensation for the MA350: how it works, what each k does to BC, and the same idea as the HIPS correction', Page: LoadingK },
 ]

@@ -135,7 +135,6 @@ export function InvestigationHistory({ history, view, onOpen, canOpen }: {
       <span className="subtitle" role="status">{records.length} of {history.records.length} records</span><button type="button" className="btn" onClick={clear}>Reset filters</button>
       <button type="button" className="btn" title="Download a Mermaid diagram of every record and connection in this catalog" onClick={() => downloadBlob(new Blob([historyMermaid(history.records, history.edges)], { type: 'text/plain' }), 'investigation-history.mmd')}>Export full Mermaid</button>
     </div>
-    <details className="history-scope"><summary>Coverage and how to read this history</summary><p>{history.coverage}</p><p>{history.chronology}</p><p>Relationships come from the reviewed retrospective. Later notebooks without curated relationships stay in the catalog; no connections are inferred from dates or similar titles.</p></details>
     {selected ? <div className={`history-workspace ${view}`}>
       <div className="panel history-browser">{view === 'connections' ? <ExperimentMap history={history} selected={selected} onSelect={select} /> : <>
         <div className="history-list-heading"><h3>Research timeline</h3><span>Latest source change first</span></div>

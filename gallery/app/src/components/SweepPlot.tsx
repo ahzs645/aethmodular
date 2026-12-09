@@ -35,7 +35,9 @@ function logLabel(x: d3.ScaleLogarithmic<number, number>) {
 export type SweepX = number | Date | string
 export interface SweepPoint { x: SweepX; y: number | null | undefined; lo?: number | null; hi?: number | null; tip?: string[]; id?: string
   /** a bar series on a number scale: the bin the bar spans (x is its centre) */
-  x0?: number; x1?: number }
+  x0?: number; x1?: number
+  /** Categories in one bar series can carry their own colour (e.g. season or direction of change). */
+  barColor?: string; season?: string }
 export interface SweepSeries {
   id: string
   label: string
@@ -55,6 +57,8 @@ export interface SweepSeries {
   gaps?: boolean
   /** opacity of the lo/hi band (default 0.15) */
   fill?: number
+  /** Site or season identity for custom export colours. */
+  site?: string; season?: string
   /** legend key, for `dim` */
   group?: string
   /**
@@ -104,7 +108,7 @@ type XScale = d3.ScaleLinear<number, number> | d3.ScaleLogarithmic<number, numbe
 export function SweepPlot({
   series, xScale: kind, xDomain, xLabel, yLabel, yScale = 'linear', yDomain, yClip, include = [], reference,
   xMarkers = [], yMarkers = [], chosen = [], dividers = [], onPoint, height = 240, width: fixedWidth, title,
-  dim, xFormat, yFormat, background, children, minWidth, pick, marks = [], barWidth = 0.6,
+  dim, xFormat, yFormat, background, children, minWidth, pick, marks = [], barWidth = 0.6, square,
 }: {
   series: SweepSeries[]
   xScale?: 'linear' | 'log' | 'time' | 'point'
@@ -144,26 +148,33 @@ export function SweepPlot({
   marks?: readonly SweepMark[]
   /** point scale: the share of a category's step its bars fill together (default 0.6) */
   barWidth?: number
+  /** a cross plot of two measurements: the plot area is square, at most this many px a side, and centred */
+  square?: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const { width: measured } = useDimensions(ref)
   const tip = useTooltip(ref)
   const [hover, setHover] = useState<{ s: string; i: number } | null>(null)
   const m = { top: 12, right: 16, bottom: 46, left: 62 }
-  const w = Math.max(minWidth ?? (fixedWidth != null ? 0 : 260), fixedWidth ?? measured)
-  const iw = w - m.left - m.right, ih = height - m.top - m.bottom
+  const avail = Math.max(minWidth ?? (fixedWidth != null ? 0 : 260), fixedWidth ?? measured)
+  const side = square != null ? Math.max(160, Math.min(square, avail - m.left - m.right)) : null
+  const w = side != null ? side + m.left + m.right : avail
+  const h = side != null ? side + m.top + m.bottom : height
+  const iw = w - m.left - m.right, ih = h - m.top - m.bottom
 
   const all = series.flatMap((s) => s.points)
   const first = all.find((p) => p.x != null)?.x
   const k = kind ?? (first instanceof Date ? 'time' : typeof first === 'string' ? 'point' : 'linear')
   // in a panel group that shares ranges (components/PanelGroup), a numeric x and the y range follow the group's
   const numericX = (k === 'linear' || k === 'log') && !xDomain
-  const gx = useGroupDomain('x', numericX ? extentOf(all.filter((p) => k !== 'log' || (p.x as number) > 0).map((p) => p.x as number)) : null)
+  // a bar's edges count towards the x range, so a histogram's first and last bars stay inside the axes
+  const xsAll = (k === 'linear' || k === 'log') ? all.flatMap((p) => [p.x as number, ...(p.x0 != null ? [p.x0] : []), ...(p.x1 != null ? [p.x1] : [])]).filter((v) => k !== 'log' || v > 0) : []
+  const gx = useGroupDomain('x', numericX ? extentOf(xsAll) : null)
   let x: XScale
   if (k === 'point') x = d3.scalePoint<string>().domain([...new Set(all.map((p) => String(p.x)))]).range([0, iw]).padding(0.4)
   else if (k === 'time') x = d3.scaleTime().domain((xDomain as [Date, Date]) ?? (d3.extent(all, (p) => p.x as Date) as [Date, Date])).range([0, iw])
   else {
-    const dom = (xDomain as [number, number]) ?? gx?.domain ?? (d3.extent(all.filter((p) => k !== 'log' || (p.x as number) > 0), (p) => p.x as number) as [number, number])
+    const dom = (xDomain as [number, number]) ?? gx?.domain ?? (d3.extent(xsAll) as [number, number])
     x = (k === 'log' ? d3.scaleLog() : d3.scaleLinear()).domain(dom[0] == null ? [0, 1] : dom).range([0, iw])
     if (k === 'linear' && !xDomain && !gx?.final) (x as d3.ScaleLinear<number, number>).nice()
   }
@@ -233,11 +244,13 @@ export function SweepPlot({
   return (
     <div ref={ref} style={{ position: 'relative', width: fixedWidth }}>
       {title && <div className="facet-title" style={{ marginLeft: m.left }}>{title}</div>}
-      <svg width={w} height={height} fontFamily={FONT.family}>
+      <svg width={w} height={h} fontFamily={FONT.family} style={side != null ? { display: 'block', margin: '0 auto' } : undefined}>
         <g transform={`translate(${m.left},${m.top})`}>
           <YAxis scale={y as d3.ScaleLinear<number, number>} x={0} label={yLabel} tickCount={5} gridWidth={iw} labelX={-50} format={(v) => fmtY(+v)} pick={pick === 'y' || pick === 'both' ? 'y' : undefined} />
           <XAxis scale={x as d3.ScaleLinear<number, number>} y={ih} label={xLabel} tickCount={Math.max(3, Math.min(8, Math.floor(iw / 70)))} labelDy={38} pick={pick === 'x' || pick === 'both' ? 'x' : undefined}
             format={xFormat ?? (k === 'time' ? timeTickFormat(x.domain().map(Number) as [number, number]) : k === 'log' ? logLabel(x as d3.ScaleLogarithmic<number, number>) : undefined)} />
+          {/* under everything else, so a shaded range never hides a reference line or a marker */}
+          {background?.({ x, y, iw, ih })}
           {reference != null && !clamped(reference) && <RefLine orient="h" at={y(reference)} from={0} to={iw} />}
           {dividers.map((after) => {
             const dom = (x as d3.ScalePoint<string>).domain(), i = dom.indexOf(after)
@@ -247,7 +260,6 @@ export function SweepPlot({
           })}
           {xMarkers.map((mk, i) => { const at = px(mk.at as number)
             return <Marker key={`x${i}`} orient="v" at={at} from={0} to={ih} label={mk.label} color={mk.color} labelSide={mk.labelSide ?? (at > iw * 0.7 ? 'left' : 'right')} labelDy={i * 12} /> })}
-          {background?.({ x, y, iw, ih })}
           {yMarkers.map((mk, i) => !clamped(mk.at) && <Marker key={`y${i}`} orient="h" at={y(mk.at)} from={0} to={iw} label={mk.label} color={mk.color} />)}
           <g pointerEvents="none">
             {markPath && <path className="scatter-marks" d={markPath} fill="none" stroke={INK.muted} strokeWidth={1.3} strokeOpacity={0.85} strokeLinecap="round" />}
@@ -257,17 +269,18 @@ export function SweepPlot({
               const drawn = (p: SweepPoint) => ok(p.y) && !clamped(p.y as number)
               const pts = s.gaps ? [...s.points] : s.points.filter(drawn)
               if (k !== 'point') pts.sort((a, b) => +(a.x as number) - +(b.x as number))
-              if (s.bar) return <g key={s.id} opacity={op(s.group)}>
+              if (s.bar) return <g key={s.id} opacity={op(s.group)} data-export-site={s.site} data-export-season={s.season} data-export-color={s.site || s.season ? s.color : undefined}>
                 {s.points.filter((p) => ok(p.y)).map((p, i) => { const [b0, bw] = barBox(s, p), y0 = py(0), y1 = py(p.y as number)
                   return <g key={i}>
-                    <rect x={b0} width={bw} y={Math.min(y0, y1)} height={Math.abs(y0 - y1)} fill={s.color} fillOpacity={s.fill ?? 0.85} />
+                    <rect x={b0} width={bw} y={Math.min(y0, y1)} height={Math.abs(y0 - y1)} fill={p.barColor ?? s.color} fillOpacity={s.fill ?? 0.85}
+                      data-export-season={p.season} data-export-color={p.season ? p.barColor ?? s.color : undefined} />
                     {s.valueLabel && <text x={b0 + bw / 2} y={Math.min(y0, y1) - 6} textAnchor="middle" fontSize={11} fill={INK.text}>{s.valueLabel(p.y as number)}</text>}
                   </g> })}
               </g>
               const band = (s.interval ?? 'band') === 'band' && pts.some((p) => ok(p.lo) && ok(p.hi))
               const marks = s.marks ?? s.points.length <= 60
               const at = (p: SweepPoint) => px(p.x) + (s.dodge ?? 0)
-              return <g key={s.id} opacity={op(s.group)}>
+              return <g key={s.id} opacity={op(s.group)} data-export-site={s.site} data-export-season={s.season} data-export-color={s.site || s.season ? s.color : undefined}>
                 {band && <path fill={s.color} fillOpacity={s.fill ?? 0.15} d={d3.area<SweepPoint>().defined((p) => ok(p.lo) && ok(p.hi)).curve(curve(s.curve))
                   .x(at).y0((p) => py(p.lo as number)).y1((p) => py(p.hi as number))(pts) ?? ''} />}
                 {s.line !== false && <path fill="none" stroke={s.color} strokeWidth={s.width ?? 1.8} strokeDasharray={s.dash}

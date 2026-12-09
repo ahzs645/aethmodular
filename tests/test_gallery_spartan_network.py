@@ -158,3 +158,62 @@ def test_exclusion_refresh_preserves_values_source_flags_and_native_assets(tmp_p
     assert index['sites'][0]['native'] == native
     assert (data / native).read_bytes() == native_bytes
     assert export.refresh_exclusions(data) == {}
+
+
+def test_baseline_supplements_add_new_analyses_and_refuse_repeats(tmp_path):
+    import pandas as pd
+
+    def run(folder, ids):
+        folder.mkdir()
+        np.savez_compressed(folder / 'airspec_baselines.npz', **{f'a{i}_3': np.arange(4, dtype=np.float32) for i in ids})
+        pd.DataFrame(dict(analysis_id=ids, native_n=[10] * len(ids), success=[True] * len(ids))).to_csv(folder / 'airspec_cases.csv', index=False)
+        return folder
+
+    base = run(tmp_path / 'base', ['1', '2'])
+    extra = run(tmp_path / 'extra', ['3'])
+    out, _ = export.load_baselines(base, overrides=None, supplements=[extra])
+    assert sorted(out) == ['1', '2', '3'] and out['3']['airspec'][0] == 3
+    with pytest.raises(ValueError, match='repeats the airspec baseline of analysis 2'):
+        export.load_baselines(base, overrides=None, supplements=[run(tmp_path / 'again', ['2'])])
+    # no base run: nothing is loaded, supplements included
+    assert export.load_baselines(tmp_path / 'missing', overrides=None, supplements=[extra]) == ({}, None)
+
+
+def _cartridge(site, cart, first, step, eighth):
+    """six PM2.5 filters every `step` days from `first` (7.2 m3 each), a field blank, and an eighth filter"""
+    from datetime import date, timedelta
+    d0 = date.fromisoformat(first)
+    rows = [dict(SiteId=site, CartridgeNumber=cart, ExternalFilterId=f'{cart}-{i:04d}-{i}', ExternalFilterType='PM2.5',
+                 SamplingStartDate=str(d0 + timedelta(days=step * (i - 1))), SamplingEndDate=str(d0 + timedelta(days=step * (i - 1) + 1)),
+                 SampleVolume_m3='7.2') for i in range(1, 7)]
+    rows.append(dict(SiteId=site, CartridgeNumber=cart, ExternalFilterId=f'{cart}-0007-7', ExternalFilterType='FB',
+                     SamplingStartDate='', SamplingEndDate='', SampleVolume_m3='0'))
+    rows.append(dict(SiteId=site, CartridgeNumber=cart, ExternalFilterId=f'{cart}-0008-8', **eighth))
+    return rows
+
+
+def _public(folder, pm25=(), pm10=()):
+    for kind, ids in (('ChemSpecPM25', pm25), ('ChemSpecPM10', pm10)):
+        (folder / kind).mkdir(parents=True)
+        lines = ['# header', 'Site_Code,Filter_ID'] + [f'XXXX,{i}' for i in ids]
+        (folder / kind / f'FilterBased_{kind}_XXXX.csv').write_text('\n'.join(lines) + '\n')
+
+
+def test_pm10_list_uses_agreement_and_settles_conflicts_by_the_sampling_record(tmp_path):
+    import json
+    # A: AQRC PM10, public PM2.5, but a one-day run at PM2.5 volume on the next day of the cycle -> PM2.5
+    a = _cartridge('1', 'AAAA', '2022-09-02', 3, dict(ExternalFilterType='PM10', SamplingStartDate='2022-09-20',
+                                                      SamplingEndDate='2022-09-21', SampleVolume_m3='7.13'))
+    # B: AQRC PM2.5, public PM10, a whole-cartridge run at a third of the volume -> PM10
+    b = _cartridge('1', 'BBBB', '2025-11-16', 9, dict(ExternalFilterType='PM2.5', SamplingStartDate='2025-11-16',
+                                                      SamplingEndDate='2026-01-08', SampleVolume_m3='2.16'))
+    # C: both say PM10 -> PM10, no conflict
+    c = _cartridge('1', 'CCCC', '2024-06-26', 9, dict(ExternalFilterType='PM10', SamplingStartDate='2024-06-26',
+                                                      SamplingEndDate='2024-08-18', SampleVolume_m3='2.3'))
+    _public(tmp_path / 'pub', pm25=['AAAA-0008'], pm10=['BBBB-0008', 'CCCC-0008'])
+    export.write_non_pm25(a + b + c, {'1': 'XXXX'}, tmp_path, tmp_path / 'pub')
+    out = json.loads((tmp_path / 'non_pm25_filters.json').read_text())
+    assert out['ids'] == {'BBBB-0008': 'PM10', 'CCCC-0008': 'PM10'}
+    decided = {c['id']: c['decided'] for c in out['conflicts']}
+    assert decided == {'AAAA-0008': 'PM2.5', 'BBBB-0008': 'PM10'}
+    assert 'sampling record' in out['why']['BBBB-0008'] and 'AAAA-0008' not in out['why']

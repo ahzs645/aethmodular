@@ -1,7 +1,7 @@
 import { useMemo, useRef, type MouseEvent, type ReactNode } from 'react'
 import * as d3 from 'd3'
 import { XAxis } from '@/components/Axes'
-import { RefLine } from '@/components/RefLines'
+import { Marker, RefLine } from '@/components/RefLines'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip, type TipBody } from '@/hooks/useTooltip'
 import { useTheme } from '@/lib/colorTheme'
@@ -54,6 +54,8 @@ export interface BarRowsProps {
   axis?: { label?: string; ticks?: number; format?: (v: number) => string } | false
   /** a reference line (zero is drawn on its own when the axis spans it) */
   reference?: number
+  /** A measured comparator, drawn as a dashed marker. */
+  marker?: number
   sort?: 'none' | 'desc' | 'asc'
   rowHeight?: number
   barHeight?: number
@@ -113,8 +115,9 @@ export function BarRows(p: BarRowsProps) {
   const domain = useMemo<[number, number]>(() => {
     if (p.domain) return p.domain
     const vals = rows.flatMap((r) => [total(r) ?? 0, ...(r.marks ?? []).map((m) => m.value)])
+    if (p.marker != null) vals.push(p.marker)
     return [Math.min(0, d3.min(vals) ?? 0), p.max ?? (Math.max(0, d3.max(vals) ?? 0) || 1)]
-  }, [rows, p.domain, p.max])
+  }, [rows, p.domain, p.max, p.marker])
   // room past the axis end for half its last tick label (centred on the end), when no value labels take it
   const endW = p.axis === false ? 0 : textWidth((p.axis?.format ?? fmtV)(domain[1]), 11) / 2 + 2
   const pw = Math.max(120, width - labelW - Math.max(tailW, endW) - 8)
@@ -122,9 +125,11 @@ export function BarRows(p: BarRowsProps) {
 
   const headH = p.groupLabels ? 22 : 0
   const { tops, height: rowsH } = rowTops(rows.map((r) => r.group), rowH, p.groupLabels ? headH : p.groupGap ?? 8)
+  const groupStarts = rows.flatMap((r, i) => i === 0 || r.group !== rows[i - 1].group ? [i] : [])
   const axisH = p.axis === false ? 4 : p.axis?.label ? 38 : 22
   const h = headH + rowsH + axisH + 4
   const zero = x(0)
+  const markerX = p.marker == null ? null : x(p.marker)
   // a row's tooltip, and a segment's over it (hooks/useTooltip tip.bind); a segment keeps its move from reaching the row
   const rowTip = (body?: TipBody) => (body ? tip.bind(body) : { onMouseLeave: tip.hide })
   const segTip = (body?: TipBody) => {
@@ -136,8 +141,8 @@ export function BarRows(p: BarRowsProps) {
   return (
     <div ref={ref} className="chart-wrap">
       <svg width={labelW + pw + tailW} height={h} fontFamily={FONT.family}>
-        {p.groupLabels && rows.map((r, i) => (i === 0 || r.group !== rows[i - 1].group) && r.group
-          ? <text key={`g${r.key}`} x={0} y={tops[i] + headH - 8} fontSize={11} fontWeight={700} fill={INK.text}>{r.group}</text> : null)}
+        {p.groupLabels && groupStarts.map(i => rows[i].group &&
+          <text key={rows[i].key} x={0} y={tops[i] + headH - 8} fontSize={11} fontWeight={700} fill={INK.text}>{rows[i].group}</text>)}
         <g transform={`translate(0,${headH})`}>
           {rows.map((r, i) => {
             const y = tops[i], t = total(r) ?? 0
@@ -175,6 +180,10 @@ export function BarRows(p: BarRowsProps) {
           <g transform={`translate(${labelW},0)`}>
             {domain[0] < 0 && domain[1] > 0 && <RefLine orient="v" at={zero} from={0} to={rowsH} />}
             {p.reference != null && <RefLine orient="v" at={x(p.reference)} from={0} to={rowsH} />}
+            {markerX !== null && groupStarts.map((start, i) => {
+              const last = (groupStarts[i + 1] ?? rows.length) - 1
+              return <Marker key={rows[start].key} orient="v" at={markerX} from={tops[start]} to={tops[last] + rowH} />
+            })}
             {p.axis !== false && <XAxis scale={x} y={rowsH + 2} tickCount={p.axis?.ticks ?? 4} format={p.axis?.format ?? fmtV} label={p.axis?.label} labelDy={30} />}
           </g>
         </g>

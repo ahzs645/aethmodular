@@ -14,9 +14,9 @@ For each parent blank, the original VIBES adapter and the validated spline basel
 
 Recovery is `corrected(blank + addition) − corrected(blank)`. Signed integrated area recovery is 1 for full retention, 0 for complete removal, and negative for inversion. Numerical failures make a whole window unavailable; failed channels are not silently omitted. The spline has no full-grid result below 1425 cm⁻¹. Comparisons between both methods use the shared window, approximately 1426–3998 cm⁻¹.
 
-## Observed recovery
+## Observed recovery in the original run
 
-At addition scale **0.05 AU**, median area recovery across the **nine independent blanks** was:
+The original run had nine usable blanks for both methods at **0.05 AU**. The 6 November rerun below reports its own denominators and medians.
 
 | Known addition | VIBES | Spline baseline |
 |---|---:|---:|

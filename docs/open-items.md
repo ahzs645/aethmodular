@@ -10,6 +10,11 @@ mass-per-filter view in [`mass-per-filter.md`](mass-per-filter.md).
 
 ## Decisions needed
 
+3 Dec 2026: every item below is sorted by who decides it in [decision-backlog-2026-12-03.md](decision-backlog-2026-12-03.md)
+(decided by us, for Ann and Satoshi, or for someone outside), with the Drive-dependent steps in
+[colab-runsheet-2026-12-03.md](colab-runsheet-2026-12-03.md) and the drafts to send in
+[outreach-drafts-2026-12-03.md](outreach-drafts-2026-12-03.md). The items stay listed here until the change is made.
+
 ### Decide the training set and k of the IMPROVE EC calibration together (16 Nov 2026)
 
 The 16 Nov settings check settled the VIBES solver, rank and tau (converged, 70, 0.1; no presets in the browser tool) and
@@ -33,6 +38,12 @@ Also: compare settings at a fixed k, never at the k the selection rule picks (it
 and on that one spectrum); and the 3 Nov transfer table's low-k Addis slopes are stale, because the harness now leaves
 the QC-failed spectrum out (k 5 is 0.61, not 0.41). Account: [vibes-settings-2026-11-16.md](vibes-settings-2026-11-16.md);
 gallery Meeting tab, Nov 16.
+19 Nov: the same choices were re-read against linearised HIPS (33 calibrations, 1 to 30 components). None reaches a
+slope of 1 at MAC 10 (largest 0.72); raw spectra keep the intercept near zero at every k and a baseline does not; at the
+urban IMPROVE MAC (16.4) raw-spectra models land on 1.00x + 0.02. So "the k that matches HIPS" is not a criterion once
+HIPS is linearised: judge on intercept and R², and read the slope with the MAC. Still to decide: whether the Calibration
+tab's grid is rerun against linearised HIPS, and what replaces its slope box. Account:
+[calibration-linearised-2026-11-19.md](calibration-linearised-2026-11-19.md); gallery Meeting tab, Nov 19.
 
 ### Decide four season-calendar questions the climate check raised (11 Nov 2026)
 
@@ -48,7 +59,10 @@ the check should be run within seasons; a rule is proposed that a season failing
 without downgrading the site's other seasons (Johannesburg winter and spring, Kaohsiung winter, Beijing summer). At
 Addis, HIPS per unit FTIR EC stays 1.36 times higher in Bega than in Kiremt after correcting, which is a season effect in
 absorption or in FTIR EC and still unexplained. Account: [hips-seasons-2026-11-11.md](hips-seasons-2026-11-11.md); gallery
-Meeting tab, Nov 11, "HIPS and seasons".
+Meeting tab, Nov 11, "HIPS and seasons". 3 Dec: it is not in absorption. Against the aethalometer HIPS agrees across seasons
+(Bega ÷ Kiremt 1.02 at τ∞ 1.9, 1.13 at 2.26) and season terms do not improve the fit; the gap grows with the ceiling (1.16 at 1.9,
+1.28 at 2.26, 1.44 at 3.0) because Kiremt's filters are the darkest. What remains is FTIR EC per unit absorption by season
+([hips-ceiling-position-2026-12-03.md](hips-ceiling-position-2026-12-03.md), B).
 
 ### Decide how HIPS is handled across the network, and ask about the Addis sampled volume (11 Nov 2026)
 
@@ -67,6 +81,39 @@ becomes the standard step before any use of HIPS, and whether its thresholds of 
 at 6 of the 12 sites that can be read. Unexplained: Santiago and Talca stay far more compressed after correcting, Addis
 (0.84) and Delhi (0.92) somewhat, and Johannesburg and Taipei are over-corrected. Account and limits: [hips-network-2026-11-11.md](hips-network-2026-11-11.md); gallery
 Meeting tab, Nov 11.
+On (4), 19 Nov: of five ways to apply the correction, only per filter removes the bend without a step; one factor per
+site moves the level and leaves each site's exponent unchanged, and a 20 % cut-off on filters puts a × 1.25 step in the
+response. "Sites where seen" (8 sites) is the conservative alternative. Account: [hips-linearise-rules-2026-11-19.md](hips-linearise-rules-2026-11-19.md);
+gallery Meeting tab, Nov 19, and side panel, Plot, HIPS, Apply to.
+20 Nov, for Ann: the bend holds on every IMPROVE filter (single-filter fits give τ∞ 1.7 to 2.9 against the group fit's 2.26), it
+survives in Fabs, Delhi's filters below τ 0.45 fit 0.90x + 0.14 with no correction, and Apply to can now linearise only filters
+past a τ. Account: [hips-bend-checks-2026-11-20.md](hips-bend-checks-2026-11-20.md); gallery Meeting tab, Nov 24.
+Same day, defensibility checks: the bend holds under every method (stronger within sites; the grouping's instrument does not
+matter), but the ceiling's size does not: within-site, 2015–2025 and errors-in-variables fits give 1.45–1.7, where Addis
+over-corrects. Across the published interval the Addis MAC is 13–35. Decision needed: which ceiling SPARTAN uses (the period
+question), and whether to wait for the Addis TOR filters before quoting an Addis level.
+24 Nov, after the meeting: Ann accepts that HIPS, not FTIR, is the main problem; SPARTAN should report FTIR EC and use
+corrected HIPS only as QC; a paper parallel to White et al. (2025) is planned. Delhi's run lengths (24, 12, 6 h at the same
+flow) are consistent with a loading effect but do not measure it (corrected 30 Nov: the contrast rests on two 12 h filters in one
+month, and the placebo is semi-volatile PM2.5); White's CSN test, rerun, fits our curve's shape with a 10 % network offset;
+the Addis MAC is 10 to 18 depending on the ceiling; a paired light/dark experiment (20 pairs) would settle it. Status, open
+questions and corrections to the meeting: [hips-status-2026-11-24.md](hips-status-2026-11-24.md); gallery Experimental,
+SPARTAN's own HIPS curve and Aethalometer loading k.
+30 Nov, Ann's follow-ups: SPARTAN's own filters give τ∞ 1.9 to 2.2 against the Addis aethalometer, and one ceiling serves the
+network (per-site ceilings against FTIR EC are site composition, not loading)
+([hips-ceiling-evidence-2026-11-30.md](hips-ceiling-evidence-2026-11-30.md)); IMPROVE's extra fire-season bend is western smoke,
+and without it IMPROVE gives about 3 ([hips-alpha-tau-2026-11-30.md](hips-alpha-tau-2026-11-30.md)); the Delhi placebo is
+semi-volatile PM2.5 and "not every heavy filter is affected" is scatter ([spartan-filter-checks-2026-11-30.md](spartan-filter-checks-2026-11-30.md)).
+3 Dec, one position: operate at τ∞ 2.26 (unchanged) with sensitivity 1.9 to 2.6, not 3. Against the aethalometer, season terms
+neither move τ∞ (1.85 → 1.92) nor improve the fit, so the Addis season gap is FTIR EC per absorption, not absorption; the reading that
+needs 3 is ruled out. Addis MAC for slope 1: 18 [14, 30]. Beijing's 0.75 is mostly its aethalometer (FTIR EC bends against it too)
+and is dropped from ceiling evidence. Decided by us on the evidence; the level waits for the paired experiment or the Addis TOR
+filters. [hips-ceiling-position-2026-12-03.md](hips-ceiling-position-2026-12-03.md).
+4 Dec, after the 3 Dec meeting: Ann asked for a paper outline this week ([hips-paper-outline-2026-12-04.md](hips-paper-outline-2026-12-04.md)).
+New decision for her: "correct only above τ 0.45" with each filter's whole factor puts a × 1.25 step at the cut and does worse on
+SPARTAN's exponents than no correction (median |b − 1| 0.22 against 0.20); correcting only the excess past the cut (factor ÷ 1.25,
+continuous) moves 11 of 23 sites towards 1 and 3 away. Both are in the gallery (crossplot Correct switch; hips-story rule "Past a
+cut-off, no step"). The τ∞ hyperbola follows from Duysens' (1956) sieve model with exponentially distributed clump depths.
 
 ### Decide what the Addis offset finding changes (10 Nov 2026)
 
@@ -265,8 +312,19 @@ PR #18 merged the recovered FTIR PMF workflow (`src/pmf`, `aeth pmf`) into main.
 Linux Python 3.12/3.13 and the Windows native check passed. Three gates from its own record are still open. Until
 they close, no PMF output counts as a qualified source result:
 
-1. **Native EPA on the private data.** EPA PMF (ME-2) has only been run in CI on public and synthetic inputs. It
-   still has to run against the approved private ETAD/ETBI snapshots on a Windows machine with the EPA runtime.
+1. **Native EPA on the private data: closed for ETAD (3 Dec 2026), ETBI still open.** The official EPA PMF 5.0
+   runtime (installer hash as CI) ran on the AQRC Windows machine against ETAD prepared from the 19 Oct native
+   export: 246 eligible filters of 296, 1,591 channels on the native grid (the archived 1,771-channel grid file was
+   not found, so this is a different grid from the November record). `native-robust`, k = 5, seeds 1/10/100: all
+   three converged in the native log (1,876 / 1,240 / 1,558 steps) and passed, Q_main 4.02608–4.02611 × 10⁶,
+   Q_true 1.66279–1.66318 × 10⁷, recomputed from the returned factors within the rounding bound. The Python Huber
+   reference on the same input reaches Q_true 1.664 × 10⁷ (capped at 3,000 iterations). The smoke test passed all
+   12 public/synthetic cases on that host. The first attempt failed only in parsing: ME-2 prints report fields 8–9
+   as `****` when they overflow (about 78,500 scaled residuals above 4, 20 % of the matrix), so the driver now
+   records those two fields as overflowed and the pin moved to blob `4dcafa9e…` (see
+   [the workflow doc](pmf-implemented-workflow.md#4-run-the-actual-epa-me-2-engine)). Results (private) are in
+   `ETAD-native-gate1-20261203-111259.zip` on Drive beside the network exports. That 20 % of large residuals feeds
+   gate 3.
 2. **ESAT on signed data.** Stock ESAT is not qualified for signed (partly negative) inputs. The opt-in repaired
    semi-NMF path allows signed contributions, so it must not be reported as conventional PMF.
 3. **Scientific review.** Laboratory uncertainty provenance, baseline residuals, factor count and stability, and

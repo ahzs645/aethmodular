@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useLoaded } from '@/lib/data'
 import { baseFilterId } from '@/lib/highlight'
 import { selectNativeAnalysis } from '@/lib/nativeScanReview'
@@ -9,6 +9,7 @@ import { BASELINE_COLOR, INK } from '@/lib/theme'
 import { Combobox } from '@/components/Combobox'
 import { DrawerScroll } from '@/components/DrawerShell'
 import { TraceChips } from '@/components/TraceChips'
+import { solveAirspec, solveVibes } from '@/lib/browserBaselines'
 
 const TRACE_KEYS = ['raw', 'airspec', 'vibes'] as const
 type TraceKey = (typeof TRACE_KEYS)[number]
@@ -20,6 +21,8 @@ const fmtDate = (d: string) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString
 /**
  * The filter's FTIR spectrum from the native SPARTAN archive: raw absorbance, and the AIRSpec and
  * VIBES corrections precomputed for every analysis (no model refit), switched in one control.
+ * An analysis the stored runs do not cover (a newer export, a failed stored fit) gets them solved in
+ * this browser instead (lib/browserBaselines), labelled as such: AIRSpec at once, VIBES when ticked.
  * Provenance and the HIPS readouts sit behind details so the drawer stays short.
  */
 export function NativeFilterMeasurements({ id }: { id: string }) {
@@ -54,27 +57,35 @@ export function NativeFilterMeasurements({ id }: { id: string }) {
   const status = useAddisStatus(code ? id : null)
   const frozenVibes = !!t && !t.vibes && !!status?.in_run
   const frozen = useFilterSpectrum(frozenVibes && picked.includes('vibes') ? id : null, ['VIBES'])
-  const vibes = t?.vibes ?? (frozenVibes ? frozen?.series.VIBES : undefined)
-  const has: Record<TraceKey, boolean> = { raw: !!t, airspec: !!t?.airspec, vibes: !!t?.vibes || frozenVibes }
+  // no stored trace: solve it here. AIRSpec is a few milliseconds; VIBES waits until it is ticked
+  const localAirspec = useMemo(() => (t && !t.airspec ? solveAirspec(t.raw) : null), [t])
+  const airspecHere = localAirspec && 'airspec' in localAirspec ? localAirspec : null
+  const vibesLocal = !!t && !t.vibes && !frozenVibes
+  const solved = useLoaded(vibesLocal && picked.includes('vibes') ? `${key}:vibes` : null, () => solveVibes(t!.raw))
+  const vibes = t?.vibes ?? (frozenVibes ? frozen?.series.VIBES : solved.data?.vibes)
+  const airspec = t?.airspec ?? airspecHere?.airspec
+  const has: Record<TraceKey, boolean> = { raw: !!t, airspec: !!airspec, vibes: !!t?.vibes || frozenVibes || (vibesLocal && !solved.error) }
   const options = TRACE_KEYS.filter(k => has[k])
   const shownKeys = picked.filter(k => has[k])
   const shown = shownKeys.length ? shownKeys : ['raw' as const]
-  const series = t ? { raw: t.raw, airspec: t.airspec, vibes } : {}
-  const names = { ...NAMES, vibes: frozenVibes ? 'Corrected, VIBES (frozen Addis run, 10 cm⁻¹ bins)' : NAMES.vibes }
+  const series = t ? { raw: t.raw, airspec, vibes } : {}
+  const names = { ...NAMES,
+    airspec: airspecHere ? 'Corrected, spline baseline (solved in this browser)' : NAMES.airspec,
+    vibes: frozenVibes ? 'Corrected, VIBES (frozen Addis run, 10 cm⁻¹ bins)' : vibesLocal ? 'Corrected, VIBES (solved in this browser)' : NAMES.vibes }
   const toggle = (k: TraceKey) => setPicked(cur => cur.includes(k) ? (cur.length > 1 ? cur.filter(x => x !== k) : cur) : [...cur.filter(x => has[x]), k])
   const plot = (large = false) => t && <SpectrumPlot spec={{ series }} shown={shown} names={names} colors={COLORS} expanded={large}
     plotLabel={`${shown.map(k => LABEL[k]).join(' and ')} FTIR spectrum`} roundWindow={false}
     actions={!large && <button type="button" className="btn quiet" aria-haspopup="dialog" title="Open a larger plot" onClick={() => setExpanded(true)}>Expand</button>} />
   // the picker is also the legend (components/TraceChips)
   const traces = <TraceChips options={options} shown={shown} labels={LABEL} names={names} colors={COLORS} onToggle={toggle}
-    suffix={(k, on) => (k === 'vibes' && on && frozenVibes && !vibes ? ' · loading…' : '')} />
+    suffix={(k, on) => (k === 'vibes' && on && !vibes ? (vibesLocal ? ' · solving…' : frozenVibes ? ' · loading…' : '') : '')} />
   // which blanks trained this trace's VIBES background, and whether the filter's lot is among them
   const provenance = t?.vibes && analysis ? vibesProvenance(analysis, vibesInfo?.grid) : null
   // what used to sit behind "About this spectrum", now the analysis line's tooltip
   const about = analysis ? [
     `Raw absorbance = −log₁₀(sample/background) at full native resolution (${analysis.n.toLocaleString()} points)${analysis.invalid_points > 0 ? `, ${analysis.invalid_points} nonpositive single-beam pairs shown as gaps` : ''}; filter ${analysis.filter_id}, sample scan ${analysis.sample_scan_id}, background scan ${analysis.background_scan_id}. QC is the source's code; every analysis, repeats included, is kept.`,
-    has.airspec ? 'Spline baseline (AIRSpec): the APRLssb segmented smoothing spline (df 6 and 4) fitted to this spectrum and subtracted; 1425–4000 cm⁻¹ only, as by design.' : '',
-    has.vibes && vibesInfo ? `VIBES: a saved blank background (not refitted per filter), applied after averaging this spectrum onto its ${vibesInfo.grid.n.toLocaleString()}-point grid.${provenance ? ` ${provenance.line} ${provenance.detail}` : ''}` : '',
+    has.airspec ? `Spline baseline (AIRSpec): the APRLssb segmented smoothing spline (df 6 and 4) fitted to this spectrum and subtracted; 1425–4000 cm⁻¹ only, as by design.${airspecHere ? ' Solved in this browser (lib/airspec): the stored baseline runs do not cover this analysis.' : ''}` : '',
+    has.vibes && vibesInfo ? `VIBES: a saved blank background (not refitted per filter), applied after averaging this spectrum onto its ${vibesInfo.grid.n.toLocaleString()}-point grid.${provenance ? ` ${provenance.line} ${provenance.detail}` : ''}${vibesLocal ? ' Solved in this browser with the converged WebAssembly solver at the background\'s full rank and tau 0.1: the stored runs do not cover this analysis.' : ''}` : '',
   ].filter(Boolean).join('\n\n') : ''
 
   if (!code) return null
@@ -98,6 +109,10 @@ export function NativeFilterMeasurements({ id }: { id: string }) {
         {reviewNote && <p className="ftir-meta">{reviewNote}</p>}
         {current.error ? <p role="alert">Spectrum could not be loaded: {current.error}</p> : t ? <>{traces}{plot()}</> : <p className="ftir-meta">Loading this filter’s spectrum…</p>}
         {provenance && shown.includes('vibes') && <p className="ftir-meta" title={provenance.detail}>{provenance.line}</p>}
+        {t && (airspecHere && shown.includes('airspec') || vibesLocal && shown.includes('vibes') && vibes) && <p className="ftir-meta">
+          The stored baseline runs do not cover this analysis, so {[airspecHere && shown.includes('airspec') && 'the spline baseline', vibesLocal && shown.includes('vibes') && vibes && `VIBES (the network background, rank ${solved.data?.rank}, tau 0.1)`].filter(Boolean).join(' and ')} {airspecHere && shown.includes('airspec') && vibesLocal && shown.includes('vibes') && vibes ? 'were' : 'was'} solved in this browser with the same method.</p>}
+        {t && !t.airspec && localAirspec && 'error' in localAirspec && <p className="ftir-meta">No spline baseline: {localAirspec.error}.</p>}
+        {vibesLocal && solved.error && <p className="ftir-meta" role="alert">VIBES could not be solved here: {solved.error}</p>}
         {expanded && t && <SpectrumModal id={id} title="FTIR spectrum" onClose={() => setExpanded(false)}>
           {traces}{plot(true)}
         </SpectrumModal>}

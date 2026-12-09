@@ -31,7 +31,12 @@ export function NavMenu({ groups, tab, meeting, sub, onPick, extra }: {
   const phone = useMediaQuery('(max-width: 560px)')
   // the group shows the open page's name, or its area's where the group has sub-headings
   const label = (g: NavGroup) => { const a = g.items.find((i) => isActive(i, tab, meeting, sub)); return a && !a.home ? `${g.label} · ${a.heading ?? a.label}` : g.label }
-  const labels = groups.map(label).join('|')
+  // the group holding the open page steps through its pages with ‹ › to its right (greyed out at either end)
+  const steps = (g: NavGroup) => {
+    const pages = g.items.filter((i) => !i.home), at = pages.findIndex((i) => isActive(i, tab, meeting, sub))
+    return at < 0 || pages.length < 2 ? null : { prev: pages[at - 1], next: pages[at + 1] }
+  }
+  const labels = groups.map((g) => `${label(g)}${steps(g) ? '‹›' : ''}`).join('|')
 
   // how many groups fit beside the title and tools; the rest go into More
   useLayoutEffect(() => {
@@ -79,14 +84,27 @@ export function NavMenu({ groups, tab, meeting, sub, onPick, extra }: {
     <div className="navmenu" ref={box}>
       {/* the same buttons, invisible, to measure */}
       <div className="navmenu-measure" ref={measure} aria-hidden>
-        {groups.map((g) => <span key={g.label} data-measure="group" className="nav-btn nav-group">{label(g)} ▾</span>)}
+        {groups.map((g) => steps(g)
+          ? <span key={g.label} data-measure="group" className="navmenu-step"><span className="nav-btn nav-group">{label(g)} ▾</span><span className="navmenu-steps"><span className="nav-btn nav-step">‹</span><span className="nav-btn nav-step">›</span></span></span>
+          : <span key={g.label} data-measure="group" className="nav-btn nav-group">{label(g)} ▾</span>)}
         <span data-measure="more" className="nav-btn nav-group">More ▾</span>
       </div>
-      {shown.map((g) => (
-        <Dropdown key={g.label} {...menu(g.label)} label={label(g)} active={g.items.some((i) => isActive(i, tab, meeting, sub))}>
-          {(close) => <Items items={g.items} tab={tab} meeting={meeting} sub={sub} pick={(i) => { onPick(i); close() }} />}
-        </Dropdown>
-      ))}
+      {shown.map((g) => {
+        const dropdown = (
+          <Dropdown key={g.label} {...menu(g.label)} label={label(g)} active={g.items.some((i) => isActive(i, tab, meeting, sub))}>
+            {(close) => <Items items={g.items} tab={tab} meeting={meeting} sub={sub} pick={(i) => { onPick(i); close() }} />}
+          </Dropdown>
+        )
+        const step = steps(g)
+        if (!step) return dropdown
+        return <div key={g.label} className="navmenu-step">
+          {dropdown}
+          <span className="navmenu-steps" role="group" aria-label="Step through these pages">
+            <StepButton dir="prev" to={step.prev} onPick={onPick} />
+            <StepButton dir="next" to={step.next} onPick={onPick} />
+          </span>
+        </div>
+      })}
       {(folded.length > 0 || (phone && extra)) && (
         <Dropdown {...menu('__more')} label={fit === 0 ? current?.label ?? 'Menu' : 'More'} active={folded.some((g) => g.items.some((i) => isActive(i, tab, meeting, sub)))}>
           {(close) => <>
@@ -117,6 +135,15 @@ function Items({ items, tab, meeting, sub, pick }: {
       {list.map(item)}
     </div>)}
   </>
+}
+
+/** ‹ or › beside the open group: the previous or next page in its list, disabled past either end */
+function StepButton({ dir, to, onPick }: { dir: 'prev' | 'next'; to?: NavItem; onPick: (i: NavItem) => void }) {
+  const word = dir === 'prev' ? 'Previous' : 'Next'
+  const title = to ? `${word} page: ${to.label}` : `No ${word.toLowerCase()} page`
+  return <button type="button" className="nav-btn nav-step" disabled={!to} title={title} aria-label={title} onClick={() => to && onPick(to)}>
+    <span aria-hidden>{dir === 'prev' ? '‹' : '›'}</span>
+  </button>
 }
 
 function Item({ i, on, pick }: { i: NavItem; on: boolean; pick: () => void }) {

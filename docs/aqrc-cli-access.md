@@ -128,6 +128,100 @@ The user completes device sign-in. Device codes expire; generate a new one when
 needed. GitHub tunnel login, Windows SQL login and the bridge token are separate.
 Never copy tokens or device codes into durable documentation.
 
+## Restart after a Windows reboot, sleep or sign-out
+
+Verified 2026-12-03. Neither tunnel restarts on its own. The symptom on the Mac
+is `devtunnel list --json` showing `hostConnections: 0` for both the VS Code
+tunnel (label `<vm tunnel name>`) and the 8765 tunnel. Nothing on the Mac needs
+fixing; the user restarts both on Windows, because the VS Code tunnel gives no
+remote shell and the agent cannot start the bridge itself.
+
+0. **Get onto the machine** (Windows App / remote desktop), sign in, and connect
+   the UCD VPN if off campus.
+
+1. **VS Code tunnel** (file access; not needed for SQL reads). `code` is not on
+   PATH on the AQRC machine. The standalone VS Code CLI lives in Downloads:
+
+   ```powershell
+   cd $HOME\Downloads
+   .\code.exe tunnel user login --provider github   # same GitHub account as the Mac
+   .\code.exe tunnel --name <vm tunnel name> --accept-server-license-terms
+   ```
+
+   Leave the window open; it is up once it prints a `vscode.dev/tunnel/...` link.
+
+2. **SQL bridge**, in a **separate** native PowerShell window. A reboot clears
+   the connection string, so set `AETHMODULAR_AQRC_CONNECTION_STRING` again from
+   the local configuration (see [Connect on Davis](spartan-network-data-pulls.md#connect-on-davis);
+   Windows SSPI login, no password, no certificate override needed). Plain
+   invocation of the launcher is blocked by execution policy, so start it inside
+   the Process-scope wrapper from [Execution policy](#execution-policy-only-when-needed-and-authorized),
+   with `-LifetimeMinutes 0`:
+
+   ```powershell
+   & {
+       $previousPolicy = Get-ExecutionPolicy -Scope Process
+       try {
+           Set-ExecutionPolicy RemoteSigned -Scope Process -Force
+           & "$HOME\Downloads\aqrc-cli-setup\start_aqrc_cli.ps1" -LifetimeMinutes 0
+       }
+       finally {
+           Set-ExecutionPolicy $previousPolicy -Scope Process -Force
+       }
+   }
+   ```
+
+   When pasted into the console, a multi-line `& { ... }` block waits at `>>`
+   until an extra blank Enter. On 3 Dec the first run returned to the prompt
+   right after `Logged in as ... using GitHub.`; running the block again
+   started normally. Ready means both `AQRC database probe succeeded:
+   Networks_1_0` and `Ready to accept connections for tunnel: <NEW_ID>`.
+   Leave this window open too.
+
+3. **Mac reconnect.** Each restart creates a **new** 8765 tunnel ID; the old one
+   lingers in `list` with no host until it expires. Use the ID the Windows window
+   printed (or the one with `hostConnections: 1` and port 8765), keep `connect`
+   running in the background, then probe from a second process:
+
+   ```sh
+   "$aqrc_tunnel_bin" connect NEW_TUNNEL_ID
+   uv run python scripts/diagnostics/aqrc_cli.py probe
+   uv run python scripts/diagnostics/aqrc_cli.py capabilities
+   ```
+
+   Expect `Connected=1` on `Networks_1_0`, `protocolVersion=2` and
+   `queryAvailable=true`.
+
+## Running commands and copying files without someone at Windows
+
+Verified 2026-12-03. The SQL bridge stays SELECT-only. For everything else
+(copying files, running a job such as the native EPA PMF fit) the agent drives
+the VS Code tunnel from the Mac with a small local VS Code extension (UI-side,
+installed in the Mac's VS Code, idle in every window not connected to
+`<vm tunnel name>`). It reads job files from a private inbox on the Mac and:
+
+- runs PowerShell in a dedicated terminal of the remote window, as the signed-in
+  Windows user, and returns the output and exit status;
+- copies files either way with `vscode.workspace.fs`, re-reading every upload to
+  confirm the bytes.
+
+It is not in this repository. It needs the VS Code tunnel up (step 1 above) and
+the Mac window "<windows user> [<vm tunnel name>]" open. **Do not minimize that window**: a
+job stalled while it was minimized and finished as soon as it was restored. The
+first connection from a Mac VS Code version different from the Windows CLI
+downloads a matching server and takes a minute or two.
+
+Long jobs run detached (`Start-Process powershell … -WindowStyle Minimized`) so
+they survive a dropped connection; poll their transcript instead of waiting in
+the runner terminal. The machine has no system Python: a per-user Python 3.12
+from Microsoft's NuGet `python` package (SHA-512 matched to NuGet, `python.exe`
+signed by the Python Software Foundation) lives under `$HOME\aqrc-pmf\python`.
+Windows PowerShell 5.1 strips inner double quotes from native-command arguments,
+so pass Python one-liners without them.
+
+For a whole-database copy no Windows step is needed at all: see
+[the 3 Dec snapshot](spartan-network-data-pulls.md#december-3-full-snapshot-through-the-sql-bridge).
+
 ## First setup or deliberate token rotation
 
 `prepare` creates a new matching token pair. It refuses existing config/archive

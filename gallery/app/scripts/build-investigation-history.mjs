@@ -94,12 +94,17 @@ for (const u of updates) {
     if (r) (r.corrections ??= []).push(correction)
   }
 }
+function addChart(record, tab, page, label) {
+  if (record && !record.charts.some(chart => chart.tab === tab && chart.page === page)) {
+    record.charts.push({ tab, page, label })
+  }
+}
 // Graph destinations come from the page registry, rather than duplicating its labels and page keys.
 for (const [file, tab] of [['research', 'research'], ['ml', 'ml']]) {
   const pages = read(`gallery/app/src/sections/${file}/pages.ts`)
   for (const m of pages.matchAll(/\{ key: '([^']+)', label: '([^']+)', title: '([^']+)'/g)) {
     for (const r of records.values()) if (m[3].includes(r.id) && (r.id.startsWith('ftir_') ? new RegExp(`${r.id}(?!\\d)`).test(m[3]) : true)) {
-      r.charts.push({ tab, page: m[1], label: m[2] })
+      addChart(r, tab, m[1], m[2])
     }
   }
 }
@@ -107,29 +112,30 @@ const chartGroups = [
   [['filter_only_diagnostics', 'filter_relationship_stability', 'filter_proportionality', 'september_release'], 'research', 'filter-only', 'Filter-only transfer limits'],
   [['vibes_comparison', 'vibes_full_colab', 'vibes_subgroup_audit', 'next_vibes_loading_trace'], 'baseline', null, 'Spline baseline vs VIBES'],
   [['next_airspec_reproduction', 'airspec_port'], 'ml', 'protocols', 'Protocols and transfer'],
-  [['next_addis_independent_validation'], 'experimental', 'tor', 'Adama TOR study'],
+  [['next_addis_independent_validation'], 'protocol', 'tor', 'Adama TOR study'],
   [['decision_workbook_20261022'], 'ml', 'decision', 'Decision workbook'],
-  [['experiments_20261022'], 'experimental', 'attribution', 'Attribution grid'],
-  [['experiments_20261022'], 'experimental', 'analogs', 'Loading-matched analogs'],
-  [['experiments_20261022'], 'experimental', 'selector', 'Error-predicting selector'],
-  [['experiments_20261022'], 'experimental', 'forward', 'Earlier → later years'],
-  [['addis_feb_season_sensitivity_20261028'], 'experimental', 'fixes', 'February calendar sensitivity'],
+  [['experiments_20261022'], 'protocol', 'attribution', 'Attribution grid'],
+  [['experiments_20261022'], 'protocol', 'analogs', 'Loading-matched analogs'],
+  [['experiments_20261022'], 'protocol', 'selector', 'Error-predicting selector'],
+  [['experiments_20261022'], 'protocol', 'forward', 'Earlier → later years'],
+  [['addis_feb_season_sensitivity_20261028'], 'protocol', 'fixes', 'February calendar sensitivity'],
   [['addis_reference_closure_20261110'], 'meeting', 'hips-linearise', 'Linearising HIPS at Addis'],
   [['addis_reference_closure_20261110'], 'meeting', 'hips-parts', 'HIPS on dark filters, part by part'],
-  [['season_composition_20261103'], 'experimental', 'season', 'Season or composition?'],
-  [['vibes_newton_refit_20261103'], 'experimental', 'vibes-newton', 'VIBES solved to convergence'],
+  [['addis_reference_closure_20261110'], 'meeting', 'hips-story', 'Linearising HIPS across SPARTAN'],
+  [['season_composition_20261103'], 'protocol', 'season', 'Season or composition?'],
+  [['vibes_newton_refit_20261103'], 'vibes', 'vibes-newton', 'VIBES solved to convergence'],
   [['vibes_newton_refit_20261103', 'vibes_rank_tau_ec_20261116'], 'meeting', 'vibes-settings-20261116', 'Which VIBES setting: solver, rank and tau'],
-  [['transfer_diagnosis_20261102'], 'experimental', 'continuum', 'Continuum and the baseline'],
+  [['transfer_diagnosis_20261102'], 'vibes', 'continuum', 'Continuum and the baseline'],
   [['ann_followup_20261009'], 'meeting', 'ann-20261009', '9 October meeting'],
   [['meeting_followup_20260917'], 'meeting', 'followup', '17 September follow-up'],
 ]
-for (const [ids, tab, page, label] of chartGroups) for (const id of ids) records.get(id)?.charts.push({ tab, page, label })
+for (const [ids, tab, page, label] of chartGroups) for (const id of ids) addChart(records.get(id), tab, page, label)
 const experimentalFiles = { attribution: 'attribution', analogs: 'analogs', selector: 'selector', forward: 'forward', fixes: 'fixes', season: 'season_composition', 'vibes-newton': 'vibes_newton', continuum: 'continuum_baseline', tor: 'tor' }
 // Describe primary exports, not the indexer's local data snapshot. The reader's
 // shared data loader checks these on the active host when a record is selected.
 for (const r of records.values()) for (const chart of r.charts) {
   const files = chart.tab === 'baseline' ? ['baseline_paired_r70.json']
-    : chart.tab === 'experimental' && experimentalFiles[chart.page] ? [`experimental/${experimentalFiles[chart.page]}.json`]
+    : ['protocol', 'vibes', 'hips-loading'].includes(chart.tab) && experimentalFiles[chart.page] ? [`experimental/${experimentalFiles[chart.page]}.json`]
       : chart.tab === 'ml' && chart.page ? [`ml/${chart.page}.json`] : []
   if (files.length) chart.primaryExports = files
 }

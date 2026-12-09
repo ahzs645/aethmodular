@@ -62,7 +62,7 @@ export function Generalise({ picked, rows: viewRows }: SectionPageProps) {
       provenance={provenance(data, ['protocol_swing'])} />
 
     <Figure kind="intervals" id="generalise-kiremt" data={rows(data, 'kiremt_dry').map((r): Row => ({ ...r, variant: `${r.variant} (k = ${r.k})` }))} row="variant"
-      panels={[{ value: 'Kiremt/Dry', label: 'Kiremt / Dry ratio of median predicted EC (239 Addis filters)', reference: 1 }]} aggregate={{ stat: 'median', interval: 'none' }} labelWidth={220}
+      panels={[{ value: 'Kiremt/Dry', label: 'Kiremt / Dry ratio of median predicted EC (all 239 Addis evaluation filters: no HIPS needed, unlike the 233 above)', reference: 1 }]} aggregate={{ stat: 'median', interval: 'none' }} labelWidth={220}
       title="Lesson 3, precisely — rainy-season EC is 1.8 to 2.6 times the dry season across every variant"
       subtitle="ftir_51's seven variants (Option A, MAC 10). The Provisional Addis EC page draws the same ratio for the gallery's nine explorer presets."
       provenance={provenance(data, ['kiremt_dry'])} />

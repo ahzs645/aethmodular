@@ -41,6 +41,31 @@
   ],
   "records": [
     {
+      "id": "vibes_rank_tau_ec_20261116",
+      "title": "VIBES rank and tau: how far fixed-model EC moves (16 Nov 2026)",
+      "family": "recent",
+      "source": "research/ftir_hips_chem/vibes_rank_tau_ec_20261116.ipynb",
+      "sourceAvailable": true,
+      "sourceDate": "2026-11-16",
+      "tracked": true,
+      "evidence": "saved",
+      "summary": "Every network scan saved under the 87-blank background was refitted to convergence at ranks 10, 20, 40 and 70 and tau 0.05, 0.1 and 0.2 by workflows/run_vibes_rank_tau_ec_20261116.py. EC is read with the frozen k 4 IMPROVE model, which was trained on spectra corrected at rank 70 and tau 0.1. Nothing is refitted here. What this can and cannot show. A change in EC here is the cost of correcting a spectrum one way and calibrating another way. It does not say which setting gives the best EC. That needs the calibration refitted at each setting. EC is in µg per filter; the bundle has no sampled volumes. What it shows (4,376 scans, all certified at all 12 settings; 3,626 are PM2.5). - Rank 40 gives the same EC as rank 70. Median change 0.01 %, largest 0.03 µg. - Rank 20 is close, rank 10 is not. Rank 20 moves EC by a median 0.5 %. Rank 10 moves it by 3 %, and 17 % of scans move by more than 10 %. - tau moves every scan a little. Median 1.2 % at tau 0.05 and 2.0 % at tau 0.2; 3 % and 6 % of scans move by more than 10 %. - For scale, the solver switch moves the median scan by 0.003 %, and the 97 early stops by a median 5 %. - Neither check that needs no calibration picks another setting. Repeat scans agree about as well at every setting. Field blanks are tightest at rank 70 and spread out as the rank falls. - The fitted noise level follows tau. Its median roughly doubles each time tau d",
+      "caveats": [],
+      "charts": [
+        {
+          "tab": "meeting",
+          "page": "vibes-settings-20261116",
+          "label": "Which VIBES setting: solver, rank and tau"
+        }
+      ],
+      "notebook": {
+        "cells": 27,
+        "executed": 27,
+        "outputs": 27,
+        "errors": 0
+      }
+    },
+    {
       "id": "addis_reference_closure_20261110",
       "title": "Linearising HIPS at Addis: the IMPROVE thermal-EC ceiling and the Addis intercept",
       "family": "blanks",
@@ -63,6 +88,11 @@
           "tab": "meeting",
           "page": "hips-parts",
           "label": "HIPS on dark filters, part by part"
+        },
+        {
+          "tab": "meeting",
+          "page": "hips-story",
+          "label": "Linearising HIPS across SPARTAN"
         }
       ],
       "evidenceLabel": "artifacts inspected"
@@ -362,7 +392,7 @@
       "caveats": [],
       "charts": [
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "season",
           "label": "Season or composition?",
           "primaryExports": [
@@ -390,7 +420,7 @@
       "caveats": [],
       "charts": [
         {
-          "tab": "experimental",
+          "tab": "vibes",
           "page": "continuum",
           "label": "Continuum and the baseline",
           "primaryExports": [
@@ -437,7 +467,7 @@
       "caveats": [],
       "charts": [
         {
-          "tab": "experimental",
+          "tab": "vibes",
           "page": "vibes-newton",
           "label": "VIBES solved to convergence",
           "primaryExports": [
@@ -470,7 +500,7 @@
       "caveats": [],
       "charts": [
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "fixes",
           "label": "February calendar sensitivity",
           "primaryExports": [
@@ -498,7 +528,7 @@
       "caveats": [],
       "charts": [
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "attribution",
           "label": "Attribution grid",
           "primaryExports": [
@@ -506,7 +536,7 @@
           ]
         },
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "analogs",
           "label": "Loading-matched analogs",
           "primaryExports": [
@@ -514,7 +544,7 @@
           ]
         },
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "selector",
           "label": "Error-predicting selector",
           "primaryExports": [
@@ -522,7 +552,7 @@
           ]
         },
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "forward",
           "label": "Earlier → later years",
           "primaryExports": [
@@ -549,14 +579,6 @@
       "summary": "SPARTAN reports FTIR EC (elemental carbon from the filter's infrared spectrum) from a PLS calibration trained on IMPROVE filters (rural US network) against their TOR EC (thermal-optical reflectance, a combustion measurement). At Addis Ababa that calibration disagrees with HIPS light absorption (HIPS BC = Fabs ÷ MAC 10 m²/g), while the network as a whole agrees. This workbook lays out the options and tests each with the data we already have. | Option | The idea | Tested here by | |---|---|---| | A. One better model | A single calibration (preprocessing, number of PLS components k, or a local calibration per filter) that also works on the hard filters | Sections 7 and 7b | | B. Several models and a rule to pick one | Specialist calibrations (heavy loading, low OC/BC, smoke, urban, Addis-like spectra, or each filter's own analogs) chosen per filter, site or season | Section 4 | | C. A flag for filters the calibration cannot be trusted on | Detect, from each filter's own spectrum (and its HIPS), when FTIR EC is likely wrong; report which sites and seasons are affected | Sections 5, 6 and 6b | | D. New reference data | The ~10 Addis TOR filters expected, later a collocated campaign | Section 8 (what they must show, written down before they arrive) | What can be judged with what. Only IMPROVE has an independent EC truth (TOR), so every fair test of A, B and C is run inside IMPROVE, h",
       "caveats": [],
       "charts": [
-        {
-          "tab": "ml",
-          "page": "decision",
-          "label": "Decision workbook",
-          "primaryExports": [
-            "ml/decision.json"
-          ]
-        },
         {
           "tab": "ml",
           "page": "decision",
@@ -694,11 +716,6 @@
           "tab": "research",
           "page": "filter-only",
           "label": "Filter-only transfer limits"
-        },
-        {
-          "tab": "research",
-          "page": "filter-only",
-          "label": "Filter-only transfer limits"
         }
       ],
       "notebook": {
@@ -720,11 +737,6 @@
       "summary": "Nine reproducible figures from the frozen 545 diagnostic / 480 ratio pairs. Details belong in the notes below each chart. Reported dates do not establish active sampling intervals.",
       "caveats": [],
       "charts": [
-        {
-          "tab": "research",
-          "page": "filter-only",
-          "label": "Filter-only transfer limits"
-        },
         {
           "tab": "research",
           "page": "filter-only",
@@ -861,7 +873,7 @@
       "caveats": [],
       "charts": [
         {
-          "tab": "experimental",
+          "tab": "protocol",
           "page": "tor",
           "label": "Adama TOR study",
           "primaryExports": [
@@ -1069,11 +1081,6 @@
       "summary": "Six reproducible figure families. The workflow verifies frozen input hashes, reapplies the canonical exclusion registry to original replicate IDs, and uses get_clean_data before diagnostic statistics. The 480 ratio points must be a subset of the 545 diagnostic points. ChemSpec and instrument timing gaps do not alter these populations. No uncertainty-weighted or independent EC calibration fit is performed.",
       "caveats": [],
       "charts": [
-        {
-          "tab": "research",
-          "page": "filter-only",
-          "label": "Filter-only transfer limits"
-        },
         {
           "tab": "research",
           "page": "filter-only",
@@ -2966,31 +2973,6 @@
         }
       ],
       "evidenceLabel": "external completion artifacts verified"
-    },
-    {
-      "id": "vibes_rank_tau_ec_20261116",
-      "title": "VIBES rank and tau: how far fixed-model EC moves (16 Nov 2026)",
-      "family": "recent",
-      "source": "research/ftir_hips_chem/vibes_rank_tau_ec_20261116.ipynb",
-      "sourceAvailable": true,
-      "sourceDate": null,
-      "tracked": false,
-      "evidence": "saved",
-      "summary": "Every network scan saved under the 87-blank background was refitted to convergence at ranks 10, 20, 40 and 70 and tau 0.05, 0.1 and 0.2 by workflows/run_vibes_rank_tau_ec_20261116.py. EC is read with the frozen k 4 IMPROVE model, which was trained on spectra corrected at rank 70 and tau 0.1. Nothing is refitted here. What this can and cannot show. A change in EC here is the cost of correcting a spectrum one way and calibrating another way. It does not say which setting gives the best EC. That needs the calibration refitted at each setting. EC is in µg per filter; the bundle has no sampled volumes. What it shows (4,376 scans, all certified at all 12 settings; 3,626 are PM2.5). - Rank 40 gives the same EC as rank 70. Median change 0.01 %, largest 0.03 µg. - Rank 20 is close, rank 10 is not. Rank 20 moves EC by a median 0.5 %. Rank 10 moves it by 3 %, and 17 % of scans move by more than 10 %. - tau moves every scan a little. Median 1.2 % at tau 0.05 and 2.0 % at tau 0.2; 3 % and 6 % of scans move by more than 10 %. - For scale, the solver switch moves the median scan by 0.003 %, and the 97 early stops by a median 5 %. - Neither check that needs no calibration picks another setting. Repeat scans agree about as well at every setting. Field blanks are tightest at rank 70 and spread out as the rank falls. - The fitted noise level follows tau. Its median roughly doubles each time tau d",
-      "caveats": [],
-      "charts": [
-        {
-          "tab": "meeting",
-          "page": "vibes-settings-20261116",
-          "label": "Which VIBES setting: solver, rank and tau"
-        }
-      ],
-      "notebook": {
-        "cells": 27,
-        "executed": 27,
-        "outputs": 27,
-        "errors": 0
-      }
     }
   ],
   "edges": [

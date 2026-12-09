@@ -20,7 +20,7 @@ const ml: Section = {
     key: 'ml',
     label: 'Machine learning',
     title: 'The notebooks’ model-fitting results (PLS, component selection, cross-validation, residual learners), as they ran: static',
-    pages: ML_PAGES.map(({ key, label, title, hidden }) => ({ key, label, title, hidden })),
+    pages: ML_PAGES.map(({ key, label, title }) => ({ key, label, title })),
     Page: MlPage,
   }],
   useFields: () => null,
