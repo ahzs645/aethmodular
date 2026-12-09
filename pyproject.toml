@@ -70,12 +70,6 @@ notebooks = [
   # class as the tqdm/requests gaps fixed on 2026-07-26.
   "plotly>=5.0.0",
 ]
-# Reactive marimo notebooks under research/ftir_hips_chem/marimo/ (the HIPS equation
-# graph and the filter-chemistry pair plot). Opt-in: `uv sync --group marimo`.
-marimo = [
-  "marimo>=0.26.1; python_version >= '3.11'",
-  "wigglystuff>=0.6.3; python_version >= '3.11'",
-]
 
 [build-system]
 requires = ["hatchling"]

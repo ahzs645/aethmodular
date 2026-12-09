@@ -80,10 +80,6 @@ them).
 - Put resampled aethalometer pickles under `research/ftir_hips_chem/processed_sites/`.
 - Put local AERONET exports under `research/ftir_hips_chem/AERONET/` (git-ignored).
 - Keep `scripts/` for importable reusable logic. Put one-off deck/report builders in `research/ftir_hips_chem/workflows/`.
-- Reactive marimo notebooks (`.py`, opt-in group `marimo`) live in `research/ftir_hips_chem/marimo/`; see its
-  README. They call `scripts/` rather than re-typing formulas, read only committed gallery data, and keep the
-  in-repo/GitHub file loader in their first cell so they also run in molab (WebAssembly). The standard
-  `.ipynb` setup cell below does not apply to them.
 
 ## Standard notebook setup cell
 

@@ -27,7 +27,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-      - run: uv sync --locked --python 3.13 --extra vibes --group marimo
+      - run: uv sync --locked --python 3.13 --extra vibes
       - name: Tests and Ruff (aeth check)
         run: uv run --no-sync aeth check
       - name: Notebook path portability
