@@ -28,7 +28,7 @@ export interface ReadingStart {
 
 export function readingGraph(s: ReadingStart): FormulaDag {
   return formulaDag({
-    tau: { tex: T`\tau = \frac{\tangle{fabs}\,\tangle{vol}}{100\,\tangle{area}}`, label: 'HIPS optical depth of the filter',
+    tau: { tex: T`\tau = \frac{\tangle{fabs}\cdot\tangle{vol}}{100\cdot\tangle{area}}`, label: 'HIPS optical depth of the filter',
       args: ['fabs', 'vol', 'area'], fn: (v) => (v.fabs * v.vol) / (100 * v.area) },
     bc: { tex: T`\mathrm{BC} = \frac{\tangle{fabs}}{\tangle{mac}}`, label: 'HIPS BC, µg/m³', args: ['fabs', 'mac'], fn: (v) => v.fabs / v.mac },
     u: { tex: T`u = \frac{\use{tau}}{\tangle{tinf}}`, label: 'share HIPS under-reads (use ≤ 0.20, caution ≤ 0.30)',
@@ -65,10 +65,10 @@ export interface CurveStart {
 
 export function curveGraph(s: CurveStart): FormulaDag {
   return formulaDag({
-    a: { tex: T`a = \frac{\tangle{sigma}}{100\,\tangle{area}}`, label: 'absorption per µg EC on light filters, µg⁻¹', digits: 4,
+    a: { tex: T`a = \frac{\tangle{sigma}}{100\cdot\tangle{area}}`, label: 'absorption per µg EC on light filters, µg⁻¹', digits: 4,
       args: ['sigma', 'area'], fn: (v) => v.sigma / (100 * v.area) },
     x: { tex: T`x = \use{a}\,\tangle{mec}`, label: 'optical depth if every µg read alike', args: ['a', 'mec'], fn: (v) => v.a * v.mec },
-    tau: { tex: T`\tau = \frac{\use{x}}{1 + \use{x}/\tangle{tinf}}`, label: 'what HIPS reports (our curve)', color: MATH_COLORS.orange,
+    tau: { tex: T`\tau = \use{x} \,/\, (1 + \use{x}/\tangle{tinf})`, label: 'what HIPS reports (our curve)', color: MATH_COLORS.orange,
       args: ['x', 'tinf'], fn: (v) => v.x / (1 + v.x / v.tinf) },
     tauw: { tex: T`\tau_W = -\ln\!\left[h\,e^{-\alpha \use{x}/\omega} + (1-h)\,e^{-\use{x}/\omega}\right]`, label: 'what HIPS reports (White’s screen)',
       color: MATH_COLORS.purple, args: ['x', 'alpha', 'h'], fn: (v) => twoZone(v.x, v.alpha, v.h) },

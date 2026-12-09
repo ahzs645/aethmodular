@@ -14,6 +14,7 @@ import { ScrubField } from '@/components/ScrubField'
 import { StepButton } from '@/components/StepButton'
 import { useChartGrouping } from '@/components/GroupingDialog'
 import { FormulaGraph } from '@/components/FormulaGraph'
+import { Eq, Tex } from '@/components/Tex'
 import { useExport, useLoaded } from '@/lib/data'
 import { loadSpartanIndex } from '@/lib/spartan'
 import { NETWORK_VIEWS, networkOfView, useFilterKeep, useFirstSampleSite, useGalleryNetwork, viewOfNetwork, type NetworkView } from '@/lib/gallerySamples'
@@ -504,12 +505,13 @@ export function Bend({ data, ceil, improveDefault = 'groups' }: { data: Linearis
 /** the curve the page linearises with, written out (Ann, 19 Nov 2026: put the equation beside the curve) */
 export function CurveEquation({ a, ceiling, tau, unsaturated }: { a: number; ceiling: number; tau: number; unsaturated: number }) {
   const k = correction(tau, ceiling)
-  return <p className="chart-note">
-    <strong>The curve:</strong> τ = aL / (1 + aL/τ∞), with L the EC on the filter (µg), a = {fmt(a, 4)} µg⁻¹ (Fabs ÷ EC of {fmt(unsaturated, 1)} m²/g
-    on light filters) and τ∞ = {fmt(ceiling, 2)}. It is proportional on light filters and levels off at τ∞ (a saturating curve, not a quadratic).
-    Read back through it: expected under-read = τ/τ∞, linearised τ = τ / (1 − τ/τ∞), so the factor is 1 / (1 − τ/τ∞).
-    At τ = {fmt(tau, 2)}: {Math.round(100 * underRead(tau, ceiling))} % under-read, × {Number.isFinite(k) ? fmt(k, 2) : '—'}.
-  </p>
+  return <div className="chart-note">
+    <Eq n={1} label="tau equals a L over one plus a L over tau infinity">{String.raw`\tau = \frac{aL}{1 + aL/\tau_\infty}`}</Eq>
+    <p><strong>The curve</strong>, with <Tex>L</Tex> the EC on the filter (µg), <Tex>{String.raw`a = ${fmt(a, 4)}`}</Tex> µg⁻¹ (Fabs ÷ EC of {fmt(unsaturated, 1)} m²/g
+    on light filters) and <Tex>{String.raw`\tau_\infty = ${fmt(ceiling, 2)}`}</Tex>. It is proportional on light filters and levels off at <Tex>{String.raw`\tau_\infty`}</Tex> (a saturating curve, not a quadratic).
+    Read back through it: expected under-read <Tex>{String.raw`\tau/\tau_\infty`}</Tex>, linearised <Tex>{String.raw`\tau_\mathrm{lin} = \tau/(1 - \tau/\tau_\infty)`}</Tex>, so the factor is <Tex>{String.raw`1/(1 - \tau/\tau_\infty)`}</Tex>.
+    At <Tex>{String.raw`\tau = ${fmt(tau, 2)}`}</Tex>: {Math.round(100 * underRead(tau, ceiling))} % under-read, × {Number.isFinite(k) ? fmt(k, 2) : '—'}.</p>
+  </div>
 }
 
 const GROUP_PAGE_SIZE = 50

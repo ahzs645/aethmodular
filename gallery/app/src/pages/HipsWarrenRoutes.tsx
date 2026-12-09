@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { ChartFrame, Note } from '@/components/ChartFrame'
+import { Tex } from '@/components/Tex'
 import { Segmented, Select } from '@/components/Controls'
 import { LoadState } from '@/components/ExportState'
 import { IntervalStrip, type IntervalMark, type IntervalRow } from '@/components/IntervalStrip'
@@ -89,8 +90,8 @@ function Routes({ w, ceil, csn, data }: { w: Warren; ceil: Ceil; csn: Csn; data:
       them: <>α = {WHITE_ALPHA} makes the two networks' means agree: {fmt(csn.published.improve_alpha10, 2)} and {fmt(csn.published.csn, 2)} Mm⁻¹. No interval is given.</>,
       us: <>Least squares through the 17 medians: τ∞ 2.26, 90 % interval {fmt(PUBLISHED[0], 2)} to {fmt(PUBLISHED[1], 2)} from resampling whole sites.</> },
     { step: 'The equation', kind: 'Same', says: 'Both are Beer–Lambert averaged over an uneven deposit.',
-      them: <>τ = −ln[h e^(−αx/ω) + (1 − h) e^(−x/ω)], ω = 1 + (α − 1)h. Thickness variance 0.41.</>,
-      us: <>τ = x / (1 + x/τ∞). Thickness variance {fmt(2 / ceil.ceiling, 2)}. <ToChart id="wp-curves">the curves</ToChart></> },
+      them: <><Tex>{String.raw`\tau = -\ln\!\left[h\,e^{-\alpha x/\omega} + (1-h)\,e^{-x/\omega}\right]`}</Tex>, <Tex>{String.raw`\omega = 1 + (\alpha - 1)\,h`}</Tex>. Thickness variance 0.41.</>,
+      us: <><Tex>{String.raw`\tau = \frac{x}{1 + x/\tau_\infty}`}</Tex>. Thickness variance {fmt(2 / ceil.ceiling, 2)}. <ToChart id="wp-curves">the curves</ToChart>, <ToChart id="wp-equations">connected</ToChart></> },
     { step: 'What was done with it', kind: 'Different', says: 'They bounded a network; we corrected a site.',
       them: <>Rural mean Fabs up 11 %. Past τ {fmt(w.limit_tau, 2)} they give no upper bound and expect α = {WHITE_ALPHA} to over-correct some samples.</>,
       us: <>Addis: {line(raw)} becomes {line(ours)}. Every Addis filter is past τ 0.45, and 40 % are past τ {fmt(w.limit_tau, 2)}.</> },

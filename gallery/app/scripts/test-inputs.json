@@ -361,6 +361,13 @@
       ],
       "reason": "Rebuild every grouping of the IMPROVE ceiling sweep in the browser and check the edges, groups and refitted ceiling against the exporter's exact-median fits."
     },
+    "src/lib/macEquations.test.mjs": {
+      "scope": "public",
+      "inputs": [
+        "gallery/app/public/data/hips_linearise/linearise.json"
+      ],
+      "reason": "The MAC graph's sums come from the Addis filters; its Deming slope must reproduce the closure workflow's saved fit as measured, and lib/stats deming()."
+    },
     "src/lib/hipsLinearise.test.mjs": {
       "scope": "public",
       "inputs": [

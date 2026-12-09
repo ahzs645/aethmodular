@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty, Note, Segmented } from '@/components/ChartFrame'
 import { Crossplot, type CrossLine, type CrossPoint } from '@/components/Crossplot'
+import { FormulaGraph } from '@/components/FormulaGraph'
 import { FacetGrid } from '@/components/FacetGrid'
 import { Figure } from '@/components/Figure'
 import { Key } from '@/components/Key'
@@ -9,8 +10,10 @@ import { Legend, useLegend } from '@/components/Legend'
 import { SweepPlot, histogramSeries } from '@/components/SweepPlot'
 import { useChartOptions } from '@/lib/chartOptions'
 import { useColourScheme } from '@/lib/colourSchemes'
+import { useExport } from '@/lib/data'
 import { f2, fmt, signed } from '@/lib/format'
 import { slopeAt, useMac } from '@/lib/mac'
+import { centredSums, macGraph } from '@/lib/macEquations'
 import { ExcludedNote, FixedSetNote, useCountedFilter, useSampleSplit } from '@/lib/markedRows'
 import { SidebarControls } from '@/lib/pageSidebar'
 import { categoricalScale } from '@/lib/palettes'
@@ -78,6 +81,7 @@ export function MacChoice({ picked, rows: viewRows, meta }: SectionPageProps) {
     </PageIntro>
 
     <MacOneToOne runs={runs} view={view} />
+    <MacEquations />
 
     <MacPivot runs={runs} view={view} />
 
@@ -412,6 +416,33 @@ function ImpliedMac({ rows: all, scenarios, provenance: prov }: { rows: FilterRo
         xMarkers={[{ at: 6, label: 'MAC 6', color: MAC6 }, { at: 10, label: 'MAC 10', color: MAC10 }, ...reader]} />
       <Note>{BASIS_NOTE} {plural(over)} above 80 m²/g {over === 1 ? 'sits' : 'sit'} in the last bin.</Note>
       <ExcludedNote fields={set === 'ftir16' ? ['OC (FTIR)', 'HIPS Fabs', 'EC (ChemSpec FTIR)'] : ['OC (FTIR)', 'HIPS Fabs']} of={(r) => (rowNum(r, 'OC (FTIR)') ?? 0) > 0} />
+    </ChartFrame>
+  )
+}
+
+/**
+ * Why a MAC moves the slope and not the intercept, as connected equations (lib/macEquations), from the Addis filters
+ * in the closure export: HIPS BC = Fabs ÷ MAC rescales every sum of the Deming fit of FTIR EC on HIPS BC. With λ
+ * moving as MAC² (the convention the gallery and the workflow use) the MAC for slope 1 is the same from any starting
+ * MAC; held fixed, it drifts with the MAC you start from. The graph's MAC follows the MAC set under Plot → units.
+ */
+interface LinSlice { mac: number; lambda: number; filters: { hips_bc: number; ftir: number | null }[]; fit_measured: { slope: number; n: number } }
+function MacEquations() {
+  const { data } = useExport<LinSlice>('hips_linearise/linearise.json')
+  const { mac } = useMac()
+  const dag = useMemo(() => {
+    if (!data) return null
+    const fs = data.filters.filter((f) => f.ftir != null)
+    return macGraph({ sums: centredSums(fs.map((f) => f.hips_bc * data.mac), fs.map((f) => f.ftir as number)), mac0: data.mac, lambda0: data.lambda })
+  }, [data])
+  const values = useMemo(() => ({ mac: Math.round(mac * 10) / 10 }), [mac])
+  if (!data || !dag) return null
+  return (
+    <ChartFrame id="mac-equations" exportable={false}
+      provenance={<>Sums from the {data.fit_measured.n} Addis filters with FTIR EC in <code>hips_linearise/linearise.json</code> (HIPS as measured; Deming slope {fmt(data.fit_measured.slope, 3)} at MAC {data.mac}, λ {data.lambda}); <code>lib/macEquations.ts</code>; drawn with wigglystuff’s FormulaDAG (MIT).</>}
+      title="Why the MAC moves the slope — and why λ has to move with it"
+      subtitle="FTIR EC on HIPS BC at Addis, written out. A MAC rescales HIPS BC = Fabs ÷ MAC and with it every sum of the Deming fit. Left (orange): λ moves with MAC², as the gallery and the closure workflow do, so the MAC that gives slope 1 is a property of the data. Right (purple): λ held fixed, so the same answer drifts with the MAC you start from. Drag MAC or λ₀; the graph starts at the MAC set under Plot → units.">
+      <FormulaGraph dag={dag} values={values} label="The Deming slope of FTIR EC on HIPS BC against the MAC" />
     </ChartFrame>
   )
 }

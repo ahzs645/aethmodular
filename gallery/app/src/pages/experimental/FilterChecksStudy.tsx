@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { ChartFrame, ExplainOnly, Note, Segmented } from '@/components/ChartFrame'
 import { FindingsList } from '@/components/Findings'
+import { Tex } from '@/components/Tex'
 import { Legend } from '@/components/Legend'
 import { SweepPlot, histogramSeries, type SweepSeries } from '@/components/SweepPlot'
 import { f2, fmt } from '@/lib/format'
@@ -74,7 +75,7 @@ function Findings({ d }: { d: ChecksData }) {
   return (
     <ExplainOnly>
       <ChartFrame id="fc-findings" title="Delhi placebo and filters above 1:1: short answers" exportable={false}>
-        <FindingsList note={<>{runLine(d)}. b<sub>V</sub>: change in log(ratio) per log(sampled volume) in the same month, standard errors clustered by month (the 24 Nov regression). τ: HIPS optical depth, Fabs × volume ÷ 353. a: absorption per µg of EC (0.0372 /µg, IMPROVE); L: EC on the filter (FTIR EC × volume); τ∞: the ceiling of τ = aL/(1 + aL/τ∞), 2.26.</>}>
+        <FindingsList note={<>{runLine(d)}. b<sub>V</sub>: change in log(ratio) per log(sampled volume) in the same month, standard errors clustered by month (the 24 Nov regression). <Tex>\tau</Tex>: HIPS optical depth, Fabs × volume ÷ 353. <Tex>a</Tex>: absorption per µg of EC (0.0372 /µg, IMPROVE); <Tex>L</Tex>: EC on the filter (FTIR EC × volume); <Tex>{String.raw`\tau_\infty`}</Tex>: the ceiling of <Tex>{String.raw`\tau = aL/(1 + aL/\tau_\infty)`}</Tex>, 2.26.</>}>
           <li><strong>The Delhi placebo is composition, not a mass offset and not FTIR.</strong> The 12 h against 6 h contrast rests on 1 and 3 November 2025 against the 6 h filters from 8 November, when Delhi’s winter ammonium nitrate and chloride arrive: their share of PM2.5 doubles (factor {svf ? f2(1 / svf.factor) : '?'}, exact p {svf ? f2(svf.p_exact) : '?'}). Taking them out of PM2.5 cuts the placebo from {pl ? pm(pl.b_V, pl.se_V) : '?'} to {plNv ? pm(plNv.b_V, plNv.se_V) : '?'}; FTIR OC and XRF K rise against PM2.5 with EC.</li>
           <li><strong>Not a mass offset.</strong> Zeroing the placebo needs {fmt(po.c_star, 0)} µg [{fmt(po.c_lo, 0)}, {fmt(po.c_hi, 0)}] on every filter; Delhi’s {b?.n ?? '?'} field blanks gained a median {b ? fmt(b.median, 1) : '?'} µg and {b?.n_above_c_star ?? '?'} reaches it. Subtracting the median blank moves the placebo only to {b ? pm(b.placebo_at_median.b_V, b.placebo_at_median.se_V) : '?'}. And the species ÷ PM2.5 ratios go both ways (carbon, K and S up, nitrate and chloride down), which an offset in PM2.5 cannot do.</li>
           <li><strong>Not FTIR.</strong> FTIR EC keeps step with FTIR OC ({ecOc ? pm(ecOc.b_V, ecOc.se_V) : '?'}) and XRF K ({ecK ? pm(ecK.b_V, ecK.se_V) : '?'}); an FTIR offset would have to be {fmt(d.delhi.ec_offset.e_star, 1)} µg per filter, four times the detection limit. Against the Delhi aethalometer (23 filters, all 12 h) FTIR EC is proportional (log-log {aEc ? `${f2(aEc.slope)} [${f2(aEc.lo)}, ${f2(aEc.hi)}]` : '?'}) while HIPS bends ({aH ? `${f2(aH.slope)} [${f2(aH.lo)}, ${f2(aH.hi)}]` : '?'}, the IMPROVE curve expects {f2(a.expected_hips_slope)}).</li>

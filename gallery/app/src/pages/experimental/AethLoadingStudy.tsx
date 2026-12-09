@@ -3,8 +3,10 @@ import { ChartFrame, ExplainOnly, Note, Segmented } from '@/components/ChartFram
 import { Select } from '@/components/Controls'
 import { Crossplot, type CrossPoint } from '@/components/Crossplot'
 import { FindingsList } from '@/components/Findings'
+import { FormulaGraph } from '@/components/FormulaGraph'
 import { ScrubField } from '@/components/ScrubField'
 import { SweepPlot, histogramSeries, type SweepMarker, type SweepSeries } from '@/components/SweepPlot'
+import { loadingGraph } from '@/lib/aethEquations'
 import { f2, f3, fmt } from '@/lib/format'
 import { twoZone } from '@/lib/hipsPattern'
 import { curveMark, opticalDepth } from '@/lib/hipsLinearise'
@@ -154,7 +156,8 @@ function Options({ m }: { m: Loading }) {
 
 export function AethLoadingStudy() {
   const { data, state } = useXp<LoadingData>('aeth_loading_k', 'Aethalometer loading k')
-  if (!data) return <>{state ?? <Note>Run <code>{COMMAND}</code>.</Note>}</>
+  // the equations need no export: they show on their own until it is there
+  if (!data) return <>{state ?? <Note>Run <code>{COMMAND}</code>.</Note>}<LoadingEquations /></>
   return <Page d={data} />
 }
 
@@ -163,6 +166,7 @@ function Page({ d }: { d: LoadingData }) {
   return <>
     <Options m={m} />
     <Explain m={m} />
+    <LoadingEquations m={m} />
     <Criteria m={m} />
     <Denominator m={m} />
     <Cross m={m} />
@@ -171,6 +175,25 @@ function Page({ d }: { d: LoadingData }) {
     <Diurnal m={m} />
     <SameAsHips m={m} />
   </>
+}
+
+/**
+ * The correction as connected equations (lib/aethEquations): both spots' attenuation, the instrument's live dual-spot
+ * k and the one k Kyan holds for the record, with the same 1/(1 − k·ATN) form as the HIPS factor. With the export, its
+ * k is the page's k: dragging it here picks "your k", and choosing a k on the page moves it.
+ */
+function LoadingEquations({ m }: { m?: Loading }) {
+  const dag = useMemo(() => loadingGraph(), [])
+  const k = m && m.mode !== 'instrument' && Number.isFinite(m.k) ? Math.round(m.k * 1e4) / 1e4 : null
+  const values = useMemo(() => (k != null ? { k } : undefined), [k])
+  return (
+    <ChartFrame id="xk-equations" exportable={false} provenance={<>Formulas and values from <code>lib/aethEquations.ts</code>; drawn with wigglystuff’s FormulaDAG (MIT). The starting minute is illustrative: both spots see BC 6 µg/m³ and k 0.005, spot 2 takes a quarter of the flow.</>}
+      title="The loading correction as connected equations — drag any number"
+      subtitle={`Left: the instrument solves k every minute from its two spots, so it depends on the small difference BC₂ − BC₁ and goes wild when the spots load alike (drag T₂ toward T₁). Right: one k for the whole record multiplies BC₁ by 1/(1 − k·ATN₁), the same form as the HIPS factor 1/(1 − τ/τ∞).${m ? ' Dragging k here sets the page\'s k.' : ''}`}>
+      <FormulaGraph dag={dag} values={values} label="The aethalometer loading-correction equations"
+        onCommit={(v) => { if (m && Number.isFinite(v.k) && v.k !== k) { m.setK(String(+v.k.toFixed(5))); m.setMode('custom') } }} />
+    </ChartFrame>
+  )
 }
 
 const runLine = (m: Loading) => `export_aeth_loading_k.py · ${m.site.label} · ${m.site.minutes.toLocaleString()} minutes, ${m.site.span[0]} to ${m.site.span[1]} · ${m.ch}`

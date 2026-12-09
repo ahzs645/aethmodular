@@ -4,6 +4,7 @@ import { XAxis, YAxis } from '@/components/Axes'
 import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
 import { ColorLegend } from '@/components/ColorLegend'
 import { Segmented } from '@/components/Controls'
+import { FormulaGraph } from '@/components/FormulaGraph'
 import { LoadState } from '@/components/ExportState'
 import { HeatCell } from '@/components/HeatCell'
 import { IntervalStrip, type IntervalMark } from '@/components/IntervalStrip'
@@ -16,6 +17,8 @@ import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
 import { useColourScheme } from '@/lib/colourSchemes'
 import { fmt, signed } from '@/lib/format'
+import { curveGraph } from '@/lib/hipsEquations'
+import { CEILING_RANGE, CENTRAL_CEILING } from '@/lib/hipsLinearise'
 import {
   clumpedDeposit, compositeModel, curveClearShare, curveVariance, factorOf, fitModel, IMPROVE_HOLES, inverse, patternVariance,
   screenDeposit, twoZone, WHITE_ALPHA, type HipsModel, type ModelFit,
@@ -58,6 +61,25 @@ export function HipsWarrenPage() {
   return <PageToc><Body data={data} w={w} drain={drain} ceil={ceil} models={models} /></PageToc>
 }
 
+/**
+ * The forward curve under both deposit models as connected equations (lib/hipsEquations curveGraph): from EC on the
+ * filter to what HIPS reports, and the ceiling whose early bend matches White's at this α. τ∞ is the page's ceiling
+ * both ways, as on the Linearise page.
+ */
+function CurveEquations({ ceil, data }: { ceil: Ceil; data: Linearise }) {
+  const dag = useMemo(() => curveGraph({ a_per_ug: data.a_per_ug, area: data.deposit_area_cm2, ceiling: CENTRAL_CEILING }), [data.a_per_ug, data.deposit_area_cm2])
+  const shown = Math.round(ceil.ceiling * 100) / 100
+  const values = useMemo(() => ({ tinf: shown }), [shown])
+  return (
+    <ChartFrame id="wp-equations" exportable={false} provenance={<>Formulas and values from <code>lib/hipsEquations.ts</code> (our curve, <code>lib/hipsLinearise.ts</code>; White's screen, <code>lib/hipsPattern.ts</code>); drawn with wigglystuff’s FormulaDAG (MIT).</>}
+      title="Both curves as connected equations — drag the EC, the ceiling or α"
+      subtitle="From TOR EC on the filter to what HIPS reports under each deposit model. Near zero both bend by their thickness variance, τ ≈ x − σ²x²/2, so the early bend compares on one number: τ∞ eq is the ceiling whose early bend equals White's at this α. Dragging τ∞ here sets the page's ceiling.">
+      <FormulaGraph dag={dag} values={values} label="Our curve and White's screen, from EC on the filter to HIPS"
+        onCommit={(v) => { if (Number.isFinite(v.tinf) && Math.abs(v.tinf - shown) > 1e-9) ceil.applyCustom(Math.min(CEILING_RANGE[1], Math.max(CEILING_RANGE[0], v.tinf))) }} />
+    </ChartFrame>
+  )
+}
+
 interface Props { data: Linearise; w: Warren; drain: Drain | null; ceil: Ceil; models: Models }
 
 function Body(p: Props) {
@@ -72,6 +94,7 @@ function Body(p: Props) {
     <Part>3. Why a dark filter reads low: the same explanation for both models</Part>
     <Picture {...p} />
     <Curves {...p} />
+    <CurveEquations ceil={p.ceil} data={p.data} />
     <Part>4. The evidence on IMPROVE, inside Warren's trusted samples</Part>
     <Bend data={p.data} ceil={p.ceil} improveDefault="filters" />
     <BendFits data={p.data} />
