@@ -935,7 +935,17 @@ drew, each over the live subset:
 - **Scatter matrix** — the gallery's actual correlogram, as an encoding of
   the Correlogram panel: up to six species of a family (or the six best
   covered), histograms on the diagonal, OLS line and r in each pair, points
-  linked to hover and the drawer.
+  linked to hover and the drawer. Selection as in marimo/wigglystuff's
+  PairPlot: drag a box or a lasso (Select: Box / Lasso) in any cell, or a
+  range across a histogram; a drawn box or range can be dragged, and a click
+  on empty space clears. The filters inside, tested on their values
+  (`lib/brushRegion`, drawn by `components/RegionBrush` on the cell's
+  `HitLayer`), become the shared brush, so every chart dims to them; the
+  matrix greys the rest and stacks the selected share on each histogram, in
+  an `<svg>` of its own between the dots and the hover overlay. **Keep** /
+  **Exclude** / **Reset** narrow this matrix only ("163 of 465 filters";
+  `correlogram.keep` / `correlogram.drop` in the link); the brush bar and
+  the right-click menu still keep or exclude the selection on every chart.
 - **Species network · arc · dendrogram** — the same r matrix as a graph.
   Network and arc draw only the pairs above an `|r|` threshold; the
   dendrogram is average-linkage clustering on 1 − |r| with a cut line that

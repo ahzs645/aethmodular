@@ -11,7 +11,7 @@ import * as d3 from 'd3'
  * The rect is filled transparent, so a click on empty plot reaches the gallery's background click (lib/highlight),
  * which lets go of the pin.
  */
-export function HitLayer<T>({ items, xy, width, height, hit = 18, reach, follow = false, onHover, onLeave, onMiss, onPick, pickable, onMenu }: {
+export function HitLayer<T>({ items, xy, width, height, hit = 18, reach, follow = false, onHover, onLeave, onMiss, onPick, pickable, onMenu, onPointerDown, onEmpty }: {
   items: readonly T[]
   /** each item's position in plot pixels, in the same order; memoise it, as the index is rebuilt when it changes */
   xy: readonly (readonly [number, number])[]
@@ -35,6 +35,10 @@ export function HitLayer<T>({ items, xy, width, height, hit = 18, reach, follow 
   /** whether a click on this item does anything (default: every item, when there is an onPick); only those get the pointer cursor */
   pickable?: (t: T) => boolean
   onMenu?: (e: React.MouseEvent<SVGRectElement>, t: T) => void
+  /** a press on the layer: where a drag-to-select starts (components/RegionBrush), so hover and click keep working */
+  onPointerDown?: (e: React.PointerEvent<SVGRectElement>) => void
+  /** a click near no point a click does anything for (clear a brushed selection, as PairPlot's empty-space click) */
+  onEmpty?: (e: React.MouseEvent<SVGRectElement>) => void
 }) {
   const delaunay = useMemo(() => d3.Delaunay.from(xy, (p) => p[0], (p) => p[1]), [xy])
   const current = useRef<T | null>(null)
@@ -63,8 +67,9 @@ export function HitLayer<T>({ items, xy, width, height, hit = 18, reach, follow 
         const t = nearest(e)
         // a point a click does nothing for counts as empty plot, so the background click still lets go of the pin
         if (t !== null && onPick && (pickable?.(t) ?? true)) { e.stopPropagation(); onPick(t, e) }
-        else move(e, null)
+        else { move(e, null); onEmpty?.(e) }
       }}
+      onPointerDown={onPointerDown}
       onContextMenu={(e) => { const t = nearest(e); if (t !== null) onMenu?.(e, t) }}
     />
   )
