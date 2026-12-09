@@ -4,7 +4,7 @@ import { RegressionLines, RegressionGroupLines } from '@/components/RegressionOv
 import { useRegressions } from '@/lib/regressionPrefs'
 import { fitGroupingOption, useChartOptions } from '@/lib/chartOptions'
 import { groupedRegressions, type FitGrouping } from '@/lib/siteRegression'
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty } from '@/components/ChartFrame'
 import { FieldMultiSelect, useFieldChoice, type FieldPreset } from '@/components/FieldMultiSelect'
@@ -33,8 +33,13 @@ import { chemText } from '@/lib/format'
 import { clipText, labelGutter } from '@/lib/fitLabel'
 import { ExcludedNote } from '@/lib/markedRows'
 import { seasonColor, siteColor } from '@/lib/siteColours'
+import { listParam, listToParam, useSearchParam } from '@/lib/url'
+import { useRegionBrush } from '@/components/RegionBrush'
+import { clampTo, itemsInRegion, pixelsFromRegion, regionFromPixels, type PixelShape, type Region } from '@/lib/brushRegion'
 
 const ENCODINGS = ['Colour', 'Circle size', 'Scatter matrix'] as const
+// the scatter matrix's selection tool in its off-diagonal cells (a drag across a histogram always selects a range)
+const TOOLS = ['Box', 'Lasso'] as const
 const MIN_N = 20
 // the scatter matrix draws up to twelve fields (the 'Top 12' preset in full); past that the button says how many are drawn
 const SPLOM_MAX = 12
@@ -79,10 +84,15 @@ export function Correlogram({ rows, meta }: { rows: FilterRow[]; meta: MetaFile 
     fitGroupingOption({ bind: [chosenGrouping, setGrouping as (v: never) => void],
       when: (c) => c.encoding === 'Scatter matrix' && (c.estimators as number) > 0,
       offerSite: (c) => c.site === 'All' && (c.nSites as number) > 1 }),
+    { key: 'select', label: 'Select', choices: TOOLS, default: 'Box', when: (c) => c.encoding === 'Scatter matrix',
+      title: 'Drag in any cell to select the filters in a box or a lasso (a drawn box can be dragged); drag across a histogram on the diagonal for a range of that one species. Every chart on the page dims to the selection; click empty space to clear it' },
+    // the count and Keep / Exclude / Reset, after the hook: it reads the rows worked out below
+    { key: 'subset', when: (c) => c.encoding === 'Scatter matrix', node: () => subsetControls },
   ], { estimators: methods.length, nSites: siteCodes.length - 1 })
   const effectiveSite = o.values.site as string
   const encoding = o.values.encoding as (typeof ENCODINGS)[number]
   const matrixGrouping = o.values.grouping as FitGrouping
+  const tool = o.values.select === 'Lasso' ? 'lasso' : 'box'
   const sub = useMemo(() => (effectiveSite === 'All' ? rows : rows.filter((r) => r.code === effectiveSite)), [rows, effectiveSite])
 
   // the fields that can be shown here: measured (no restatements, uncertainties, MDLs) with ≥ MIN_N filters
@@ -120,6 +130,34 @@ export function Correlogram({ rows, meta }: { rows: FilterRow[]; meta: MetaFile 
   const siteItems = useMemo(() => { const there = new Set(sub.map((r) => r.site)); return meta.sites.filter((s) => there.has(s.name)).map((s) => ({ label: s.name, color: s.color })) }, [sub, meta.sites])
   const seasonItems = useMemo(() => { const there = new Set(splomRows.map((r) => r.season)); return meta.seasons.filter((se) => there.has(se.name)).map((se) => ({ label: se.name, color: se.color, shape: 'line' as const, parent: 'Fit per season' })) }, [splomRows, meta.seasons])
   const dimKey = `${hiddenKey}#${lg.hover ?? ''}`
+
+  // Keep / Exclude narrow this matrix only (PairPlot's filters): the steps stack, kept here as the filters kept (each
+  // Keep intersects) and the filters excluded (each Exclude adds), which is the same whatever order they were taken in.
+  // In the link, like the chart's other options. The page-wide keep and exclude stay where they were: the brush bar
+  // and the right-click menu act on the same selection for every chart.
+  const [keepParam, setKeepParam] = useSearchParam<string>('correlogram.keep', '')
+  const [dropParam, setDropParam] = useSearchParam<string>('correlogram.drop', '')
+  const keptHere = useMemo(() => listParam(keepParam), [keepParam])
+  const droppedHere = useMemo(() => listParam(dropParam) ?? new Set<string>(), [dropParam])
+  const matrixRows = useMemo(() => (!keptHere && droppedHere.size === 0 ? splomRows
+    : splomRows.filter((r) => (!keptHere || keptHere.has(r.id)) && !droppedHere.has(r.id))), [splomRows, keptHere, droppedHere])
+  // the selection among the matrix's filters (the brush may have come from another chart)
+  const picked = useMemo(() => (hl.selected ? matrixRows.filter((r) => hl.selected!.has(r.id)).map((r) => r.id) : []), [hl.selected, matrixRows])
+  const narrowed = keptHere !== null || droppedHere.size > 0
+  const keepPicked = () => { setKeepParam(listToParam(new Set(picked)) ?? ''); hl.setSelected(null) }
+  const excludePicked = () => { setDropParam(listToParam(new Set([...droppedHere, ...picked])) ?? ''); hl.setSelected(null) }
+  const resetSteps = () => { setKeepParam(''); setDropParam('') }
+  const scopeNote = 'Keep and Exclude narrow this scatter matrix only, and stack (kept in the link); Reset brings every filter back. To keep or exclude the selection on every chart, use the brush bar at the foot of the page or the right-click menu.'
+  const subsetControls = (
+    <span className="control matrix-subset" title={scopeNote}>
+      <span><strong>{matrixRows.length}</strong> of {splomRows.length} filters{picked.length > 0 && <> · <strong>{picked.length}</strong> selected</>}</span>
+      <button type="button" className="btn" disabled={picked.length === 0} onClick={keepPicked} title="Narrow the matrix to the selected filters (this chart only)">Keep</button>
+      <button type="button" className="btn" disabled={picked.length === 0} onClick={excludePicked} title="Take the selected filters out of the matrix (this chart only)">Exclude</button>
+      <button type="button" className="btn quiet" disabled={!hl.selected} onClick={() => hl.setSelected(null)} title="Clear the selection (a click on empty space in the matrix does too)">Clear</button>
+      <button type="button" className="btn quiet" disabled={!narrowed} onClick={resetSteps} title="Undo every Keep and Exclude: the matrix draws all its filters again">Reset</button>
+      <span className="hint">{narrowed ? 'narrowed in this chart only' : 'Keep / Exclude act on this chart only'}</span>
+    </span>
+  )
   // a matrix cell opened as a crossplot (right-click a cell: lib/filterEdits MENU_ACTION, detail "x|y")
   const [pair, setPair] = useState<[string, string] | null>(null)
   useEffect(() => {
@@ -163,7 +201,7 @@ export function Correlogram({ rows, meta }: { rows: FilterRow[]; meta: MetaFile 
           splomFields.length < 2 ? (
             <Empty>Choose at least two fields (Fields ▾).</Empty>
           ) : (
-            <ScatterMatrix grouping={matrixGrouping} meta={meta} rows={splomRows} fields={splomFields} width={fit === null ? Math.min(width, Math.max(760, 160 + 100 * splomFields.length)) : width} tip={tip} hl={hl} units={meta.field_units} dim={lg.dim} dimKey={dimKey} />
+            <ScatterMatrix grouping={matrixGrouping} meta={meta} rows={matrixRows} fields={splomFields} tool={tool} width={fit === null ? Math.min(width, Math.max(760, 160 + 100 * splomFields.length)) : width} tip={tip} hl={hl} units={meta.field_units} dim={lg.dim} dimKey={dimKey} />
           )
         ) : (
           <svg width={size + leftPad + 30} height={size + topPad + 20} className="animated">
@@ -198,11 +236,11 @@ export function Correlogram({ rows, meta }: { rows: FilterRow[]; meta: MetaFile 
             </g>
           </svg>
         )}
-        {encoding === 'Scatter matrix' && pair && <PairFocus pair={pair} rows={splomRows} meta={meta} site={block.name} onClose={() => setPair(null)} />}
+        {encoding === 'Scatter matrix' && pair && <PairFocus pair={pair} rows={matrixRows} meta={meta} site={block.name} onClose={() => setPair(null)} />}
         <div className="legend">
           {encoding === 'Scatter matrix' ? (
             <>
-              <Legend items={siteItems} {...lg.props} note="diagonal: histogram of the species · off-diagonal: the pair, selected regression fits, r" />
+              <Legend items={siteItems} {...lg.props} note="diagonal: histogram of the species · off-diagonal: the pair, selected regression fits, r · drag in a cell to select (box or lasso), across a histogram for a range" />
               {/* a fit per season: the lines' colours, one entry per season drawn */}
               {matrixGrouping === 'season' && methods.length > 0 && <Legend items={seasonItems} />}
             </>
@@ -261,8 +299,23 @@ function PairFocus({ pair: [fx, fy], rows, meta, site, onClose }: {
   )
 }
 
-/** Pairwise scatter matrix for a few species, histograms on the diagonal. */
-function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta, grouping }: {
+/** a field's value on a row, or null */
+const num = (r: FilterRow, f: string): number | null => { const v = r[f]; return typeof v === 'number' && Number.isFinite(v) ? v : null }
+
+/** the matrix's brushed selection: a box or a lasso in the cell of fy against fx, or a range of fx on its histogram (fy null) */
+interface Brushed { fx: string; fy: string | null; region: Region }
+type SelectTool = 'box' | 'lasso'
+type OnRegion = (fx: string, fy: string | null, shape: PixelShape | null) => void
+
+/**
+ * Pairwise scatter matrix for a few species, histograms on the diagonal, with marimo/wigglystuff PairPlot's selection:
+ * a box or a lasso dragged in any cell, or a range dragged across a histogram, picks the filters inside it, exactly on
+ * their values (lib/brushRegion), and becomes the page's brush (lib/highlight `selected`): every chart on the page dims
+ * to it. Here the selection is drawn in its own <svg> between the dots and the hover: the rest of each cell under a
+ * veil (and the dots greyed), the selected filters again in their site colours, and on the diagonal the selected share
+ * of each bar, stacked by site. A selection made on another chart shows the same way.
+ */
+function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta, grouping, tool }: {
   meta: MetaFile
   rows: FilterRow[]
   fields: string[]
@@ -275,6 +328,8 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
   dimKey: string
   /** the grouping drawn (one site in view: per site is the pooled fit) */
   grouping: FitGrouping
+  /** the selection tool in the off-diagonal cells */
+  tool: SelectTool
 }) {
   const n = fields.length
   const pad = 6
@@ -300,24 +355,65 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
       }),
     [rows, fields, cellS]
   )
-  // each diagonal panel's values and histogram, once per data and scale (not on every re-render: a pin, a brush)
+  // each diagonal panel's values and histogram, once per data and scale (not on every re-render: a pin, a brush);
+  // the title (up to two lines) and its unit line sit over the bars, which start `top` px down
   const diag = useMemo(() => fields.map((f, i) => {
     const vals = rows.map((r) => r[f]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
     const bins = d3.bin().domain(scales[i].domain() as [number, number]).thresholds(18)(vals)
-    return { n: vals.length, bins, ymax: d3.max(bins, (b) => b.length) ?? 1 }
-  }), [rows, fields, scales])
+    const title = wrapName(chemText(f), cellS - 8, 2)
+    return { n: vals.length, bins, ymax: d3.max(bins, (b) => b.length) ?? 1, title, top: title.length * 11 + 16 }
+  }), [rows, fields, scales, cellS])
   const W = labelW + n * cellS + (n - 1) * pad + 10
   const H = n * cellS + (n - 1) * pad + bottomH
   const unitOf = (f: string) => prettyUnit(units[f])
-  // the dots are drawn in one <svg>, and everything a hover changes (the dimming, each panel's focused dot, the
-  // pointer layers) in a second <svg> over it, on its own compositing layer (will-change), with the fits and r.
-  // In one <svg> a hover re-rasterised every dot in the matrix (138k at all sites, ~60–90 ms a move at 12 fields).
-  // The export composes both <svg>s; the hover's marks are data-export="skip".
+  // the dots are drawn in one <svg>, the selection in a second over it, and everything a hover changes (the dimming,
+  // each panel's focused dot, the pointer layers, the brush) in a third <svg> over both, each on its own compositing
+  // layer (will-change), with the fits and r. In one <svg> a hover re-rasterised every dot in the matrix (138k at all
+  // sites, ~60–90 ms a move at 12 fields), and a selection redrew them all; now it redraws only the selected dots.
+  // The export composes the <svg>s; the hover's marks and the brush outline are data-export="skip".
   const [overlay, setOverlay] = useState<SVGGElement | null>(null)
+
+  // the brushed shape, in data units; the selection itself is the page's (hl.selected)
+  const [brushed, setBrushed] = useState<Brushed | null>(null)
+  const selected = hl.selected
+  // the selection this matrix set last: when another chart brushes (or the brush is cleared), the shape goes
+  const mine = useRef<Set<string> | null>(null)
+  useEffect(() => { if (selected !== mine.current) { mine.current = null; setBrushed(null) } }, [selected])
+  // the brush's callbacks stay the same function, so a selection does not redraw every cell's dots
+  const latest = useRef({ rows, fields, scales, cellS, setSelected: hl.setSelected })
+  latest.current = { rows, fields, scales, cellS, setSelected: hl.setSelected }
+  const select = useCallback<OnRegion>((fx, fy, shape) => {
+    const { rows, fields, scales, cellS, setSelected } = latest.current
+    const j = fields.indexOf(fx), i = fy === null ? j : fields.indexOf(fy)
+    if (j < 0 || i < 0) return
+    const sx = scales[j], sy = scales[i]
+    const region = shape && regionFromPixels(shape, (px) => sx.invert(px), (py) => sy.invert(cellS - py))
+    if (!region) { mine.current = null; setBrushed(null); setSelected(null); return }
+    // exactly on the values, each clamped to its axis as its dot is drawn (the axes run 1–99 %, a spike sits on the edge)
+    const dx = sx.domain(), dy = sy.domain()
+    const hits = itemsInRegion(rows, region, (r) => { const v = num(r, fx); return v === null ? null : clampTo(v, dx) },
+      fy === null ? undefined : (r) => { const v = num(r, fy); return v === null ? null : clampTo(v, dy) })
+    const ids = hits.length ? new Set(hits.map((r) => r.id)) : null
+    mine.current = ids
+    setBrushed({ fx, fy, region })
+    setSelected(ids)
+  }, [])
+  // a click on empty space in any cell clears the selection (also one made on another chart)
+  const clear = useCallback(() => { mine.current = null; setBrushed(null); latest.current.setSelected(null) }, [])
+  // the brushed shape back in its cell's pixels, after a redraw (a narrower panel, new scales)
+  const shape = useMemo(() => {
+    if (!brushed) return null
+    const j = fields.indexOf(brushed.fx), i = brushed.fy === null ? j : fields.indexOf(brushed.fy)
+    if (j < 0 || i < 0) return null
+    const sx = scales[j], sy = scales[i]
+    return { i, j, px: pixelsFromRegion(brushed.region, sx, (v) => cellS - sy(v)) }
+  }, [brushed, fields, scales, cellS])
+  const shapeAt = (i: number, j: number) => (shape && shape.i === i && shape.j === j ? shape.px : null)
 
   return (
     <div style={{ position: 'relative', width: W, height: H, marginLeft: 'auto', marginRight: 'auto' }}>
-    <svg width={W} height={H} className="animated">
+    {/* with a selection the dots are greyed (one style on this <svg>, nothing inside it changes) */}
+    <svg width={W} height={H} className="animated" style={selected ? { filter: 'grayscale(1)' } : undefined}>
       <g transform={`translate(${labelW},0)`}>
         {fields.map((fy, i) =>
           fields.map((fx, j) => {
@@ -326,10 +422,7 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
             const sx = scales[j]
             const sy = scales[i]
             if (i === j) {
-              const { bins, ymax, n: count } = diag[i]
-              // the title (up to two lines) and its unit line sit over the bars
-              const title = wrapName(chemText(fx), cellS - 8, 2)
-              const top = title.length * 11 + 16
+              const { bins, ymax, n: count, title, top } = diag[i]
               return (
                 <g key={`${i}-${j}`} transform={`translate(${ox},${oy})`}>
                   <rect width={cellS} height={cellS} fill={INK.zebra} stroke={INK.grid} />
@@ -345,7 +438,8 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
             }
             return <g key={`${i}-${j}`} transform={`translate(${ox},${oy})`}>
               <SplomCell rows={rows} fx={fx} fy={fy} sx={sx} sy={sy} cellS={cellS} ox={ox} oy={oy} overlay={overlay} grouping={grouping} meta={meta}
-                selected={hl.selected} dimKey={dimKey} dim={dim} tip={tip} setHover={hl.setHover} open={hl.openSample} />
+                dimKey={dimKey} dim={dim} tip={tip} setHover={hl.setHover} open={hl.openSample}
+                tool={tool} region={shapeAt(i, j)} onRegion={select} onClear={clear} />
             </g>
           })
         )}
@@ -362,31 +456,118 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
         ))}
       </g>
     </svg>
+    <svg width={W} height={H} className="splom-selection" style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', willChange: 'transform' }}>
+      <g transform={`translate(${labelW},0)`}>
+        <SelectionLayer rows={rows} fields={fields} scales={scales} cellS={cellS} pad={pad} diag={diag} selected={selected} meta={meta} dim={dim} dimKey={dimKey} />
+      </g>
+    </svg>
     <svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', willChange: 'transform' }}>
+      {/* a drag across a histogram selects a range of its species; a click on it clears */}
+      <g transform={`translate(${labelW},0)`} pointerEvents="visiblePainted">
+        {fields.map((f, i) => <DiagBrush key={f} f={f} cellS={cellS} ox={i * (cellS + pad)} oy={i * (cellS + pad)} shape={shapeAt(i, i)} onRegion={select} onClear={clear} />)}
+      </g>
       <g ref={setOverlay} transform={`translate(${labelW},0)`} pointerEvents="visiblePainted" />
     </svg>
     </div>
   )
 }
 
+/** the pointer layer over one histogram on the diagonal: a drag selects a range of its species (a drawn range moves) */
+function DiagBrush({ f, cellS, ox, oy, shape, onRegion, onClear }: {
+  f: string; cellS: number; ox: number; oy: number; shape: PixelShape | null; onRegion: OnRegion; onClear: () => void
+}) {
+  const brush = useRegionBrush({ tool: 'range', width: cellS, height: cellS, shape, onEnd: (s) => onRegion(f, null, s) })
+  return <g transform={`translate(${ox},${oy})`} className="splom-diag-brush">
+    {brush.layer}
+    <rect width={cellS} height={cellS} fill="transparent" style={{ cursor: 'ew-resize' }} onPointerDown={brush.onPointerDown} onClick={onClear} />
+  </g>
+}
+
+/**
+ * The selection over the matrix: in each cell a veil over the (greyed) dots and the selected filters again, in their
+ * own colours; on the diagonal the selected share of each histogram bar, stacked by site (PairPlot's histograms).
+ * Redrawn only when the selection, the rows or the scales change: never on a hover.
+ */
+const SelectionLayer = memo(function SelectionLayer({ rows, fields, scales, cellS, pad, diag, selected, meta, dim }: {
+  rows: FilterRow[]; fields: string[]; scales: d3.ScaleLinear<number, number>[]; cellS: number; pad: number
+  diag: { bins: d3.Bin<number, number>[]; ymax: number; top: number }[]
+  selected: Set<string> | null; meta: MetaFile; dim: (site: string) => number
+  /** changes when the legend's dimming does */
+  dimKey: string
+}) {
+  const picked = useMemo(() => (selected ? rows.filter((r) => selected.has(r.id)) : []), [rows, selected])
+  if (!selected) return null
+  const siteRank = new Map(meta.sites.map((s, k) => [s.name, k]))
+  const at = (v: number) => Math.max(0, Math.min(cellS, v))
+  return <>{fields.map((fy, i) => fields.map((fx, j) => {
+    const ox = j * (cellS + pad), oy = i * (cellS + pad)
+    const sx = scales[j], sy = scales[i]
+    if (i === j) {
+      const { bins, ymax, top } = diag[i]
+      if (!bins.length) return null
+      const x0s = bins.map((b) => b.x0 ?? 0)
+      const lo = x0s[0], hi = bins[bins.length - 1].x1 ?? lo
+      // per bar, the selected filters by site and colour
+      const counts = bins.map(() => new Map<string, { site: string; color: string; n: number }>())
+      for (const r of picked) {
+        const v = num(r, fx)
+        if (v === null || v < lo || v > hi) continue
+        const k = Math.min(bins.length - 1, Math.max(0, d3.bisectRight(x0s, v) - 1))
+        const key = `${r.site}|${r.color}`
+        const c = counts[k].get(key)
+        if (c) c.n++
+        else counts[k].set(key, { site: r.site, color: (r.color as string | undefined) ?? siteColor(meta, r.site), n: 1 })
+      }
+      const h = (c: number) => (c / ymax) * (cellS - top)
+      return <g key={`${i}-${j}`} transform={`translate(${ox},${oy})`}>
+        {bins.flatMap((b, k) => {
+          let y = cellS
+          const w = Math.max(0, sx(b.x1 ?? 0) - sx(b.x0 ?? 0) - 0.5)
+          return [...counts[k].entries()].sort(([, a], [, z]) => (siteRank.get(a.site) ?? 99) - (siteRank.get(z.site) ?? 99))
+            .map(([key, c]) => { y -= h(c.n); return <rect key={`${k}-${key}`} x={sx(b.x0 ?? 0)} y={y} width={w} height={h(c.n)} fill={c.color} fillOpacity={0.85 * dim(c.site)} /> })
+        })}
+      </g>
+    }
+    return <g key={`${i}-${j}`} transform={`translate(${ox},${oy})`}>
+      <rect width={cellS} height={cellS} fill={INK.panel} fillOpacity={0.72} />
+      <g stroke={INK.fit} strokeWidth={0.8}>
+        {picked.map((r) => {
+          const x = num(r, fx), y = num(r, fy)
+          if (x === null || y === null) return null
+          const f = focusStyle(r.id, null, { r: 2, level: 'dense' }, selected)
+          return <circle key={r.id} cx={at(sx(x))} cy={at(cellS - sy(y))} r={f.r} fill={r.color as string} fillOpacity={f.opacity * dim(r.site)} />
+        })}
+      </g>
+    </g>
+  }))}</>
+}, (a, b) => a.rows === b.rows && a.fields === b.fields && a.scales === b.scales && a.cellS === b.cellS && a.pad === b.pad
+  && a.diag === b.diag && a.selected === b.selected && a.meta === b.meta && a.dimKey === b.dimKey)
+
 /**
  * One off-diagonal panel of the scatter matrix. Thirty of these hold a thousand dots each, so the dots are drawn
- * once and do not follow the hover: a hover in this card (this panel, another, another chart) dims them under a veil
- * and draws the focused filter again on top (lib/highlight FocusLayer), and one hit layer finds the dot under the
- * pointer (components/HitLayer). Those, a veil that does the dimming and the fits are portalled into the matrix's
- * overlay <svg>, so a hover never touches the <svg> that holds the dots. Hovering a dot lights the same filter up in every panel and chart; clicking pins it
- * and opens its record. The fits are cached per panel, and the dots redraw only with the data, the brush or the legend.
+ * once and do not follow the hover or the selection: a hover in this card (this panel, another, another chart) dims
+ * them under a veil and draws the focused filter again on top (lib/highlight FocusLayer), and one hit layer finds the
+ * dot under the pointer (components/HitLayer). Those, a veil that does the dimming, the fits and the brush are portalled
+ * into the matrix's overlay <svg>, so a hover never touches the <svg> that holds the dots; the selection is drawn by
+ * SelectionLayer in the <svg> between them. Hovering a dot lights the same filter up in every panel and chart; clicking
+ * pins it and opens its record; dragging draws a box or a lasso (components/RegionBrush on the same pointer layer).
+ * The fits are cached per panel, and the dots redraw only with the data or the legend.
  */
-const SplomCell = memo(function SplomCell({ rows, fx, fy, sx, sy, cellS, ox, oy, overlay, grouping, meta, selected, dimKey, dim, tip, setHover, open }: {
+const SplomCell = memo(function SplomCell({ rows, fx, fy, sx, sy, cellS, ox, oy, overlay, grouping, meta, dimKey, dim, tip, setHover, open, tool, region, onRegion, onClear }: {
   rows: FilterRow[]; fx: string; fy: string
   sx: d3.ScaleLinear<number, number>; sy: d3.ScaleLinear<number, number>; cellS: number
   /** the panel's place in the matrix, and the overlay <svg>'s group its hover marks and pointer layer go into */
   ox: number; oy: number; overlay: SVGGElement | null
   grouping: FitGrouping; meta: MetaFile
-  selected: Set<string> | null; dimKey: string; dim: (site: string) => number
+  dimKey: string; dim: (site: string) => number
   tip: ReturnType<typeof useTooltip>; setHover: (id: string | null) => void; open: (id: string) => void
+  /** the selection tool; this cell's brushed shape (null when the brush is in another cell, or there is none) */
+  tool: SelectTool; region: PixelShape | null
+  /** a finished drag (the matrix selects on the values), and a click on empty plot (clears the selection) */
+  onRegion: OnRegion; onClear: () => void
 }) {
   const edits = useFilterEdits()
+  const brush = useRegionBrush({ tool, width: cellS, height: cellS, shape: region, onEnd: (s) => onRegion(fx, fy, s) })
   const pts = useMemo(() => rows
     .map((r) => ({ row: r, x: r[fx], y: r[fy] }))
     .filter((p): p is { row: FilterRow; x: number; y: number } => typeof p.x === 'number' && typeof p.y === 'number' && Number.isFinite(p.x) && Number.isFinite(p.y)), [rows, fx, fy])
@@ -400,18 +581,18 @@ const SplomCell = memo(function SplomCell({ rows, fx, fy, sx, sy, cellS, ox, oy,
   // each dot's place in the panel, clamped to it (the axes run 1–99 %, so a spike sits on the edge)
   const xy = useMemo(() => pts.map((p) => [Math.max(0, Math.min(cellS, sx(p.x))), Math.max(0, Math.min(cellS, cellS - sy(p.y)))] as const), [pts, sx, sy, cellS])
   const keys = useMemo(() => new Set(pts.map((p) => p.row.id)), [pts])
-  // the rim most dots share is the group's (inherited), so only a dot that differs (a brushed one) carries its own:
-  // the theme's paint rules (lib/themeCss) then match one group, not every circle, which halves the dots' style pass
+  // every dot wears the group's rim (inherited), so the theme's paint rules (lib/themeCss) match one group, not every
+  // circle; a selection is drawn over them (SelectionLayer), so nothing here changes with it
   const rim = dotRim()
   const dots = useMemo(() => pts.map((p, i) => {
-    const f = focusStyle(p.row.id, null, { r: 2, level: 'dense' }, selected)
+    const f = focusStyle(p.row.id, null, { r: 2, level: 'dense' })
     const k = dim(p.row.site)
-    const own = f.stroke !== rim.stroke || f.strokeWidth !== rim.strokeWidth
     return <circle key={p.row.id} cx={xy[i][0]} cy={xy[i][1]} r={f.r} fill={p.row.color as string} fillOpacity={f.opacity * k}
-      stroke={own ? f.stroke : undefined} strokeWidth={own ? f.strokeWidth : undefined} data-dot={k === 1 ? f.dot : undefined} data-fid={p.row.id} />
-  }), [pts, xy, selected, dimKey, rim.stroke]) // eslint-disable-line react-hooks/exhaustive-deps
-  // the overlay: a veil that dims the dots while a filter is focused, the fits and r over it, then the focused dot
-  // and the pointer layer. The veil is the panel at 65 %, the same as the dots at 35 %, without touching the dots
+      data-dot={k === 1 ? f.dot : undefined} data-fid={p.row.id} />
+  }), [pts, xy, dimKey, rim.stroke]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the overlay: a veil that dims the dots while a filter is focused, the fits and r over it, the brushed shape, then
+  // the focused dot and the pointer layer. The veil is the panel at 65 %, the same as the dots at 35 %, without
+  // touching the dots
   const veilRef = useRef<SVGGElement>(null)
   return <g className="splom-cell">
     <rect width={cellS} height={cellS} fill={INK.panel} stroke={INK.grid} />
@@ -421,6 +602,7 @@ const SplomCell = memo(function SplomCell({ rows, fx, fy, sx, sy, cellS, ox, oy,
     {grouping !== 'pooled' ? <RegressionGroupLines groups={fitGroups} x={sx} y={v => cellS - sy(v)} width={cellS} height={cellS} />
       : <RegressionLines stats={st} x={sx} y={v => cellS - sy(v)} domain={sx.domain() as number[]} width={cellS} height={cellS} />}
     {st && <text x={cellS - 4} y={11} textAnchor="end" fontSize={9.5} fill={INK.text} fontFamily={FONT.mono} pointerEvents="none">r={fmt(st.r, 2)}</text>}
+    {brush.layer}
     <g data-export="skip">
     <FocusLayer keys={keys} items={pts} idOf={(p) => p.row.id} groupRef={veilRef} focusClass="on" render={(p, pinned) => {
       const f = focusStyle(p.row.id, p.row.id, { r: 2, level: 'dense' })
@@ -431,13 +613,15 @@ const SplomCell = memo(function SplomCell({ rows, fx, fy, sx, sy, cellS, ox, oy,
       </>
     }} />
     <HitLayer items={pts} xy={xy} width={cellS} height={cellS} hit={10}
-      onHover={(e, p) => { setHover(p.row.id); tip.show(e, [p.row.id, `${p.row.site} · ${p.row.date}`, `${chemText(fx)}: ${fmt(p.x)}`, `${chemText(fy)}: ${fmt(p.y)}`, 'click to pin it on every chart']) }}
+      onHover={(e, p) => { setHover(p.row.id); tip.show(e, [p.row.id, `${p.row.site} · ${p.row.date}`, `${chemText(fx)}: ${fmt(p.x)}`, `${chemText(fy)}: ${fmt(p.y)}`, 'click to pin it on every chart · drag to select']) }}
       onLeave={() => { setHover(null); tip.hide() }}
       onPick={(p) => open(p.row.id)}
-      onMenu={(e, p) => edits.openMenu(e, { ids: [p.row.id], title: p.row.id })} />
+      onMenu={(e, p) => edits.openMenu(e, { ids: [p.row.id], title: p.row.id })}
+      onPointerDown={(e) => { tip.hide(); brush.onPointerDown(e) }} onEmpty={onClear} />
     </g>
     </g>, overlay)}
   </g>
 }, (a, b) => a.rows === b.rows && a.fx === b.fx && a.fy === b.fy && a.sx === b.sx && a.sy === b.sy && a.cellS === b.cellS
   && a.ox === b.ox && a.oy === b.oy && a.overlay === b.overlay
-  && a.grouping === b.grouping && a.meta === b.meta && a.selected === b.selected && a.dimKey === b.dimKey)
+  && a.grouping === b.grouping && a.meta === b.meta && a.dimKey === b.dimKey
+  && a.tool === b.tool && a.region === b.region && a.onRegion === b.onRegion && a.onClear === b.onClear)
