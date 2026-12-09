@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Tex } from '@/components/Tex'
 import { useTheme } from '@/lib/colorTheme'
+import { formulaBands, type BandRanges, type OutputBand } from '@/lib/formulaBands'
 import type { FormulaDag } from '@/lib/formulaDag'
 import { createWidgetModel, type WidgetModel } from '@/lib/widgetModel'
 
@@ -12,6 +14,10 @@ import { createWidgetModel, type WidgetModel } from '@/lib/widgetModel'
  *
  * `values` pushes numbers in from the page (e.g. the page's ceiling); `onCommit` hears a number the reader set here,
  * once the drag or edit ends, so the page can follow it. A one-formula graph is a single draggable formula.
+ *
+ * `bands` gives every value its range: each formula that reads a ranged parameter (e.g. `{ tinf: [1.82, 2.70] }`, the
+ * ceiling's 90 % interval) is evaluated across that range at the other numbers as they stand (lib/formulaBands), and
+ * listed under the graph with its value and [low, high]; `bandsLabel` says what the range is.
  */
 
 type Values = Record<string, number>
@@ -19,7 +25,7 @@ type Outputs = Record<string, number | null>
 
 const loadWidget = () => Promise.all([import('@/vendor/wigglystuff/formula-dag.js'), import('@/vendor/wigglystuff/formula-dag.css')]).then(([m]) => m.default)
 
-export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, label }: {
+export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, label, bands, bandsLabel }: {
   dag: FormulaDag
   values?: Values
   onCommit?: (values: Values, outputs: Outputs) => void
@@ -28,6 +34,9 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
   legend?: boolean
   /** read by screen readers: what the graph shows */
   label?: string
+  /** a range for some parameters: every value that depends on them is shown with its range under the graph */
+  bands?: BandRanges
+  bandsLabel?: ReactNode
 }) {
   const host = useRef<HTMLDivElement>(null)
   const model = useRef<WidgetModel | null>(null)
@@ -35,6 +44,10 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
   const [error, setError] = useState('')
   const handlers = useRef({ onCommit, onValues })
   handlers.current = { onCommit, onValues }
+  // the numbers as they stand, for the ranges: at most once a frame while a number is dragged
+  const [now, setNow] = useState<Values>(dag.state.values)
+  const frame = useRef(0)
+  const banded = !!bands && Object.keys(bands).length > 0
 
   useEffect(() => {
     const el = host.current
@@ -49,6 +62,7 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
       m.set('output_errors', errors)
       m.set('outputs', outputs)
       handlers.current.onValues?.(v, outputs)
+      if (!frame.current) frame.current = requestAnimationFrame(() => { frame.current = 0; setNow(m.get('values') as Values) })
     }
     const committed = () => {
       const v = m.get('committed_values') as Values
@@ -63,8 +77,11 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
     let live = true
     loadWidget().then((w) => (live ? w.render({ model: m, el }) : undefined)).then((c) => { if (live) cleanup = c; else c?.() },
       (e) => { if (live) setError(`The equation graph could not load: ${String(e)}`) })
+    setNow(m.get('values') as Values)
     return () => {
       live = false
+      cancelAnimationFrame(frame.current)
+      frame.current = 0
       cleanup?.()
       m.off()
       el.replaceChildren()
@@ -88,8 +105,49 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
     if (changed && !m.get('dragging')) m.set('values', next)
   }, [values, dag])
 
+  // a fresh `{ tinf: [lo, hi] }` each render is the same range: key the work on its numbers
+  const rangeKey = banded ? JSON.stringify(bands) : ''
+  const ranged = useMemo(() => (banded ? formulaBands(dag, now, bands!) : {}), [dag, now, rangeKey]) // eslint-disable-line react-hooks/exhaustive-deps
+
   return <div className="formula-graph" role="group" aria-label={label}>
     <div ref={host} className="formula-graph-host" />
     {error && <p className="formula-graph-error">{error}</p>}
+    {banded && !error && <FormulaBands dag={dag} bands={ranged} theme={theme} label={bandsLabel} />}
   </div>
+}
+
+const bandNumber = (v: number | null, digits: number) => (v == null ? '—' : v.toFixed(digits))
+
+/**
+ * Each ranged value as a row: its symbol (in its producer's colour, as on the graph), what it is, the value, its range
+ * and a small strip with the value's place in the range. A range with samples past the end of a formula (no value,
+ * e.g. τ at or past τ∞) is open on that side and says how much of the range has no value.
+ */
+function FormulaBands({ dag, bands, theme, label }: { dag: FormulaDag; bands: Record<string, OutputBand>; theme: 'light' | 'dark'; label?: ReactNode }) {
+  const rows = dag.state.formulas.filter((f) => f.name in bands)
+  if (!rows.length) return null
+  return <figure className="formula-bands">
+    {label && <figcaption className="formula-bands-caption">{label}</figcaption>}
+    <table className="formula-bands-table">
+      <thead><tr><th scope="col">Symbol</th><th scope="col">What it is</th><th scope="col" className="num">Now</th><th scope="col" className="num">Range</th><th scope="col" aria-label="Place in the range" /></tr></thead>
+      <tbody>{rows.map((f) => {
+        const b = bands[f.name], color = f.color[theme]
+        const open = b.missing > 0
+        const span = b.lo != null && b.hi != null && b.hi > b.lo ? b.hi - b.lo : null
+        const at = span != null && b.value != null ? (b.value - b.lo!) / span : null
+        const range = b.lo == null ? 'no value' : `${bandNumber(b.lo, f.digits)} – ${bandNumber(b.hi, f.digits)}`
+        return <tr key={f.name} title={open ? `${b.missing} of ${b.samples} points in the range have no value (past the end of the formula)` : undefined}>
+          <th scope="row" style={{ color }}><Tex>{f.symbol}</Tex></th>
+          <td className="formula-bands-label">{f.label}</td>
+          <td className="num" style={{ color }}>{bandNumber(b.value, f.digits)}</td>
+          <td className="num">{range}{open && b.lo != null && <span className="formula-bands-open"> · none for {Math.round((100 * b.missing) / b.samples)} %</span>}</td>
+          <td className="formula-bands-strip" aria-hidden="true">
+            {span != null && <span className="formula-bands-track" style={{ ['--band-c' as string]: color }}>
+              {at != null && <span className={at < -1e-9 || at > 1 + 1e-9 ? 'formula-bands-dot is-outside' : 'formula-bands-dot'} style={{ left: `${100 * Math.min(1, Math.max(0, at))}%` }} />}
+            </span>}
+          </td>
+        </tr>
+      })}</tbody>
+    </table>
+  </figure>
 }
