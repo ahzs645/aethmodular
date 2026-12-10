@@ -47,7 +47,7 @@ export function Completeness({ series, meta }: { series: Series[]; meta: MetaFil
   const colours = useColourScheme('aeth-overview-completeness', 'sequential')
   const color = d3.scaleSequential(d3.interpolateRgbBasis(colours.stops)).domain([0, 100]).clamp(true)
   const items = useMemo<MatrixItem[]>(() => cells.map((row) => ({ key: row.s.inst.code, dot: instColor(meta, row.s.inst),
-    label: row.s.inst.code === row.s.inst.siteCode ? row.s.inst.site : row.s.inst.info.site })), [cells, meta])
+    label: row.s.inst.site })), [cells, meta])
 
   return (
     <ChartFrame id="aeth-overview-completeness" title="Data completeness — how much of each month the daily files cover"

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Note, Segmented, Select } from '@/components/ChartFrame'
+import { Note, Segmented } from '@/components/ChartFrame'
 import { ExportState } from '@/components/ExportState'
 import { SidebarControls } from '@/lib/pageSidebar'
 import { useSearchParam } from '@/lib/url'
@@ -34,7 +34,7 @@ const SPANS: Span[] = ['filters', 'record']
  * One site: its daily BCc at five wavelengths over the filters (Multi_Site_Analysis, _Fixed,
  * _FollowUp), the year by month and season, the spectral shape, weekdays and weekends, high days
  * and day-to-day change (addis_02_temporal_patterns_daily, generalised from Addis to every site),
- * the filters three ways (addis_02.5) and how complete the record is. At Addis, either instrument.
+ * the filters three ways (addis_02.5) and how complete the record is.
  *
  * Several sites: the instruments side by side: a summary table, one time axis, completeness, the
  * year on each site's own calendar, seasonal spread, spectral shape and the weekend effect.
@@ -54,7 +54,6 @@ export function Overview({ rows: allRows, meta }: SectionPageProps) {
   const [screen, setScreen] = useSearchParam<Screen>('aeoscr', 'neg', SCREENS)
   const [span, setSpan] = useSearchParam<Span>('aeospan', 'filters', SPANS)
   const [channel, setChannel] = useSearchParam<Channel>('aeoch', 'IR', CHANNELS)
-  const [instPick, setInstPick] = useSearchParam<string>('aeoi', '')
 
   // the sites in view that have an instrument, in meta order
   const sites = useMemo(() => {
@@ -69,11 +68,8 @@ export function Overview({ rows: allRows, meta }: SectionPageProps) {
   const rows = useMemo(() => mode.rowsOf(allRows), [allRows, focusKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useMemo(() => (one ? [one] : sites), [one, sites])
   const atSite = useMemo(() => (instruments ?? []).filter((i) => shown.some((s) => s.name === i.site)), [instruments, shown])
-  const inst = one ? atSite.find((i) => i.code === instPick) ?? atSite.find((i) => i.code === one.code) ?? atSite[0] : null
-  const { series, loading, failed } = useSeries(one ? (inst ? [inst] : []) : atSite, meta, rows, screen, span)
-  // completeness at one site compares its daily files (Addis has two of one instrument)
-  const { series: siteSeries } = useSeries(one ? atSite : [], meta, rows, screen, span)
-  // the hourly records belong to the sites (at Addis, MA350-0238 whichever daily file is picked)
+  const inst = one ? atSite[0] ?? null : null
+  const { series, loading, failed } = useSeries(atSite, meta, rows, screen, span)
   const hourly = useHourlySeries(shown.map((x) => x.code), meta, rows, span)
   const exclusions = hourly.index?.exclusions ?? {}
 
@@ -87,8 +83,6 @@ export function Overview({ rows: allRows, meta }: SectionPageProps) {
   const dropped = series.flatMap((x) => CHANNELS.map((c) => x.dropped[c].neg + x.dropped[c].high)).reduce((a, b) => a + b, 0)
   const controls = (
     <SidebarControls title="Daily record">
-      {one && atSite.length > 1 && <Select label="Instrument" value={inst?.code ?? ''} options={atSite.map((i) => i.code)} onChange={setInstPick}
-        optionLabel={(c) => atSite.find((i) => i.code === c)?.label ?? c} title="Addis has two daily files of the same MA350-0238: the filter-era file, or the longer Jacros record" />}
       <Segmented label="Days" value={span} options={SPANS} onChange={setSpan} optionLabel={(o) => (o === 'filters' ? "Filters' span" : 'Whole record')}
         title="The days inside the span of the site's filters in view (±1 day; the date brush narrows it), or the instrument's whole daily file" />
       <Segmented label="Screen" value={screen} options={SCREENS} onChange={setScreen} optionLabel={(o) => SCREEN_LABEL[o]}
@@ -100,7 +94,7 @@ export function Overview({ rows: allRows, meta }: SectionPageProps) {
   const status = <>
     {loading && <Note>Loading the daily files…</Note>}
     {failed.length > 0 && <Note>No daily file could be read for {failed.join(', ')}.</Note>}
-    {explain && dropped > 0 && <Note>The screen dropped {dropped} daily channel values in this view (negative{screen === '3sd' ? ' or above mean + 3 SD' : ''}).{series.some((x) => x.inst.siteCode === 'ETAD') ? " At Addis the legacy files' UV channel goes negative on many days and spikes to hundreds of µg/m³ on others: read UV there with care (the addis_02 screen removes the worst)." : ''}</Note>}
+    {explain && dropped > 0 && <Note>The screen dropped {dropped} daily channel values in this view (negative{screen === '3sd' ? ' or above mean + 3 SD' : ''}).{series.some((x) => x.inst.code === 'ETAD') ? " At Addis the legacy files' UV channel goes negative on many days and spikes to hundreds of µg/m³ on others: read UV there with care (the addis_02 screen removes the worst)." : ''}</Note>}
   </>
 
   // the hourly part: a heading, then what the record allows
@@ -117,7 +111,6 @@ export function Overview({ rows: allRows, meta }: SectionPageProps) {
       </div>
     </div>
   )
-  const primary = series.filter((x) => x.inst.code === x.inst.siteCode)
 
   if (one && inst) {
     const hs = hourly.series[0]
@@ -130,14 +123,14 @@ export function Overview({ rows: allRows, meta }: SectionPageProps) {
         </SiteModeHead>
         {status}
         {s && <>
-          <DailyTimeline s={s} meta={meta} screen={screen} excluded={exclusions[inst.siteCode] ?? []} />
+          <DailyTimeline s={s} meta={meta} screen={screen} excluded={exclusions[inst.code] ?? []} />
           <MonthlyPattern s={s} meta={meta} screen={screen} />
           <SeasonalSpread s={s} meta={meta} screen={screen} />
           <SpectralShape series={[s]} meta={meta} screen={screen} by="season" />
           <WeeklyPattern s={s} meta={meta} screen={screen} channel={channel} />
           <Episodes s={s} meta={meta} screen={screen} channel={channel} />
           <FilterMethods s={s} meta={meta} />
-          <Completeness series={siteSeries} meta={meta} />
+          <Completeness series={series} meta={meta} />
         </>}
         {hourlyHead(hourly.series.length)}
         {hs && <>
@@ -145,7 +138,7 @@ export function Overview({ rows: allRows, meta }: SectionPageProps) {
           <PeakTiming series={[hs]} meta={meta} by="one" />
           <HighEpisodes hs={hs} meta={meta} />
         </>}
-        {s && (exclusions[inst.siteCode]?.length ?? 0) > 0 && <Excluded series={siteSeries.filter((x) => x.inst.code === x.inst.siteCode)} meta={meta} exclusions={exclusions} />}
+        {s && (exclusions[inst.code]?.length ?? 0) > 0 && <Excluded series={series} meta={meta} exclusions={exclusions} />}
       </>
     )
   }
@@ -157,11 +150,11 @@ export function Overview({ rows: allRows, meta }: SectionPageProps) {
       <SiteTable series={series} meta={meta} screen={screen} onSite={mode.open} />
       <SitesTimeline series={series} meta={meta} screen={screen} channel={channel} />
       <Completeness series={series} meta={meta} />
-      <MonthlyBySite series={primary} meta={meta} screen={screen} channel={channel} />
-      <SeasonalSpreadBySite series={primary} meta={meta} screen={screen} channel={channel} />
-      <SpectralShape series={primary} meta={meta} screen={screen} by="site" />
-      <WeeklyBySite series={primary} meta={meta} screen={screen} channel={channel} />
-      <Excluded series={primary} meta={meta} exclusions={exclusions} />
+      <MonthlyBySite series={series} meta={meta} screen={screen} channel={channel} />
+      <SeasonalSpreadBySite series={series} meta={meta} screen={screen} channel={channel} />
+      <SpectralShape series={series} meta={meta} screen={screen} by="site" />
+      <WeeklyBySite series={series} meta={meta} screen={screen} channel={channel} />
+      <Excluded series={series} meta={meta} exclusions={exclusions} />
       {hourlyHead(hourly.series.length)}
       {hourly.series.length > 0 && <>
         <PeakTiming series={hourly.series} meta={meta} by="site" />

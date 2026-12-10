@@ -3,7 +3,6 @@
  * the page's screen and span, and the channel and method colours. The arithmetic is in ./stats.ts.
  */
 import { useMemo } from 'react'
-import * as d3 from 'd3'
 import { MONTHS, MONTH_LETTERS, AETH_CHANNEL_COLOR } from '@/lib/theme'
 import type { FilterRow, MetaFile } from '@/lib/types'
 import { seasonsForSite } from '@/siteSeasons'
@@ -34,10 +33,8 @@ export const FILTER_METHODS = [
 ] as const
 
 export interface Instrument {
-  /** the daily file's code: a site code, or ETAD-JACROS for the longer Addis file of the same MA350-0238 (the Jacros file) */
+  /** the SPARTAN site it stands at: its code and gallery name */
   code: string
-  /** the SPARTAN site it stands at, and its gallery name */
-  siteCode: string
   site: string
   label: string
   info: AethSite
@@ -49,11 +46,9 @@ export function useInstruments(meta: MetaFile): Instrument[] | null {
   return useMemo(() => {
     if (!sites) return null
     return Object.entries(sites.sites).flatMap(([code, info]) => {
-      const siteCode = code.split('-')[0]
-      const site = meta.sites.find((s) => s.code === siteCode)?.name
+      const site = meta.sites.find((s) => s.code === code)?.name
       if (!site) return []
-      const second = code !== siteCode
-      return [{ code, siteCode, site, info, label: second ? `${site}, longer record (${info.site} file, same instrument)` : `${site} (${info.file})` }]
+      return [{ code, site, info, label: `${site} (${info.file})` }]
     })
   }, [sites, meta.sites])
 }
@@ -123,9 +118,8 @@ export const SCREEN_TEXT: Record<Screen, string> = {
 
 /** a site's colour from meta, as on every tab */
 export { siteColor }
-/** an instrument's colour: its site's, a step darker for a site's second daily file (the longer Jacros record) */
-export const instColor = (meta: MetaFile, inst: Instrument) =>
-  inst.code === inst.siteCode ? siteColor(meta, inst.site) : d3.color(siteColor(meta, inst.site))?.darker(0.9).formatHex() ?? siteColor(meta, inst.site)
+/** an instrument's colour: its site's */
+export const instColor = (meta: MetaFile, inst: Instrument) => siteColor(meta, inst.site)
 
 /** a log axis's tick label: only at 1, 2 and 5 × 10ⁿ, so the in-between grid lines stay unlabelled */
 export const logTick = (v: number) => {

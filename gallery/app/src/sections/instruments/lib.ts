@@ -3,6 +3,7 @@
  * as fields ("IR BCc (aethalometer)" …), the daily bins per site, and the site list. Loaded only by the
  * Instruments section, so a public build that leaves the section out never fetches it.
  */
+import { useMemo } from 'react'
 import { codesOf, keyOf, loadJson, useExport, useLoaded } from '@/lib/data'
 import type { SectionFields } from '../types'
 
@@ -35,8 +36,25 @@ export interface AethSite {
 }
 export interface AethSites { source: string; note: string; sites: Record<string, AethSite> }
 
-export const loadAethDaily = (code: string) => loadJson<AethDaily>(`aethalometer/daily/${code}.json`)
-export const useAethSites = () => useExport<AethSites>('aethalometer/sites.json').data
+/**
+ * Addis is one MA350 (MA350-0238) exported as two daily files: the Jacros file (its whole record, Apr 2022 to
+ * Jun 2025) and the older Addis file, whose 515 days are all in the Jacros file with the same values. Every page
+ * reads Addis from the Jacros file, so it is listed once.
+ */
+const ADDIS_RECORD = 'ETAD-JACROS'
+
+/** a site's daily bins (Addis: its whole record) */
+export const loadAethDaily = (code: string) => loadJson<AethDaily>(`aethalometer/daily/${code === 'ETAD' ? ADDIS_RECORD : code}.json`)
+
+/** the instruments, one per site; Addis's entry describes its whole record, with the filters matched to it as exported */
+export function useAethSites(): AethSites | null | undefined {
+  const index = useExport<AethSites>('aethalometer/sites.json').data
+  return useMemo(() => {
+    const { [ADDIS_RECORD]: record, ...sites } = index?.sites ?? {}
+    if (!index || !record) return index
+    return { ...index, sites: { ...sites, ETAD: { ...record, site: sites.ETAD?.site ?? record.site, matched_filters: sites.ETAD?.matched_filters ?? record.matched_filters } } }
+  }, [index])
+}
 
 /** the per-filter fields for the sites in view (the useWeather / useAeronet pattern) */
 export function useAethFields(codes: readonly string[]): (SectionFields & { counts: AethFilters['counts'] }) | null {

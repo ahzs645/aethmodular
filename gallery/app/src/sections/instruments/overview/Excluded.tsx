@@ -30,13 +30,13 @@ export function Excluded({ series, meta, exclusions }: { series: Series[]; meta:
   const lambda = meta.wavelengths_nm
   const { blocks, missing } = useMemo(() => {
     let missing = 0
-    const blocks: IntervalBlock[] = series.filter((s) => s.inst.code === s.inst.siteCode && exclusions[s.inst.siteCode]?.length).map((s) => {
+    const blocks: IntervalBlock[] = series.filter((s) => exclusions[s.inst.code]?.length).map((s) => {
       const med = Object.fromEntries(CHANNELS.map((c) => [c, summarize(s.days.map((d) => d.bc[c]))?.median ?? null]))
       const aaeMed = summarize(s.days.map((d) => aaeUvIr(d, lambda)))?.median ?? null
       const byDate = new Map(s.days.map((d) => [d.date, d]))
       return {
         key: s.inst.code, title: s.inst.site, color: instColor(meta, s.inst),
-        rows: exclusions[s.inst.siteCode].map((x) => {
+        rows: exclusions[s.inst.code].map((x) => {
           const day = byDate.get(x.date)
           const near = [-1, 0, 1].map((k) => byDate.get(shift(x.date, k))).filter((d): d is Day => !!d)
           if (!near.length) missing++

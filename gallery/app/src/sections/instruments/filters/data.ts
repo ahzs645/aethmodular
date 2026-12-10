@@ -1,7 +1,7 @@
 /**
  * The "Against the filters" page's data: one record per filter with the aethalometer at the chosen
  * channel beside HIPS, FTIR EC and iron. The aethalometer fields are already on the rows (../lib.ts);
- * smoothed channels and spot attenuation come from gallery/data/export_aeth_filters.py
+ * spot attenuation comes from gallery/data/export_aeth_filters.py
  * (aethalometer/filters_extra/), loaded here for the sites in view only.
  */
 import { useMemo } from 'react'
@@ -18,7 +18,7 @@ export type Channel = (typeof CHANNELS)[number]
 export const HIPS_NM = 633
 export const NEAREST_TO_HIPS: Channel = 'Red'
 
-export const bccField = (ch: Channel, smoothed = false) => (smoothed ? `${ch} BCc smoothed (aethalometer)` : `${ch} BCc (aethalometer)`)
+export const bccField = (ch: Channel) => `${ch} BCc (aethalometer)`
 export const atnField = (ch: Channel) => `${ch} ATN1 (aethalometer)`
 export const HIPS_FABS = 'HIPS Fabs', HIPS_BC = 'HIPS BC', FTIR_EC = 'EC (FTIR)', IRON = 'Iron'
 /** fine soil, IMPROVE's oxide sum (iron_correction_test.ipynb Test 2): 2.20 Al + 2.49 Si + 1.63 Ca + 2.42 Fe + 1.94 Ti */
@@ -36,7 +36,7 @@ export interface ExtraIndex {
 export function useAethExtra(codes: readonly string[]): { index: ExtraIndex | null; values: Map<string, Record<string, number | null>> } {
   const index = useExport<ExtraIndex>('aethalometer/filters_extra/index.json').data
   const key = index ? keyOf(codes.filter((c) => index.sites[c])) : null
-  // optional: the page draws without ATN and the smoothed channels
+  // optional: the page draws without ATN
   const { data } = useLoaded(key, () => Promise.all(codesOf(key!).map((c) => loadJson<{ rows: Record<string, (number | null)[]> }>(`aethalometer/filters_extra/${c}.json`)))
     .then((parts) => {
       const values = new Map<string, Record<string, number | null>>()
@@ -47,30 +47,12 @@ export function useAethExtra(codes: readonly string[]): { index: ExtraIndex | nu
 }
 const NO_EXTRA = new Map<string, Record<string, number | null>>()
 
-export type BcKind = 'raw' | 'smoothed' | 'fallback'
-
-/**
- * What the BCc in some pairs is, for a label: '' (raw, as asked), ' smoothed', ' (smoothed where available)' when
- * some filters fell back to the raw series, or ' (raw: no smoothed series)' when all did. `${ch} BCc${bcTag(pairs)}`.
- */
-export function bcTag(pairs: readonly Pair[]): string {
-  const kinds = new Set(pairs.filter((p) => p.bc !== null).map((p) => p.bcKind))
-  if (kinds.has('smoothed')) return kinds.has('fallback') ? ' (smoothed where available)' : ' smoothed'
-  return kinds.has('fallback') ? ' (raw: no smoothed series)' : ''
-}
-
-/** the sites in some pairs whose filters fell back to the raw BCc (no smoothed series for the channel), in order */
-export const fallbackSites = (pairs: readonly Pair[]) => [...new Set(pairs.filter((p) => p.bcKind === 'fallback').map((p) => p.site))]
-
 /** One filter with the aethalometer at the chosen channel and the filter measurements it is compared with. */
 export interface Pair {
   row: FilterRow
   id: string; site: string; code: string; date: string; season: string; siteColor: string
   /** aethalometer BCc at the channel (µg/m³) */
   bc: number | null
-  /** which BCc `bc` is: the channel's raw window mean, its smoothed one, or the raw one because the smoothed
-   * BCc was asked for and this filter's instrument file has no smoothed series for the channel */
-  bcKind: BcKind
   /** attenuation coefficient b_ATN = BCc × σ_ATN (Mm⁻¹): still carries the filter's multiple-scattering enhancement */
   batn: number | null
   /** spot attenuation over the window (tape loading, not a concentration) */
@@ -83,25 +65,22 @@ export interface Pair {
   fineSoil: number | null
 }
 
-export function buildPairs(rows: FilterRow[], meta: MetaFile, extra: Map<string, Record<string, number | null>>, ch: Channel, smoothed: boolean, sigma: Record<Channel, number> | null): Pair[] {
+export function buildPairs(rows: FilterRow[], meta: MetaFile, extra: Map<string, Record<string, number | null>>, ch: Channel, sigma: Record<Channel, number> | null): Pair[] {
   const mac = meta.mac_value || 10
   return rows.flatMap((r) => {
     const x = extra.get(r.id)
     // every pair value in µg/m³: under mass per filter (Plot → units) the µg/m³ fields arrive × the sampled
-    // volume, but HIPS Fabs (Mm⁻¹) and the extra smoothed channels do not, so the ratios and MACs would mix units
+    // volume, but HIPS Fabs (Mm⁻¹) does not, so the ratios and MACs would mix units
     const vol = num(r['Sampled volume'])
     const conc = (f: string) => { const v = num(r[f]); return v === null || !isPerFilter(meta.field_units[f]) ? v : vol && vol > 0 ? v / vol : null }
-    // smoothed asked for: the smoothed series where the instrument file has one, else the raw (labelled so, bcTag)
-    const sm = smoothed ? (ch === 'IR' ? conc(bccField('IR', true)) : num(x?.[bccField(ch, true)])) : null
-    const bc = sm ?? conc(bccField(ch))
-    const bcKind: BcKind = !smoothed ? 'raw' : sm !== null ? 'smoothed' : 'fallback'
+    const bc = conc(bccField(ch))
     if (bc === null && num(r[bccField('IR')]) === null) return []   // no aethalometer over this filter
     const fabs = num(r[HIPS_FABS])
     const soil = SOIL.map(([f, w]) => (conc(f) === null ? null : (conc(f) as number) * w))
     return [{
       row: r, id: r.id, site: r.site, code: r.code, date: r.date, season: r.season,
       siteColor: siteColor(meta, r.site, r.color as string),
-      bc, bcKind, batn: bc !== null && sigma ? bc * sigma[ch] : null, atn: num(x?.[atnField(ch)]),
+      bc, batn: bc !== null && sigma ? bc * sigma[ch] : null, atn: num(x?.[atnField(ch)]),
       fabs, hipsBc: conc(HIPS_BC) ?? (fabs === null ? null : fabs / mac), ec: conc(FTIR_EC), iron: conc(IRON),
       fineSoil: soil.every((v) => v !== null) ? soil.reduce((a, b) => a! + b!, 0) : null,
     }]
@@ -142,8 +121,8 @@ export function seasonsIn(pairs: Pair[], meta: MetaFile): string[] {
   return [...have].filter(Boolean).sort((a, b) => order.indexOf(a) - order.indexOf(b))
 }
 
-export const usePairs = (rows: FilterRow[], meta: MetaFile, extra: ReturnType<typeof useAethExtra>, ch: Channel, smoothed: boolean) =>
-  useMemo(() => buildPairs(rows, meta, extra.values, ch, smoothed, extra.index?.sigma ?? null), [rows, meta, extra.values, extra.index, ch, smoothed])
+export const usePairs = (rows: FilterRow[], meta: MetaFile, extra: ReturnType<typeof useAethExtra>, ch: Channel) =>
+  useMemo(() => buildPairs(rows, meta, extra.values, ch, extra.index?.sigma ?? null), [rows, meta, extra.values, extra.index, ch])
 
 /**
  * The MAC definitions the notebooks used, each a ratio of a pair's fields, with the value it is

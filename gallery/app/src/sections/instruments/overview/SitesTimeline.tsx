@@ -28,10 +28,10 @@ export function SitesTimeline({ series, meta, screen, channel }: {
   const avg = o.values.avg as Avg
   const log = o.values.log as boolean
   const leg = useLegend()
-  const label = (s: Series) => (s.inst.code === s.inst.siteCode ? s.inst.site : s.inst.label)
+  const label = (s: Series) => s.inst.site
   const lines = useMemo(() => series.filter((s) => s.days.length).map((s) => {
     const raw = s.days.map((d) => d.bc[channel])
-    return { s, label: label(s), color: instColor(meta, s.inst), dashed: s.inst.code !== s.inst.siteCode, vals: avg === '30d' ? movingMean(s.days, (d) => d.bc[channel]) : raw, runs: splitRuns(s.days, avg === '30d' ? 15 : 1) }
+    return { s, label: label(s), color: instColor(meta, s.inst), vals: avg === '30d' ? movingMean(s.days, (d) => d.bc[channel]) : raw, runs: splitRuns(s.days, avg === '30d' ? 15 : 1) }
   }), [series, channel, avg, meta])
   const shown = lines.filter((l) => leg.show(l.label))
   const sweep = useMemo<SweepSeries[]>(() => shown.map((l) => {
@@ -41,7 +41,7 @@ export function SitesTimeline({ series, meta, screen, channel }: {
       ...(r ? [{ x: new Date((l.s.days[l.runs[r - 1][l.runs[r - 1].length - 1]].t.getTime() + l.s.days[idx[0]].t.getTime()) / 2 + DAY / 2), y: null }] : []),
       ...idx.map((i) => ({ x: at(i), y: l.vals[i], tip: [l.label, d3.utcFormat('%d %b %Y')(l.s.days[i].t), `${channel} BCc${avg === '30d' ? ', 30-day mean' : ''}: ${fmt(l.vals[i], 2)} µg/m³`] })),
     ])
-    return { id: l.label, label: l.label, group: l.label, color: l.color, points, gaps: true, marks: false, interval: 'none' as const, width: avg === '30d' ? 2 : 1, dash: l.dashed ? '5 3' : undefined }
+    return { id: l.label, label: l.label, group: l.label, color: l.color, points, gaps: true, marks: false, interval: 'none' as const, width: avg === '30d' ? 2 : 1 }
   }), [shown, channel, avg]) // eslint-disable-line react-hooks/exhaustive-deps
   const vs = shown.flatMap((l) => l.vals).filter((v): v is number => v !== null && (!log || v > 0))
   // log: the data's own range, not rounded out to whole decades (0.38–20 drawn as 0.1–100); linear: from 0, niced
@@ -49,7 +49,7 @@ export function SitesTimeline({ series, meta, screen, channel }: {
     : d3.scaleLinear().domain([Math.min(0, d3.min(vs) ?? 0), (d3.max(vs) ?? 1) * 1.04]).nice().domain() as [number, number]
   return (
     <ChartFrame id="aeth-overview-sites-timeline" title={`Black carbon at every instrument — daily ${channel} BCc on one time axis`}
-      subtitle={`${avg === '30d' ? 'A centred 30-day mean (at least 7 days with data) of each instrument\'s' : 'Each instrument\'s'} daily ${channelName(channel, meta)} BCc, broken where days are missing${log ? ', on a log axis' : ''}. Bins are labelled at their start (Beijing, Delhi, JPL 15:00; Addis 09:00). Dashed: a site's longer daily file of the same instrument (Addis: the Jacros file). Screen: ${SCREEN_TEXT[screen]}.`}
+      subtitle={`${avg === '30d' ? 'A centred 30-day mean (at least 7 days with data) of each instrument\'s' : 'Each instrument\'s'} daily ${channelName(channel, meta)} BCc, broken where days are missing${log ? ', on a log axis' : ''}. Bins are labelled at their start (Beijing, Delhi, JPL 15:00; Addis 09:00). Screen: ${SCREEN_TEXT[screen]}.`}
       provenance="Multi_Site_Analysis.ipynb §1 (combined IR time series); Multi_Site_Analysis_Fixed.ipynb §3 · gallery/data/export_aethalometer.py"
       controls={o.controls()}>
       <div className="chart-wrap">
@@ -57,7 +57,7 @@ export function SitesTimeline({ series, meta, screen, channel }: {
           <SweepPlot series={sweep} xScale="time" yScale={log ? 'log' : 'linear'} yDomain={yDomain} yLabel={`${channel} BCc (µg/m³)`}
             yFormat={(v) => (log ? logTick(v) : String(+v.toPrecision(3)))} height={H + 58} dim={leg.dim} />
         )}
-        <Legend items={lines.map((l) => ({ label: l.label, color: l.color, shape: l.dashed ? 'dashed' as const : 'line' as const }))} {...leg.props} />
+        <Legend items={lines.map((l) => ({ label: l.label, color: l.color, shape: 'line' as const }))} {...leg.props} />
       </div>
     </ChartFrame>
   )

@@ -10,7 +10,7 @@ import { ExcludedNote } from '@/lib/markedRows'
 import { networkColor } from '@/lib/networks'
 import { useSearchParam } from '@/lib/url'
 import { INK } from '@/lib/theme'
-import { bcTag, type Channel, type Pair, type PairSite } from './data'
+import { type Channel, type Pair, type PairSite } from './data'
 import { macMethods, type MacMethods } from './mac'
 
 const METHODS: { key: string; label: string; slope: (m: MacMethods) => number; intercept: (m: MacMethods) => number; dash?: string }[] = [
@@ -35,7 +35,7 @@ export function ConstraintCheck({ pairs, marked = [], sites, ch, sigma }: {
 }) {
   const [abs, setAbs] = useSearchParam<(typeof ABS)[number]>('af.abs', 'HIPS', ABS)
   const yOf = (p: Pair) => (abs === 'HIPS' ? p.fabs : p.batn)
-  const yLabel = abs === 'HIPS' ? 'HIPS Fabs (Mm⁻¹)' : `b_ATN ${ch} = BCc${bcTag(pairs)} × σ_ATN (Mm⁻¹)`
+  const yLabel = abs === 'HIPS' ? 'HIPS Fabs (Mm⁻¹)' : `b_ATN ${ch} = BCc × σ_ATN (Mm⁻¹)`
   const reference = abs === 'HIPS' ? 10 : sigma
   // the MAC set under Plot → units, beside SPARTAN's 10 when it differs
   const { mac } = useMac()

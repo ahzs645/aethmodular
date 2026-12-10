@@ -69,7 +69,7 @@ export function WeeklyBySite({ series, meta, screen, channel }: {
   series: Series[]; meta: MetaFile; screen: Screen; channel: Channel
 }) {
   const blocks = useMemo<IntervalBlock[]>(() => series.filter((s) => s.days.length).map((s) => ({
-    key: s.inst.code, title: s.inst.code === s.inst.siteCode ? s.inst.site : s.inst.label, color: instColor(meta, s.inst),
+    key: s.inst.code, title: s.inst.site, color: instColor(meta, s.inst),
     rows: groups(s.days, meta, s.inst.site).map((g) => {
       const w = weekendEffect(g.days, (d) => d.bc[channel])
       return { key: g.key, label: g.label, labelColor: g.color, marks: [effectMark(w, instColor(meta, s.inst))], note: w ? pText(w.p) : 'too few days',

@@ -46,6 +46,7 @@ export function Segmented<T extends string>({
   onChange,
   title,
   optionLabel,
+  optionTitle,
 }: {
   label?: string
   value: T
@@ -54,6 +55,8 @@ export function Segmented<T extends string>({
   title?: string
   /** display text per option; defaults to the option in sentence case */
   optionLabel?: (o: T) => string
+  /** hover text per option, in place of the control's `title` */
+  optionTitle?: (o: T) => string | undefined
 }) {
   const method = useEstimator()
   const text = (o: T) => estimatorText(optionLabel ? optionLabel(o) : sentence(o), method)
@@ -66,7 +69,7 @@ export function Segmented<T extends string>({
       {label}
       <span className={`seg${long ? ' long' : ''}`} role="radiogroup">
         {options.map((o) => (
-          <button key={o} type="button" role="radio" aria-checked={o === value} className={o === value ? 'active' : ''} onClick={() => onChange(o)}>
+          <button key={o} type="button" role="radio" aria-checked={o === value} className={o === value ? 'active' : ''} title={optionTitle?.(o)} onClick={() => onChange(o)}>
             {text(o)}
           </button>
         ))}

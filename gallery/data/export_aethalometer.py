@@ -51,6 +51,9 @@ MIN_OVERLAP_H = 12.0
 # identical BCc to the Addis file on all 515 shared bins), not a second instrument
 SITE_FILES = {cfg["code"]: (name, cfg["file"]) for name, cfg in SITES.items()}
 SITE_FILES["ETAD-JACROS"] = ("Jacros", "df_Jacros_9am_resampled.pkl")
+# the daily record each site's filters are matched to: Addis's filters take Jacros's longer one, since the Addis file
+# stops in Sep 2024 and keeps only the days beside a filter sample
+MATCH_FILES = {**{c: f for c, f in SITE_FILES.items() if c != "ETAD-JACROS"}, "ETAD": SITE_FILES["ETAD-JACROS"]}
 
 FIELDS = {  # gallery field -> (unit, decimals)
     "UV BCc (aethalometer)": ("ug/m3", 3), "Blue BCc (aethalometer)": ("ug/m3", 3), "Green BCc (aethalometer)": ("ug/m3", 3),
@@ -69,12 +72,18 @@ def column(df: pd.DataFrame, *names: str) -> pd.Series | None:
     return None
 
 
-def daily_frame(code: str, site_name: str, path: Path) -> pd.DataFrame:
-    raw = pd.read_pickle(path)
+def bin_starts(raw: pd.DataFrame) -> pd.Series:
+    """Each daily bin's local start, without a timezone."""
     start = column(raw, "datetime_local")
     if start is None:   # Jacros carries only the 9 AM day
         start = pd.to_datetime(column(raw, "day_9am")) + pd.Timedelta(hours=9)
-    out = pd.DataFrame({"start": pd.to_datetime(start).dt.tz_localize(None) if getattr(pd.to_datetime(start).dt, "tz", None) else pd.to_datetime(start)})
+    start = pd.to_datetime(start)
+    return start.dt.tz_localize(None) if getattr(start.dt, "tz", None) else start
+
+
+def daily_frame(code: str, site_name: str, path: Path) -> pd.DataFrame:
+    raw = pd.read_pickle(path)
+    out = pd.DataFrame({"start": bin_starts(raw)})
     for ch in CHANNELS:
         v = column(raw, f"{ch} BCc")
         out[ch] = pd.to_numeric(v, errors="coerce") / 1000.0 if v is not None else np.nan   # ng/m³ -> µg/m³
@@ -129,11 +138,16 @@ def main() -> None:
         hours = daily["start"].dt.hour.value_counts()
         filter_code = code.split("-")[0]
         n = 0
-        if code == filter_code:   # Jacros's longer Addis record stays in its daily file; the filters match the Addis file
+        if code == filter_code:
+            match_name, match_file = MATCH_FILES[code]
+            match_path = PROCESSED / match_file
+            if not match_path.exists():
+                raise FileNotFoundError(f"{match_path}: {code}'s filters are matched to this record")
+            record = daily if match_file == fname else daily_frame(code, match_name, match_path)
             for fid, w in windows.items():
                 if not fid.startswith(filter_code + "-"):
                     continue
-                means, covered, bins = overlap_means(daily, cols, pd.Timestamp(w[0]), pd.Timestamp(w[1]))
+                means, covered, bins = overlap_means(record, cols, pd.Timestamp(w[0]), pd.Timestamp(w[1]))
                 if covered < MIN_OVERLAP_H or not np.isfinite(means).any():
                     continue
                 rows[fid] = [r(v, FIELDS[f][1]) for f, v in zip(names, means)]

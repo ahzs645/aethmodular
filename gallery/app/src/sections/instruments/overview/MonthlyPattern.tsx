@@ -60,7 +60,7 @@ export function MonthlyBySite({ series, meta, screen, channel }: {
         {!items.length ? <Empty>No daily bins in this span.</Empty> : (
           <FacetGrid items={items} minCell={300} maxCols={3} render={({ s, months }, w) => (
             <MonthPanel series={[{ key: s.inst.code, label: s.inst.label, color: instColor(meta, s.inst), months }]} seasons={seasonsForSite(meta, s.inst.site)}
-              stat={stat} width={w} height={210} title={s.inst.code === s.inst.siteCode ? s.inst.site : s.inst.info.site} unit="µg/m³" />
+              stat={stat} width={w} height={210} title={s.inst.site} unit="µg/m³" />
           )} />
         )}
       </div>

@@ -15,8 +15,8 @@ BCc (its ``overlap_means``: the daily bins weighted by their overlap in hours), 
 filters the main export kept (bins covering at least 12 h of the window). IR smoothed is already in
 the main export and is not repeated. Smoothed Green and Red exist only in the Addis file.
 
-The notebooks' second Addis file (df_Jacros_9am_resampled.pkl) is the same instrument (MA350-0238)
-over a longer span; on the 515 days both cover every BCc column is identical, so it adds nothing here.
+Addis's filters are matched to df_Jacros_9am_resampled.pkl (MATCH_FILES), as in the main export: the same
+MA350-0238 as df_Addis_Ababa_9am_resampled.pkl, over a longer span, with the same BCc on the 515 shared days.
 
 ATN is the attenuation of the current tape spot (100 ln(I0/I)): it climbs as the spot loads and
 drops at every tape advance, so a window mean of it is not a concentration. It is exported only so
@@ -40,7 +40,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from export_aethalometer import (  # noqa: E402
-    CHANNELS, OUT as AETH_OUT, PROCESSED, ROOT, SIGMA, SITE_FILES, WAVELENGTHS_NM, column, overlap_means, r,
+    CHANNELS, MATCH_FILES, OUT as AETH_OUT, PROCESSED, ROOT, SIGMA, WAVELENGTHS_NM, bin_starts, column, overlap_means, r,
 )
 
 OUT = AETH_OUT / "filters_extra"
@@ -60,10 +60,7 @@ def field_names() -> dict[str, tuple[str, str, int]]:
 def bin_frame(path: Path) -> pd.DataFrame:
     """The daily bins with the extra columns, labelled at their start as export_aethalometer reads them."""
     raw = pd.read_pickle(path)
-    start = pd.to_datetime(column(raw, "datetime_local"))
-    if getattr(start.dt, "tz", None) is not None:
-        start = start.dt.tz_localize(None)   # keep the local wall time
-    out = pd.DataFrame({"start": start.to_numpy()})
+    out = pd.DataFrame({"start": bin_starts(raw).to_numpy()})
     for ch in SMOOTHED:
         v = column(raw, f"{ch} BCc smoothed", f"{ch} BCc smoothed  (ng/m^3)")
         out[f"{ch}_smoothed"] = pd.to_numeric(v, errors="coerce").to_numpy() / 1000.0 if v is not None else np.nan   # ng/m³ -> µg/m³
@@ -82,10 +79,10 @@ def main() -> None:
     counts: dict[str, int] = {}
     for old in OUT.glob("*.json"):
         old.unlink()
-    for code, (site_name, fname) in SITE_FILES.items():
+    for code, (site_name, fname) in MATCH_FILES.items():
         kept = AETH_OUT / "filters" / f"{code}.json"
-        if code != code.split("-")[0] or not kept.exists() or not (PROCESSED / fname).exists():
-            continue   # Jacros has no filters of its own; a site the main export did not match is skipped
+        if not kept.exists() or not (PROCESSED / fname).exists():
+            continue   # a site the main export did not match is skipped
         ids = json.loads(kept.read_text())["rows"]
         daily = bin_frame(PROCESSED / fname)
         rows = {}

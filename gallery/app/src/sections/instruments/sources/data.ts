@@ -8,24 +8,12 @@ import { useExport, useLoaded } from '@/lib/data'
 import type { MetaFile, PmfFile } from '@/lib/types'
 import { loadAethDaily, type AethDaily } from '../lib'
 
-/**
- * The Jacros file (df_Jacros_9am_resampled.pkl): the same MA350-0238 as the Addis filter-site file, over a
- * longer span (Apr 2022 to Jun 2025 against Dec 2022 to Sep 2024). On the 515 bins both files hold, every
- * channel is identical, so it stands in for Addis as "the whole record", never beside it as a second instrument.
- */
-export const JACROS = 'ETAD-JACROS'
-
 export interface DailySite { code: string; name: string; color: string; daily: AethDaily }
 
-/** a daily file's site: the gallery's site, or the Jacros file as Addis's whole record (in Addis's colour) */
+/** a daily file's site */
 export function siteOf(code: string, meta: MetaFile): { name: string; color: string; site: string } | null {
   const own = meta.sites.find((s) => s.code === code)
-  if (own) return { name: own.name, color: own.color, site: own.name }
-  if (code === JACROS) {
-    const addis = meta.sites.find((s) => s.code === 'ETAD')
-    return addis ? { name: `${addis.name} (whole record)`, color: addis.color, site: addis.name } : null
-  }
-  return null
+  return own ? { name: own.name, color: own.color, site: own.name } : null
 }
 
 /** the daily bins of these site codes, in the order given (a site with no file is left out) */

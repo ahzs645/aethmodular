@@ -74,7 +74,7 @@ export function SeasonalSpreadBySite({ series, meta, screen, channel }: {
     const all = summarize(s.days.map((d) => d.bc[channel]))
     const k = scale === 'rel' && all ? all.median : 1
     return {
-      key: s.inst.code, title: s.inst.code === s.inst.siteCode ? s.inst.site : s.inst.label, color: instColor(meta, s.inst),
+      key: s.inst.code, title: s.inst.site, color: instColor(meta, s.inst),
       rows: seasonGroups(s.days, meta, s.inst.site).map((g) => {
         const st = summarize(g.days.map((d) => d.bc[channel]))
         return { key: g.key, label: g.label, labelColor: g.color === INK.text ? undefined : g.color, marks: [marks(st, instColor(meta, s.inst), k)], note: st ? `n=${st.n}` : '',

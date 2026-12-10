@@ -272,6 +272,15 @@ These were each established by checking the data. Keep them when changing an exp
 - **Jacros is the Addis instrument.** `df_Jacros_9am_resampled.pkl` is the same MA350-0238 as the
   Addis file, and BCc is identical on all 515 shared bins. It is the longer record, not a second
   instrument.
+  Every aethalometer page lists Addis once, from the Jacros file (`sections/instruments/lib.ts`). Addis's
+  filters are matched to it too (`MATCH_FILES` in `export_aethalometer.py`): 197 filters instead of 173, and five from
+  Aug to Sep 2024 (ETAD-0241 to 0245) averaged over 7 or 8 days of their window instead of 2.
+- **BCc is loading-corrected at all four sites, by different methods** (checked 9 Dec 2026).
+  Addis is Kyan's fixed k, stored in the pickle's `denominator 2` columns (IR 0.01185, Red 0.01045, Blue 0.00906): the
+  per-filter values match the minute record recomputed at that k within 0.3 %, against 9 % scatter from the
+  instrument's own BCc. Beijing and Delhi follow the live two-spot k. JPL is close to a fixed k of 0.007 through
+  2022 and two-spot from 2023; this is inferred from the daily means. Addis's Green has k near 0, so it is
+  in effect uncorrected, which is why it reads low.
 - **In the raw MA350 CSVs, "Time local" is UTC.** `Timezone offset (mins)` is 0 on every row, and
   the column equals `Time (UTC)`. Always take `Time (UTC)` and convert to the site's zone
   (Africa/Addis_Ababa, America/Los_Angeles). The August diurnal-coverage check got this wrong; see

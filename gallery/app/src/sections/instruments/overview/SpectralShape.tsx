@@ -46,7 +46,7 @@ export function SpectralShape({ series, meta, screen, by }: { series: Series[]; 
   const leg = useLegend()
   const lambda = CHANNELS.map((c) => meta.wavelengths_nm[c])
   const curves = useMemo(() => {
-    if (by === 'site') return series.map((s) => curve(s.inst.code === s.inst.siteCode ? s.inst.site : s.inst.label, instColor(meta, s.inst), s.days, kind, lambda)).filter((c): c is Curve => !!c)
+    if (by === 'site') return series.map((s) => curve(s.inst.site, instColor(meta, s.inst), s.days, kind, lambda)).filter((c): c is Curve => !!c)
     const s = series[0]
     if (!s) return []
     return [...seasonsForSite(meta, s.inst.site).map((se) => curve(seasonOnly(se.name), se.color, s.days.filter((d) => d.season?.name === se.name), kind, lambda)),

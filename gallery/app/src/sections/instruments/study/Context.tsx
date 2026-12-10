@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Figure } from '@/components/Figure'
-import { fmt } from '@/lib/format'
 import { hoursLabel, localRangeLabel, STUDY_PROVENANCE, StudyLoading, useAddisStudy } from './data'
 
 /** Published table entries only: no synthetic Central or full-period Jacros observations. */
@@ -10,7 +9,6 @@ export function AddisStudyBenchmarks() {
     site: site.label, mean: site.bc_mean_ug_m3, sd: site.bc_sd_ug_m3, max: site.bc_max_ug_m3, completeness: site.completeness_percent,
   })) : [], [data])
   if (!data) return <StudyLoading id="aeth-addis-study-benchmarks" title="Published study benchmarks" error={error} />
-  const paper = data.paper
   return <Figure kind="table" id="aeth-addis-study-benchmarks" title="Published study benchmarks" data={rows}
     provenance={STUDY_PROVENANCE}
     columns={[
@@ -19,13 +17,7 @@ export function AddisStudyBenchmarks() {
       { key: 'sd', label: 'SD (µg/m³)', format: 'f2' },
       { key: 'max', label: 'Maximum (µg/m³)', format: 'f2' },
       { key: 'completeness', label: 'Reported completeness (%)', format: 'f2' },
-    ]}
-    noteAlways note={`Reported by Shlipak et al. (2026) for ${localRangeLabel(paper.start_local, paper.end_local_exclusive)}. These are published summaries, not observations loaded by the gallery. The paper’s completeness definition has not been reproduced; its 93.9% is not the denominator used for the saved-record coverage below.`}
-    aside={<div className="legend-definition" data-export="text">
-      <a href={paper.citation.url} target="_blank" rel="noreferrer">Read the study</a>. The study’s MA350 had no size-selective inlet.
-      {' '}Its discussion reports {fmt(paper.reported.biomass_bc_percent_discussion, 1)}% biomass BC with α<sub>fossil</sub> = {fmt(paper.source_model.alpha_fossil, 0)} and α<sub>biomass</sub> = {fmt(paper.source_model.alpha_biomass, 0)}.
-      {' '}This modelled BC fraction differs from the percentage of observations in an AAE class. Local source fractions are pending.
-    </div>} />
+    ]} />
 }
 
 export function AddisStudyReadiness() {

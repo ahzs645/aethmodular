@@ -50,7 +50,7 @@ export function ChannelAgreement({ rows, sites, extra, wavelengths, ch, onChanne
         const q = ratio.length >= MIN_N ? { mid: d3.quantileSorted(ratio, 0.5)!, lo: d3.quantileSorted(ratio, 0.25)!, hi: d3.quantileSorted(ratio, 0.75)! } : null
         const nm = wavelengths[c]
         return {
-          key: `${s.code}|${c}`, label: `${c} (${nm} nm)${c === NEAREST_TO_HIPS ? ' ≈ HIPS' : ''}`, selected: c === ch, strong: c === ch,
+          key: `${s.code}|${c}`, label: `${c} (${nm} nm)`, selected: c === ch, strong: c === ch,
           note: `n=${vsFabs?.n ?? vsEc?.n ?? 0}`, onClick: () => onChannel(c),
           marks: [
             [...(vsFabs ? [{ mid: vsFabs.r2, color: s.color }] : []), ...(atnFabs ? [{ mid: atnFabs.r2, color: s.color, shape: 'hollow' as const }] : [])],
@@ -58,6 +58,7 @@ export function ChannelAgreement({ rows, sites, extra, wavelengths, ch, onChanne
             q ? [{ ...q, color: s.color }] : [],
           ],
           tip: [`${s.name} · ${c} (${nm} nm)`,
+            ...(c === NEAREST_TO_HIPS ? [`the closest channel to HIPS (${HIPS_NM} nm)`] : []),
             `r² BCc vs HIPS Fabs ${fmt(vsFabs?.r2, 3)} (n=${vsFabs?.n ?? 0})`,
             ...(hasAtn ? [`r² ATN vs HIPS Fabs ${fmt(atnFabs?.r2, 3)} (n=${atnFabs?.n ?? 0})`] : []),
             `r² BCc vs FTIR EC ${fmt(vsEc?.r2, 3)} (n=${vsEc?.n ?? 0})`,

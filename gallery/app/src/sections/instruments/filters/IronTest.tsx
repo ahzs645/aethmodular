@@ -16,7 +16,7 @@ import { useSearchParam } from '@/lib/url'
 import { SitePicker, usePageSite } from '@/lib/siteFocus'
 import { INK } from '@/lib/theme'
 import type { MetaFile } from '@/lib/types'
-import { bcTag, seasonColor, seasonsIn, type Channel, type Pair, type PairSite } from './data'
+import { seasonColor, seasonsIn, type Channel, type Pair, type PairSite } from './data'
 import { closestTo, ironSweep, linspace, ols2 } from './mac'
 
 /** the tooltips' fit wording: slope 2 dp, intercept 1 dp (Mm⁻¹) */
@@ -40,7 +40,7 @@ export function IronTest({ pairs, marked = [], meta, sites, ch, sigma }: {
 }) {
   const [abs, setAbs] = useSearchParam<(typeof ABS)[number]>('af.fe.abs', 'HIPS', ABS)
   const yOf = (p: Pair) => (abs === 'HIPS' ? p.fabs : p.batn)
-  const yName = abs === 'HIPS' ? 'HIPS Fabs' : `b_ATN ${ch} (BCc${bcTag(pairs)} × σ_ATN)`
+  const yName = abs === 'HIPS' ? 'HIPS Fabs' : `b_ATN ${ch} (BCc × σ_ATN)`
   // the slope the iron-corrected fit should reach: the MAC set under Plot → units (the notebook's 10), or σ_ATN
   const { mac } = useMac()
   const target = abs === 'HIPS' ? mac : sigma ?? NaN
