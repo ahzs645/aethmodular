@@ -174,9 +174,11 @@ const INVESTIGATION_HISTORY = combineInvestigationHistories(SECTIONS.flatMap(s =
 const SECTION_TABS = new Map(SECTIONS.flatMap((s) => s.tabs.map((t) => [t.key, t] as const)))
 const SECTION_OWNED = new Set<string>(Object.values(SECTIONS_MANIFEST.sections).flatMap((s) => s.tabs))
 const shared = (key: string) => (!SECTION_OWNED.has(key) || SECTION_TABS.has(key)) && (SHARE_TABS.length === 0 || SHARE_TABS.includes(key))
-/** Tabs of sections marked "unlisted" in a public build open from links and appear in the menu while open. */
-const UNLISTED_TABS = new Set<string>(import.meta.env.VITE_PUBLIC_BUILD === '1'
-  ? Object.values(SECTIONS_MANIFEST.sections as Record<string, { public: boolean | 'unlisted'; tabs: string[] }>).filter((s) => s.public === 'unlisted').flatMap((s) => s.tabs) : [])
+/** Tabs left out of the menu, the cards and the search in every build; a link (#tab=census) still opens them. */
+const HIDDEN_TABS: readonly string[] = ['census']
+/** Hidden tabs, and in a public build those of sections marked "unlisted", open from links and appear in the menu while open. */
+const UNLISTED_TABS = new Set<string>([...HIDDEN_TABS, ...(import.meta.env.VITE_PUBLIC_BUILD === '1'
+  ? Object.values(SECTIONS_MANIFEST.sections as Record<string, { public: boolean | 'unlisted'; tabs: string[] }>).filter((s) => s.public === 'unlisted').flatMap((s) => s.tabs) : [])])
 const isTab = (v: string | null): v is TabKey => !!v && shared(v) && TABS.some((t) => t.key === v)
 /** whether a link can open a tab in this build (`satoshi` is an old name for a meeting page) */
 const isOpenable = (t: string) => isTab(t) || t === 'satoshi'
@@ -189,7 +191,7 @@ const MEETINGS: { key: string; label: string; title?: string }[] = [
   { key: 'hips-linearise', date: '2026-11-10', short: 'Linearising HIPS', title: 'Linearising HIPS at Addis: the IMPROVE bend, the inversion, the correction on every filter and the intercept it removes, at any ceiling' },
   { key: 'hips-parts', date: '2026-11-16', short: 'HIPS on dark filters', title: 'HIPS on dark filters, part by part: where IMPROVE shows it, what linearising does to a filter, Addis, and how it is made for every SPARTAN site' },
   { key: 'hips-checks', date: '2026-11-24', short: 'HIPS bend checks', title: 'HIPS bend checks from the 19 Nov meeting: every IMPROVE filter and the curve fitted to single filters, the curve in Fabs against EC, and Addis and Delhi below an optical-depth cut with the MAC for slope 1' },
-  { key: 'hips-warren', date: '2026-11-24', short: 'Warren’s deposit model', title: 'Warren White’s deposit model and ours: whether ours is an extreme version of his, what each does to Addis and the network, how much SPARTAN’s unknown support screen matters, and the answers to what Ann asked on 19 Nov' },
+  { key: 'hips-warren', date: '2026-11-24', short: 'Warren’s deposit model', title: 'Warren White’s deposit model and ours: whether ours is an extreme version of his, what each does to Addis and the network, and how much SPARTAN’s unknown support screen matters' },
   { key: 'hips-story', date: '2026-11-19', short: 'HIPS across SPARTAN', title: 'Linearising HIPS across SPARTAN: the effect, the fix, where it is expected and seen, and the same filters before and after when it is applied per filter or per site' },
   ...SPEC_MEETINGS.map((m) => ({ key: m.id, date: m.date, short: m.short, title: m.title })),
 ].sort((a, b) => b.date.localeCompare(a.date)).map(({ date, ...m }) => ({ ...m, label: meetingLabel(date, 'short' in m ? m.short : undefined) }))
@@ -1856,8 +1858,6 @@ function Shell({ children, nav, editsBadge = false, dash = false, onDash }: { ch
         <div className={container}>
           <div className="app-title-row">
             <h1 className="app-title">Air Gallery</h1>
-            {/* Ann, 3 Dec 2026: shared with collaborators on these terms; it is reachable by link, so the terms sit on the page */}
-            <span className="wip-badge" role="note" title="Work in progress, shared for discussion. Not for public use or publication. Check with Ann Dillner and Ahmad Jalil before sharing it further or using any figure or number in a publication. Results change as the analysis is updated.">Work in progress · not for publication</span>
             {editsBadge && <HandEditsBadge />}
             {nav ?? <span className="nav" />}
             {dash && <div id="dash-bar" className="dash-bar-slot" />}

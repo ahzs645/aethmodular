@@ -4,7 +4,6 @@
  */
 import type { ComponentType } from 'react'
 import type { SectionPage, SectionPageProps } from '../types'
-import { Overview } from './pages/Overview'
 import { Components } from './pages/Components'
 import { Protocols } from './pages/Protocols'
 import { JuneVariants } from './pages/JuneVariants'
@@ -16,7 +15,6 @@ import { Decision } from './pages/Decision'
 import { Charcoal } from './pages/Charcoal'
 
 export const ML_PAGES: (SectionPage & { Page: ComponentType<SectionPageProps> })[] = [
-  { key: 'overview', label: 'Overview', title: 'Every model-fitting result in the notebooks, and where the gallery shows it', Page: Overview },
   { key: 'components', label: 'Components and CV', title: 'ftir_11, ftir_20, ftir_23, ftir_32: PLS factors under site-grouped and interleaved cross-validation (the June 2026 set: June 2026 variants)', Page: Components },
   { key: 'protocols', label: 'Protocols and transfer', title: 'ftir_13, ftir_15, ftir_17, ftir_18, ftir_21, ftir_22, ftir_31: app vs site-held-out end to end, transfer roundup, bootstrap intervals', Page: Protocols },
   { key: 'june', label: 'June 2026 variants', title: 'ftir_ec_calibration_2026_06_25 05–14, spartan_ec 05/07/08: CAL-0…CAL-7, chasing the origin, calibration stability', Page: JuneVariants },

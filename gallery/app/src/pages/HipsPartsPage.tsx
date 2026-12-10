@@ -95,7 +95,6 @@ export function HipsPartsPage() {
           { part: '4. SPARTAN', question: 'How is it made for each site?', shows: 'The same curve on each site\'s own filters: optical depth, factor, status, and the check on the site\'s own data' },
           { part: '5. Earlier results', question: 'What does it change?', shows: 'The saved calibrations, the FTIR level and the MAC, re-read against linearised HIPS' },
           { part: '6. The cost', question: 'What are the downsides, and the fix?', shows: 'What the correction does to noise and uncertainty, and how much less air through the filter would avoid it' },
-          { part: '7. Open', question: 'What is not settled?', shows: 'The limits of a borrowed ceiling, and the pathways that are done, open or blocked' },
         ]} />
 
       <Part>1. Where it is seen: on IMPROVE filters, HIPS falls behind thermal EC as the filter darkens</Part>
@@ -133,10 +132,6 @@ export function HipsPartsPage() {
       <FilterDecimals data={data} ceil={ceil} />
       <VolumeReplay data={data} ceil={ceil} />
       <Borrow from={NETWORK} figures={[{ id: 'h1111-options', about: 'decision' }]} />
-
-      <Part>7. What is not settled</Part>
-      <Borrow from={CLOSURE} figures={[{ id: 'c1110-pathways', about: 'next' }]} />
-      <Borrow from={PROCEDURE} figures={['hp-revisit']} />
     </PageToc>
   )
 }

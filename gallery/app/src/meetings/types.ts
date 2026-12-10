@@ -39,4 +39,6 @@ export interface MeetingSection {
   figures?: (FigureSpec & { sameTableAs?: string })[]
   /** figures side by side on wide screens */
   columns?: 1 | 2
+  /** an overview the reader can do without: the section, figures and all, shows only with Explain on */
+  explain?: boolean
 }

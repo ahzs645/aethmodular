@@ -42,8 +42,8 @@ import {
 
 /**
  * Warren White's patterned-deposit model beside the gallery's saturating curve: whether ours is an extreme version of his,
- * what either does to Addis and the network, how far SPARTAN's unknown support screen matters, and the answers to what
- * Ann asked on 19 Nov 2026, each with the chart that carries it. Model in lib/hipsPattern.ts; data from
+ * what either does to Addis and the network, and how far SPARTAN's unknown support screen matters.
+ * Model in lib/hipsPattern.ts; data from
  * gallery/data/export_hips_warren.py. Account: docs/hips-warren-model-2026-11-24.md.
  */
 const Part = ({ children }: { children: string }) => <h2 className="meeting-section-title">{children}</h2>
@@ -118,9 +118,6 @@ function Body(p: Props) {
     <Factors {...p} site={site} />
     <AgainstHips data={p.data} ceil={p.ceil} cutDefault={String(DEFAULT_CUT)} />
     <CutTable data={p.data} ceil={p.ceil} />
-    <Part>8. What Ann asked on 19 November, and what is left</Part>
-    <Asks drain={p.drain} />
-    <Questions drain={p.drain} />
   </>
 }
 
@@ -593,54 +590,5 @@ function Factors({ data, w, models, site, ceil }: Props & { site: SiteSet }) {
       <Note explain>A cut to quote: below τ {w.cut} use Fabs as reported and state that it may be up to {fmt(100 * (at(full) - 1), 0)} % low on this account (our curve, which is not bounded by the screen, says {fmt(100 * (1 / (1 - w.cut / ceil.ceiling) - 1), 0)} %);
         from {w.cut} to {fmt(w.limit_tau, 2)} Fabs is compromised and a corrected value carries a range; past {fmt(w.limit_tau, 2)} it is shape only. Compromised, not lost: FTIR EC, OC and mass on those filters stand.</Note>
     </ChartFrame>
-  )
-}
-
-// ------------------------------------------------------------------ 7. the asks
-interface Ask { ask: string; answer: ReactNode; chart?: [string, string]; state: 'Done' | 'Open' | 'Later' }
-function Asks({ drain }: { drain: Drain | null }) {
-  const rows: Ask[] = [
-    { ask: 'The bend on all IMPROVE data, not only grouped medians', state: 'Done', chart: ['hl-bend', 'the bend'], answer: 'Every filter shaded, with the medians and a single-filter fit; the table under it refits on every filter and from 10 and 20 µg up. All of them bend.' },
-    { ask: 'How the groups are made, and whether the grouping matters', state: 'Done', chart: ['wp-groups', 'the groups by period'], answer: 'The groups by period and season, every group in every year, the bend in five-year windows, and the same under other groupings.' },
-    { ask: 'Only data in Warren’s trusted range', state: 'Done', chart: ['wp-range', 'trusted samples'], answer: 'Ceiling barely moves; the masked filters that were in are named. Clog flags still to apply.' },
-    { ask: 'The same in Fabs, not τ, for IMPROVE and Addis', state: 'Done', chart: ['hc-fabs', 'in Fabs'], answer: 'Still bends. It is a loading effect, so each sampled volume has its own curve in Fabs.' },
-    { ask: 'Write down the equation', state: 'Done', chart: ['wp-curves', 'the curves'], answer: 'Ours: τ = x / (1 + x/τ∞), x = aL. Warren’s: τ = −ln[h e^(−αx/ω) + (1 − h) e^(−x/ω)], ω = 1 + (α − 1)h. Ours is saturating, not quadratic.' },
-    { ask: 'How did Warren get there, and how did we?', state: 'Done', chart: ['wp-routes', 'the two routes'], answer: 'Step by step, where they use opposite yardsticks, and Warren’s own CSN test rerun on the public pairs.' },
-    { ask: 'Does Warren already say this?', state: 'Done', chart: ['wp-claims', 'claims'], answer: 'Yes (2025). We extend it: darker filters than his, and a bend larger than his screen can make in July to October.' },
-    { ask: 'Where do we start correcting?', state: 'Done', chart: ['wp-factors', 'where to start'], answer: 'τ 0.45 is defensible from Warren’s upper bound; 1.02 is where no bound exists.' },
-    { ask: 'A switch to correct only filters past a τ', state: 'Done', answer: 'Plot, HIPS, Linearised, Apply to: Filters past a τ.' },
-    { ask: 'Addis and Delhi with only the light filters', state: 'Done', chart: ['hc-cut', 'below the cut'], answer: 'Delhi’s light filters need no correction (0.90x + 0.14, MAC 11). Addis has none below the cut.' },
-    { ask: 'How uncertain is the correction?', state: 'Done', chart: ['wp-split', 'the screen split'], answer: 'The ceiling’s interval understates it: the screen question alone moves the Addis MAC from about 6 to 19.' },
-    { ask: 'What is the exponent b, on the plot', state: 'Done', answer: 'b in Fabs ∝ (FTIR EC)^b; 1 is proportional, below 1 is compressed. Defined in the title of the 10 Nov exponent chart; the slide still needs it.' },
-    { ask: 'Say compromised, not lost', state: 'Done', chart: ['wp-factors', 'where to start'], answer: 'Used here; check the deck.' },
-    { ask: 'Name every axis on the slides', state: 'Open', answer: 'The deck is not in the repository.' },
-    { ask: 'Which six urban IMPROVE sites, with a source', state: 'Open', answer: 'Atlanta, Birmingham, Fresno, Phoenix, Pittsburgh, Puget Sound. White (2025) names four collocated with CSN; Murphy et al. (2008) for the rest, to be read.' },
-    { ask: 'Aethalometer at sites not adjusted to FTIR', state: 'Later', answer: 'Deferred a few weeks by Ann.' },
-    { ask: 'Lower the loading without hurting FTIR', state: 'Open', answer: 'Not answered here: needs the FTIR detection limit against volume at Addis.' },
-  ]
-  const color = { Done: '#4f9d69', Open: '#b5446e', Later: INK.muted }
-  return (
-    <ChartFrame id="wp-asks" title="What Ann asked on 19 November, and where each answer is" provenance={<>19 Nov 2026 meeting transcript; <code>docs/hips-bend-checks-2026-11-20.md</code>.</>}>
-      <DataTable rows={rows} rowKey={(r) => r.ask} columns={[
-        { key: 'a', label: 'Asked', value: (r) => <strong>{r.ask}</strong> }, { key: 's', label: 'State', value: (r) => <span style={{ color: color[r.state], fontWeight: 700 }}>{r.state}</span> },
-        { key: 'w', label: 'Answer', value: (r) => r.answer }, { key: 'c', label: 'Chart', value: (r) => (r.chart ? <ToChart id={r.chart[0]}>{r.chart[1]}</ToChart> : '') },
-      ]} />
-      {PRIVATE_BUILD && drain && <Note>Not on Ann's list, and new: the Phoenix drain-disc pairs, <ToChart id="wp-drain">part 4</ToChart>.</Note>}
-    </ChartFrame>
-  )
-}
-
-function Questions({ drain }: { drain: Drain | null }) {
-  return (
-    <section className="panel" id="wp-questions">
-      <header className="frame-head"><div><h2>What would settle it, and who can</h2></div></header>
-      <ul>
-        <li><strong>SPARTAN laboratory:</strong> the support screen's hole share and hole size, flow through the filter, and photographs of a light and a dark Addis deposit. This decides which end of the screen split we are at.</li>
-        <li><strong>Warren:</strong> the amplitude measured on individual IMPROVE deposits; what pattern he expects at SPARTAN's flow; whether the corrected IMPROVE record is out and with which α.</li>
-        {PRIVATE_BUILD && drain && <li><strong>Warren, privately:</strong> are the Phoenix drain-disc deposits really even, and may we use those filters?</li>}
-        <li><strong>CSN, now done for August 2020 on:</strong> the four collocated cities (<ToChart id="wp-csn">Warren’s test</ToChart>). Left to ask: why IMPROVE reads about 10 % above CSN on light filters, and Warren’s own 2019–2022 pairs, which start earlier than EPA’s file.</li>
-        <li><strong>The Addis TOR filters:</strong> a curve fitted on Addis's own filters against thermal EC, which needs no transfer at all.</li>
-      </ul>
-    </section>
   )
 }

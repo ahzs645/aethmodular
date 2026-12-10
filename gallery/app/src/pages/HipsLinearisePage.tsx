@@ -123,7 +123,7 @@ export function useLineariseExport(): { data: Linearise | null; error: string | 
 
 /**
  * Which Addis filters a chart drawn from the linearise table counts, said only when it is not simply all of them:
- * fewer under Exploring, or the Samples left unapplied As presented.
+ * fewer under Exploring, or (only with Explain on) the Samples left unapplied As presented.
  */
 export function LineariseSetNote({ data }: { data: Linearise }) {
   const { filterSet } = useFilterKeep()
@@ -135,10 +135,10 @@ export function LineariseSetNote({ data }: { data: Linearise }) {
   }
   const withEc = data.filters.filter((f) => f.ftir != null).length
   if (withEc < data.filters.length) {
-    return <ChartAside><p className="chart-note excluded-note">As presented: FTIR EC is the published set's ({withEc} of the export's {total} Addis filters with HIPS). Switch the meeting figures to Exploring to fit every filter with an FTIR EC and for Samples → filter set and Filters → excluded to act.</p></ChartAside>
+    return <ChartAside><p className="chart-note excluded-note legend-note">As presented: FTIR EC is the published set's ({withEc} of the export's {total} Addis filters with HIPS). Switch the meeting figures to Exploring to fit every filter with an FTIR EC and for Samples → filter set and Filters → excluded to act.</p></ChartAside>
   }
   if (filterSet === 'all' && mode === 'hide') return null
-  return <ChartAside><p className="chart-note excluded-note">As presented: this chart draws the export's {total} Addis filters with HIPS. Switch the meeting figures to Exploring for Samples → filter set and Filters → excluded to act.</p></ChartAside>
+  return <ChartAside><p className="chart-note excluded-note legend-note">As presented: this chart draws the export's {total} Addis filters with HIPS. Switch the meeting figures to Exploring for Samples → filter set and Filters → excluded to act.</p></ChartAside>
 }
 
 /**

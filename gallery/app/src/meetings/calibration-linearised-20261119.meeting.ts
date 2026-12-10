@@ -30,6 +30,7 @@ export default {
   sections: [
     {
       id: 'glance',
+      explain: true,
       title: 'At a glance: no calibration reaches a slope of 1 at MAC 10, and raw spectra are the ones that stay proportional',
       figures: [
         {

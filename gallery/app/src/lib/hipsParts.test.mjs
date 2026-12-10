@@ -27,7 +27,7 @@ test('every figure the part-by-part page borrows is declared on the meeting page
       checked++
     }
   }
-  assert.ok(checked >= 20)
+  assert.ok(checked >= 15)
 })
 
 test('the bundle text shown under a borrowed figure is a section text of that meeting page', () => {

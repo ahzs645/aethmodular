@@ -18,7 +18,8 @@ import { sameTableFigures } from '@/meetings'
  * The page intro and text-only sections (open items, next steps) are explanation:
  * panels shown only with the header's Explain toggle on. A section with figures
  * shows its title as a heading and puts its text under the first figure's "?"
- * (opened on every chart at once by Explain), with that figure's own description.
+ * (opened on every chart at once by Explain), with that figure's own description. A section marked `explain` is
+ * an overview: it shows, figures and all, only with Explain on.
  */
 export function MeetingSpecPage({ spec }: { spec: MeetingSpec }) {
   // exploring with All filters, a meeting with an all-filters run draws that bundle (text and all) instead
@@ -44,7 +45,7 @@ export function MeetingSpecPage({ spec }: { spec: MeetingSpec }) {
           const figures = s.figures ?? []
           const body = s.text ? <Markdown text={text(s.text)} /> : null
           // a text-only section is a panel of its own; otherwise its text is the first figure's explanation
-          return <div key={s.id} id={`sec-${spec.id}-${s.id}`}>
+          const section = <div key={s.id} id={`sec-${spec.id}-${s.id}`}>
             {figures.length ? <h2 className="meeting-section-title">{s.title}</h2> : <TextPanel title={s.title}>{body}</TextPanel>}
             <div className={s.columns === 2 ? 'figure-pair' : undefined}>
               {figures.map((f, i) => <Figure key={f.id ?? i} {...f} about={i === 0 ? body : undefined}
@@ -52,6 +53,7 @@ export function MeetingSpecPage({ spec }: { spec: MeetingSpec }) {
                   <p key={id} className="chart-note">Compare the same table in <MeetingFigureLink id={id} />.</p>)} />)}
             </div>
           </div>
+          return s.explain ? <ExplainOnly key={s.id}>{section}</ExplainOnly> : section
         })}
       </PageToc>
     </BundleContext.Provider>

@@ -110,7 +110,7 @@ export function ImproveReach({ data, ceil }: { data: Linearise; ceil: Ceil }) {
         { label: 'Addis, darker', value: `${beyond} of ${taus.length}`, sub: `${pct(beyond / taus.length)} of its filters` },
         { label: 'Past any subset', value: `${beyondAny} of ${taus.length}`, sub: `beyond τ ${fmt(reachAny, 2)} · ${pct(beyondAny / taus.length)}` },
       ]} />
-      <Note>So yes: IMPROVE sees the same loss on its own dark filters, against thermal EC. But IMPROVE is mostly rural, and only {(darkest.n / primary.samples * 100).toFixed(1)} % of its samples are in the darkest group. The lightest Addis filter (τ {fmt(Math.min(...taus), 2)}) is already where IMPROVE has lost {pct(1 - response(Math.min(...taus), c) / light)}; the Addis median (τ {fmt(d3.median(taus), 2)}) is at the edge of the all-sites record, and the low-OC/EC and urban subsets reach τ {fmt(reachAny, 2)}. Past the shaded edge the correction rests on the shape of the curve, not on filters.</Note>
+      <Note explain>So yes: IMPROVE sees the same loss on its own dark filters, against thermal EC. But IMPROVE is mostly rural, and only {(darkest.n / primary.samples * 100).toFixed(1)} % of its samples are in the darkest group. The lightest Addis filter (τ {fmt(Math.min(...taus), 2)}) is already where IMPROVE has lost {pct(1 - response(Math.min(...taus), c) / light)}; the Addis median (τ {fmt(d3.median(taus), 2)}) is at the edge of the all-sites record, and the low-OC/EC and urban subsets reach τ {fmt(reachAny, 2)}. Past the shaded edge the correction rests on the shape of the curve, not on filters.</Note>
       <LineariseSetNote data={data} />
     </ChartFrame>
   )
