@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
-import { Segmented } from '@/components/Controls'
+import { Segmented, Toggle } from '@/components/Controls'
 import { HeatMatrix, type MatrixItem, type MatrixLayout } from '@/components/HeatMatrix'
 import { useColourScheme } from '@/lib/colourSchemes'
 import { fmt } from '@/lib/format'
@@ -41,6 +41,9 @@ function pageAlpha(models: Models, drain: Drain | null): { alpha: number; h: num
 
 export function ModelGrid({ models, ceil, site, drain }: { data: Linearise; models: Models; ceil: Ceil; site: SiteSet; drain: Drain | null }) {
   const [metric, setMetric] = useSearchParam<GapMetric>('wp.grid', 'fabs', GAP_METRICS)
+  // The grid is ~900 px tall: it opens on request, while the readouts and the note (the finding) always show.
+  const [shown, setShown] = useSearchParam<'0' | '1'>('wp.grid.open', '0', ['0', '1'])
+  const open = shown === '1'
   const seq = useColourScheme('wp-grid', 'sequential')
   const div = useColourScheme('wp-grid-bend', 'diverging')
   const taus = useMemo(() => site.filters.map((f) => f.tau), [site.filters])
@@ -124,7 +127,7 @@ export function ModelGrid({ models, ceil, site, drain }: { data: Linearise; mode
   const metricLabel = metric === 'fabs' ? 'Gap between the corrected values (RMS, %)' : 'Early-bend gap: variance, White − ours'
   const empty = metric === 'fabs' && table.cells.every((row) => row.every((g) => !usable(g)))
   return (
-    <ChartFrame id="wp-grid" title={`Which α matches which τ∞ — on ${site.name}'s filters, Warren's α ${WHITE_ALPHA} corrects most like our curve at τ∞ ${fmt(tenBest?.value, 2)}; click a cell to draw the page with that pair`}
+    <ChartFrame id="wp-grid" title={`Which α matches which τ∞ — on ${site.name}'s filters, Warren's α ${WHITE_ALPHA} corrects most like our curve at τ∞ ${fmt(tenBest?.value, 2)}${open ? '; click a cell to draw the page with that pair' : ''}`}
       subtitle={metric === 'fabs'
         ? `Rows: White's screen amplitude α on IMPROVE's screen (holes ${IMPROVE_HOLES}). Columns: our ceiling τ∞. Colour: how far apart the two corrections put ${site.name}'s ${taus.length} filters, as the root mean square over the filters of ln(our factor ÷ White's factor), in %; white is the same correction. Empty cells: more than ${fmt(100 * MAX_PAST, 0)} % of the filters are at or past τ∞, where our curve has no answer. The line is the τ∞ that matches each α best (hollow dots: at the edge of the grid or beyond); the ring is what the page draws now. Click a cell to draw the page with that α and τ∞; a row's α or a column's τ∞ picks the best match along it.`
         : `Rows: White's α on IMPROVE's screen (holes ${IMPROVE_HOLES}). Columns: our ceiling τ∞. Colour: White's thickness variance minus ours (2/τ∞): the early bend, reported τ ≈ true − variance × true² ÷ 2, so zero (white) is where both start to bend alike, whatever the site. Blue: ours bends earlier. The line is τ∞ = 2 ÷ White's variance; no pattern on IMPROVE's screen bends as early as τ∞ under ${fmt((2 * IMPROVE_HOLES) / (1 - IMPROVE_HOLES), 2)}. Click a cell to draw the page with that α and τ∞.`}
@@ -134,16 +137,17 @@ export function ModelGrid({ models, ceil, site, drain }: { data: Linearise; mode
         <Segmented label="Colour" value={metric} options={GAP_METRICS} onChange={setMetric}
           optionLabel={(k) => (k === 'fabs' ? 'Corrected values' : 'Early bend')}
           title="Corrected values: how differently the two models correct this site's filters. Early bend: the difference in thickness variance, the same for every site." />
+        <Toggle label="Show the grid" checked={open} onChange={(v) => setShown(v ? '1' : '0')} title="Show the α × τ∞ grid (tall); click a cell in it to draw the page with that pair" />
       </>}>
       {empty || taus.length < 5 ? <Empty>Too few filters with HIPS at this site.</Empty> : <>
-        <HeatMatrix rows={ALPHA_ITEMS} columns={CEIL_ITEMS} cell={cell} color={color} cellLabels="never" cellHeight={17} cellWidth={[16, 34]} gap={0.5}
+        {open && <HeatMatrix rows={ALPHA_ITEMS} columns={CEIL_ITEMS} cell={cell} color={color} cellLabels="never" cellHeight={17} cellWidth={[16, 34]} gap={0.5}
           colLabels="fit" colLabelSize={10.5} rowLabelSize={10.5} rowHeader="White's α" colHeader="Our ceiling τ∞" hover="cross"
           tip={tip} onCell={onCell} onRow={onRow} onCol={onCol} keyboard focusCell={here} center
           ariaLabel={`White's α (${GRID_ALPHAS.length} rows) against our τ∞ (${GRID_CEILINGS.length} columns)`}
           legend={{ scheme: metric === 'fabs' ? seq.scheme : div.scheme, label: metricLabel, format: metric === 'fabs' ? (v) => `${fmt(100 * v, 0)}${v >= FABS_TOP ? '+' : ''}` : (v) => fmt(v, 1), width: 240 }}
           legendItems={[{ label: 'Best τ∞ for each α', color: INK.text, kind: 'line' }, { label: 'The page now', color: C.custom, kind: 'hollow' }]}>
           {overlay}
-        </HeatMatrix>
+        </HeatMatrix>}
         <Readouts items={[
           { label: 'The page now', value: now ? `α ${fmt(now.alpha, 1)}, τ∞ ${fmt(tau, 2)}` : `τ∞ ${fmt(tau, 2)}`, color: C.custom,
             sub: now ? `${metric === 'fabs' ? `${pctOf(nowGap?.rms ?? NaN)} apart` : `variance gap ${fmt(bendGap(now.alpha, tau, now.h), 2)}`}${now.h !== IMPROVE_HOLES ? `, holes ${fmt(now.h, 2)}` : ''}` : 'no screen chosen: pick one here or in Page options' },

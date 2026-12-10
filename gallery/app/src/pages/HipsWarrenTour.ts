@@ -14,7 +14,7 @@ export const WARREN_TOUR: readonly TourStep[] = [
   { target: '#wp-curves', title: 'The same kind of curve, bent further',
     text: `Both models average Beer–Lambert over an uneven deposit. Early on ours bends further than any pattern IMPROVE’s screen can make; past τ 1 it is the gentler, since Warren’s pattern runs into a wall at τ ${limit}.` },
   { target: '#wp-grid', title: 'Which α matches which τ∞',
-    text: 'Every pair of Warren’s amplitude α and our ceiling τ∞, coloured by how differently they correct this site’s filters; the line is the best match for each α. Click a cell to redraw the page with that pair.' },
+    text: 'Every pair of Warren’s amplitude α and our ceiling τ∞, coloured by how differently they correct this site’s filters; the line is the best match for each α. Tick “Show the grid” to open it, then click a cell to redraw the page with that pair.' },
   { target: '#wp-applied', title: 'Applied to Addis',
     text: 'FTIR EC against HIPS BC, as measured and after a correction. Warren’s published α = 10, set on US cities with no Addis data, takes the −6 intercept most of the way to zero.' },
   { target: '#wp-mesh', title: 'Our screen is not IMPROVE’s',
