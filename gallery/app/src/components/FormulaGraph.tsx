@@ -25,7 +25,7 @@ type Outputs = Record<string, number | null>
 
 const loadWidget = () => Promise.all([import('@/vendor/wigglystuff/formula-dag.js'), import('@/vendor/wigglystuff/formula-dag.css')]).then(([m]) => m.default)
 
-export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, label, bands, bandsLabel }: {
+export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, label, bands, bandsLabel, bandsSummary }: {
   dag: FormulaDag
   values?: Values
   onCommit?: (values: Values, outputs: Outputs) => void
@@ -37,6 +37,8 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
   /** a range for some parameters: every value that depends on them is shown with its range under the graph */
   bands?: BandRanges
   bandsLabel?: ReactNode
+  /** the formulas named on the folded ranges' one-line summary (default: all of them); the rest are in the table */
+  bandsSummary?: readonly string[]
 }) {
   const host = useRef<HTMLDivElement>(null)
   const model = useRef<WidgetModel | null>(null)
@@ -112,7 +114,7 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
   return <div className="formula-graph" role="group" aria-label={label}>
     <div ref={host} className="formula-graph-host" />
     {error && <p className="formula-graph-error">{error}</p>}
-    {banded && !error && <FormulaBands dag={dag} bands={ranged} theme={theme} label={bandsLabel} />}
+    {banded && !error && <FormulaBands dag={dag} bands={ranged} theme={theme} label={bandsLabel} summary={bandsSummary} />}
   </div>
 }
 
@@ -124,15 +126,20 @@ const bandNumber = (v: number | null, digits: number) => (v == null ? '—' : v.
  * e.g. τ at or past τ∞) is open on that side and says how much of the range has no value. Folded by default: the
  * summary line gives each value and its range, and the table (with what each is and the strips) opens under it.
  */
-function FormulaBands({ dag, bands, theme, label }: { dag: FormulaDag; bands: Record<string, OutputBand>; theme: 'light' | 'dark'; label?: ReactNode }) {
+function FormulaBands({ dag, bands, theme, label, summary }: {
+  dag: FormulaDag; bands: Record<string, OutputBand>; theme: 'light' | 'dark'; label?: ReactNode; summary?: readonly string[]
+}) {
   const rows = dag.state.formulas.filter((f) => f.name in bands)
   if (!rows.length) return null
+  const lead = summary ? rows.filter((f) => summary.includes(f.name)) : rows
+  const more = rows.length - lead.length
   const rangeText = (b: OutputBand, digits: number) => (b.lo == null || b.hi == null ? 'no value' : `${bandNumber(b.lo, digits)} – ${bandNumber(b.hi, digits)}`)
   return <details className="formula-bands">
     <summary className="formula-bands-summary"><span className="formula-bands-summary-head">Ranges</span>
-      {rows.map((f) => <span key={f.name} className="formula-bands-summary-item">
+      {lead.map((f) => <span key={f.name} className="formula-bands-summary-item">
         <span style={{ color: f.color[theme] }}><Tex>{f.symbol}</Tex></span> {bandNumber(bands[f.name].value, f.digits)} <span className="formula-bands-summary-range">({rangeText(bands[f.name], f.digits)})</span>
       </span>)}
+      {more > 0 && <span className="formula-bands-summary-range">and {more} more</span>}
     </summary>
     {label && <p className="formula-bands-caption">{label}</p>}
     <table className="formula-bands-table">

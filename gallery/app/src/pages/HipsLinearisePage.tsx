@@ -215,10 +215,12 @@ export type Ceil = ReturnType<typeof useCeiling>
  * The IMPROVE ceiling's 90 % interval as a range for an equation graph (components/FormulaGraph `bands`): every value
  * that reads τ∞ is shown with what it becomes from one end of the interval to the other.
  */
-export function ceilingBands(data: Linearise): { bands: Record<string, [number, number]>; bandsLabel: string } | Record<string, never> {
+export function ceilingBands(data: Linearise): { bands: Record<string, [number, number]>; bandsLabel: string; bandsSummary: readonly string[] } | Record<string, never> {
   const lo = data.ceilings.find((k) => k.key === 'lo')?.tau_inf, hi = data.ceilings.find((k) => k.key === 'hi')?.tau_inf
   if (lo == null || hi == null) return {}
-  return { bands: { tinf: [lo, hi] }, bandsLabel: `Each value that reads τ∞, with its range across the IMPROVE ceiling's 90 % interval (τ∞ ${fmt(lo, 2)} to ${fmt(hi, 2)}) and every other number as set on the graph; the strip marks where the value at the chosen τ∞ sits in that range (hollow: outside it).` }
+  return { bands: { tinf: [lo, hi] }, bandsLabel: `Each value that reads τ∞, with its range across the IMPROVE ceiling's 90 % interval (τ∞ ${fmt(lo, 2)} to ${fmt(hi, 2)}) and every other number as set on the graph; the strip marks where the value at the chosen τ∞ sits in that range (hollow: outside it).`,
+    // the factor and the corrected BC on the folded line; u and τ_lin (the steps between) are in the table
+    bandsSummary: ['k', 'bclin'] }
 }
 
 export function CeilingOptions({ ceil }: { ceil: Ceil }) {
