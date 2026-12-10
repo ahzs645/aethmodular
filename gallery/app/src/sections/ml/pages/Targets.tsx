@@ -1,8 +1,5 @@
 import { useMemo } from 'react'
-import { ChartFrame } from '@/components/ChartFrame'
 import { Figure } from '@/components/Figure'
-import { FormulaGraph } from '@/components/FormulaGraph'
-import { carbonGraph, type CarbonStart } from '@/lib/carbonEquations'
 import { f2 } from '@/lib/format'
 import { rmseAtMac, solveHipsMoments, useMac, type HipsMoments } from '@/lib/mac'
 import { num, type Row } from '@/lib/table'
@@ -135,8 +132,6 @@ export function Targets(_props: SectionPageProps) {
       subtitle="A direct TC model and the sum of separate OC and EC models agree to 3 % (cohort) and 0.03 % (full pool) in RMSE, while the predicted EC share of TC has no out-of-site skill: the calibrations track loading through covariance, not the thermal partition. The per-filter crossplots are not saved by the notebook."
       provenance={provenance(data, ['tc_direct_vs_summed'])} />
 
-    <CarbonEquations data={data} />
-
     <Figure kind="intervals" id="ml-targets-delta" data={deltaDist} row="set"
       panels={[{ value: 'mid', lo: 'lo', hi: 'hi', label: 'Δ / EC_TOR (median and IQR)', reference: 0 }, { value: 'neg', label: 'Share with Δ < 0 (%)' }]} labelWidth={400}
       title="The split correction Δ is about 46 % of EC_TOR across IMPROVE, but only 19 % at Adama (ftir_48)"
@@ -233,27 +228,4 @@ export function Targets(_props: SectionPageProps) {
       subtitle="The design companion (no model fitted): a MAC 6 vs MAC 10 EC gap of 2.9–3.7 µg/m³ by season against a paired σ of 0.31 µg/m³ (HIPS 0.29, and the Adama ECTR − ECTT spread 0.10) makes separation easy; seasonal coverage is the binding constraint. Plus six seasonal field blanks and six collocated duplicates. Research → MAC 6 vs 10 has the ftir_16 power curve."
       provenance={provenance(data, ['campaign_allocation', 'campaign_seasons'])} />
   </>
-}
-
-/**
- * The two EC conventions and the composed EC_TOT route as connected equations (lib/carbonEquations), starting on the
- * Lowest-OC/EC cohort's medians (delta_amounts) and ftir_48's error decomposition (composed_error_decomposition).
- */
-function CarbonEquations({ data }: { data: Parameters<typeof rows>[0] }) {
-  const cohort = String(rows(data, 'delta_amounts')[0]?.set ?? 'cohort')
-  const dag = useMemo(() => {
-    const amounts = rows(data, 'delta_amounts')[0], errs = rows(data, 'composed_error_decomposition')[0]
-    if (!amounts || !errs) return null
-    const start = { ec_tor: num(amounts.EC_TOR_median_ug), op_tor: num(amounts.OP_TOR_median_ug), op_tot: num(amounts.OP_TOT_median_ug),
-      mse_tor: num(errs['MSE_EC_TOR_model (= oracle)']), mse_delta: num(errs.MSE_DELTA_model), minus_2cov: num(errs.minus_2cov) }
-    return Object.values(start).every((v) => v != null) ? carbonGraph(start as CarbonStart) : null
-  }, [data])
-  if (!dag) return null
-  return (
-    <ChartFrame id="ml-targets-equations" exportable={false} provenance={<>{provenance(data, ['delta_amounts', 'composed_error_decomposition'])} Formulas: <code>lib/carbonEquations.ts</code>; drawn with wigglystuff’s FormulaDAG (MIT).</>}
-      title="EC_TOR, EC_TOT and Δ as connected equations — drag any amount"
-      subtitle={`Both conventions split the same thermal carbon; they differ only in the pyrolysed carbon OP counted as OC, read by reflectance (TOR) or transmittance (TOT), so EC_TOR − EC_TOT = OP_TOT − OP_TOR = Δ. Starts on the ${cohort} medians (medians do not add exactly). Bottom: ftir_48's composed route EC_TOR − Δ̂, whose error is the two models' errors less twice their covariance; the positive covariance is why composing does no worse than a direct EC_TOT model.`}>
-      <FormulaGraph dag={dag} label="The thermal EC conventions and the pyrolysis correction" />
-    </ChartFrame>
-  )
 }

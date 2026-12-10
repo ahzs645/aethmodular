@@ -44,6 +44,19 @@ const STEP_KEYS = ['1', '2', '3', '4', '5', '6', '7'] as const
  * inversion, the factor, BC, and the noise, each with the numbers of the worked example's filter (`hl.filter`) at the
  * page's ceiling. URL: `hl.der` (the step, 1 to 7) and `hl.der.all`.
  */
+/**
+ * Whether the step-through is shown (Linearise page): folded by default, opened from the curve note under the bend
+ * chart (CurveEquation), and kept in the URL so a link opens it.
+ */
+export function useDerivationOpen(): [boolean, (open: boolean) => void] {
+  const [text, setText] = useSearchParam<'0' | '1'>('hl.der.open', '0', ['0', '1'])
+  return [text === '1', (open) => {
+    setText(open ? '1' : '0')
+    // the frame mounts on this render; bring it into view once it is there
+    if (open) setTimeout(() => document.getElementById('hl-derivation')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }]
+}
+
 export function LineariseDerivation({ data, ceil }: { data: Linearise; ceil: Ceil }) {
   const [id] = useSearchParam<string>('hl.filter', 'ETAD-0019')
   const [stepText, setStep] = useSearchParam<(typeof STEP_KEYS)[number]>('hl.der', '1', STEP_KEYS)

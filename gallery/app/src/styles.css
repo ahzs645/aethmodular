@@ -2337,6 +2337,11 @@ html[data-single='1'] .configuration-section[data-single-path] { border: 0; bord
 .chart-puck:focus-visible .chart-puck-ring, .chart-puck.is-dragging .chart-puck-ring { opacity: 0.9; }
 
 .formula-bands { margin: 10px auto 0; max-width: 820px; }
+.formula-bands-summary { cursor: pointer; font-size: calc(12.5px * var(--text-scale)); color: var(--ink-muted); line-height: 1.7; }
+.formula-bands-summary-head { font-weight: 600; color: var(--ink-text); margin-right: 10px; }
+.formula-bands-summary-item { display: inline-block; margin-right: 14px; color: var(--ink-text); font-family: var(--mono, ui-monospace, monospace); white-space: nowrap; }
+.formula-bands-summary-range { color: var(--ink-muted); }
+.formula-bands[open] > .formula-bands-summary { margin-bottom: 6px; }
 .formula-bands-caption { font-size: calc(11.5px * var(--text-scale)); color: var(--ink-muted); line-height: 1.45; margin: 0 0 4px; }
 .formula-bands-table { width: 100%; border-collapse: collapse; font-size: calc(12.5px * var(--text-scale)); }
 .formula-bands-table thead th { text-align: left; color: var(--ink-muted); font-size: calc(11px * var(--text-scale)); font-weight: 500; padding: 3px 8px; }

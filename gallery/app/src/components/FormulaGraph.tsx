@@ -121,13 +121,20 @@ const bandNumber = (v: number | null, digits: number) => (v == null ? '—' : v.
 /**
  * Each ranged value as a row: its symbol (in its producer's colour, as on the graph), what it is, the value, its range
  * and a small strip with the value's place in the range. A range with samples past the end of a formula (no value,
- * e.g. τ at or past τ∞) is open on that side and says how much of the range has no value.
+ * e.g. τ at or past τ∞) is open on that side and says how much of the range has no value. Folded by default: the
+ * summary line gives each value and its range, and the table (with what each is and the strips) opens under it.
  */
 function FormulaBands({ dag, bands, theme, label }: { dag: FormulaDag; bands: Record<string, OutputBand>; theme: 'light' | 'dark'; label?: ReactNode }) {
   const rows = dag.state.formulas.filter((f) => f.name in bands)
   if (!rows.length) return null
-  return <figure className="formula-bands">
-    {label && <figcaption className="formula-bands-caption">{label}</figcaption>}
+  const rangeText = (b: OutputBand, digits: number) => (b.lo == null || b.hi == null ? 'no value' : `${bandNumber(b.lo, digits)} – ${bandNumber(b.hi, digits)}`)
+  return <details className="formula-bands">
+    <summary className="formula-bands-summary"><span className="formula-bands-summary-head">Ranges</span>
+      {rows.map((f) => <span key={f.name} className="formula-bands-summary-item">
+        <span style={{ color: f.color[theme] }}><Tex>{f.symbol}</Tex></span> {bandNumber(bands[f.name].value, f.digits)} <span className="formula-bands-summary-range">({rangeText(bands[f.name], f.digits)})</span>
+      </span>)}
+    </summary>
+    {label && <p className="formula-bands-caption">{label}</p>}
     <table className="formula-bands-table">
       <thead><tr><th scope="col">Symbol</th><th scope="col">What it is</th><th scope="col" className="num">Now</th><th scope="col" className="num">Range</th><th scope="col" aria-label="Place in the range" /></tr></thead>
       <tbody>{rows.map((f) => {
@@ -135,7 +142,7 @@ function FormulaBands({ dag, bands, theme, label }: { dag: FormulaDag; bands: Re
         const open = b.missing > 0
         const span = b.lo != null && b.hi != null && b.hi > b.lo ? b.hi - b.lo : null
         const at = span != null && b.value != null ? (b.value - b.lo!) / span : null
-        const range = b.lo == null ? 'no value' : `${bandNumber(b.lo, f.digits)} – ${bandNumber(b.hi, f.digits)}`
+        const range = rangeText(b, f.digits)
         return <tr key={f.name} title={open ? `${b.missing} of ${b.samples} points in the range have no value (past the end of the formula)` : undefined}>
           <th scope="row" style={{ color }}><Tex>{f.symbol}</Tex></th>
           <td className="formula-bands-label">{f.label}</td>
@@ -149,5 +156,5 @@ function FormulaBands({ dag, bands, theme, label }: { dag: FormulaDag; bands: Re
         </tr>
       })}</tbody>
     </table>
-  </figure>
+  </details>
 }

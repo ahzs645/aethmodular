@@ -38,7 +38,7 @@ import { ImproveReach, LevelChoices } from '@/pages/HipsCaveats'
 import { DataTable, LINEAR, MEASURED, Readouts, StatOptions } from '@/pages/hipsLineariseParts'
 import { CEILING_RANGE, CENTRAL_CEILING, correction, CUT_MODES, fitAgainstHips, linearBcFrom, linearise, noiseGain, opticalDepth, predictedExponent, previousLoadingGroups, ratioMedians, saturate, SPARTAN_LOADING_MAX_GAP_DAYS, underRead, macForSlopeOne, type CutMode, type LinFilter, type LoadingGroup } from '@/lib/hipsLinearise'
 import { useCeilingPuck } from '@/pages/hipsCeilingPuck'
-import { LineariseDerivation } from '@/pages/HipsDerivation'
+import { LineariseDerivation, useDerivationOpen } from '@/pages/HipsDerivation'
 import { DENSITY_COLOR, DensityCells, fitKey, fitLabel, IMPROVE_DENSITY_COMMAND, PRIMARY_POPULATION, SINGLE_FIT_COLOR, useImproveDensity } from '@/pages/hipsDensity'
 
 export const COMMAND = 'uv run python gallery/data/export_hips_linearise.py'
@@ -182,6 +182,7 @@ export const range = (a: number, b: number, step: number) => Array.from({ length
 export function HipsLinearisePage() {
   const { data, error } = useLineariseExport()
   const ceil = useCeiling(data)
+  const [derivationOpen] = useDerivationOpen()
   if (error || !data) return (
     <ChartFrame id="hl-missing" title="Linearising HIPS at Addis" provenance={WORKFLOW}>
       <LoadState what="the linearisation export" error={error} command={COMMAND} />
@@ -191,8 +192,8 @@ export function HipsLinearisePage() {
     <>
       <CeilingOptions ceil={ceil} />
       <StatOptions />
-      <Bend data={data} ceil={ceil} />
-      <LineariseDerivation data={data} ceil={ceil} />
+      <Bend data={data} ceil={ceil} derivation />
+      {derivationOpen && <LineariseDerivation data={data} ceil={ceil} />}
       <Worked data={data} ceil={ceil} />
       <EquationGraph data={data} ceil={ceil} />
       <CorrectionCurve data={data} ceil={ceil} />
@@ -227,8 +228,13 @@ export function CeilingOptions({ ceil }: { ceil: Ceil }) {
 }
 
 // ------------------------------------------------------------------ 1. the bend
-export function Bend({ data, ceil, improveDefault = 'groups' }: { data: Linearise; ceil: Ceil; improveDefault?: (typeof IMPROVE_BEND_VIEWS)[number] }) {
+export function Bend({ data, ceil, improveDefault = 'groups', derivation = false }: {
+  data: Linearise; ceil: Ceil; improveDefault?: (typeof IMPROVE_BEND_VIEWS)[number]
+  /** offer the step-through derivation from the curve note (the Linearise page, which draws it after this chart) */
+  derivation?: boolean
+}) {
   const [tauText, setTau] = useSearchParam<string>('hl.tau', '0.97')
+  const [derivationOpen, setDerivationOpen] = useDerivationOpen()
   // IMPROVE as its group medians, or every filter as a count grid under them (export_hips_improve_density.py)
   const [improveView, setImproveView] = useSearchParam<(typeof IMPROVE_BEND_VIEWS)[number]>('hl.bend.improve', improveDefault, IMPROVE_BEND_VIEWS)
   const [singleFit, setSingleFit] = useSearchParam<string>('hl.bend.fit', '10/log')
@@ -509,21 +515,28 @@ export function Bend({ data, ceil, improveDefault = 'groups' }: { data: Linearis
           sub: `[${fmt(fit.tau_inf_lo, 2)}, ${fmt(fit.tau_inf_hi, 2)}] · ×${fmt(correction(t, fit.tau_inf), 2)} at τ ${fmt(t, 2)} · ${fit.samples.toLocaleString()} filters` }] : []),
       ]} />
       {everyFilter && !density && <LoadState what="every IMPROVE filter" error={densityError} command={IMPROVE_DENSITY_COMMAND} />}
-      <CurveEquation a={a} ceiling={c} tau={t} unsaturated={primary.unsaturated_fabs_over_ec} />
+      <CurveEquation a={a} ceiling={c} tau={t} unsaturated={primary.unsaturated_fabs_over_ec}
+        derivation={derivation ? { open: derivationOpen, onToggle: () => setDerivationOpen(!derivationOpen) } : undefined} />
       <Note>Set the ceiling under Page options. The noise factor is the slope of the inverse, 1 / (1 − τ/τ∞)². At 70 % of the ceiling it is about 11.{!showImprove && ' The curves and the construction are IMPROVE\'s, fitted on thermal (TOR) EC; SPARTAN is drawn against FTIR EC, so a gap between its filters and the curves is partly the difference between the two ECs.'}</Note></>}
     </ChartFrame>
   )
 }
 
 /** the curve the page linearises with, written out (Ann, 19 Nov 2026: put the equation beside the curve) */
-export function CurveEquation({ a, ceiling, tau, unsaturated }: { a: number; ceiling: number; tau: number; unsaturated: number }) {
+export function CurveEquation({ a, ceiling, tau, unsaturated, derivation }: {
+  a: number; ceiling: number; tau: number; unsaturated: number
+  /** a link that opens (or folds) the step-through derivation drawn after the chart */
+  derivation?: { open: boolean; onToggle: () => void }
+}) {
   const k = correction(tau, ceiling)
   return <div className="chart-note">
     <Eq n={1} label="tau equals a L over one plus a L over tau infinity">{String.raw`\tau = \frac{aL}{1 + aL/\tau_\infty}`}</Eq>
     <p><strong>The curve</strong>, with <Tex>L</Tex> the EC on the filter (µg), <Tex>{String.raw`a = ${fmt(a, 4)}`}</Tex> µg⁻¹ (Fabs ÷ EC of {fmt(unsaturated, 1)} m²/g
     on light filters) and <Tex>{String.raw`\tau_\infty = ${fmt(ceiling, 2)}`}</Tex>. It is proportional on light filters and levels off at <Tex>{String.raw`\tau_\infty`}</Tex> (a saturating curve, not a quadratic).
     Read back through it: expected under-read <Tex>{String.raw`\tau/\tau_\infty`}</Tex>, linearised <Tex>{String.raw`\tau_\mathrm{lin} = \tau/(1 - \tau/\tau_\infty)`}</Tex>, so the factor is <Tex>{String.raw`1/(1 - \tau/\tau_\infty)`}</Tex>.
-    At <Tex>{String.raw`\tau = ${fmt(tau, 2)}`}</Tex>: {Math.round(100 * underRead(tau, ceiling))} % under-read, × {Number.isFinite(k) ? fmt(k, 2) : '—'}.</p>
+    At <Tex>{String.raw`\tau = ${fmt(tau, 2)}`}</Tex>: {Math.round(100 * underRead(tau, ceiling))} % under-read, × {Number.isFinite(k) ? fmt(k, 2) : '—'}.
+    {derivation && <> <button type="button" className="link-btn" aria-expanded={derivation.open} aria-controls="hl-derivation" onClick={derivation.onToggle}>
+      {derivation.open ? 'Hide the derivation' : 'Show the derivation, step by step'}</button></>}</p>
   </div>
 }
 
