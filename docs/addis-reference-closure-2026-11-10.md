@@ -418,7 +418,7 @@ Ranked by how likely each is to change what is carried forward.
 3. **Site-dependent HIPS response.** Why the South African sites, Jaipur and Mexico City stay near-proportional
    at optical depth 0.45, and the Chilean sites do not at 0.2 to 0.4. Aerosol type, deposit pattern and sampler
    are the candidates; the spartan_reference chemistry is in hand.
-3a. **Lot 248 at Addis.** IMPROVE shows no lot effect (section 5), so it is the SPARTAN lot-248 blanks or the
+3a. **Lot 248 at Addis** (run 9 Dec, below). IMPROVE shows no lot effect (section 5), so it is the SPARTAN lot-248 blanks or the
    2022–23 aerosol. The lot's blanks can referee.
 4. **The gain test on spline, VIBES and anchored spectra.** `run_calibration_gain_20261110.py --bundle` on the
    machine that holds the decision bundle. The closeout's saved predictions suggest the baseline changes the
@@ -431,7 +431,7 @@ Ranked by how likely each is to change what is carried forward.
 6. **Done here (section 5):** FTIR against thermal EC on held-out IMPROVE sites; the exponent and the
    linearised fit at every SPARTAN site with potassium as a second instrument; every saved calibration by season.
 7. **PLS on the masked regions** (Ann, 10 Sep) and the raw model without 3600–4000 and below 1425 cm⁻¹ (28 Oct
-   "next"). Still not run; lower priority now that the intercept is not an FTIR quantity.
+   "next"). Run 9 Dec, below; lower priority now that the intercept is not an FTIR quantity.
 8. **Blind three-way split of the Addis test set** (Ann, 25 Aug and 2 Sep). The 73-filter split exists and is
    unscored. It matters only if a calibration chosen on Addis is carried forward.
 9. Smaller items from the meetings that have no result in the repository: absorbance-matched narrow cohorts
@@ -440,6 +440,19 @@ Ranked by how likely each is to change what is carried forward.
 
 Also unused so far: the TOR analyser's own 635 nm laser record for IMPROVE
 (`Improve/IMPROVE_laser-optics-635nm_2026-04-22.xlsx`), a second optical reading on the thermal filter itself.
+
+### Run on 9 December 2026
+
+`research/ftir_hips_chem/open_pathways_20261209.ipynb` (masks: `workflows/masked_region_pls.py`). The table is off the
+gallery's part-by-part page; these are the results.
+
+| Item | Result |
+|---|---|
+| 7. PLS on masked regions, no 3600–4000, no below 1425 (raw spectra, k 18, whole sites held out) | No mask helps. Held-out RMSE 5.67 µg on the full spectrum against 5.75 (Ann's mask) to 6.11; all gain intervals overlap. Addis slope against linearised HIPS is 0.49 on the full spectrum and on Ann's mask, 0.40 to 0.42 without the region below 1425 |
+| 1. Organic deficit, HIPS linearised | Unchanged: partial ρ with carbonyl 0.46 → 0.45 (Dry) and 0.56 → 0.56 (Belg). Not a by-product of the HIPS bend |
+| 3a. Lot 248 | Dec–Mar, lot 248 ÷ lot 251: published FTIR EC ÷ aethalometer 0.83 [0.78, 0.91], linearised HIPS ÷ aethalometer 1.07 [0.93, 1.19]. FTIR is what reads low. On raw spectra at k 18 the gap is 0.92 [0.86, 1.08] against the aethalometer and 0.84 [0.80, 0.95] against linearised HIPS. The lots' blanks read alike (2.28 and 2.21 µg; 5 and 23 blanks). Lot and winter are still confounded |
+
+Items 2 and 3 were answered on 24 Nov to 6 Dec (fire-season TOR; sulfate share), and item 4 on 10 Nov. Item 5 is Ann's decision.
 
 ### Blocked on something not in hand
 
