@@ -18,7 +18,30 @@ oc = page.oc
 
 @pytest.fixture(scope="module")
 def tables():
-    return page.build()
+    # The experimental comparison ships in the public release archive. A source-only
+    # checkout still has all original measurements in the new figure. Extract ONLY
+    # those input columns and rerun every prediction and regression from scratch.
+    base = page.base
+    key = "experimental/hips_ceiling_evidence"
+    read = base.read
+    pairs = pd.DataFrame(read("meetings/" + page.ID)["tables"]["errors"])
+    pairs = pairs.loc[pairs.model.eq("2.26"), ["id", "tau", "observed"]].rename(
+        columns={"observed": "x"}
+    )
+    assert len(pairs) == pairs.id.nunique() == 293
+    sites = [
+        {"code": code, "points": pairs[pairs.id.str.startswith(code + "-")].to_dict("records")}
+        for code in oc.SITE_NAMES
+    ]
+    if (base.DATA / (key + ".json")).is_file():
+        # Reconcile every observed value against the separate archive when available.
+        original = read(key)["aeth"]
+        assert {s["code"]: s["points"] for s in sites} == {s["code"]: s["points"] for s in original}
+        return page.build()
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(base, "read", lambda name: {"aeth": sites} if name == key else read(name))
+        return page.build()
 
 
 def test_fold_excludes_every_member_of_same_month():
