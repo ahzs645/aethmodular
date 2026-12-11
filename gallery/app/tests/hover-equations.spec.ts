@@ -18,13 +18,16 @@ for (const [mode, width] of [['regular', 1440], ['single', 1620], ['phone', 390]
     const row = ['Mixing height', 'Rain', 'Humidity', 'Wind', 'Temperature']
     const column = ['Bega · 87', 'Belg · 89', 'Kiremt · 70']
     const tip = page.locator('.tooltip')
+    // Scrolling dismisses open tooltips. Settle the grid once, then only scroll for offscreen cells.
+    await grid.evaluate(e => e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }))
     for (let i = 0; i < 15; i++) {
       const cell = cells.nth(i)
       const label = await cell.evaluate(e => e.nextElementSibling!.textContent!)
       expect(label.length).toBeGreaterThan(0)
       if (i === 1) expect(label).toBe('-0.55')
-      await cell.evaluate(e => e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }))
-      for (const fraction of mode === 'single' ? [0.5, 0.06, 0.94] : [0.5]) {
+      await cell.scrollIntoViewIfNeeded()
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+      for (const fraction of [0.5, 0.06, 0.94]) {
         const r = (await cell.boundingBox())!
         await page.mouse.move(r.x + r.width * fraction, r.y + r.height * fraction)
         await expect(tip).toContainText(row[Math.floor(i / 3)] + ' · ' + column[i % 3])
