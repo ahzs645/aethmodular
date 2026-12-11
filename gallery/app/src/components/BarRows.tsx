@@ -108,10 +108,14 @@ export function BarRows(p: BarRowsProps) {
     while (s.length > 1 && textWidth(`${s}…`, size, r.labelWeight ?? 400) > cap) s = s.slice(0, -1)
     return { text: `${s.trimEnd()}…`, cut: true, w: cap }
   }), [rows, size, cap])
-  const labelW = Math.max(0, ...labels.map((l) => l.w)) + 8
+  const nameW = Math.max(0, ...labels.map((l) => l.w)) + 8
   const valueOf = (r: BarRow) => (r.valueLabel !== undefined ? r.valueLabel : p.valueLabels === false ? null : fmtV(total(r) ?? 0))
   const tail = (r: BarRow) => [valueOf(r), r.note].filter(Boolean).join('  ')
   const tailW = Math.max(0, ...rows.map((r) => { const t = tail(r); return t ? textWidth(t, 10.5, 400, FONT.mono) + 8 : 0 }))
+  // Left-facing bars print values before the bar. Reserve space between them and the row names.
+  const negativeW = Math.max(0, ...rows.map((r) => !r.segments && (total(r) ?? 0) < 0 && tail(r)
+    ? textWidth(tail(r), 10.5, 400, FONT.mono) + 6 : 0))
+  const labelW = nameW + negativeW
   const domain = useMemo<[number, number]>(() => {
     if (p.domain) return p.domain
     const vals = rows.flatMap((r) => [total(r) ?? 0, ...(r.marks ?? []).map((m) => m.value)])
@@ -120,7 +124,7 @@ export function BarRows(p: BarRowsProps) {
   }, [rows, p.domain, p.max, p.marker])
   // room past the axis end for half its last tick label (centred on the end), when no value labels take it
   const endW = p.axis === false ? 0 : textWidth((p.axis?.format ?? fmtV)(domain[1]), 11) / 2 + 2
-  const pw = Math.max(120, width - labelW - Math.max(tailW, endW) - 8)
+  const pw = Math.max(negativeW ? 96 : 120, width - labelW - Math.max(tailW, endW) - 8)
   const x = useMemo(() => { const s = d3.scaleLinear().domain(domain).range([0, pw]); return p.domain ? s : s.nice() }, [domain, pw, p.domain])
 
   const headH = p.groupLabels ? 22 : 0
@@ -153,7 +157,7 @@ export function BarRows(p: BarRowsProps) {
             return <g key={r.key} transform={`translate(0,${y})`} {...rowTip(r.tip ?? (labels[i].cut ? [r.title ?? r.label] : undefined))}
               onClick={p.onRow ? () => p.onRow!(r) : undefined} style={p.onRow ? { cursor: 'pointer' } : undefined}>
               {(p.zebra && i % 2 === 0) || on ? <rect x={0} y={0} width={labelW + pw} height={rowH} fill={on ? INK.tint : INK.zebra} /> : null}
-              <text x={labelW - 8} y={rowH / 2} dy="0.35em" textAnchor="end" fontSize={size} fontWeight={on ? 650 : r.labelWeight} fontStyle={r.italic ? 'italic' : undefined} fill={r.labelColor ?? INK.text}>{labels[i].text}</text>
+              <text x={nameW - 8} y={rowH / 2} dy="0.35em" textAnchor="end" fontSize={size} fontWeight={on ? 650 : r.labelWeight} fontStyle={r.italic ? 'italic' : undefined} fill={r.labelColor ?? INK.text}>{labels[i].text}</text>
               <g transform={`translate(${labelW},0)`}>
                 {r.segments ? (() => {
                   let acc = 0

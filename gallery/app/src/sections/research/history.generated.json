@@ -41,6 +41,62 @@
   ],
   "records": [
     {
+      "id": "addis_reference_closure_20261110",
+      "title": "Linearising HIPS at Addis: the IMPROVE thermal-EC ceiling and the Addis intercept",
+      "family": "blanks",
+      "source": "docs/addis-reference-closure-2026-11-10.md",
+      "sourceAvailable": true,
+      "sourceDate": "2026-12-09",
+      "tracked": true,
+      "evidence": "documented",
+      "summary": "IMPROVE HIPS optical depth against same-day thermal EC (348,000 samples) bends toward a ceiling of 2.26 [1.82, 2.70]; Addis filters (median 0.97, up to 1.51) sit on the bend. Linearising, tau_lin = tau / (1 - tau/ceiling), moves the Addis Deming fit of published FTIR EC on HIPS BC from 2.31x - 6.17 to 0.55x + 0.01 (intercept +1.59 to -0.97 across the interval), and shrinks the Bega-to-Kiremt swing in FTIR / HIPS within lot 251 from 54 % to 18 %. The ceiling is borrowed from IMPROVE (1.71 for 2015-2025); linearised HIPS is still optical, so the FTIR level and the Addis MAC stay tangled. The gallery page recomputes every fit at the chosen ceiling and reproduces the workflow's saved values.",
+      "caveats": [
+        "IMPROVE HIPS optical depth against same-day thermal EC (348,000 samples) bends toward a ceiling of 2.26 [1.82, 2.70]; Addis filters (median 0.97, up to 1.51) sit on the bend. Linearising, tau_lin = tau / (1 - tau/ceiling), moves the Addis Deming fit of published FTIR EC on HIPS BC from 2.31x - 6.17 to 0.55x + 0.01 (intercept +1.59 to -0.97 across the interval), and shrinks the Bega-to-Kiremt swing in FTIR / HIPS within lot 251 from 54 % to 18 %. The ceiling is borrowed from IMPROVE (1.71 for 2015-2025); linearised HIPS is still optical, so the FTIR level and the Addis MAC stay tangled. The gallery page recomputes every fit at the chosen ceiling and reproduces the workflow's saved values."
+      ],
+      "charts": [
+        {
+          "tab": "meeting",
+          "page": "hips-linearise",
+          "label": "Linearising HIPS at Addis"
+        },
+        {
+          "tab": "meeting",
+          "page": "hips-parts",
+          "label": "HIPS on dark filters, part by part"
+        },
+        {
+          "tab": "meeting",
+          "page": "hips-story",
+          "label": "Linearising HIPS across SPARTAN"
+        },
+        {
+          "tab": "meeting",
+          "page": "seasonal-carbon-20261211",
+          "label": "Seasonal carbon, weather and historical PMF"
+        }
+      ],
+      "evidenceLabel": "artifacts inspected"
+    },
+    {
+      "id": "open_pathways_20261209",
+      "title": "Open pathways, 9 December 2026",
+      "family": "recent",
+      "source": "research/ftir_hips_chem/open_pathways_20261209.ipynb",
+      "sourceAvailable": true,
+      "sourceDate": "2026-12-09",
+      "tracked": true,
+      "evidence": "saved",
+      "summary": "The three rows of the gallery's \"What is not settled\" table that could still be run with the data in hand: 1. Spectral regions: does leaving regions out of the PLS help? 2. Organic deficit: does it survive once HIPS is corrected for loading (τ∞ 2.26)? 3. Lot 248: is it the filter lot that reads low? Addis EC is per filter (µg/m³). HIPS BC is at MAC 10; corrected HIPS is HIPS BC ÷ (1 − τ/2.26).",
+      "caveats": [],
+      "charts": [],
+      "notebook": {
+        "cells": 6,
+        "executed": 6,
+        "outputs": 6,
+        "errors": 0
+      }
+    },
+    {
       "id": "decision_workbook_20261022",
       "title": "What should we do about FTIR EC where the IMPROVE calibration does not transfer? (22 Oct 2026)",
       "family": "recent",
@@ -134,6 +190,11 @@
       "charts": [
         {
           "tab": "meeting",
+          "page": "seasonal-carbon-20261211",
+          "label": "Seasonal carbon, weather and historical PMF"
+        },
+        {
+          "tab": "meeting",
           "page": "vibes-settings-20261116",
           "label": "Which VIBES setting: solver, rank and tau"
         }
@@ -144,38 +205,6 @@
         "outputs": 27,
         "errors": 0
       }
-    },
-    {
-      "id": "addis_reference_closure_20261110",
-      "title": "Linearising HIPS at Addis: the IMPROVE thermal-EC ceiling and the Addis intercept",
-      "family": "blanks",
-      "source": "docs/addis-reference-closure-2026-11-10.md",
-      "sourceAvailable": true,
-      "sourceDate": "2026-11-10",
-      "tracked": true,
-      "evidence": "documented",
-      "summary": "IMPROVE HIPS optical depth against same-day thermal EC (348,000 samples) bends toward a ceiling of 2.26 [1.82, 2.70]; Addis filters (median 0.97, up to 1.51) sit on the bend. Linearising, tau_lin = tau / (1 - tau/ceiling), moves the Addis Deming fit of published FTIR EC on HIPS BC from 2.31x - 6.17 to 0.55x + 0.01 (intercept +1.59 to -0.97 across the interval), and shrinks the Bega-to-Kiremt swing in FTIR / HIPS within lot 251 from 54 % to 18 %. The ceiling is borrowed from IMPROVE (1.71 for 2015-2025); linearised HIPS is still optical, so the FTIR level and the Addis MAC stay tangled. The gallery page recomputes every fit at the chosen ceiling and reproduces the workflow's saved values.",
-      "caveats": [
-        "IMPROVE HIPS optical depth against same-day thermal EC (348,000 samples) bends toward a ceiling of 2.26 [1.82, 2.70]; Addis filters (median 0.97, up to 1.51) sit on the bend. Linearising, tau_lin = tau / (1 - tau/ceiling), moves the Addis Deming fit of published FTIR EC on HIPS BC from 2.31x - 6.17 to 0.55x + 0.01 (intercept +1.59 to -0.97 across the interval), and shrinks the Bega-to-Kiremt swing in FTIR / HIPS within lot 251 from 54 % to 18 %. The ceiling is borrowed from IMPROVE (1.71 for 2015-2025); linearised HIPS is still optical, so the FTIR level and the Addis MAC stay tangled. The gallery page recomputes every fit at the chosen ceiling and reproduces the workflow's saved values."
-      ],
-      "charts": [
-        {
-          "tab": "meeting",
-          "page": "hips-linearise",
-          "label": "Linearising HIPS at Addis"
-        },
-        {
-          "tab": "meeting",
-          "page": "hips-parts",
-          "label": "HIPS on dark filters, part by part"
-        },
-        {
-          "tab": "meeting",
-          "page": "hips-story",
-          "label": "Linearising HIPS across SPARTAN"
-        }
-      ],
-      "evidenceLabel": "artifacts inspected"
     },
     {
       "id": "FlowFix_BeforeAfter_Analysis",
@@ -472,6 +501,11 @@
       "caveats": [],
       "charts": [
         {
+          "tab": "meeting",
+          "page": "seasonal-carbon-20261211",
+          "label": "Seasonal carbon, weather and historical PMF"
+        },
+        {
           "tab": "protocol",
           "page": "season",
           "label": "Season or composition?",
@@ -586,6 +620,11 @@
           "primaryExports": [
             "experimental/fixes.json"
           ]
+        },
+        {
+          "tab": "meeting",
+          "page": "seasonal-carbon-20261211",
+          "label": "Seasonal carbon, weather and historical PMF"
         }
       ],
       "notebook": {

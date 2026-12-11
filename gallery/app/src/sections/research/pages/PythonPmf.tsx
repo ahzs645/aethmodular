@@ -1,3 +1,7 @@
+import { Figure } from '@/components/Figure'
+import { useExport } from '@/lib/data'
+import { FixedSetNote } from '@/lib/markedRows'
+import type { Table } from '@/lib/table'
 import { fmt, pct } from '@/lib/format'
 import type { SectionPageProps } from '../../types'
 import { PageIntro, Waiting } from './spectralCommon'
@@ -42,7 +46,7 @@ export function PythonPmf({ rows, meta }: SectionPageProps) {
         the gallery's HIPS BC, FTIR EC/OC/OM and PM2.5 of the same filters; <strong>8</strong> whether the factors survive changes of loss, blank treatment, baseline and cohort;
         <strong> 9</strong> which filters the PMF holds, and where that disagrees with the gallery's exclusions. Charts 2, 5, 6 and 7 follow Samples (sites, dates, seasons), Filters → excluded and your hand
         exclusions (their statistics are recomputed on the filters in view that count, and equal the package's when every filter counts), and chart 9 lists the filters in view; charts 1, 3, 4 and 8 are the package's saved fits.
-        One case picker in Page options (cohort × loss/preparation) drives charts 1, 2, 4, 6 and 7; chart 6 is Addis only, since the archived solution is.</p>
+        One case picker in Page options (cohort × loss/preparation) drives charts 1, 2, 4, 6 and 7; chart 6 is Addis only, since the archived solution is. Chart 7b uses its own controls and the saved full Addis robust fit.</p>
     </PageIntro>
     <Profiles data={data} c={c} />
     <Contributions data={data} c={c} rows={rows} meta={meta} />
@@ -52,7 +56,29 @@ export function PythonPmf({ rows, meta }: SectionPageProps) {
     <HeldOut data={data} />
     <Archived data={data} c={ce} archived={archived} />
     <Measurements data={data} c={c} rows={rows} meta={meta} />
+    <SeasonalComparison />
     <Sensitivity data={data} />
     <Inventory data={data} rows={rows} meta={meta} />
   </>
+}
+
+function SeasonalComparison() {
+  const { data, error } = useExport<{ schema_version: number; links: Table }>(
+    'research/python_pmf/seasonal_carbon.json',
+    (d) => d.schema_version === 1 && d.links ? null : 'Unexpected seasonal carbon export',
+  )
+  if (!data) return <Waiting error={error} what="the seasonal comparison" exporter="gallery/data/export_meeting_20261211_carbon.py --spectral" />
+  return <Figure kind="heatmap" id="ppmf-seasonal-carbon" data={data.links}
+    title="7b. Which Addis factors track carbon fractions after accounting for the weather?"
+    subtitle="The same robust fit on 246 Addis filters supplies all amplitudes. We matched 245 by filter ID and date, including 102 in the historical PMF and 143 additional filters."
+    row="label" column="outcome" value="rho" valueLabel="Rank correlation" cell={[80, 30]}
+    variants={[{ key: 'sensitivity', label: 'Estimate', choices: [
+      { value: 'point', label: 'All months' },
+      { value: 'min', label: 'Lowest after dropping a month', patch: { value: 'lo' } },
+      { value: 'max', label: 'Highest after dropping a month', patch: { value: 'hi' } },
+    ] }]}
+    choose={[{ column: 'cohort', label: 'Filters' }, { column: 'mode', label: 'Compare', default: 'Month and year plus weather' }]}
+    noteAlways note="This chart uses fixed cohorts and ignores the case and Samples controls. TC is FTIR EC + OC. Each share divides by PM₂.₅. Compare TC share with OC / EC. The low and high estimates omit one calendar month at a time and show sensitivity. Within season and year removes each season’s mean rank in each October–September cycle. Month and year uses each calendar month instead. Plus weather also adjusts for ERA5 humidity, rain, mixing height, temperature and wind. Factors are spectral amplitudes with no verified source names. All groups contributed to the fit. Both products use FTIR spectra."
+    aside={<FixedSetNote what="the saved Addis robust fit and its matched cohorts" />}
+    provenance="The etad246_huber fit, SPARTAN filter measurements and ERA5 sampling windows. Rebuild with uv run aeth gallery rebuild --only research-seasonal-carbon." />
 }

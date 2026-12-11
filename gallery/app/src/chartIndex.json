@@ -1740,6 +1740,158 @@
    "file": "meetings/process-20261110.meeting.ts"
   },
   {
+   "title": "How the carbon fractions and HIPS absorption per unit mass change from Bega",
+   "id": "sc-shares",
+   "component": "bars",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Carbon and measured particle mass on the same filters",
+   "id": "sc-levels",
+   "component": "table",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Do the carbon fractions rise in the same years?",
+   "id": "sc-cycle",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Check the sample counts and medians behind the seasonal comparison",
+   "id": "sc-bases",
+   "component": "table",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Do wetter or less ventilated conditions coincide with more carbon?",
+   "id": "sc-weather-points",
+   "component": "scatter",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Which relationships persist within each season and year?",
+   "id": "sc-weather",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "How closely do weather and carbon move together in each season?",
+   "id": "sc-season-weather",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Check ERA5 against weather from Bole airport",
+   "id": "sc-station",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Does a shallower mixing layer explain the seasonal increase?",
+   "id": "sc-mixing",
+   "component": "table",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "The charcoal and wood-burning factors take a larger share in Kiremt",
+   "id": "sc-profile",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Compare each historical PMF share with carbon on the same 102 filters",
+   "id": "sc-pmf-points",
+   "component": "scatter",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Which PMF relationships remain after accounting for weather?",
+   "id": "sc-pmf",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Source mixture and weather move together",
+   "id": "sc-pmf-weather",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Does one month drive the result?",
+   "id": "sc-stability",
+   "component": "intervals",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Kiremt has the most filters beyond the reference groups",
+   "id": "sc-reach",
+   "component": "bars",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "How many filters would meet the proposed 20% HIPS loss limit?",
+   "id": "sc-volume",
+   "component": "bars",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Site rankings before and after adjusting each filter for HIPS loading",
+   "id": "sc-ranks",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Similar calibration errors can give different Addis EC estimates",
+   "id": "sc-transfer",
+   "component": "scatter",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
+   "title": "Which site medians depend most on the calibration set?",
+   "id": "sc-site-stability",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "seasonal-carbon-20261211",
+   "file": "meetings/seasonal-carbon-20261211.meeting.ts"
+  },
+  {
    "title": "Addis optical BC share is higher than IMPROVE TOR EC share; the measurement bases differ",
    "id": "s1109-ec-share",
    "component": "bars",

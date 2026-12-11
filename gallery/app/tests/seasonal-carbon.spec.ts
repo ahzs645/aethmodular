@@ -1,0 +1,47 @@
+import { expect, test } from '@playwright/test'
+
+const entry = '/#tab=meeting&meeting=seasonal-carbon-20261211'
+
+test('seasonal carbon keeps comparison controls local and restores them on reload', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto(entry)
+  const shares = page.locator('#sc-shares')
+  const volume = page.locator('#sc-volume')
+  const pmf = page.locator('#sc-pmf')
+  const weather = page.locator('#sc-season-weather')
+  const scatter = page.locator('#sc-weather-points')
+  await expect(shares).toContainText('34 %')
+  await expect(page.locator('[id^="sc-"]')).toHaveCount(19)
+  await expect(page.locator('body')).not.toContainText('No rows to draw.')
+  await shares.getByText('1.82 · low', { exact: true }).click()
+  await expect(shares).toContainText('10 %')
+  await expect(volume).toContainText('Kiremt · 33/71')
+  await volume.getByText('3.6 m³', { exact: true }).click()
+  await expect(volume).toContainText('Kiremt · 2/71')
+  await expect(pmf).toContainText('0.51')
+  await pmf.getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Month and year plus weather', exact: true }).click()
+  await expect(pmf).toContainText('0.46')
+  await expect(weather).toContainText('Belg · 89')
+  await weather.getByText('February in dry season', { exact: true }).click()
+  await expect(weather).toContainText('Belg · 61')
+  await scatter.getByText('By season', { exact: true }).click()
+  await scatter.getByText('Mixing height', { exact: true }).click()
+  await scatter.getByRole('combobox', { name: 'Carbon' }).click()
+  await page.getByRole('option', { name: 'OC share', exact: true }).click()
+  await expect(scatter.getByText('FTIR OC / PM₂.₅ (%)', { exact: true })).toHaveCount(3)
+  await page.reload()
+  await expect(volume).toContainText('Kiremt · 2/71')
+  await expect(weather).toContainText('Belg · 61')
+  await page.setViewportSize({ width: 390, height: 840 })
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  const name = shares.getByText('Reported HIPS · Kiremt', { exact: true })
+  const value = shares.getByText('-23 %', { exact: true })
+  await expect.poll(async () => {
+    const a = await name.boundingBox()
+    const b = await value.boundingBox()
+    return !!a && !!b && a.x + a.width <= b.x
+  }).toBe(true)
+  expect(errors).toEqual([])
+})

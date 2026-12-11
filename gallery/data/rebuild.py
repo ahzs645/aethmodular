@@ -140,6 +140,11 @@ class Step:
     check_profile: str = "source"  # minimum check profile: source, public, research
 
 
+CARBON_INPUTS = tuple(repo("gallery/app/public/data/" + path) for path in (
+    "spartan_reference.json", "spartan_map.json", "weather/filters/ETAD.json",
+    "weather/index.json", "hips_linearise/linearise.json", "pmf.json",
+)) + (repo("docs/addis-reference-closure-2026-11-10.json"),)
+
 STEPS: tuple[Step, ...] = (
     # --- network pulls: only with --fetch -------------------------------------------------------------
     Step("aeronet-fetch", "fetch", ("research/ftir_hips_chem/workflows/fetch_aeronet_spartan.py",),
@@ -360,6 +365,16 @@ STEPS: tuple[Step, ...] = (
          "held-out total-OM predictions and QC inventory (its CSV/JSON/NPZ read as data; its code is never run)",
          "research/python_pmf/", (env_root("AETHMODULAR_PYTHON_PMF_DIR", "results/five_factor"),),
          note="AETHMODULAR_PYTHON_PMF_DIR must point at the extracted python_pmf folder (the Drive's Addis_PMF_01/02/03 zips)"),
+    Step("seasonal-carbon", "export", ("gallery/data/export_meeting_20261211_carbon.py",),
+         "Addis seasonal FTIR fractions, historical PMF and weather, HIPS and calibration sensitivity",
+         "meetings/seasonal-carbon-20261211.json",
+         CARBON_INPUTS + (repo("gallery/app/public/data/meetings/vibes-settings-20261116.json"),),
+         ("focus-filters", "spartan-reference", "exclusion-flags", "weather", "hips-linearise")),
+    Step("research-seasonal-carbon", "export", ("gallery/data/export_meeting_20261211_carbon.py", "--spectral"),
+         "Compare Addis carbon with the saved robust Python PMF amplitudes on matching filters",
+         "research/python_pmf/seasonal_carbon.json",
+         CARBON_INPUTS + (repo("gallery/app/public/data/research/python_pmf/python_pmf.json"),),
+         ("seasonal-carbon", "research-python-pmf")),
     Step("baseline-review", "research", ("research/ftir_hips_chem/workflows/run_portable_baseline_review.py",),
          "Existing-data physical-filter, baseline and chronological optical-disagreement diagnostics",
          "research/ftir_hips_chem/output/tables/baseline_review_20261102/",

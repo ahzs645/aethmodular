@@ -256,6 +256,7 @@ gallery/app/public/data/spartan_network/
 # Existing-data baseline investigation: regenerated private Research assets,
 # including signed native spectra and reference-calibration predictions.
 gallery/app/public/data/research/baseline_lab/
+gallery/app/public/data/research/python_pmf/seasonal_carbon.json
 gallery/app/public/data/research/hips_linearise_groups/
 # Unpublished UC Davis experiment (gallery/data/export_hips_warren.py): never commit or publish
 gallery/app/public/data/research/hips_drain_disc/

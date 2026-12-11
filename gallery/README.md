@@ -1,5 +1,11 @@
 # gallery/ — the notebook figure estate, as an interactive gallery
 
+## Seasonal carbon in Addis Ababa
+
+Open **Investigations → Meetings → Dec 11, 2026 · Seasonal carbon**.
+[Results, filter matching, weather adjustment and rebuild commands](../docs/seasonal-carbon-2026-12-11.md)
+also cover the separate Python PMF comparison in Research diagnostics.
+
 ## Optional free-form chart builder
 
 Open **Display and data settings → Interface → Free-form chart builder → On**,
