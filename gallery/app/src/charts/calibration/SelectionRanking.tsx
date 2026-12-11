@@ -85,9 +85,8 @@ export function SelectionRanking({ runs, calib, cohort: sharedCohort }: { runs: 
               })}
               <rect x={0} y={0} width={innerW} height={innerH} fill="transparent"
                 onMouseMove={(e) => {
-                  const b = wrapRef.current!.getBoundingClientRect()
-                  const rk = x.invert(e.clientX - b.left - MARGIN.left)
-                  tip.show(e, [`rank ≈ ${Math.round(rk).toLocaleString()}`, ...shown.map((s) => { const i = d3.bisector((r: number) => r).left(s.rank, rk); return `${s.selection_space}: ${fmt(s.metric[Math.min(i, s.metric.length - 1)], 4)}` })])
+                  const rk = x.invert(d3.pointer(e)[0])
+                  tip.show(e, [`rank ≈ ${Math.round(rk).toLocaleString()}`, ...shown.map((s) => { const i = d3.bisector((r: number) => r).center(s.rank, rk); return `${s.selection_space}: ${fmt(s.metric[Math.min(i, s.metric.length - 1)], 4)}` })])
                 }}
                 onMouseLeave={tip.hide} />
             </g>

@@ -1,5 +1,7 @@
-import { useMemo } from 'react'
-import { ChartFrame, ExplainOnly, Note, Segmented } from '@/components/ChartFrame'
+import { FormulaGraph } from '@/components/FormulaGraph'
+import { hipsResponse, siteFitGraph } from '@/lib/hipsEquations'
+import { useId, useMemo, useState } from 'react'
+import { ChartFrame, ExplainOnly, Note, Segmented, Select } from '@/components/ChartFrame'
 import { FindingsList } from '@/components/Findings'
 import { Tex } from '@/components/Tex'
 import { IntervalStrip, type IntervalBlock } from '@/components/IntervalStrip'
@@ -65,7 +67,6 @@ const BASIS_LABEL: Record<Basis, string> = {
 const basisColor = (b: Basis) => (b === 'IMPROVE' ? INK.accent : b === 'CSN' ? INK.good : INK.negative)
 const ci = (v: Num, lo: Num, hi: Num) => (v == null ? 'none' : `${f2(v)} [${lo == null ? '…' : f2(lo)}, ${hi == null ? 'none' : f2(hi)}]`)
 const macText = (m: Num | undefined) => (m == null ? '—' : m > 200 ? '> 200' : fmt(m, 1))
-const hyper = (x: number, T: number) => x / (1 + x / T)
 
 export function CeilingEvidenceStudy() {
   const { data, state } = useXp<EvidenceData>('hips_ceiling_evidence', 'Which ceiling, and one per site?')
@@ -190,7 +191,27 @@ function Biases({ d }: { d: EvidenceData }) {
   )
 }
 
+function SiteEquations({ site, published }: { site: AethSite; published: number }) {
+  const [id, setId] = useState(site.points[0].id)
+  const p = site.points.find(row => row.id === id) ?? site.points[0]
+  const fit = site.fits.find(row => row.key === site.primary)!
+  const dag = useMemo(() => fit.tau_inf == null ? null : siteFitGraph({
+    load: p.x, slope: fit.a, ceiling: fit.tau_inf, publishedSlope: site.a_published, published,
+  }), [p, fit, site, published])
+  return <>
+    <div className="eq-context">
+      <b>{site.label}</b>
+      <Select label="Filter" options={site.points.map(row => row.id)} value={p.id} onChange={setId} />
+      <span>Observed loading {fmt(p.x, 1)} µg · HIPS τ {fmt(p.tau, 3)}</span>
+    </div>
+    <p className="eq-hint">Compare the two predictions with the observation above. Each curve starts with its own fitted slope. Changing a ceiling here holds that slope fixed.</p>
+    {!site.informative && <p className="eq-limit">This site’s observations span too little optical depth to establish a ceiling. Treat the site fit as exploratory.</p>}
+    {dag ? <FormulaGraph key={p.id} dag={dag} label="HIPS predicted from aethalometer loading" /> : <p>This site has no finite fitted ceiling.</p>}
+  </>
+}
+
 function AethFits({ d }: { d: EvidenceData }) {
+  const curveClip = useId()
   const codes = d.aeth.map((s) => s.code)
   const [code, setCode] = useSearchParam<string>('ce-aeth.site', 'ETAD', codes)
   const s = d.aeth.find((x) => x.code === code) ?? d.aeth[0]
@@ -201,19 +222,21 @@ function AethFits({ d }: { d: EvidenceData }) {
   const points = s.points.map((p) => ({ x: p.x, y: p.tau, id: p.id, color: INK.negative, r: 2.6, tip: [p.id, `aethalometer loading ${fmt(p.x, 1)} µg`, `HIPS τ ${fmt(p.tau, 3)}`] }))
   const curves = [
     { key: 'line', color: INK.identity, dash: '3 3', y: (x: number) => f.a * x, label: 'no bend (fitted a)' },
-    ...(f.tau_inf != null ? [{ key: 'fit', color: INK.text, dash: undefined, y: (x: number) => hyper(f.a * x, f.tau_inf!), label: `fitted, τ∞ ${f2(f.tau_inf)}` }] : []),
-    { key: 'pub', color: INK.accent, dash: '6 3', y: (x: number) => hyper(s.a_published * x, T), label: `published τ∞ ${f2(T)}, a refitted` },
+    ...(f.tau_inf != null ? [{ key: 'fit', color: INK.text, dash: undefined, y: (x: number) => hipsResponse(f.a * x, f.tau_inf!), label: `fitted, τ∞ ${f2(f.tau_inf)}` }] : []),
+    { key: 'pub', color: INK.accent, dash: '6 3', y: (x: number) => hipsResponse(s.a_published * x, T), label: `published τ∞ ${f2(T)}, a refitted` },
   ]
   const ymax = Math.max(...s.points.map((p) => p.tau)) * 1.15
   return (
-    <ChartFrame id="ce-aeth" source={source('AethFits')} provenance={runLine(d)}
+    <ChartFrame id="ce-aeth" equations={s.points.length > 0 && <SiteEquations key={s.code} site={s} published={T} />} source={source('AethFits')} provenance={runLine(d)}
       title="Against the aethalometers, site by site: HIPS τ on the aethalometer’s loading"
       subtitle={`x: aethalometer BC over each filter’s window × the filter’s sampled volume (µg at the instrument’s own MAC; a is free, so only linearity matters). y: HIPS optical depth τ. Black: τ = aL/(1 + aL/τ∞) fitted, 90 % from ${d.settings.n_boot.toLocaleString()} filter resamples; blue dashed: the published ${f2(T)} with this site’s a; grey: no bend. A site whose τ stays under ${d.settings.tau_informative} cannot identify a ceiling.`}
       controls={<Segmented label="Site" value={code} options={codes} optionLabel={(k) => d.aeth.find((x) => x.code === k)!.label.split(' (')[0]} onChange={setCode} />}>
       <Scatter points={points} xLabel="aethalometer BC × volume (µg, instrument MAC)" yLabel="HIPS optical depth τ" maxSide={420} xDomain={[0, xmax]} yDomain={[0, ymax]} nice={false}
-        over={({ x, y }) => <g pointerEvents="none">{curves.map((cv) => (
-          <path key={cv.key} d={xs.map((v, i) => `${i ? 'L' : 'M'}${x(v)},${y(Math.min(cv.y(v), ymax))}`).join('')} fill="none" stroke={cv.color} strokeWidth={cv.key === 'fit' ? 2 : 1.4} strokeDasharray={cv.dash} />
-        ))}</g>} />
+        over={({ x, y, iw, ih }) => <g pointerEvents="none">
+          <defs><clipPath id={curveClip}><rect width={iw} height={ih} /></clipPath></defs>
+          {curves.map((cv) => (
+            <path clipPath={`url(#${curveClip})`} key={cv.key} d={xs.map((v, i) => `${i ? 'L' : 'M'}${x(v)},${y(cv.y(v))}`).join('')} fill="none" stroke={cv.color} strokeWidth={cv.key === 'fit' ? 2 : 1.4} strokeDasharray={cv.dash} />
+          ))}</g>} />
       <div className="closeout-table-scroll" role="region" aria-label="Aethalometer fits" tabIndex={0}>
         <table className="census-table" data-export="text">
           <thead><tr><th>BC used</th><th>k</th><th>τ∞ [90 %]</th><th>log-log slope</th><th>rms (log)</th></tr></thead>

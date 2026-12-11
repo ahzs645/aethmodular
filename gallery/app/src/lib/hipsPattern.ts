@@ -24,7 +24,7 @@ export const WHITE_ALPHA = 10
 /** an amplitude large enough to draw "fully pixelated" (nothing between the dots) */
 export const FULL_ALPHA = 1e9
 
-const omega = (alpha: number, h: number) => 1 + (alpha - 1) * h
+export const omega = (alpha: number, h: number) => 1 + (alpha - 1) * h
 /** the optical depth HIPS reports for a two-zone deposit of mean density x */
 export function twoZone(x: number, alpha: number, h: number = IMPROVE_HOLES): number {
   const w = omega(alpha, h)

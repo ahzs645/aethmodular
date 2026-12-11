@@ -133,7 +133,7 @@ function SpecPanel(props: Props & {
       ctx.putImageData(img,0,0); return canvas.toDataURL()
     })
   }, [file, indices, plotW, curveOnly, props.heat, theme])
-  const locate = (e: React.MouseEvent<SVGRectElement>) => Math.min(n - 1, Math.max(0, Math.floor(x.invert(e.clientX - e.currentTarget.getBoundingClientRect().left))))
+  const locate = (e: React.MouseEvent<SVGRectElement>) => Math.min(n - 1, Math.max(0, Math.floor(x.invert(d3.pointer(e)[0]))))
   const count = indices.filter(i => highlighted[i]).length
   return <g transform={`translate(${props.xOffset},${props.yOffset})`} data-selection={props.name}>
     <text x={0} y={-22} fontSize={11.5} fontWeight={600} fill={props.color}>{clipText(props.name, plotW, { size: 11.5, weight: 600, minChars: 10 })}<title>{props.name}</title></text>

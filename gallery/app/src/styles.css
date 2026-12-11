@@ -2318,6 +2318,40 @@ html[data-single='1'] .configuration-section[data-single-path] { border: 0; bord
 @media (max-width: 900px) { .question-workspace { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- Equation graphs (components/FormulaGraph, the vendored FormulaDAG): the widget's own surface and ink follow the page */
+/* Chart equations share their inputs between the graph and the step-by-step views. */
+.eq-launch { color: var(--accent); white-space: nowrap; }
+.eq-launch > span:first-child { font-family: Georgia, serif; font-style: italic; font-weight: 700; }
+.eq-dialog { display: flex; flex-direction: column; width: min(1180px, 100vw - 32px); max-height: calc(100dvh - 32px); overflow: hidden;
+  border: 1px solid var(--ink-border); border-radius: 12px; box-shadow: 0 18px 80px #0003; color: var(--ink-text); background: var(--ink-panel); }
+.eq-dialog > header { padding: 16px 20px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--ink-border); }
+.eq-dialog > header p, .eq-hint { margin: 5px 0 0; font-size: calc(13px * var(--text-scale)); line-height: 1.5; color: var(--ink-axis); }
+.eq-dialog-body { padding: 14px 20px 20px; overflow: auto; min-height: 0; overscroll-behavior: contain; }
+.eq-context, .eq-inputs, .eq-flow { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; font-size: calc(13px * var(--text-scale)); }
+.eq-context { padding: 12px; background: var(--ink-sea); border-radius: 6px; font-variant-numeric: tabular-nums; }
+.eq-options { margin: 12px 0; }
+.eq-options .control, .eq-options .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; }
+.eq-options .seg button { min-height: 32px; padding-inline: 12px; }
+.formula-graph-host[hidden] { display: none; }
+.eq-inputs { margin: 12px 0; padding: 12px; background: var(--ink-page); border: 1px solid var(--ink-grid); border-radius: 8px; align-items: flex-end; }
+.eq-input { display: flex; flex-direction: column; gap: 5px; flex: 1 1 135px; min-width: 0; font-size: calc(12px * var(--text-scale)); }
+.eq-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 410px), 1fr)); gap: 12px; }
+.eq-step { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border: 1px solid var(--ink-border); border-radius: 8px; background: var(--ink-panel); }
+.eq-step-label { font-size: calc(14px * var(--text-scale)); font-weight: 600; }
+.eq-step-explain, .eq-limit { color: var(--ink-axis); font-size: calc(13px * var(--text-scale)); line-height: 1.5; }
+.eq-result, .eq-step-explain { margin-top: auto; }
+.eq-limit { color: var(--ink-warn); }
+.eq-math { overflow-x: auto; padding: 2px; }
+.eq-math .katex-display { width: max-content; margin: 6px auto; }
+.eq-flow { gap: 6px; }
+.eq-flow > span, .eq-flow > strong, .eq-result { font-variant-numeric: tabular-nums; border-radius: 5px; padding: 6px 9px; background: var(--ink-page); }
+.eq-flow > strong, .eq-result { color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--ink-panel)); }
+.eq-flow small { font-size: 0.92em; }
+@media (max-width: 720px) {
+  .eq-launch-label { display: none; }
+  .eq-dialog > header, .eq-dialog-body, .eq-step { padding: 12px; }
+  .eq-options .seg button { flex: 1 1 auto; padding-inline: 8px; }
+  .eq-input { flex-basis: 110px; }
+}
 .formula-graph { margin-top: 8px; }
 .formula-graph-host .formula-dag, .formula-graph-host .formula-dag.formula-dag--dark { --fd-ink: var(--ink-text); --fd-muted: var(--ink-muted); --fd-accent: var(--accent);
   --fd-surface: var(--ink-panel); font-family: var(--font); }

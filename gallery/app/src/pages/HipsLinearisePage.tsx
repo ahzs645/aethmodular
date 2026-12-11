@@ -13,7 +13,7 @@ import { ScatterPlot, type ScatterPoint, type ScatterScales } from '@/components
 import { ScrubField } from '@/components/ScrubField'
 import { StepButton } from '@/components/StepButton'
 import { useChartGrouping } from '@/components/GroupingDialog'
-import { FormulaGraph } from '@/components/FormulaGraph'
+import { HipsFormulaGraph } from '@/components/HipsFormulaGraph'
 import { Eq, Tex } from '@/components/Tex'
 import { useExport, useLoaded } from '@/lib/data'
 import { loadSpartanIndex } from '@/lib/spartan'
@@ -212,7 +212,7 @@ export function HipsLinearisePage() {
 export type Ceil = ReturnType<typeof useCeiling>
 
 /**
- * The IMPROVE ceiling's 90 % interval as a range for an equation graph (components/FormulaGraph `bands`): every value
+ * The IMPROVE ceiling's 90 % interval as a range for an equation graph (components/HipsFormulaGraph `bands`): every value
  * that reads τ∞ is shown with what it becomes from one end of the interval to the other.
  */
 export function ceilingBands(data: Linearise): { bands: Record<string, [number, number]>; bandsLabel: string; bandsSummary: readonly string[] } | Record<string, never> {
@@ -422,7 +422,7 @@ export function Bend({ data, ceil, improveDefault = 'groups', derivation = false
     ? `SPARTAN groups use the IMPROVE loading bins and FTIR EC from the previous eligible date at that site, within ${SPARTAN_LOADING_MAX_GAP_DAYS} days. If several filters share that date, their median sets the bin. Click a square to see its filters by site.`
     : 'Each SPARTAN dot is an individual filter. FTIR EC loading is the reported concentration multiplied by sampled volume. Click a dot to open its filter record.'
   return (
-    <ChartFrame id="hl-bend" title={!canonical ? `The bend, other axes — ${bendLabel(yKey, network)} against ${bendLabel(xKey, network)}, ${network === 'Both' ? 'IMPROVE and SPARTAN' : network}`
+    <ChartFrame id="hl-bend" equations={<EquationGraph data={data} ceil={ceil} local />} title={!canonical ? `The bend, other axes — ${bendLabel(yKey, network)} against ${bendLabel(xKey, network)}, ${network === 'Both' ? 'IMPROVE and SPARTAN' : network}`
       : network === 'IMPROVE' ? 'The bend — HIPS optical depth against thermal EC on the filter, IMPROVE 2005–2025'
       : bothNetworks ? 'The bend — HIPS optical depth against EC on the filter, IMPROVE and SPARTAN'
       : 'The bend — HIPS optical depth against FTIR EC on the filter, SPARTAN'}
@@ -609,10 +609,15 @@ function LoadingGroupDrawer({ network, details, data, onClose, pending, onOpenFi
 }
 
 // ------------------------------------------------------------------ 2. one filter, step by step
-export function Worked({ data, ceil }: { data: Linearise; ceil: Ceil }) {
+function useWorkedFilter(data: Linearise) {
   const sorted = useMemo(() => [...data.filters].filter((f) => f.ftir != null).sort((p, q) => p.tau - q.tau), [data])
   const [id, setId] = useSearchParam<string>('hl.filter', 'ETAD-0019')
   const f = sorted.find((r) => r.id === id) ?? sorted[Math.floor(sorted.length / 2)]
+  return { sorted, f, setId }
+}
+
+export function Worked({ data, ceil }: { data: Linearise; ceil: Ceil }) {
+  const { sorted, f, setId } = useWorkedFilter(data)
   const A = data.deposit_area_cm2, MAC = data.mac, c = ceil.ceiling
   const fabs = f.hips_bc * MAC, V = f.volume_m3, r = f.tau / c, ok = r < 1
   const tl = linearise(f.tau, c), fl = (tl * 100 * A) / V, bcl = fl / MAC, L = tl / data.a_per_ug
@@ -629,7 +634,7 @@ export function Worked({ data, ceil }: { data: Linearise; ceil: Ceil }) {
     { step: 'Noise', what: 'dτ_lin/dτ', value: ok ? `±0.02 in τ becomes ±${fmt(0.02 * noiseGain(f.tau, c), 3)} in τ_lin (absolute × ${fmt(noiseGain(f.tau, c), 1)}, relative × ${fmt(1 / (1 - r), 2)})` : '—' },
   ]
   return (
-    <ChartFrame id="hl-worked" title="One Addis filter through every step — from reported BC to linearised BC, at the chosen ceiling"
+    <ChartFrame id="hl-worked" equations={<EquationGraph data={data} ceil={ceil} local />} title="One Addis filter through every step — from reported BC to linearised BC, at the chosen ceiling"
       subtitle="Pick a filter (sorted by optical depth). Every number is recomputed from its HIPS value and sampled volume at the ceiling set in Page options. Because V, A and MAC cancel in the ratio, linearising BC is the same multiplication as linearising τ."
       provenance={PROVENANCE} exportable={false}
       controls={<Select label="Filter" value={f.id} options={sorted.map((r) => r.id)} onChange={setId}
@@ -643,22 +648,25 @@ export function Worked({ data, ceil }: { data: Linearise; ceil: Ceil }) {
 }
 
 /**
- * Every equation of the worked example as one graph (lib/hipsEquations, components/FormulaGraph): an arrow from the
+ * Every equation of the worked example as one graph (lib/hipsEquations, components/HipsFormulaGraph): an arrow from the
  * formula that makes a quantity to each place it is used, our ceiling and White's screen side by side. It starts on the
  * worked example's filter; dragging τ∞ here sets the page's own ceiling, and the page's ceiling moves it.
  */
-export function EquationGraph({ data, ceil }: { data: Linearise; ceil: Ceil }) {
-  const [id] = useSearchParam<string>('hl.filter', 'ETAD-0019')
-  const f = data.filters.find((r) => r.id === id) ?? data.filters[0]
+export function EquationGraph({ data, ceil, local }: { data: Linearise; ceil: Ceil; local?: boolean }) {
+  const { f } = useWorkedFilter(data)
   const dag = useMemo(() => readingGraph({ hips_bc: f.hips_bc, volume_m3: f.volume_m3, mac: data.mac, area: data.deposit_area_cm2, ceiling: CENTRAL_CEILING }),
     [f.hips_bc, f.volume_m3, data.mac, data.deposit_area_cm2])
-  const shown = Math.round(ceil.ceiling * 100) / 100
+  const shown = ceil.ceiling
   const values = useMemo(() => ({ tinf: shown }), [shown])
+  if (local) return <>
+    <p className="eq-hint">Worked filter {f.id} · HIPS BC {fmt(f.hips_bc, 3)} µg/m³ · sampled volume {fmt(f.volume_m3, 4)} m³. Compare a ceiling correction with White’s screen model.</p>
+    <HipsFormulaGraph dag={dag} values={values} label={`The HIPS reading equations for ${f.id}`} />
+  </>
   return (
     <ChartFrame id="hl-equations" exportable={false} provenance={<>Formulas and values from <code>lib/hipsEquations.ts</code> (the page's own <code>lib/hipsLinearise.ts</code>, White's screen from <code>lib/hipsPattern.ts</code>); drawn with wigglystuff's FormulaDAG (MIT).</>}
       title="The same steps as connected equations — drag any number and everything downstream follows"
       subtitle={`Starts on ${f.id}, the filter above. An arrow runs from the formula that makes a quantity to each place it is used; hover a formula to light up what it depends on and what depends on it. Left: our ceiling τ∞. Right: White et al.'s (2025) screen α. Dragging τ∞ here sets the page's ceiling.`}>
-      <FormulaGraph dag={dag} values={values} label={`The HIPS reading equations for ${f.id}`}
+      <HipsFormulaGraph dag={dag} values={values} label={`The HIPS reading equations for ${f.id}`}
         {...ceilingBands(data)}
         onCommit={(v) => { if (Number.isFinite(v.tinf) && Math.abs(v.tinf - shown) > 1e-9) ceil.applyCustom(v.tinf) }} />
     </ChartFrame>
@@ -745,7 +753,7 @@ export function CorrectionCurve({ data, ceil }: { data: Linearise; ceil: Ceil })
   const at = (k: number) => median(shown.map((f) => correction(f.tau, k)).filter(Number.isFinite))
   const heaviest = shown.reduce((m, f) => (f.tau > m.tau ? f : m), shown[0])
   return (
-    <ChartFrame id="hl-correction" title="The correction is small for light filters and large for Addis — correction factor against measured optical depth, every Addis filter with a sampled volume"
+    <ChartFrame id="hl-correction" equations={<EquationGraph data={data} ceil={ceil} local />} title="The correction is small for light filters and large for Addis — correction factor against measured optical depth, every Addis filter with a sampled volume"
       subtitle={`τ_lin / τ = 1 / (1 − τ/τ∞) against measured τ. The dots are the ${shown.length} Addis filters with a published FTIR EC. Click a dot to open its filter record. Most SPARTAN sites sit to the left of 0.5, where the factor is under 1.3; Addis sits where the curve steepens. Drag the handle on the curve (or focus it and use the arrow keys) to pull the curve to another ceiling; on release every chart on the page follows.`}
       provenance={PROVENANCE}>
       <CorrectionPlot points={points} ceiling={c} lo={lo} hi={hi} median={med} medianLabel={`Addis median τ ${fmt(med, 2)} → × ${fmt(mc, 2)}`} lightBox over={puck.over} />
@@ -866,7 +874,7 @@ export function AgainstHips({ data, ceil, cutDefault = '' }: { data: Linearise; 
   })
   const story = addis && yKey === 'ftir'
   return (
-    <ChartFrame id="hl-against-hips" title={story ? 'Stretch the HIPS axis back out and the negative intercept disappears — SPARTAN published FTIR EC against HIPS BC, Addis Ababa'
+    <ChartFrame id="hl-against-hips" equations={<EquationGraph data={data} ceil={ceil} local />} title={story ? 'Stretch the HIPS axis back out and the negative intercept disappears — SPARTAN published FTIR EC against HIPS BC, Addis Ababa'
       : `Stretch the HIPS axis back out — ${yKey === 'ftir' ? 'SPARTAN published FTIR EC' : 'PM2.5 mass'} against HIPS BC, ${siteName}`}
       subtitle={`${cut != null ? `Shown: only filters with HIPS optical depth τ below ${fmt(cut, 2)}, ${shown.length} of ${nAll}. ` : ''}${from != null ? `Corrected: only filters at or past τ ${fmt(from, 2)} (${shown.filter((f) => f.tau >= from).length} of ${shown.length}); lighter ones keep HIPS as measured${mode === 'excess' ? `, and each corrected filter takes only the part of its factor beyond the cut's (its factor ÷ ${fmt(correction(from, c), 2)}), so there is no step` : `, which puts a step of ×${fmt(correction(from, c), 2)} at the cut`}. ` : ''}The ${shown.length} ${siteName.split(',')[0]} filters keep the same ${yName} on the y-axis. In Both, each filter appears at its measured and linearised HIPS BC where available. The Deming fits use λ = ${lambda}${lambda === 1 && addis ? ' (the closure λ is for FTIR EC)' : lambda === 1 ? ' (the closure λ was set for Addis, so it is not reused here)' : ''}, with linearisation at the page’s selected ceiling.${addis ? '' : ` HIPS BC is the public Fabs ÷ MAC ${data.mac}, optical depth from Fabs × sampled volume.`}`}
       provenance={<>{PROVENANCE}{!addis && <> Other sites: <code>spartan_reference.json</code> (public FTIR EC, HIPS Fabs, sampled volume, PM2.5).</>}</>}
@@ -960,7 +968,7 @@ export function SeasonLot({ data, ceil }: { data: Linearise; ceil: Ceil }) {
   const bega = by('Bega', '251'), kiremt = by('Kiremt', '251')
   const swing = (k: 'measured' | 'linearised') => (bega && kiremt ? kiremt[k] / bega[k] - 1 : NaN)
   return (
-    <ChartFrame id="hl-season" title="Most of the seasonal swing was loading, not FTIR — median FTIR EC ÷ HIPS BC by season and filter lot"
+    <ChartFrame id="hl-season" equations={<EquationGraph data={data} ceil={ceil} local />} title="Most of the seasonal swing was loading, not FTIR — median FTIR EC ÷ HIPS BC by season and filter lot"
       subtitle="Kiremt filters are the darkest, so they are the most compressed. Against HIPS as measured, FTIR looked like it changed a lot by season; linearised, most of that goes. Absolute levels drop because linearised HIPS is larger, so compare the spread, not the position. Recomputed at the chosen ceiling."
       provenance={PROVENANCE}>
       <IntervalStrip blocks={[{ key: 's', rows: groups.map((g) => ({

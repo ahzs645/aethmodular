@@ -37,7 +37,7 @@ export default {
       id: 'carbon', title: '1. Carbon makes up more of the particle mass in Kiremt', text: '@carbon',
       figures: [
         {
-          kind: 'bars', id: 'sc-shares', table: 'change', label: 'label', value: 'change', color: 'Season',
+          kind: 'bars', id: 'sc-shares', equations: 'hips-shares', table: 'change', label: 'label', value: 'change', color: 'Season',
           title: 'How the carbon fractions and HIPS absorption per unit mass change from Bega',
           choose: [cohort, ceiling], sort: 'none', format: 'pct', xLabel: 'Change from the Bega median',
           subtitle: 'Each filter supplies EC, OC and HIPS divided by its own PM₂.₅ mass. Only adjusted HIPS changes with the assumed ceiling.',
@@ -64,7 +64,7 @@ export default {
           noteAlways: true, note: 'The record spans December 2022 to March 2026. Blank cells have no samples. Check coverage before comparing years. Only six filters represent Kiremt 2025.',
         },
         {
-          kind: 'table', id: 'sc-bases', table: 'change', choose: [cohort, ceiling],
+          kind: 'table', id: 'sc-bases', equations: 'hips-shares', table: 'change', choose: [cohort, ceiling],
           title: 'Check the sample counts and medians behind the seasonal comparison',
           columns: [{ key: 'measure', label: 'Measure' }, { key: 'bega_n', format: 'int', label: 'Bega n' }, { key: 'ref', format: 'f3', label: 'Bega' },
             { key: 'Season' }, { key: 'n', format: 'int' }, { key: 'median', format: 'f3', label: 'Median' }, { key: 'change', format: 'pct', label: 'Change' }],
@@ -89,13 +89,13 @@ export default {
           noteAlways: true, note: 'Points show filter measurements and ERA5 window means from the Copernicus Climate Change Service via Open-Meteo. Mixing height is estimated from a grid over complex terrain.',
         },
         {
-          ...heat, kind: 'heatmap', id: 'sc-weather', table: 'weather', choose: [adjusted],
+          ...heat, kind: 'heatmap', id: 'sc-weather', equations: 'rank-correlation', table: 'weather', choose: [adjusted],
           title: 'Which relationships persist within each season and year?',
           subtitle: 'Rank correlations with carbon fractions, carbon concentrations and total PM₂.₅. Each row includes its filter count.',
           noteAlways: true, note: calendar + ' TC means EC + OC. EC, OC and PM₂.₅ are concentrations. The weather variables co-vary.',
         },
         {
-          kind: 'heatmap', id: 'sc-season-weather', table: 'seasonal_weather', row: 'variable', column: 'group', value: 'rho',
+          kind: 'heatmap', id: 'sc-season-weather', equations: 'rank-correlation', table: 'seasonal_weather', row: 'variable', column: 'group', value: 'rho',
           title: 'How closely do weather and carbon move together in each season?',
           cell: [78, 28], valueLabel: 'Rank correlation',
           choose: [{ column: 'outcome', label: 'Carbon or PM' }, { ...adjusted, default: 'Within month and year' },
@@ -137,13 +137,13 @@ export default {
           noteAlways: true, note: pmf,
         },
         {
-          ...heat, kind: 'heatmap', id: 'sc-pmf', table: 'pmf', choose: [{ ...adjusted, default: 'Plus weather' }],
+          ...heat, kind: 'heatmap', id: 'sc-pmf', equations: 'rank-correlation', table: 'pmf', choose: [{ ...adjusted, default: 'Plus weather' }],
           title: 'Which PMF relationships remain after accounting for weather?',
           subtitle: 'Compare pooled and adjusted rank correlations, or inspect one season at a time. The row labels include filter counts.',
           noteAlways: true, note: calendar + ' ' + weather + ' The PMF and carbon products share FTIR information. The historical factors describe shares of the modeled mixture.',
         },
         {
-          ...heat, kind: 'heatmap', id: 'sc-pmf-weather', table: 'pmf_weather', row: 'variable', choose: [adjusted],
+          ...heat, kind: 'heatmap', id: 'sc-pmf-weather', equations: 'rank-correlation', table: 'pmf_weather', row: 'variable', choose: [adjusted],
           title: 'Source mixture and weather move together',
           subtitle: 'Rank correlations on the 102 historical filters. “Mixing height” means the ERA5 boundary-layer height.',
           noteAlways: true, note: 'Weather can affect emissions, dilution and removal at the same time. These associations cannot separate those mechanisms.',
@@ -169,7 +169,7 @@ export default {
           noteAlways: true, note: '247 Addis HIPS filters. One Kiremt filter lacks paired PM₂.₅ and EC and is absent from the carbon analysis.',
         },
         {
-          kind: 'bars', id: 'sc-volume', table: 'volume', label: 'label', color: 'Season', value: 'rate', format: 'pct', domain: [0, 1],
+          kind: 'bars', id: 'sc-volume', equations: 'hips-volume', table: 'volume', label: 'label', color: 'Season', value: 'rate', format: 'pct', domain: [0, 1],
           title: 'How many filters would meet the proposed 20% HIPS loss limit?',
           choose: [{ column: 'volume', label: 'Volume', default: '1.8 m³' }, ceiling], xLabel: 'Share with modeled loss ≤ 20%',
           subtitle: 'Replay the same 247 filters at a new air volume. Actual volumes have a median of 7.2 m³. Counts show qualifying filters over total filters.',

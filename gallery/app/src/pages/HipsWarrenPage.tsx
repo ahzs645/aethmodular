@@ -4,7 +4,7 @@ import { XAxis, YAxis } from '@/components/Axes'
 import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
 import { ColorLegend } from '@/components/ColorLegend'
 import { Segmented } from '@/components/Controls'
-import { FormulaGraph } from '@/components/FormulaGraph'
+import { HipsFormulaGraph } from '@/components/HipsFormulaGraph'
 import { LoadState } from '@/components/ExportState'
 import { HeatCell } from '@/components/HeatCell'
 import { IntervalStrip, type IntervalMark } from '@/components/IntervalStrip'
@@ -69,15 +69,16 @@ export function HipsWarrenPage() {
  * filter to what HIPS reports, and the ceiling whose early bend matches White's at this α. τ∞ is the page's ceiling
  * both ways, as on the Linearise page.
  */
-function CurveEquations({ ceil, data }: { ceil: Ceil; data: Linearise }) {
-  const dag = useMemo(() => curveGraph({ a_per_ug: data.a_per_ug, area: data.deposit_area_cm2, ceiling: CENTRAL_CEILING }), [data.a_per_ug, data.deposit_area_cm2])
-  const shown = Math.round(ceil.ceiling * 100) / 100
+function CurveEquations({ ceil, data, local }: { ceil: Ceil; data: Linearise; local?: boolean }) {
+  const dag = useMemo(() => curveGraph({ a_per_ug: data.a_per_ug, area: data.deposit_area_cm2, ceiling: CENTRAL_CEILING, maxCeiling: CEILING_RANGE[1] }), [data.a_per_ug, data.deposit_area_cm2])
+  const shown = ceil.ceiling
   const values = useMemo(() => ({ tinf: shown }), [shown])
+  if (local) return <HipsFormulaGraph dag={dag} values={values} label="HIPS depth under both deposit models" />
   return (
     <ChartFrame id="wp-equations" exportable={false} provenance={<>Formulas and values from <code>lib/hipsEquations.ts</code> (our curve, <code>lib/hipsLinearise.ts</code>; White's screen, <code>lib/hipsPattern.ts</code>); drawn with wigglystuff’s FormulaDAG (MIT).</>}
       title="Both curves as connected equations — drag the EC, the ceiling or α"
       subtitle="From TOR EC on the filter to what HIPS reports under each deposit model. Near zero both bend by their thickness variance, τ ≈ x − σ²x²/2, so the early bend compares on one number: τ∞ eq is the ceiling whose early bend equals White's at this α. Dragging τ∞ here sets the page's ceiling.">
-      <FormulaGraph dag={dag} values={values} label="Our curve and White's screen, from EC on the filter to HIPS"
+      <HipsFormulaGraph dag={dag} values={values} label="Our curve and White's screen, from EC on the filter to HIPS"
         onCommit={(v) => { if (Number.isFinite(v.tinf) && Math.abs(v.tinf - shown) > 1e-9) ceil.applyCustom(Math.min(CEILING_RANGE[1], Math.max(CEILING_RANGE[0], v.tinf))) }} />
     </ChartFrame>
   )
@@ -228,7 +229,7 @@ function Picture({ ceil, models }: Props) {
 }
 
 // ------------------------------------------------------------------ 2b. the curves, and how each fits IMPROVE
-function Curves({ w, ceil, models, drain }: Props) {
+function Curves({ data, w, ceil, models, drain }: Props) {
   const list = models.models.filter((m) => m.key !== 'custom' || models.key === 'custom')
   const lines = ({ x, y, iw, ih }: ScatterScales) => {
     const xs = range(0, 3, 0.02)
@@ -259,7 +260,7 @@ function Curves({ w, ceil, models, drain }: Props) {
   const fits = w.fits, best = Math.min(...fits.map((f) => f.aic))
   const freeH = fits.find((f) => f.key === 'free_h')!
   return (
-    <ChartFrame id="wp-curves" title="Ours is the same kind of curve as Warren's, bent further, with every month in, than IMPROVE's own screen can bend it — early on it is the more extreme, past τ 1 it is the gentler"
+    <ChartFrame id="wp-curves" equations={<CurveEquations data={data} ceil={ceil} local />} title="Ours is the same kind of curve as Warren's, bent further, with every month in, than IMPROVE's own screen can bend it — early on it is the more extreme, past τ 1 it is the gentler"
       subtitle={`Left: the optical depth HIPS reports against the true one, for each model; the shaded band is our ceiling's 90 % interval. Right: how far the IMPROVE group medians (TOR EC, filters of the standard ${fmt(3.53, 2)} cm² area) sit from each model once its absorption per EC is fitted. The thickness variance is one number for the early bend of any of them: reported τ ≈ true − variance × true² ÷ 2.`}
       provenance={<><code>{WARREN_FILE}</code> (<code>gallery/data/export_hips_warren.py</code>); {PAPER}.</>}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'center' }}>

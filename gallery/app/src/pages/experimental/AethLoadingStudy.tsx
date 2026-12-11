@@ -182,10 +182,14 @@ function Page({ d }: { d: LoadingData }) {
  * k and the one k Kyan holds for the record, with the same 1/(1 − k·ATN) form as the HIPS factor. With the export, its
  * k is the page's k: dragging it here picks "your k", and choosing a k on the page moves it.
  */
-function LoadingEquations({ m }: { m?: Loading }) {
+function LoadingEquations({ m, local }: { m?: Loading; local?: boolean }) {
   const dag = useMemo(() => loadingGraph(), [])
-  const k = m && m.mode !== 'instrument' && Number.isFinite(m.k) ? Math.round(m.k * 1e4) / 1e4 : null
+  const k = m && m.mode !== 'instrument' && Number.isFinite(m.k) ? m.k : null
   const values = useMemo(() => (k != null ? { k } : undefined), [k])
+  if (local) return <>
+    <p className="eq-hint">Illustrative minute with two spots. {k == null ? 'The fixed-k comparison starts at 0.005.' : 'The fixed-k comparison starts at the chart’s setting.'}</p>
+    <FormulaGraph dag={dag} values={values} label="The aethalometer loading-correction equations" />
+  </>
   return (
     <ChartFrame id="xk-equations" exportable={false} provenance={<>Formulas and values from <code>lib/aethEquations.ts</code>; drawn with wigglystuff’s FormulaDAG (MIT). The starting minute is illustrative: both spots see BC 6 µg/m³ and k 0.005, spot 2 takes a quarter of the flow.</>}
       title="The loading correction as connected equations — drag any number"
@@ -242,7 +246,7 @@ function Criteria({ m }: { m: Loading }) {
   })
   const markers = presetMarkers(m)
   return (
-    <ChartFrame id="xk-criteria" source={source('Criteria')} provenance={runLine(m)}
+    <ChartFrame id="xk-criteria" equations={<LoadingEquations m={m} local />} source={source('Criteria')} provenance={runLine(m)}
       title="Three ways to choose k, and where each one lands"
       subtitle={`Left: correlation of corrected BC with ATN1 over every minute (Kyan’s test; the instrument’s own BCc gives ${fmt(cd.corr_instrument, 3)}). Middle: BC just after a tape advance over just before (5–15 min each side, median and interquartile band); 1 means the loading effect is gone. Right: correlation of the FTIR EC residuals (OLS of EC on BC) with each filter’s mean ATN1, over ${m.counted.length} filters${m.nOut ? `, ${m.nOut} left out by Filters → excluded` : ''}. The first two use no FTIR.`}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
@@ -294,7 +298,7 @@ function Denominator({ m }: { m: Loading }) {
   ]
   const pct = (v: number) => `${(100 * v).toFixed(1)} %`
   return (
-    <ChartFrame id="xk-den" source={source('Denominator')} provenance={runLine(m)}
+    <ChartFrame id="xk-den" equations={<LoadingEquations m={m} local />} source={source('Denominator')} provenance={runLine(m)}
       title="The denominator 1 − k·ATN1, minute by minute"
       subtitle={`Kyan’s rules for a sane correction: it should not more than triple BC (denominator under ⅓), shrink it (over 1) or flip its sign (under 0). With the instrument’s own K: ${pct(instShare.neg)} of minutes flip sign, ${pct(instShare.over1)} shrink and ${pct(instShare.triple)} more than triple.${ours ? ` With ${kLabel(m)}: ${pct(ours.triple / ours.total)} more than triple and ${pct(ours.out / ours.total)} are past a factor of 10 and left out; ${pct(ours.kept / ours.total)} sit at ATN1 ≤ ${atnMin}, keep BC1 and are not drawn.` : ''}`}>
       <SweepPlot series={series} xLabel="1 − k·ATN1 (1 = no correction)" yLabel="share of minutes per 0.01" xDomain={[-1, 2]} xMarkers={[{ at: 0, label: 'sign flips' }, { at: 1 / 3, label: '× 3' }, { at: 1, label: 'none' }]} height={240} />
@@ -330,7 +334,7 @@ function Cross({ m }: { m: Loading }) {
   })
   const fit = ols(points.map((p) => p.x), points.map((p) => p.y))
   return (
-    <ChartFrame id="xk-cross" source={source('Cross')} provenance={runLine(m)}
+    <ChartFrame id="xk-cross" equations={<LoadingEquations m={m} local />} source={source('Cross')} provenance={runLine(m)}
       title={m.yKey === 'ec' ? 'FTIR EC against aethalometer BC on each filter’s window' : 'HIPS BC against aethalometer BC on each filter’s window'}
       subtitle={`Aethalometer ${m.ch} BC averaged over each filter’s own sampling window (half its minutes needed), with ${kLabel(m)}. ${fit ? `OLS, as in Kyan’s deck: ${f3(fit.slope)}x ${fit.intercept >= 0 ? '+' : '−'} ${f2(Math.abs(fit.intercept))}, r ${f3(fit.r)}, n ${fit.n}.` : ''} The fits drawn follow the gallery’s estimator settings. The aethalometer’s cross-section is not a filter MAC, so a slope off 1 is a scale, not an error.${onHips ? ` HIPS BC is Fabs ÷ MAC ${fmt(mac.mac, 1)} (Plot → MAC)${lin ? `, linearised ${view.model === 'alpha' ? `through White’s screen at α ${fmt(view.alpha, 1)}` : `at τ∞ ${fmt(view.ceiling, 2)}`}${view.scope === 'past' ? ` from τ ${fmt(view.cut, 2)}` : ''} with τ = Fabs × sampled volume ÷ 353 (Plot → HIPS)${dropped ? `; ${dropped} filter${dropped === 1 ? '' : 's'} without a volume${view.model === 'alpha' ? '' : ' or past the ceiling'} drop out` : ''}` : view.ceiling != null ? `; ${SITE_LABEL[m.siteKey] ?? m.siteKey} is outside the HIPS view’s sites, so as measured` : ', as measured (Plot → HIPS linearises it)'}.` : ''}`}
       controls={<Segmented label="y" value={m.yKey} options={['ec', 'hips'] as const} optionLabel={(o) => (o === 'ec' ? 'FTIR EC' : 'HIPS BC')} onChange={m.setY} />}>
@@ -362,7 +366,7 @@ function Table({ m }: { m: Loading }) {
   })
   const bold = (key: string) => key === m.mode || (m.mode === 'instrument' && key === 'instrument')
   return (
-    <ChartFrame id="xk-table" source={source('Table')} provenance={runLine(m)}
+    <ChartFrame id="xk-table" equations={<LoadingEquations m={m} local />} source={source('Table')} provenance={runLine(m)}
       title="Every choice of k on the same filters"
       subtitle={`The layout of Kyan’s results table (slide 9), with the tape-advance step added. FTIR EC on aethalometer ${m.ch} BC, OLS, ${m.counted.length} filters with both. The row the page uses is in bold.`}>
       <div className="closeout-table-scroll" role="region" aria-label="k choices" tabIndex={0}>
@@ -390,7 +394,7 @@ function TimeSeries({ m }: { m: Loading }) {
     { id: 'ec', label: 'FTIR EC', color: INK.negative, points: pts((i) => f.ec[i]), marks: true, line: false, r: 2.5 },
   ]
   return (
-    <ChartFrame id="xk-time" source={source('TimeSeries')} provenance={runLine(m)}
+    <ChartFrame id="xk-time" equations={<LoadingEquations m={m} local />} source={source('TimeSeries')} provenance={runLine(m)}
       title="Filter by filter through the record"
       subtitle={`Aethalometer ${m.ch} BC over each filter’s window, as the instrument reported it and with ${kLabel(m)}, beside FTIR EC. Kyan’s point: the diurnal shape hardly moves, but the filter-day levels do.`}>
       <SweepPlot series={series} xScale="time" xLabel="filter start" yLabel="µg/m³" height={260} />
@@ -411,7 +415,7 @@ function Diurnal({ m }: { m: Loading }) {
     ...(m.mode !== 'instrument' ? [{ id: 'k', label: kLabel(m), color: INK.accent, points: hours.map((h) => ({ x: h, y: atK(h) })), width: 1.8 }] : []),
   ]
   return (
-    <ChartFrame id="xk-diurnal" source={source('Diurnal')} provenance={runLine(m)}
+    <ChartFrame id="xk-diurnal" equations={<LoadingEquations m={m} local />} source={source('Diurnal')} provenance={runLine(m)}
       title="Hour of day: the loading correction scales the day, it doesn’t reshape it"
       subtitle={`Mean ${m.ch} BC by local hour over the whole record.`}>
       <SweepPlot series={series} xLabel="hour of day (local)" yLabel="µg/m³" xDomain={[0, 23]} height={240} />
@@ -448,7 +452,7 @@ function SameAsHips({ m }: { m: Loading }) {
     { id: 'a10', label: 'HIPS, White’s screen α 10', color: RESEARCH_SERIES[0], width: 1.6, dash: '5 3', points: screen(10) },
   ]
   return (
-    <ChartFrame id="xk-hips" source={source('SameAsHips')} provenance={runLine(m)}
+    <ChartFrame id="xk-hips" equations={<LoadingEquations m={m} local />} source={source('SameAsHips')} provenance={runLine(m)}
       title="The same idea as the HIPS correction: how much of each new bit of soot still registers"
       subtitle={`Both instruments read less of each new increment as the deposit darkens. For the aethalometer that share is 1 − k·ATN1, up to the 99th percentile of ATN1 here (${fmt(atnTop, 0)}). For HIPS it is the slope of the reported optical depth against the true one. The x axes are not the same quantity: ATN includes the tape’s own multiple scattering, and HIPS removes scattering with its reflectance reading, so compare shapes, not values.${m.mode === 'instrument' ? ' The aethalometer line uses the median K while the page is on the instrument’s own K.' : ''}`}>
       <SweepPlot series={series} xLabel="darkness: ATN1/100 (aethalometer), reported τ (HIPS)" yLabel="share of a new increment registered" yDomain={[0, 1.05]} xDomain={[0, T]} height={260} />

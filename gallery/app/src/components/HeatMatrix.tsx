@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type SVGProps } from 'react'
+import { pointer } from 'd3'
 import { ColorLegend } from '@/components/ColorLegend'
 import type { SchemeChoice } from '@/components/ColourSchemePicker'
 import { HeatCellBody } from '@/components/HeatCell'
@@ -320,9 +321,10 @@ export function HeatMatrix(p: HeatMatrixProps) {
 
   // ---- one pointer handler for every cell
   const at = (e: MouseEvent): [number, number] | null => {
-    const box = bgRef.current?.getBoundingClientRect()
-    if (!box) return null
-    const i = rowAt(tops, ch, e.clientY - box.top), j = colAt(nC, cw, e.clientX - box.left)
+    // Cell geometry lives in the translated SVG group. Single-chart mode can zoom
+    // the entire frame, so distances in viewport pixels are not cell coordinates.
+    const [x, y] = pointer(e, e.currentTarget)
+    const i = rowAt(tops, ch, y), j = colAt(nC, cw, x)
     return i < 0 || j < 0 || !grid[i]?.[j] ? null : [i, j]
   }
   const tipOf = (i: number, j: number): TipBody => {
@@ -354,8 +356,11 @@ export function HeatMatrix(p: HeatMatrixProps) {
   const keyShow = (ij: [number, number]) => {
     hover.set(ij)
     const body = tipOf(ij[0], ij[1])
-    const box = bgRef.current?.getBoundingClientRect()
-    if (box) tip.showAt(box.left + ij[1] * cw + cw / 2, box.top + tops[ij[0]] + ch, body)
+    const matrix = bgRef.current?.getScreenCTM()
+    if (matrix) {
+      const pos = new DOMPoint((ij[1] + 0.5) * cw, tops[ij[0]] + ch).matrixTransform(matrix)
+      tip.showAt(pos.x, pos.y, body)
+    }
     if (liveRef.current) liveRef.current.textContent = Array.isArray(body) ? body.join('. ') : `${labelOf(R[ij[0]])}, ${labelOf(C[ij[1]])}`
   }
   const startCell = (): [number, number] => {

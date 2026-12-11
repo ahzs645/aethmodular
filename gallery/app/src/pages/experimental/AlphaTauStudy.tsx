@@ -5,11 +5,11 @@ import { Key } from '@/components/Key'
 import { ScrubField } from '@/components/ScrubField'
 import { Marker } from '@/components/RefLines'
 import { Def, Defs, Eq, Tex } from '@/components/Tex'
-import { FormulaGraph } from '@/components/FormulaGraph'
+import { HipsFormulaGraph } from '@/components/HipsFormulaGraph'
 import { ScatterPlot, type ScatterPoint, type ScatterScales } from '@/components/ScatterPlot'
 import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
 import { f2, fmt, pct, signed } from '@/lib/format'
-import { curveGraph } from '@/lib/hipsEquations'
+import { curveGraph, hipsResponse as curveAt } from '@/lib/hipsEquations'
 import { CENTRAL_CEILING } from '@/lib/hipsLinearise'
 import { IMPROVE_HOLES, inverse, pixelationLimit, twoZone } from '@/lib/hipsPattern'
 import { RESEARCH_SERIES } from '@/lib/palettes'
@@ -56,7 +56,6 @@ const POP_LABEL: Record<string, string> = { meeting_rural: 'Rural as in the meet
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 // ------------------------------------------------------------------ the two families (lib/hipsPattern for White's)
-const curveAt = (x: number, ceiling: number) => (Number.isFinite(ceiling) ? x / (1 + x / ceiling) : x)
 /** White's screen; alpha = ∞ is the fully pixelated deposit */
 const screenAt = (x: number, alpha: number) => (Number.isFinite(alpha) ? twoZone(x, alpha) : -Math.log(IMPROVE_HOLES * Math.exp(-x / IMPROVE_HOLES) + 1 - IMPROVE_HOLES))
 /** the scale a in model(a x) that fits the medians best (golden section on log a), and the RMS of the log residuals */
@@ -140,54 +139,59 @@ function Equations({ d }: { d: AlphaTau }) {
   const graph = useMemo(() => curveGraph({ a_per_ug: d.settings.a_per_ug, area: d.settings.area_cm2, ceiling: CENTRAL_CEILING }), [d.settings.a_per_ug, d.settings.area_cm2])
   return (
     <ChartFrame id="xat-equations" source={source('Equations')} exportable={false}
-      title="The two equations, side by side"
-      subtitle="Both say HIPS reads −ln of the light getting through, averaged over a deposit that is not evenly thick, so thick places hide absorption. They differ in how uneven the deposit is.">
-      <div className="math-columns">
-        <div>
-          <strong>Ours (the gallery’s curve)</strong>
-          <Eq n={1} label="tau equals x over one plus x over tau infinity">{T`\tau = \frac{x}{1 + x/\tau_\infty}`}</Eq>
-          <Eq n={2} label="x equals a times L">{T`x = a\,L`}</Eq>
-          <Defs>
-            <Def sym={T`\tau`}>the optical depth HIPS reports, <Tex>{T`F_\mathrm{abs}\,V/(100\,A)`}</Tex>, with <Tex>V</Tex> the sampled volume and <Tex>A</Tex> the deposit area.</Def>
-            <Def sym="L">TOR EC on the filter, µg.</Def>
-            <Def sym="a">absorption per µg of EC on light filters, {d.settings.a_per_ug} µg<sup>−1</sup> ({fmt(sigma, 1)} m²/g on a {d.settings.area_cm2} cm² deposit).</Def>
-            <Def sym="x">the optical depth if every µg of EC were read the same way (an evenly spread deposit).</Def>
-            <Def sym={T`\tau_\infty`}>our ceiling: the optical depth the curve approaches and never reaches. Smaller <Tex>{T`\tau_\infty`}</Tex>, stronger loading effect.</Def>
-          </Defs>
-          <p className="math-aside">Deposit: clumps scattered at random (a Poisson number of clumps of random thickness), thickness variance <Tex>{T`\sigma^2 = 2/\tau_\infty`}</Tex>.</p>
+      title="How screen contrast and the HIPS ceiling change optical depth"
+      subtitle="Start with TOR EC on a filter. Compare the optical depth each model predicts for the same deposit mass. Derivation gives both models side by side and explains when their early bends match.">
+      <HipsFormulaGraph dag={graph} label="The forward HIPS curve under both deposit models" reference={<>
+        <div className="math-columns">
+          <div>
+            <strong>Ours (the gallery’s curve)</strong>
+            <Eq n={1} label="tau equals x over one plus x over tau infinity">{T`\tau = \frac{x}{1 + x/\tau_\infty}`}</Eq>
+            <Eq n={2} label="x equals a times L">{T`x = a\,L`}</Eq>
+            <Defs>
+              <Def sym={T`\tau`}>the optical depth HIPS reports, <Tex>{T`F_\mathrm{abs}\,V/(100\,A)`}</Tex>, with <Tex>V</Tex> the sampled volume and <Tex>A</Tex> the deposit area.</Def>
+              <Def sym="L">TOR EC on the filter, µg.</Def>
+              <Def sym="a">absorption per µg of EC on light filters, {d.settings.a_per_ug} µg<sup>−1</sup> ({fmt(sigma, 1)} m²/g on a {d.settings.area_cm2} cm² deposit).</Def>
+              <Def sym="x">the optical depth if every µg of EC were read the same way (an evenly spread deposit).</Def>
+              <Def sym={T`\tau_\infty`}>our ceiling: the optical depth the curve approaches and never reaches. Smaller <Tex>{T`\tau_\infty`}</Tex>, stronger loading effect.</Def>
+            </Defs>
+            <p className="math-aside">Deposit: clumps scattered at random (a Poisson number of clumps of random thickness), thickness variance <Tex>{T`\sigma^2 = 2/\tau_\infty`}</Tex>.</p>
+          </div>
+          <div>
+            <strong>White et al. (2025), Eq. 15</strong>
+            <Eq n={3} label="tau equals minus the natural log of h e to the minus alpha x over omega plus one minus h times e to the minus x over omega">
+              {T`\tau = -\ln\!\left[h\,e^{-\alpha x/\omega} + (1-h)\,e^{-x/\omega}\right]`}
+            </Eq>
+            <Eq n={4} label="omega equals one plus alpha minus one times h">{T`\omega = 1 + (\alpha - 1)\,h`}</Eq>
+            <Defs>
+              <Def sym="x">the same <Tex>{T`x = a\,L`}</Tex> as in ours: the optical depth of an evenly spread deposit.</Def>
+              <Def sym="h">the share of the filter over the support screen’s holes, {h} on IMPROVE’s screen.</Def>
+              <Def sym={T`\alpha`}>White’s screen contrast: how many times thicker the deposit is over the holes than between them. <Tex>{T`\alpha = 1`}</Tex> is an even deposit.</Def>
+              <Def sym={T`\omega`}>keeps the mean thickness at 1, so both curves start with slope 1.</Def>
+            </Defs>
+            <p className="math-aside">As <Tex>{T`\alpha \to \infty`}</Tex> (fully pixelated), <Tex>{T`\tau`}</Tex> cannot pass <Tex>{T`-\ln(1-h) = ${fmt(pixelationLimit(), 3)}`}</Tex>, the pixelation limit.
+              Thickness variance <Tex>{T`\sigma^2 = h(1-h)(\alpha-1)^2/\omega^2`}</Tex>, at most <Tex>{T`(1-h)/h = ${fmt((1 - h) / h, 2)}`}</Tex>.</p>
+          </div>
         </div>
-        <div>
-          <strong>White et al. (2025), Eq. 15</strong>
-          <Eq n={3} label="tau equals minus the natural log of h e to the minus alpha x over omega plus one minus h times e to the minus x over omega">
-            {T`\tau = -\ln\!\left[h\,e^{-\alpha x/\omega} + (1-h)\,e^{-x/\omega}\right]`}
-          </Eq>
-          <Eq n={4} label="omega equals one plus alpha minus one times h">{T`\omega = 1 + (\alpha - 1)\,h`}</Eq>
-          <Defs>
-            <Def sym="x">the same <Tex>{T`x = a\,L`}</Tex> as in ours: the optical depth of an evenly spread deposit.</Def>
-            <Def sym="h">the share of the filter over the support screen’s holes, {h} on IMPROVE’s screen.</Def>
-            <Def sym={T`\alpha`}>White’s screen contrast: how many times thicker the deposit is over the holes than between them. <Tex>{T`\alpha = 1`}</Tex> is an even deposit.</Def>
-            <Def sym={T`\omega`}>keeps the mean thickness at 1, so both curves start with slope 1.</Def>
-          </Defs>
-          <p className="math-aside">As <Tex>{T`\alpha \to \infty`}</Tex> (fully pixelated), <Tex>{T`\tau`}</Tex> cannot pass <Tex>{T`-\ln(1-h) = ${fmt(pixelationLimit(), 3)}`}</Tex>, the pixelation limit.
-            Thickness variance <Tex>{T`\sigma^2 = h(1-h)(\alpha-1)^2/\omega^2`}</Tex>, at most <Tex>{T`(1-h)/h = ${fmt((1 - h) / h, 2)}`}</Tex>.</p>
+        <div className="math-compare">
+          <strong>How they compare</strong>
+          <Eq n={5} label="the correction factor equals x over tau">{T`c = \frac{x}{\tau}`}</Eq>
+          <Eq n={6} label="near zero, tau is about x minus sigma squared x squared over two" when={<>as <Tex>{T`\tau \to 0`}</Tex></>}>{T`\tau \approx x - \frac{\sigma^2 x^2}{2}`}</Eq>
+          <p className="math-aside"><Tex>c</Tex> is the correction factor on a filter (<Tex>{T`1/(1 - \tau/\tau_\infty)`}</Tex> in ours): how much more absorption there is than HIPS reports. At zero depth the limiting factor is 1. Each curve’s early bend depends on its own thickness variance <Tex>{T`\sigma^2`}</Tex>, so the early bend compares directly. The same early bend is possible only for <Tex>{T`\tau_\infty \ge ${fmt(d.mapping.variance_limit_tau_inf, 2)}`}</Tex>, with equality only in the fully pixelated limit. The largest possible variance on IMPROVE’s screen is <Tex>{T`(1-h)/h`}</Tex>. Model code: <code>lib/hipsPattern.ts</code>.</p>
         </div>
-      </div>
-      <div className="math-compare">
-        <strong>How they compare</strong>
-        <Eq n={5} label="the correction factor equals x over tau">{T`c = \frac{x}{\tau}`}</Eq>
-        <Eq n={6} label="near zero, tau is about x minus sigma squared x squared over two" when={<>as <Tex>{T`\tau \to 0`}</Tex></>}>{T`\tau \approx x - \frac{\sigma^2 x^2}{2}`}</Eq>
-        <p className="math-aside"><Tex>c</Tex> is the correction factor on a filter (<Tex>{T`1/(1 - \tau/\tau_\infty)`}</Tex> in ours): how much more absorption there is than HIPS reports. Near zero both curves bend by the same number, the thickness variance <Tex>{T`\sigma^2`}</Tex>, so the early bend compares directly. The same early bend is possible only for <Tex>{T`\tau_\infty \ge ${fmt(d.mapping.variance_limit_tau_inf, 2)}`}</Tex>, because no pattern on IMPROVE’s screen is more uneven than <Tex>{T`(1-h)/h`}</Tex>. Model code: <code>lib/hipsPattern.ts</code>.</p>
-      </div>
-      <div className="math-compare">
-        <strong>The same equations, connected</strong>
-        <p className="math-aside">From TOR EC on the filter to what HIPS reports, under both deposit models. Drag any number (or a chip under the graph) and every value downstream follows; <Tex>{T`\tau_\infty^{\,\mathrm{eq}}`}</Tex> is the ceiling whose early bend equals White’s at this <Tex>{T`\alpha`}</Tex>. Hover a formula to light up what it depends on and what depends on it.</p>
-        <FormulaGraph dag={graph} label="The forward HIPS curve under both deposit models" />
-      </div>
+      </>} />
     </ChartFrame>
   )
 }
 
 // ------------------------------------------------------------------ τ∞ ↔ α
+function CurveInspection({ d, ceiling = CENTRAL_CEILING, alpha }: { d: AlphaTau; ceiling?: number; alpha?: number }) {
+  const dag = useMemo(() => curveGraph({ a_per_ug: d.settings.a_per_ug, area: d.settings.area_cm2, ceiling, alpha }), [d, ceiling, alpha])
+  return <>
+    <p className="eq-hint">Worked example with the IMPROVE light-filter coefficient. Both curves use the same EC mass and scale here. The data comparison fits each scale separately.</p>
+    <HipsFormulaGraph dag={dag} label="Two HIPS models for one EC loading" />
+  </>
+}
+
 function Mapping({ d }: { d: AlphaTau }) {
   const [view, setView] = useSearchParam<'alpha' | 'misfit'>('xat.map', 'alpha', ['alpha', 'misfit'])
   const rows = d.mapping.rows
@@ -204,7 +208,7 @@ function Mapping({ d }: { d: AlphaTau }) {
     points: rows.flatMap((r) => r.variance_alpha != null && r.variance_alpha < 400 ? [{ x: r.tau_inf, y: r.variance_alpha, tip: [`τ∞ ${fmt(r.tau_inf, 2)}`, `α ${fmt(r.variance_alpha, 1)} has the same thickness variance`] }] : []) })
   const markers = [{ at: 2.26, label: 'published 2.26' }, { at: 3.26, label: 'Nov–Jun 3.26' }]
   return (
-    <ChartFrame id="xat-map" source={source('Mapping')} provenance={runLine(d)}
+    <ChartFrame id="xat-map" equations={<CurveInspection d={d} />} source={source('Mapping')} provenance={runLine(d)}
       title="Which α mimics a given τ∞: within 5 % from τ∞ about 3, and below about 1.5 none comes within 25 %"
       subtitle={`For each ceiling τ∞, the screen contrast α (IMPROVE’s screen, h ${IMPROVE_HOLES}) whose correction factor is closest to the curve’s, as the RMS of the log ratio over a grid of τ (about a relative difference): over τ 0 to 1.5, and over the Addis range 0.5 to 1.6. A curve is matched up to 0.9 τ∞, where its factor still has an answer. Dashed: the α with the same early bend, which exists only from τ∞ ${fmt(d.mapping.variance_limit_tau_inf, 2)}.`}
       controls={<Segmented label="Show" value={view} options={['alpha', 'misfit'] as const} optionLabel={(v) => (v === 'alpha' ? 'Best α' : 'Misfit')} onChange={setView} />}>
@@ -286,7 +290,7 @@ function Families({ d }: { d: AlphaTau }) {
   )
   const short: Record<string, string> = { rest: 'Nov–Jun', all: 'All months', published: 'Published', fire: 'Jul–Oct', csn: 'CSN' }
   return (
-    <ChartFrame id="xat-families" source={source('Families')} provenance={runLine(d)}
+    <ChartFrame id="xat-families" equations={<CurveInspection d={d} ceiling={ceiling} alpha={alpha} />} source={source('Families')} provenance={runLine(d)}
       title="Both families on IMPROVE and CSN: move τ∞ and α and watch them track each other"
       subtitle={`Left: group medians (black) with our curve at τ∞ (solid) and White’s screen at α (dashed), each with its scale fitted to these medians (a for IMPROVE against TOR EC; a constant between the networks for CSN); dotted grey is the straight line with the curve’s scale. Right: the correction factor each multiplies Fabs by, against the filter’s HIPS optical depth. IMPROVE sets: standard 3.53 cm² deposits grouped by the previous sample’s TOR EC loading; CSN: 2,372 daily pairs at four cities grouped by IMPROVE’s TOR EC that day.`}
       controls={<>

@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Segmented } from './Controls'
+import { FormulaSteps } from './FormulaSteps'
+import { splitFormulas } from '@/lib/formulaViews'
 import { Tex } from '@/components/Tex'
 import { useTheme } from '@/lib/colorTheme'
 import { formulaBands, type BandRanges, type OutputBand } from '@/lib/formulaBands'
@@ -25,7 +28,9 @@ type Outputs = Record<string, number | null>
 
 const loadWidget = () => Promise.all([import('@/vendor/wigglystuff/formula-dag.js'), import('@/vendor/wigglystuff/formula-dag.css')]).then(([m]) => m.default)
 
-export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, label, bands, bandsLabel, bandsSummary }: {
+export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, label, bands, bandsLabel, bandsSummary, reference, overview }: {
+  overview?: { label: string; render: (values: Values, edit: (patch: Values) => void) => ReactNode }
+  reference?: ReactNode
   dag: FormulaDag
   values?: Values
   onCommit?: (values: Values, outputs: Outputs) => void
@@ -40,6 +45,10 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
   /** the formulas named on the folded ranges' one-line summary (default: all of them); the rest are in the table */
   bandsSummary?: readonly string[]
 }) {
+  const { graph, standalone } = useMemo(() => splitFormulas(dag), [dag])
+  const [chosen, choose] = useState('Connected')
+  const options = ['Connected', ...(overview ? [overview.label] : []), 'Separate equations', 'Unit flow', ...(standalone.length ? ['Standalone'] : []), ...(reference ? ['Derivation'] : [])]
+  const view = options.includes(chosen) ? chosen : 'Connected'
   const host = useRef<HTMLDivElement>(null)
   const model = useRef<WidgetModel | null>(null)
   const theme = useTheme()
@@ -54,7 +63,9 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
   useEffect(() => {
     const el = host.current
     if (!el) return
-    const m = createWidgetModel({ ...dag.state, legend, theme })
+    // Show the symbols in the equations and the numbers in the input chips. Editing a symbol reveals its value.
+    const parameters = legend ? Object.fromEntries(Object.entries(graph.parameters).map(([key, p]) => [key, { ...p, display: 'symbol' }])) : graph.parameters
+    const m = createWidgetModel({ ...graph, parameters, legend, theme })
     model.current = m
     const recompute = () => {
       const v = m.get('values') as Values
@@ -111,10 +122,21 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
   const rangeKey = banded ? JSON.stringify(bands) : ''
   const ranged = useMemo(() => (banded ? formulaBands(dag, now, bands!) : {}), [dag, now, rangeKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const edit = (patch: Values) => {
+    const m = model.current
+    if (m) m.set('values', { ...m.get('values'), ...patch })
+  }
+
   return <div className="formula-graph" role="group" aria-label={label}>
-    <div ref={host} className="formula-graph-host" />
+    <div className="eq-options"><Segmented label="View" value={view} options={options} onChange={choose} /></div>
+    {view === 'Connected' && <p className="eq-hint">Drag an underlined symbol or edit a value below to recalculate. Hover an equation to trace its connections.{standalone.length > 0 && ` Standalone shows the ${standalone.length} formulas without arrows.`}</p>}
+    {view === 'Standalone' && <p className="eq-hint">These formulas use the same inputs but do not feed another equation or read its result.</p>}
+    <div ref={host} className="formula-graph-host" hidden={view !== 'Connected'} />
+    {overview && view === overview.label ? overview.render(now, edit) : view === 'Derivation' ? reference : view !== 'Connected' && <FormulaSteps dag={dag} now={now}
+      formulas={view === 'Standalone' ? standalone : dag.state.formulas} units={view === 'Unit flow'}
+      edit={edit} />}
     {error && <p className="formula-graph-error">{error}</p>}
-    {banded && !error && <FormulaBands dag={dag} bands={ranged} theme={theme} label={bandsLabel} summary={bandsSummary} />}
+    {banded && !error && view !== 'Derivation' && <FormulaBands dag={dag} bands={ranged} theme={theme} label={bandsLabel} summary={bandsSummary} />}
   </div>
 }
 

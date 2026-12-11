@@ -1,3 +1,4 @@
+import { Dialog } from '@/components/Dialog'
 import { estimatorText, useEstimator } from '@/lib/regressionPrefs'
 import { createPortal } from 'react-dom'
 import { createContext, useCallback, useId, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
@@ -64,6 +65,7 @@ export function ChartFrame({
   about,
   evidence,
   statsPlace,
+  equations,
   controlsSide,
   pageOnly = false,
   hoverCard,
@@ -73,6 +75,8 @@ export function ChartFrame({
   subtitle?: string
   /** which notebooks this chart family stands in for */
   provenance?: ReactNode
+  /** Optional, lazy equation panel scoped to the chart’s current settings. */
+  equations?: ReactNode
   controls?: ReactNode
   children: ReactNode
   /** show the export button (off for text panels) */
@@ -205,6 +209,7 @@ export function ChartFrame({
         {info && provenance && <p className="provenance">{provenance}</p>}
       </div>
       <div className="frame-actions">
+        {equations && <ChartEquations name={short}>{equations}</ChartEquations>}
         {/* on a phone these three fold into the ⋯ menu (FrameMoreMenu); the export dialog still opens from here */}
         <span className="frame-wide">
           {hasInfo && EXPLAIN_AVAILABLE && (
@@ -244,6 +249,23 @@ export function ChartFrame({
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48)
+function ChartEquations({ name, children }: { name: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  return <>
+    <button type="button" className="btn quiet eq-launch" aria-haspopup="dialog" aria-label="Equations" title="Equations and unit flow"
+      onClick={() => { window.dispatchEvent(new Event('gallery:dismiss-tooltips')); setOpen(true) }}>
+      <span aria-hidden="true">ƒx</span><span className="eq-launch-label"> Equations</span>
+    </button>
+    {open && <Dialog label="Chart equations" className="eq-dialog" onClose={close} initialFocus=".eq-close">
+      <header><div><strong>{name}</strong><p>Explore the equations here. Changes stay in this window.</p></div>
+        <button className="btn eq-close" type="button" onClick={close}>Close</button>
+      </header>
+      <div className="eq-dialog-body">{children}</div>
+    </Dialog>}
+  </>
+}
+
 const FOCUS_EVENT = 'gallery-focus'
 
 /** A link that opens the gallery on one chart in focus mode, with every setting as it is now: one json-url token

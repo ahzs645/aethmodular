@@ -190,7 +190,7 @@ function RowMarks({ r, x, cy, rowH, pw, shown, op, fmt, band, bandSeries, bandNa
   // the band and the ticks under the pointer when no point is near it
   const miss = (e: React.MouseEvent<SVGRectElement> | null) => {
     if (!e) { tip.hide(); return }
-    const box = e.currentTarget.getBoundingClientRect(), px = e.clientX - box.left, py = e.clientY - box.top
+    const [px, py] = d3.pointer(e)
     const tick = shown.filter((s) => s.kind === 'tick').find((s) => { const v = r.ticks?.[s.key]; return fin(v) && (!r.log || v > 0) && Math.abs(x(v) - px) <= 5 })
     if (tick) { tip.show(e, [tick.label, `${r.label}: ${fmt(r.ticks![tick.key]!)} ${r.unit ?? ''}`]); return }
     const lo = band?.lo ?? band?.q1, hi = band?.hi ?? band?.q3

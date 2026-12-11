@@ -35,20 +35,20 @@ export interface MacStart {
 
 export function macGraph(s: MacStart): FormulaDag {
   const { sff, syy, sfy } = s.sums
-  const n = (v: number, d = 1) => v.toFixed(d)
+  const n = (v: number) => String(Number(v.toPrecision(8)))
   return formulaDag({
-    sxx: { tex: T`s_{xx} = \frac{${n(sff, 0)}}{\tangle{mac}^2}`, label: 'spread of HIPS BC: Σ(Fabs − mean)² ÷ MAC²', digits: 2, args: ['mac'], fn: (v) => sff / v.mac ** 2 },
-    sxy: { tex: T`s_{xy} = \frac{${n(sfy, 0)}}{\tangle{mac}}`, label: 'co-spread with FTIR EC: Σ(Fabs − mean)(EC − mean) ÷ MAC', digits: 2, args: ['mac'], fn: (v) => sfy / v.mac },
-    lam: { tex: T`\lambda = \tangle{lam0}\left(\frac{\tangle{mac}}{${n(s.mac0, 0)}}\right)^{2}`, label: 'λ moving with MAC² (the workflow’s convention)', digits: 3,
+    sxx: { unit: '(µg/m³)²', flow: 'Squared absorption ÷ MAC² gives squared concentration.', tex: T`s_{xx} = \frac{${n(sff)}}{\tangle{mac}^2}`, label: 'spread of HIPS BC: Σ(Fabs − mean)² ÷ MAC²', digits: 2, args: ['mac'], fn: (v) => sff / v.mac ** 2 },
+    sxy: { unit: '(µg/m³)²', flow: 'Absorption × concentration ÷ MAC gives squared concentration.', tex: T`s_{xy} = \frac{${n(sfy)}}{\tangle{mac}}`, label: 'co-spread with FTIR EC: Σ(Fabs − mean)(EC − mean) ÷ MAC', digits: 2, args: ['mac'], fn: (v) => sfy / v.mac },
+    lam: { unit: '1', flow: 'The two MACs cancel, leaving the ratio of error variances.', tex: T`\lambda = \tangle{lam0}\left(\frac{\tangle{mac}}{${n(s.mac0)}}\right)^{2}`, label: 'λ moving with MAC² (the workflow’s convention)', digits: 3,
       args: ['lam0', 'mac'], fn: (v) => v.lam0 * (v.mac / s.mac0) ** 2 },
-    beta: { tex: T`\beta = \frac{d + \sqrt{d^2 + 4\,\use{lam}\,\use{sxy}^2}}{2\,\use{sxy}},\; d = ${n(syy, 0)} - \use{lam}\,\use{sxx}`,
+    beta: { unit: '1', flow: 'The numerator and denominator both have units of concentration squared.', tex: T`\beta = \frac{d + \sqrt{d^2 + 4\,\use{lam}\,\use{sxy}^2}}{2\,\use{sxy}},\; d = ${n(syy)} - \use{lam}\,\use{sxx}`,
       label: 'Deming slope, λ moving with MAC²', color: MATH_COLORS.orange, args: ['sxx', 'sxy', 'lam'], fn: (v) => demingSlope(v.sxx, syy, v.sxy, v.lam) },
-    betafix: { tex: T`\beta_{\lambda} = \frac{d + \sqrt{d^2 + 4\cdot\tangle{lam0}\,\use{sxy}^2}}{2\,\use{sxy}},\; d = ${n(syy, 0)} - \tangle{lam0}\cdot\use{sxx}`,
+    betafix: { unit: '1', flow: 'Using a fixed error ratio still gives a unitless slope.', tex: T`\beta_{\lambda} = \frac{d + \sqrt{d^2 + 4\cdot\tangle{lam0}\,\use{sxy}^2}}{2\,\use{sxy}},\; d = ${n(syy)} - \tangle{lam0}\cdot\use{sxx}`,
       label: 'Deming slope, λ held at λ₀', color: MATH_COLORS.purple, args: ['sxx', 'sxy', 'lam0'], fn: (v) => demingSlope(v.sxx, syy, v.sxy, v.lam0) },
-    mac1: { tex: T`\mathrm{MAC}_1 = \frac{\tangle{mac}}{\use{beta}}`, label: 'MAC for slope 1 (the same at any starting MAC)', args: ['mac', 'beta'], fn: (v) => v.mac / v.beta },
-    mac1fix: { tex: T`\mathrm{MAC}_{1,\lambda} = \frac{\tangle{mac}}{\use{betafix}}`, label: 'MAC for slope 1 with λ held (moves with the MAC)', args: ['mac', 'betafix'], fn: (v) => v.mac / v.betafix },
+    mac1: { unit: 'm²/g', flow: 'MAC divided by a unitless slope retains m²/g.', tex: T`\mathrm{MAC}_1 = \frac{\tangle{mac}}{\use{beta}}`, label: 'MAC for slope 1 (the same at any starting MAC)', args: ['mac', 'beta'], fn: (v) => v.mac / v.beta },
+    mac1fix: { unit: 'm²/g', flow: 'MAC divided by a unitless slope retains m²/g. At fixed λ the new slope may differ from 1.', tex: T`\mathrm{MAC}_{\mathrm{step}} = \frac{\tangle{mac}}{\use{betafix}}`, label: 'One rescaling at fixed λ. Refit to check the new slope.', args: ['mac', 'betafix'], fn: (v) => v.mac / v.betafix },
   }, {
-    mac: { value: s.mac0, min_value: 4, max_value: 20, step: 0.1, digits: 1, symbol: T`\mathrm{MAC}`, label: 'MAC, m²/g (HIPS BC = Fabs ÷ MAC)' },
-    lam0: { value: Math.round(s.lambda0 * 100) / 100, min_value: 0.1, max_value: 20, step: 0.01, digits: 2, symbol: T`\lambda_0`, label: `error ratio λ at MAC ${n(s.mac0, 0)}` },
+    mac: { unit: 'm²/g', value: s.mac0, min_value: 4, max_value: 20, step: 0.1, digits: 1, symbol: T`\mathrm{MAC}`, label: 'MAC, m²/g (HIPS BC = Fabs ÷ MAC)' },
+    lam0: { unit: '1', value: Math.round(s.lambda0 * 100) / 100, min_value: 0.1, max_value: 20, step: 0.01, digits: 2, symbol: T`\lambda_0`, label: `error ratio λ at MAC ${n(s.mac0)}` },
   })
 }

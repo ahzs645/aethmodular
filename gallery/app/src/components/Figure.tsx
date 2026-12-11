@@ -1,4 +1,5 @@
-import { createContext, useContext, useMemo, type ComponentType, type ReactNode } from 'react'
+import { lazy, Suspense, createContext, useContext, useMemo, type ComponentType, type ReactNode } from 'react'
+import type { FigureEquation } from './FigureEquations'
 import * as d3 from 'd3'
 import { ChartFrame, Empty } from '@/components/ChartFrame'
 import { mediaKey, useEtadByMedia } from '@/lib/etadMedia'
@@ -46,6 +47,7 @@ interface Base {
   tip?: string
   /** anchor id; also the prefix of this figure's URL keys */
   id?: string
+  equations?: FigureEquation
   /** a table in the meeting bundle, or rows passed directly with `data` */
   table?: string
   data?: Table
@@ -135,7 +137,8 @@ function useColors(spec: Base) {
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
 
-// research-spectra: `provenance` (which notebook a figure stands in for) passes through to its ChartFrame
+const FigureEquations = lazy(() => import('./FigureEquations'))
+
 export function Figure(props: FigureSpec & { about?: ReactNode; provenance?: ReactNode; aside?: ReactNode
   /** ahead of the figure's own options in its options row: a choice the page holds for a group of figures, shown as a note */
   lead?: ReactNode
@@ -180,11 +183,13 @@ export function Figure(props: FigureSpec & { about?: ReactNode; provenance?: Rea
     : spec.kind === 'intervals' ? <IntervalsFigure spec={spec} rows={rows} />
     : spec.kind === 'histogram' ? <HistogramFigure spec={spec} rows={rows} />
     : spec.kind === 'ecdf' ? <EcdfFigure spec={spec} rows={rows} />
-    : spec.kind === 'heatmap' ? <HeatmapFigure spec={spec} rows={rows} />
+    : spec.kind === 'heatmap' ? <HeatmapFigure spec={spec} rows={rows} context={spec.choose?.map(c => o.values[c.column]).filter(Boolean).join(' · ')} />
     : spec.kind === 'bars' ? <BarsFigure spec={spec} rows={rows} />
     : <TableFigure spec={spec} rows={rows} />
   return (
-    <ChartFrame id={id} title={spec.title} subtitle={spec.subtitle} tip={spec.tip} controls={controls} about={props.about} provenance={props.provenance}
+    <ChartFrame id={id} equations={spec.equations && <Suspense fallback={<p>Loading equations…</p>}>
+      <FigureEquations kind={spec.equations} settings={Object.fromEntries((spec.choose ?? []).map(c => [c.column, String(o.values[c.column])]))} />
+    </Suspense>} title={spec.title} subtitle={spec.subtitle} tip={spec.tip} controls={controls} about={props.about} provenance={props.provenance}
       exportable={spec.kind !== 'table'} source={bundle ? `gallery/app/src/meetings/${bundle.id}.meeting.ts › ${id}${spec.table ? `; data: table "${spec.table}" in gallery/app/public/data/meetings/${bundle.id}.json, from ${bundle.generated_from}` : ''}` : undefined}>
       {body}
       {spec.note && <div className={spec.noteAlways ? 'legend-definition' : 'legend-note'} data-export={spec.noteAlways ? 'text' : undefined} style={{ marginTop: 6 }}><Markdown text={spec.note} /></div>}
@@ -380,7 +385,7 @@ function HistogramFigure({ spec, rows }: { spec: Extract<FigureSpec, { kind: 'hi
 }
 
 // ------------------------------------------------------------------ heat map
-function HeatmapFigure({ spec, rows }: { spec: Extract<FigureSpec, { kind: 'heatmap' }>; rows: Row[] }) {
+function HeatmapFigure({ spec, rows, context }: { context?: string; spec: Extract<FigureSpec, { kind: 'heatmap' }>; rows: Row[] }) {
   const rs = useMemo(() => uniq(rows, spec.row).map(String), [rows, spec.row])
   const cs = useMemo(() => uniq(rows, spec.column).map(String), [rows, spec.column])
   const byCell = useMemo(() => new Map(rows.map((r) => [`${r[spec.row]}\u0000${r[spec.column]}`, num(r[spec.value])])), [rows, spec.row, spec.column, spec.value])
@@ -396,6 +401,7 @@ function HeatmapFigure({ spec, rows }: { spec: Extract<FigureSpec, { kind: 'heat
   const cell = { w: spec.cell?.[0] ?? 64, h: spec.cell?.[1] ?? 26 }, k = Math.max(1, cell.h / 26)
   const at = useMemo(() => (i: number, j: number) => byCell.get(`${rs[i]}\u0000${cs[j]}`) ?? null, [byCell, rs, cs])
   return <HeatMatrix rows={rs} columns={cs} cell={at} color={scale} format={(v) => f(v)} cellWidth={cell.w} cellHeight={cell.h} gap={2} center
+    tip={context ? (i, j) => [rs[i] + ' · ' + cs[j], at(i, j) == null ? 'no value' : f(at(i, j)), context] : undefined}
     rowLabelSize={11 * k} colLabelSize={11 * k} colLabelWeight={600} colLabels="slant" colLabelAngle={-35} labelSize={10 * k} maxLabelWidth={200 * k}
     legend={{ scale: scale as unknown as { domain(): number[]; (v: number): string }, scheme: colours.scheme, label: spec.valueLabel ?? spec.value, format: (v) => f(v) }} />
 }

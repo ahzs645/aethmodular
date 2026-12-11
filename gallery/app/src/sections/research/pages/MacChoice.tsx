@@ -213,7 +213,7 @@ function MacOneToOne({ runs, view }: { runs: CalibRunsFile; view: MacView }) {
   const nOut = Math.max(0, ...panels.map((pn) => pn.nOut))
   const allOnly = panels.filter((pn) => pn.set !== view.set).map((pn) => siteName(runs, pn.t))
   return (
-    <ChartFrame id="mac-sweep" title={`Every calibration at MAC ${mac} — on the 1:1 plane`}
+    <ChartFrame id="mac-sweep" equations={<MacEquations local />} title={`Every calibration at MAC ${mac} — on the 1:1 plane`}
       subtitle={`FTIR EC against HIPS Fabs ÷ ${mac}, with each calibration's fit on ${setLabel(setFor(first, view.set), first, panels[0]?.nCounted)}, for the sites picked in the Filters panel. A calibration self-consistent at this MAC follows the dashed 1:1 line. Change the MAC under Plot → units: x rescales, so every line rotates about its own intercept, which never moves. The MAC decides which calibration is self-consistent (slope 1), never the offset. Fits follow Regression fits in the Filters panel (Deming dashed long, OLS solid); point at a calibration in the legend to see its filters.`}
       provenance={<>Stands in for ftir_19 (MAC fix across every setup) on the gallery's explorer presets and sites. Fits: <code>calibration_runs.json</code> runs[].metrics at MAC 10 (<code>gallery/data/export_calibration_runs.py</code>), refitted here from runs[].eval on the filters that count (common/explorerFit: on the explorer's own set, its saved rows), slopes re-expressed at the chosen MAC (lib/mac).</>}
       controls={colours.picker}>
@@ -261,7 +261,7 @@ function MacPivot({ runs, view }: { runs: CalibRunsFile; view: MacView }) {
   const hi = Math.max(0, ...points.map((p) => Math.max(p.x, p.y))) * 1.05
   const lo = Math.min(0, ...ints) - 0.5
   return (
-    <ChartFrame id="mac-pivot" title="One calibration, two MACs — the line pivots on its intercept"
+    <ChartFrame id="mac-pivot" equations={<MacEquations local />} title="One calibration, two MACs — the line pivots on its intercept"
       subtitle={`${siteName(runs, target)}, ${setLabel(set, run, m10?.n)}. Filled points: x = Fabs/10; hollow: the same filters at Fabs/${alt} (${gallery.mac !== 10 ? 'the MAC set under Plot → units' : 'MAC 6, until another MAC is set under Plot → units'}; the cloud stretches by 10/${alt}). Both fits are drawn back to x = 0, where they meet: the axes run below zero so the shared intercept is visible. Dashed grey is 1:1, where a self-consistent calibration and MAC pairing would lie. Site, filters and fits follow the Filters panel.`}
       provenance={<>Stands in for ftir_19 §2 and ftir_31 §1.11 (the pivot redone with Deming). Points: <code>calibration_runs.json</code> (explorer eval); fits: its saved MAC 10 metrics, refitted here on the filters that count (common/explorerFit; on the explorer's own set, the saved rows, whose MAC 6 rows the pivot reproduces).</>}
       controls={o.controls()}>
@@ -427,7 +427,7 @@ function ImpliedMac({ rows: all, scenarios, provenance: prov }: { rows: FilterRo
  * MAC; held fixed, it drifts with the MAC you start from. The graph's MAC follows the MAC set under Plot → units.
  */
 interface LinSlice { mac: number; lambda: number; filters: { hips_bc: number; ftir: number | null }[]; fit_measured: { slope: number; n: number } }
-function MacEquations() {
+function MacEquations({ local }: { local?: boolean }) {
   const { data } = useExport<LinSlice>('hips_linearise/linearise.json')
   const { mac } = useMac()
   const dag = useMemo(() => {
@@ -435,13 +435,17 @@ function MacEquations() {
     const fs = data.filters.filter((f) => f.ftir != null)
     return macGraph({ sums: centredSums(fs.map((f) => f.hips_bc * data.mac), fs.map((f) => f.ftir as number)), mac0: data.mac, lambda0: data.lambda })
   }, [data])
-  const values = useMemo(() => ({ mac: Math.round(mac * 10) / 10 }), [mac])
+  const values = useMemo(() => ({ mac }), [mac])
   if (!data || !dag) return null
+  if (local) return <>
+    <p className="eq-hint">Worked example using {data.fit_measured.n} Addis filters with measured HIPS and published FTIR EC. The starting MAC follows the chart.</p>
+    <FormulaGraph dag={dag} values={values} label="MAC and the Deming slope at Addis" />
+  </>
   return (
     <ChartFrame id="mac-equations" exportable={false}
       provenance={<>Sums from the {data.fit_measured.n} Addis filters with FTIR EC in <code>hips_linearise/linearise.json</code> (HIPS as measured; Deming slope {fmt(data.fit_measured.slope, 3)} at MAC {data.mac}, λ {data.lambda}); <code>lib/macEquations.ts</code>; drawn with wigglystuff’s FormulaDAG (MIT).</>}
       title="Why the MAC moves the slope — and why λ has to move with it"
-      subtitle="FTIR EC on HIPS BC at Addis, written out. A MAC rescales HIPS BC = Fabs ÷ MAC and with it every sum of the Deming fit. Left (orange): λ moves with MAC², as the gallery and the closure workflow do, so the MAC that gives slope 1 is a property of the data. Right (purple): λ held fixed, so the same answer drifts with the MAC you start from. Drag MAC or λ₀; the graph starts at the MAC set under Plot → units.">
+      subtitle="FTIR EC on HIPS BC at Addis, written out. A MAC rescales HIPS BC = Fabs ÷ MAC and the Deming sums involving HIPS. Left (orange): λ moves with MAC², as the gallery and the closure workflow do, so the MAC that gives slope 1 is a property of the data. With λ fixed (purple), dividing MAC by the slope gives one step. Refit to see whether the slope reaches 1. Drag MAC or λ₀ to explore.">
       <FormulaGraph dag={dag} values={values} label="The Deming slope of FTIR EC on HIPS BC against the MAC" />
     </ChartFrame>
   )
