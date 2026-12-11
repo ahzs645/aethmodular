@@ -1604,6 +1604,142 @@
    "file": "meetings/meeting-20261028.meeting.ts"
   },
   {
+   "title": "Prediction gap by site and response curve",
+   "id": "oc-scores",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "How much does the ceiling matter?",
+   "id": "oc-sweep",
+   "component": "sweep",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "Which months favor the correction?",
+   "id": "oc-months",
+   "component": "bars",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "Where does the corrected prediction overshoot?",
+   "id": "oc-errors",
+   "component": "scatter",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "Paired filters in each measured depth band",
+   "id": "oc-counts",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "Does correction help inside each band?",
+   "id": "oc-gains",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "Site composition and the gap in HIPS response",
+   "id": "oc-sites",
+   "component": "scatter",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "How sensitive is the association to the site screen?",
+   "id": "oc-widths",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "Where does chemistry beat the other sites’ mean?",
+   "id": "oc-omit",
+   "component": "bars",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "Compare chemistry predictors on the same sites",
+   "id": "oc-precision",
+   "component": "table",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "Chemistry versus measured HIPS depth at comparable loading",
+   "id": "oc-within",
+   "component": "intervals",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "Historical charcoal share and measured tracers",
+   "id": "oc-raw",
+   "component": "scatter",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "Which filters still move together after adjustment?",
+   "id": "oc-adjusted",
+   "component": "scatter",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "How do the five source shares and the wood–charcoal mix compare?",
+   "id": "oc-tracers",
+   "component": "heatmap",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "Does one month drive the correlation?",
+   "id": "oc-drop",
+   "component": "intervals",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "Fraction meeting the 20% loss limit by season",
+   "id": "oc-volume",
+   "component": "sweep",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
+   "title": "Largest volume that reaches the selected coverage",
+   "id": "oc-limits",
+   "component": "table",
+   "tab": "meeting",
+   "meeting": "optical-checks-20261211",
+   "file": "meetings/optical-checks-20261211.meeting.ts"
+  },
+  {
    "title": "Six steps: what was done before, what is done now, and why",
    "id": "p1110-choices",
    "component": "table",

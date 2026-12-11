@@ -40,7 +40,7 @@ import { TABLEAU } from '@/lib/palettes'
  * say (linked charts, live refits, a bespoke map) is a `custom` figure: a
  * component registered with `registerFigure`, which receives the bundle.
  */
-export type FormatName = 'f2' | 'f3' | 'coef' | 'pct' | 'int' | 'text' | 'percent'
+export type FormatName = 'f2' | 'f3' | 'coef' | 'pct' | 'pct1' | 'int' | 'text' | 'percent'
 interface Base {
   title: string
   subtitle?: string
@@ -115,7 +115,7 @@ const REGIONS: Record<RegionName, readonly Region[]> = {
   analog: ANALOG_SELECTION_EXCLUDED, oct1: OCT1_ALSO_EXCLUDED, ptfe: [SPECTRAL_REGION.ptfe], co2: [SPECTRAL_REGION.co2],
 }
 export const FORMAT: Record<FormatName, (v: unknown) => string> = {
-  f2, f3, coef, pct: (v) => pct(v), percent: (v) => percent(v),
+  f2, f3, coef, pct: (v) => pct(v), pct1: (v) => pct(v, 1), percent: (v) => percent(v),
   int: (v) => (typeof v === 'number' ? Math.round(v).toLocaleString() : '—'), text: (v) => (v == null ? '—' : String(v)),
 }
 const PALETTE = [TABLEAU.blue, TABLEAU.orange, TABLEAU.green, TABLEAU.red, TABLEAU.teal, TABLEAU.yellow, TABLEAU.purple, TABLEAU.pink, TABLEAU.brown, TABLEAU.grey]

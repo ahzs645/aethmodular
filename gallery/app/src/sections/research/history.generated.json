@@ -73,6 +73,11 @@
           "tab": "meeting",
           "page": "seasonal-carbon-20261211",
           "label": "Seasonal carbon, weather and historical PMF"
+        },
+        {
+          "tab": "meeting",
+          "page": "optical-checks-20261211",
+          "label": "Testing HIPS, site chemistry and PMF tracers"
         }
       ],
       "evidenceLabel": "artifacts inspected"
@@ -504,6 +509,11 @@
           "tab": "meeting",
           "page": "seasonal-carbon-20261211",
           "label": "Seasonal carbon, weather and historical PMF"
+        },
+        {
+          "tab": "meeting",
+          "page": "optical-checks-20261211",
+          "label": "Testing HIPS, site chemistry and PMF tracers"
         },
         {
           "tab": "protocol",
