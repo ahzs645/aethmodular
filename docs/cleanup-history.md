@@ -156,7 +156,7 @@ Structural consolidation:
 - **`filter_combine` reduced to data.** Deleted three rival dead
   `load_filter_sample_data` implementations plus `main.py`,
   `quick_start_guide.py`, `setup.py`, and 3 summary docs (~2,000 LOC); every one
-  hardcoded `/Users/ahzs645/Github/aethmodular-clean/`, a different user's
+  hardcoded a path into a different machine's `aethmodular-clean`
   checkout, so none could run here. The CSV/PKL data is **kept** — it is read by
   `spartan_ec_2026_06_16/_build_01_carbon_methods_audit.py`.
 - **`Multi_Site_Analysis_Modular.ipynb` deleted.** Verified as a block-scrambled

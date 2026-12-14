@@ -22,13 +22,15 @@ def test_parser_accepts_repeated_resample_sites():
     assert args.list_sites is False
 
 
-def test_notebook_check_reads_sources_but_not_outputs(tmp_path):
+def test_notebook_check_applies_source_markers_to_sources_only(tmp_path):
+    """Outputs are scanned only for home directories and Drive accounts."""
     notebook = {
         "cells": [
             {
                 "cell_type": "code",
                 "source": ["from pathlib import Path\n", "root = Path('.')"],
-                "outputs": [{"output_type": "stream", "text": "/Users/example/ignored"}],
+                "outputs": [{"output_type": "stream",
+                             "text": "FTIR_HIPS_Chem ~/My Drive/data /Users/"}],
             }
         ]
     }
@@ -75,6 +77,50 @@ def test_notebook_check_flags_cloud_paths_built_from_home(tmp_path):
     assert not any("machine-specific path" in issue for issue in issues)
     assert "machine-specific cloud path (Library/CloudStorage)" in issues
     assert "machine-specific cloud path (GoogleDrive-)" in issues
+
+
+def test_notebook_check_flags_home_paths_in_stored_outputs(tmp_path):
+    """A printed path names the machine and account that ran the notebook."""
+    notebook = {
+        "cells": [
+            {
+                "cell_type": "code",
+                "source": "print(path)",
+                "outputs": [
+                    {"output_type": "stream", "name": "stdout",
+                     "text": ["Loaded /Users/someone/repo/data.csv\n"]},
+                    {"output_type": "display_data",
+                     "data": {"text/plain": "GoogleDrive-someone@example.com/My Drive",
+                              "image/png": "/Users/notscanned/"}},
+                ],
+            }
+        ]
+    }
+    path = tmp_path / "outputs.ipynb"
+    path.write_text(json.dumps(notebook), encoding="utf-8")
+    issues = cli._notebook_issues(path)
+    assert "stored output names a home directory" in issues
+    assert "stored output names a Drive account" in issues
+    # The source itself is clean, so no source-cell marker fires.
+    assert not any("machine-specific" in issue for issue in issues)
+
+
+def test_notebook_check_allows_display_paths_in_stored_outputs(tmp_path):
+    notebook = {
+        "cells": [
+            {
+                "cell_type": "code",
+                "source": "print(path)",
+                "outputs": [{"output_type": "stream", "name": "stdout", "text": [
+                    "research/ftir_hips_chem/x.pkl\n",
+                    "~/Library/CloudStorage/GoogleDrive-<account>/My Drive/data\n",
+                ]}],
+            }
+        ]
+    }
+    path = tmp_path / "display.ipynb"
+    path.write_text(json.dumps(notebook), encoding="utf-8")
+    assert cli._notebook_issues(path) == []
 
 
 def test_notebook_check_allows_repo_relative_paths(tmp_path):

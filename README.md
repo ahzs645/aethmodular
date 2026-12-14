@@ -18,8 +18,9 @@ The private read helper uses the existing Windows login without administrator ri
 
 ### 1. Environment
 ```bash
-# Python 3.13 is recommended
-uv sync --python 3.13
+# Python 3.13 is recommended. The vibes extra (cvxpy) is what CI installs;
+# without it 14 VIBES-continuum and closeout-acceptance tests fail on import.
+uv sync --python 3.13 --extra vibes
 uv run aeth doctor
 ```
 

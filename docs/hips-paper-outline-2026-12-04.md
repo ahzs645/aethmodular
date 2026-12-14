@@ -134,7 +134,7 @@ more severe because its filters are far darker.
 - White et al.'s own data ranges, stated correctly: the 2016 paper used 2005 to 2014 (blanks verifiable from 2003); the 2025 paper
   fitted 2010 to 2020 (3.53 cm² deposits, no clogging, 1,000 samples a site), and HIPS was rebuilt from the 2017 sample year
   (+5 to 6 %). Our 2008 to 2016 / 2017 to 2025 split sits at that rebuild; a 5 to 6 % step cannot by itself bend a curve, and the
-  era gap is July to October ([warren-papers-2026-11-24.md](warren-papers-2026-11-24.md) section 2, local only;
+  era gap is July to October (`warren-papers-2026-11-24.md` section 2, local only;
   `wp-years`, `wp-season-addis`).
 - The fire-season ceiling (July to October 2017 to 2025 about 1.4, November to June about 3.1 to 3.2): cause open, but **not
   low-flow or clogged filters** ([improve-lowflow-fire-ceiling-2026-12-04.md](improve-lowflow-fire-ceiling-2026-12-04.md)).

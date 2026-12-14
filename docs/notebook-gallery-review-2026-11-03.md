@@ -87,7 +87,7 @@ The older notebooks contain many predecessors of newer analyses. Their absence b
 | `Meeting Based/jun 10/additional` | Additional cross-method/source-coloured plots overlap current families. This file has two saved errors and no PNG outputs; its figures were not verified as successfully rendered. |
 | `Misc/wavelength overlap` | Explanatory instrument-range diagram, not a new quantitative analysis. Optional documentation addition rather than a scientific coverage priority. |
 
-Source files are in the separate [aethdata-analysis repository](../../aethdata-analysis). The 14 notebooks in its archive folders are retained in the inventory, but are not counted as 14 additional active analyses.
+Source files are in the separate `aethdata-analysis` repository (a sibling checkout, not in this repo). The 14 notebooks in its archive folders are retained in the inventory, but are not counted as 14 additional active analyses.
 
 ## Why apparently matching plots can disagree
 
