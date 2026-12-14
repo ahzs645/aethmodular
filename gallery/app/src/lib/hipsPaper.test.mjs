@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { unitGraph } from './formulaUnits.ts'
 import { CUT, P, data, depositFor, fieldWidth, factors, lossAt, modelDepth, projection, sampleAir, screens, soot, flameResponse } from './hipsPaper.ts'
 import { screenLight, WHITE_ALPHA, twoZoneInverse } from './hipsPattern.ts'
 import { ols } from './stats.ts'
@@ -158,6 +159,15 @@ test('all air DAGs compute the displayed reading and honor network volume, area 
     const h = screens[screen].open/100
     for(const kind of depositTypes) {
       const dag=airGraph({kind,volume,flow,exposed,alpha,ideal:60,h})
+      const units = unitGraph(dag)
+      assert.ok(units)
+      const rules = Object.fromEntries(units.state.formulas.map(f => [f.name, f.tex]))
+      assert.match(rules.b0, /10\^\{-6\}/)
+      assert.match(rules.area, /10\^\{-4\}/)
+      assert.ok(rules.read.includes('10^6'))
+      assert.equal(rules.vol.includes('60/1000'), !!flow)
+      assert.deepEqual(units.edges.filter(([a]) => !(a in dag.unitInputs)).sort(), [...dag.edges].sort())
+      assert.deepEqual(units.edges.filter(([, b]) => b === 'load').map(([a]) => a).sort(), ['area','b0','vol'])
       const {outputs:v,errors} = dag.compute(dag.state.values)
       const read=sampleAir(60,volume,depositFor(kind,alpha,h),exposed)
       assert.deepEqual(errors,{})

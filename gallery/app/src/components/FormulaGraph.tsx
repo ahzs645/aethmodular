@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Segmented } from './Controls'
+import { Segmented, Toggle } from './Controls'
 import { FormulaSteps } from './FormulaSteps'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { unitAnnotator, unitGraph, unitLayout, withInlineUnits } from '@/lib/formulaUnits'
 import { splitFormulas } from '@/lib/formulaViews'
 import { Tex } from '@/components/Tex'
 import { useTheme } from '@/lib/colorTheme'
@@ -28,6 +30,12 @@ type Outputs = Record<string, number | null>
 
 const loadWidget = () => Promise.all([import('@/vendor/wigglystuff/formula-dag.js'), import('@/vendor/wigglystuff/formula-dag.css')]).then(([m]) => m.default)
 
+function useGraphColumns() {
+  const small = useMediaQuery('(max-width: 800px)')
+  const medium = useMediaQuery('(max-width: 1150px)')
+  return small ? 1 : medium ? 2 : Infinity
+}
+
 export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, label, bands, bandsLabel, bandsSummary, reference, overview, unitSummary }: {
   unitSummary?: (values: Values) => ReactNode
   overview?: { label: string; render: (values: Values, edit: (patch: Values) => void) => ReactNode }
@@ -50,6 +58,16 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
   const [chosen, choose] = useState('Connected')
   const options = ['Connected', ...(overview ? [overview.label] : []), 'Separate equations', 'Unit flow', ...(standalone.length ? ['Standalone'] : []), ...(reference ? ['Derivation'] : [])]
   const view = options.includes(chosen) ? chosen : 'Connected'
+  const [unitMode, setUnitMode] = useState('Units only')
+  const units = useMemo(() => view === 'Unit flow' ? unitGraph(dag) : null, [view, dag])
+  const showUnits = units && unitMode === 'Units only'
+  const [inline, setInline] = useState(false)
+  const canAnnotate = view === 'Connected' || view === 'Standalone' || view === 'Separate equations' || (view === 'Unit flow' && !showUnits)
+  const columns = useGraphColumns()
+  const layout = useMemo(() => inline ? unitLayout({ state: graph, edges: dag.edges }, columns) : graph, [dag, graph, inline, columns])
+  const annotate = useMemo(() => inline ? unitAnnotator(dag) : undefined, [dag, inline])
+  const steps = view === 'Standalone' ? standalone : dag.state.formulas
+  const visibleSteps = useMemo(() => annotate ? withInlineUnits(annotate, steps) : steps, [annotate, steps])
   const host = useRef<HTMLDivElement>(null)
   const model = useRef<WidgetModel | null>(null)
   const theme = useTheme()
@@ -86,25 +104,22 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
     }
     m.on('change:values', recompute)
     m.on('change:committed_values', committed)
-    m.on('change:error', () => setError(m.get('error') || ''))
-    let cleanup: void | (() => void)
-    let live = true
-    loadWidget().then((w) => (live ? w.render({ model: m, el }) : undefined)).then((c) => { if (live) cleanup = c; else c?.() },
-      (e) => { if (live) setError(`The equation graph could not load: ${String(e)}`) })
+    const unmount = mountGraph(el, m, setError)
     setNow(m.get('values') as Values)
     return () => {
-      live = false
       cancelAnimationFrame(frame.current)
       frame.current = 0
-      cleanup?.()
-      m.off()
-      el.replaceChildren()
+      unmount()
       model.current = null
     }
     // theme and legend follow below without a rebuild
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dag])
 
+  // Re-typeset in place. The original model still owns all edited inputs and outputs.
+  useEffect(() => {
+    model.current?.setMany({ layers: layout.layers, routes: layout.routes, annotate })
+  }, [layout, annotate])
   useEffect(() => { model.current?.set('theme', theme) }, [theme])
   useEffect(() => { model.current?.set('legend', legend) }, [legend])
 
@@ -129,17 +144,83 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
   }
 
   return <div className="formula-graph" role="group" aria-label={label}>
-    <div className="eq-options"><Segmented label="View" value={view} options={options} onChange={choose} /></div>
-    {view === 'Connected' && <p className="eq-hint">Drag an underlined symbol or edit a value below to recalculate. Hover an equation to trace its connections.{standalone.length > 0 && ` Standalone shows the ${standalone.length} formulas without arrows.`}</p>}
+    <div className="eq-options eq-graph-options">
+      <Segmented label="View" value={view} options={options} onChange={choose} />
+      {canAnnotate && <Toggle label="Show units" checked={inline} onChange={setInline} />}
+    </div>
+    {canAnnotate && inline && view !== 'Connected' && <p className="eq-hint">Units appear below each quantity. [1] means unitless.</p>}
+    {view === 'Connected' && <p className="eq-hint">{inline ? 'Units appear below each quantity. [1] means unitless. Drag an underlined symbol to recalculate.' : 'Drag an underlined symbol or edit a value below to recalculate. Hover an equation to trace its connections.'}{standalone.length > 0 && ` Standalone shows the ${standalone.length} formulas without arrows.`}</p>}
     {view === 'Standalone' && <p className="eq-hint">These formulas use the same inputs but do not feed another equation or read its result.</p>}
-    <div ref={host} className="formula-graph-host" hidden={view !== 'Connected'} />
-    {view === 'Unit flow' && unitSummary?.(now)}
-    {overview && view === overview.label ? overview.render(now, edit) : view === 'Derivation' ? reference : view !== 'Connected' && <FormulaSteps dag={dag} now={now}
-      formulas={view === 'Standalone' ? standalone : dag.state.formulas} units={view === 'Unit flow'}
+    <div ref={host} className={inline ? 'formula-graph-host eq-annotated' : 'formula-graph-host'} hidden={view !== 'Connected'} />
+    {units && <div className="eq-options"><Segmented label="Show" value={unitMode} options={['Units only', 'Worked steps']} onChange={setUnitMode} /></div>}
+    {view === 'Unit flow' && !showUnits && unitSummary?.(now)}
+    {showUnits ? <ConnectedUnits units={units} dag={dag} /> : overview && view === overview.label ? overview.render(now, edit) : view === 'Derivation' ? reference : view !== 'Connected' && <FormulaSteps dag={dag} now={now}
+      formulas={visibleSteps} units={view === 'Unit flow'}
       edit={edit} />}
     {error && <p className="formula-graph-error">{error}</p>}
-    {banded && !error && view !== 'Derivation' && <FormulaBands dag={dag} bands={ranged} theme={theme} label={bandsLabel} summary={bandsSummary} />}
+    {banded && !error && !showUnits && view !== 'Derivation' && <FormulaBands dag={dag} bands={ranged} theme={theme} label={bandsLabel} summary={bandsSummary} />}
   </div>
+}
+
+// Keep widget loading, disposal and errors identical for both connected views.
+function mountGraph(el: HTMLElement, model: WidgetModel, report: (error: string) => void, ready?: () => void) {
+  let cleanup: void | (() => void)
+  let live = true
+  report('')
+  model.on('change:error', () => report(model.get('error') || ''))
+  loadWidget().then(w => live ? w.render({ model, el }) : undefined).then(c => {
+    if (!live) { c?.(); return }
+    cleanup = c
+    ready?.()
+  }).catch(e => { if (live) report(`The equation graph could not load. ${String(e)}`) })
+  return () => {
+    live = false
+    cleanup?.()
+    model.off()
+    el.replaceChildren()
+  }
+}
+
+function ConnectedUnits({ units, dag }: { units: FormulaDag; dag: FormulaDag }) {
+  const host = useRef<HTMLDivElement>(null)
+  const theme = useTheme()
+  const [error, setError] = useState('')
+  const [selected, select] = useState('')
+  const columns = useGraphColumns()
+  useEffect(() => {
+    const el = host.current
+    if (!el) return
+    const m = createWidgetModel({ ...unitLayout(units, columns), legend: false, theme })
+    select('')
+    m.on('change:selected', () => {
+      const id = m.get('selected')
+      select(id)
+      el.querySelectorAll<HTMLElement>('[data-node]').forEach(card => card.setAttribute('aria-pressed', String(card.dataset.node === id)))
+    })
+    return mountGraph(el, m, setError, () => {
+      // All cards here are static. Give keyboard users the same trace as a pointer.
+      for (const card of el.querySelectorAll<HTMLElement>('[data-node]')) {
+        card.tabIndex = 0
+        card.setAttribute('aria-pressed', 'false')
+        card.setAttribute('role', 'button')
+        card.addEventListener('focus', () => card.dispatchEvent(new MouseEvent('mouseenter')))
+        card.addEventListener('blur', () => card.dispatchEvent(new MouseEvent('mouseleave')))
+        card.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); card.click() }
+        })
+      }
+    })
+  }, [units, theme, columns])
+  const active = units.state.formulas.find(f => f.name === selected)
+  const note = dag.steps[selected]?.flow ?? units.steps[selected]?.flow
+  return <>
+    <p className="eq-hint eq-unit-hint" aria-live="polite">
+      {active && note ? <><strong>{active.label}</strong> · {note}</>
+        : <><strong>1</strong> means unitless. {columns === 1 ? 'Tap' : 'Hover to trace a path. Select'} a step to see how the units combine.</>}
+    </p>
+    <div ref={host} className="formula-graph-host eq-unit-graph" role="group" aria-label="Connected units" />
+    {error && <p className="formula-graph-error">{error}</p>}
+  </>
 }
 
 const bandNumber = (v: number | null, digits: number) => (v == null ? '—' : v.toFixed(digits))

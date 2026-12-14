@@ -1,6 +1,6 @@
 // Vendored from wigglystuff 0.6.3 (https://github.com/koaning/wigglystuff, MIT, Copyright (c) 2022 Vincent D.
-// Warmerdam; public/licenses/wigglystuff.txt). Changed here only where KaTeX is loaded and where it
-// follows the theme outside a shadow root: search "aethmodular".
+// Warmerdam; public/licenses/wigglystuff.txt). Gallery changes for KaTeX, page themes and optional
+// unit labels on live quantities: search "aethmodular".
 // components/FormulaGraph.tsx hosts it; lib/formulaDag.ts lays out the graph it is given.
 
 // FormulaDAG: rows of KaTeX formula cards (one row per DAG depth) plus an SVG
@@ -604,10 +604,13 @@ async function render({ model, el }) {
     // An exponent right after a subscripted symbol (\use{vy}^2 with v_y)
     // moves inside it, so KaTeX stacks v_y^2 instead of raising the 2 over
     // the whole v_y.
+    // aethmodular: annotate after substituting live values. Include units in arrow
+    // targets but keep them outside the draggable text and its editing underline.
+    const annotate = model.get("annotate") || ((body) => body);
     let source = spec.tex.replace(/\\use\{([^}]*)\}(\^(?:\{[^{}]*\}|[^{}\s\\]))?/g, (_, name, sup = "") => {
       const producer = byName[name];
       const absorb = sup && producer.symbol.includes("_") && !producer.symbol.includes("^");
-      const content = revealed(producer) ? valueTex(name) : producer.symbol;
+      const content = annotate(revealed(producer) ? valueTex(name) : producer.symbol, name);
       if (absorb) return String.raw`\htmlData{fdag-use=${name}}{${content}${sup}}`;
       return String.raw`\htmlData{fdag-use=${name}}{${content}}` + sup;
     });
@@ -617,7 +620,7 @@ async function render({ model, el }) {
       // points at something: \note{d1}{d_1} becomes \note{d1}{0.350}.
       let out = spec.lhs;
       if (live) out = spec.out_note ? String.raw`\note{${spec.out_note}}{${valueTex(spec.name)}}` : valueTex(spec.name);
-      source = String.raw`\htmlData{fdag-out=${spec.name}}{${out}} =` + source;
+      source = String.raw`\htmlData{fdag-out=${spec.name}}{${annotate(out, spec.name)}} =` + source;
     } else if (live) {
       // No output symbol to replace: close the formula with the value.
       source += String.raw` = \htmlData{fdag-value=${spec.name}}{${valueTex(spec.name)}}`;
@@ -625,7 +628,7 @@ async function render({ model, el }) {
     return source.replace(/\\tangle\{([A-Za-z][A-Za-z0-9_-]*)\}/g, (_, name) => {
       const p = params[name];
       const content = showValue(name, p) ? formatValue(values[name], p.digits) : p.symbol;
-      return String.raw`\htmlData{tangle-param=${name}}{${content}}`;
+      return annotate(String.raw`\htmlData{tangle-param=${name}}{${content}}`, name);
     });
   }
 
@@ -1511,7 +1514,7 @@ async function render({ model, el }) {
   document.addEventListener("pointerup", endDrag);
   document.addEventListener("pointercancel", cancelDrag);
 
-  const rebuildOn = ["formulas", "layers", "routes", "parameters", "notes", "legend"];
+  const rebuildOn = ["annotate", "formulas", "layers", "routes", "parameters", "notes", "legend"];
   rebuildOn.forEach((name) => model.on(`change:${name}`, build));
   model.on("change:values", handleValuesChange);
   model.on("change:outputs", renderOutputs);

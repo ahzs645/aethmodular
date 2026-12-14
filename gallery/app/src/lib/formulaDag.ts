@@ -14,7 +14,16 @@
 export interface Shade { light: string; dark: string }
 export type Color = string | Shade
 
+export interface Dimensions {
+  label: string
+  /** TeX for the input dimensions. @name reads the unit of an argument. */
+  inputs: string
+  /** Operation above the arrow to the output unit, e.g. a logarithm. */
+  via?: string
+}
+
 export interface FormulaSpec {
+  dimensions?: Dimensions
   /** Output unit and dimensional arithmetic, separate from mathematical TeX. */
   unit?: string
   flow?: string
@@ -34,6 +43,8 @@ export interface FormulaSpec {
 }
 
 export interface ParameterSpec {
+  /** Give a physical input its own unit conversion card before combining it. */
+  unitLabel?: string
   unit?: string
   value: number
   min_value?: number
@@ -79,7 +90,8 @@ export interface FormulaDagState {
 export interface FormulaDag {
   /** Outside widget state so the vendored layout and its fixture stay portable. */
   units: Record<string, string>
-  steps: Record<string, { args: string[]; flow: string; limit?: string }>
+  unitInputs: Record<string, string>
+  steps: Record<string, { args: string[]; flow: string; dimensions?: Dimensions; limit?: string }>
   state: FormulaDagState
   edges: [string, string][]
   /** every fn's value at these parameter values; a fn that throws or returns a non-finite number gives null */
@@ -395,11 +407,12 @@ export function formulaDag(formulas: Record<string, string | FormulaSpec>, param
   const { layers, routes } = orderAndRoute(names, rows, edges)
   return {
     edges,
+    unitInputs: Object.fromEntries(Object.entries(parameters).flatMap(([name, p]) => p.unitLabel ? [[name, p.unitLabel]] : [])),
     units: Object.fromEntries([...Object.entries(parameters).map(([name, p]) => [name, p.unit ?? '']),
       ...specs.map(({ name }) => [name, (formulas[name] as FormulaSpec).unit ?? ''])]),
     steps: Object.fromEntries(specs.map(({ name, args }) => {
       const f = formulas[name] as FormulaSpec
-      return [name, { args, flow: f.flow ?? '', limit: f.limit }]
+      return [name, { args, dimensions: f.dimensions, flow: f.flow ?? '', limit: f.limit }]
     })),
     compute,
     state: { formulas: normalized, layers: layers.filter((l) => l.length), routes, parameters: params, notes: normNotes, values, committed_values: { ...values },

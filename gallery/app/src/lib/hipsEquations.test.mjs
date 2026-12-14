@@ -1,5 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import katex from 'katex'
+import { unitAnnotator, unitGraph, unitLayout, withInlineUnits } from './formulaUnits.ts'
 import { splitFormulas, formulaText } from './formulaViews.ts'
 import { macGraph } from './macEquations.ts'
 import { loadingGraph } from './aethEquations.ts'
@@ -42,6 +44,32 @@ test('unit flow covers every argument and output, resolving widget tokens in eve
   ]
   for (const dag of dags) {
     const { graph, standalone } = splitFormulas(dag)
+    const units = unitGraph(dag)
+    assert.ok(units, graph.formulas[0].name)
+    const render = f => katex.renderToString(f, { throwOnError: true, strict: 'ignore', trust: true })
+    for (const f of withInlineUnits(unitAnnotator(dag), dag.state.formulas)) {
+      const html = render(formulaText(dag, f))
+      assert.ok(html.includes('data-fdag-unit="' + f.name + '"'))
+    }
+    assert.deepEqual(units.state.parameters, {})
+    assert.deepEqual(units.edges.filter(([a]) => !(a in dag.unitInputs)).sort(), [...dag.edges].sort())
+    for (const columns of [1, 2]) {
+      const { layers, routes } = unitLayout(units, columns)
+      assert.deepEqual(routes.map(r => [r[0], r.at(-1)]), units.edges)
+      for (const row of layers) assert.ok(row.filter(k => !k.startsWith('!')).length <= columns)
+      for (const route of routes) {
+        const first = layers.findIndex(row => row.includes(route[0]))
+        route.forEach((key, i) => assert.ok(layers[first + i].includes(key)))
+      }
+    }
+    for (const f of units.state.formulas) {
+      render(formulaText(units, f))
+      assert.equal(f.has_fn, false)
+      assert.doesNotMatch(f.tex, /@|undefined|tangle/)
+      assert.ok(!standalone.some(isolated => isolated.name === f.name))
+      const producer = graph.formulas.find(src => src.name === f.name)
+      if (producer) assert.deepEqual(f.color, producer.color)
+    }
     assert.deepEqual(new Set([...graph.formulas, ...standalone]), new Set(dag.state.formulas))
     for (const f of dag.state.formulas) {
       assert.doesNotMatch(formulaText(dag, f), /\\(?:tangle|use|note)\{/)

@@ -11,6 +11,7 @@ type Listener = (...args: unknown[]) => void
 export interface WidgetModel {
   get(name: string): any
   set(name: string, value: unknown): void
+  setMany(patch: Record<string, unknown>): void
   on(event: string, cb: Listener): void
   off(event?: string | null, cb?: Listener | null): void
   save_changes(): void
@@ -29,6 +30,20 @@ export function createWidgetModel(initial: Record<string, unknown>): WidgetModel
       state[name] = value
       fire(`change:${name}`, value)
       fire('change')
+    },
+    setMany(patch) {
+      // Publish related traits together. A layout listener needs the new routes and
+      // their matching rows in the same redraw, even when both traits changed.
+      const pending = new Map<Listener, unknown>()
+      let changed = false
+      for (const [key, value] of Object.entries(patch)) {
+        if (Object.is(state[key], value)) continue
+        changed = true
+        state[key] = value
+        for (const cb of listeners.get(`change:${key}`) ?? []) pending.set(cb, value)
+      }
+      for (const [cb, value] of pending) cb(value)
+      if (changed) fire('change')
     },
     on(spec, cb) { for (const e of events(spec)) listeners.set(e, [...(listeners.get(e) ?? []), cb]) },
     off(spec, cb) {

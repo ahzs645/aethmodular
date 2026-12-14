@@ -66,10 +66,17 @@ on first use (`app/src/lib/katex.ts`; `components/Tex` for inline and numbered
 equations). Graphs of connected, draggable equations (`components/FormulaGraph`)
 use the front-end of [wigglystuff](https://github.com/koaning/wigglystuff)'s
 FormulaDAG, vendored in `app/src/vendor/wigglystuff/` (MIT,
-`app/public/licenses/wigglystuff.txt`) and patched only where it loads KaTeX and
-follows the theme. Its Python layout is ported in `lib/formulaDag.ts`, which a
+`app/public/licenses/wigglystuff.txt`) and patched for KaTeX loading, the page theme
+and optional unit labels on live quantities. Its Python layout is ported in `lib/formulaDag.ts`, which a
 fixture written by the Python widget checks (`formulaDag.test.mjs`); the HIPS
 graphs and their reference values are in `lib/hipsEquations.ts`.
+
+In **Connected**, use **Show units** to label quantities inside their equations.
+**Unit flow** traces the units alone or shows **Worked steps** with editable values.
+The two displays use the same units as the calculation. A `dim` rule in
+`lib/formulaUnits.ts` names its inputs with `@key` and specifies how they combine.
+A parameter with a `unitLabel` has its own card for the conversion to metres or
+micrograms. Formulas without dependencies stay in **Standalone** when available.
 
 Two things live here, in three subfolders:
 
