@@ -2,7 +2,7 @@
 """Trial pybaselines / rampy baseline algorithms against the AIRSpec port.
 
 Compares candidate baseline-correction algorithms from the 2026-08-17 package
-survey (docs/package-survey-2026-08-17.md, section 1) against the validated
+survey (docs/notes/package-survey-2026-08-17.md, section 1) against the validated
 AIRSpec/APRLssb port (research/ftir_ec_phase3/scripts/airspec_baseline.py) on
 Addis (ETAD) PTFE-filter FTIR spectra.
 

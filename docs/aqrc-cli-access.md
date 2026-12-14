@@ -5,6 +5,25 @@ administrator rights on the AQRC Windows machine. Prefer this route for supporte
 reads; routine operation needs no computer use. The client is currently a
 standalone Python command, not an `aeth aqrc` command.
 
+## For agents
+
+Moved from the root AGENTS.md on 2026-12-14, unchanged apart from the link.
+
+For bounded live database reads, start with this guide and `$aqrc-cli-access` when installed. Reuse the current private CLI connection
+before asking for Windows interaction or preparing a new bundle. Supported
+commands include `capabilities`, `probe`, `databases`, `tables`, `views`,
+`synonyms`, `objects`, `columns`, `preview`, guarded `query` and filter `notes`.
+Queries are single SELECT statements validated by Microsoft's ScriptDom parser;
+writes, EXEC, hints, ad hoc external sources and shell commands stay blocked.
+Check the remote protocol/capabilities before using new commands: local source
+edits do not upgrade a running Windows helper. Keep bridge tokens and
+Windows SQL configuration private. `prepare` creates a new token and is for
+first setup or deliberate rotation, not routine reconnection. The guide records
+verified setup, the authorized Process-scoped policy wrapper, lifetimes and
+coverage limits. Historical approval is not blanket authorization for future
+policy changes. Full profiles, binary scans and large exports still use the
+reviewed Davis survey/export scripts and verified receipts.
+
 ## Verified setup and evidence
 
 On **2026-11-01 (America/Vancouver; Windows logs used November 2 UTC)**:

@@ -68,7 +68,7 @@ export function Quality({ rows, meta, picked }: SectionPageProps) {
     </SidebarControls>
     {explain && <div className="panel weather-head">
       <div>
-        <p className="subtitle" style={{ margin: 0 }}>{TOPIC_NOTE[topic]} The daily charts use the legacy daily aggregates (24 h bins labelled at their start, coverage recorded but not verified; docs/matched-sample-audit-2026-09-10.md); the minute-level charts use the raw MA350 records at Addis and Pasadena (JPL), the only two in the Drive mirror. Addis is one instrument (MA350-0238): its Jacros file is the full record and holds every day of the Addis file, so the page reads Addis from it.</p>
+        <p className="subtitle" style={{ margin: 0 }}>{TOPIC_NOTE[topic]} The daily charts use the legacy daily aggregates (24 h bins labelled at their start, coverage recorded but not verified; docs/notes/matched-sample-audit-2026-09-10.md); the minute-level charts use the raw MA350 records at Addis and Pasadena (JPL), the only two in the Drive mirror. Addis is one instrument (MA350-0238): its Jacros file is the full record and holds every day of the Addis file, so the page reads Addis from it.</p>
       </div>
     </div>}
   </>

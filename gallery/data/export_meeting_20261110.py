@@ -9,7 +9,7 @@ data already in hand and without the aethalometer (the Addis MA350 is not a refe
 comes from the workflow research/ftir_hips_chem/workflows/run_addis_reference_closure_20261110.py, which
 this runs in memory. Its IMPROVE stage reads the Drive tables of TOR EC and HIPS, or the stratum table
 saved in docs/addis-reference-closure-2026-11-10.json where the Drive is absent; everything else is
-committed. docs/addis-reference-closure-2026-11-10.md is the written account.
+committed. docs/notes/addis-reference-closure-2026-11-10.md is the written account.
 
 Writes gallery/app/public/data/meetings/closure-20261110.json (see meeting_bundle.py).
 The figures are declared in gallery/app/src/meetings/closure-20261110.meeting.ts.
@@ -391,7 +391,7 @@ arrive whether the deliverable is pass or fail, or an estimated level factor, an
 intro = f"""Which measurement carries the Addis offset: an answer to the question the 9 Nov status page left open, from data already in
 hand ({len(table)} Addis filters of the 7 Nov closeout, and the IMPROVE record of thermal EC and HIPS). **The aethalometer is not used**: the
 Addis MA350 is not a reference. A results page, not a recorded meeting. Exploratory: no Addis filter has thermal (TOR) EC, so the absolute
-level stays a range. Written account: docs/addis-reference-closure-2026-11-10.md."""
+level stays a range. Written account: docs/notes/addis-reference-closure-2026-11-10.md."""
 
 write_bundle(
     MEETING_ID,

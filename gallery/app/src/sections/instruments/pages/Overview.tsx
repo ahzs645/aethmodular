@@ -45,7 +45,7 @@ const SPANS: Span[] = ['filters', 'record']
  * minute; and _FollowUp 7b, the excluded samples at five wavelengths.
  *
  * The daily charts read the daily files of gallery/data/export_aethalometer.py (legacy aggregates, bins
- * labelled at their start: docs/matched-sample-audit-2026-09-10.md); the page's screen and span apply
+ * labelled at their start: docs/notes/matched-sample-audit-2026-09-10.md); the page's screen and span apply
  * to them, the span also to the hourly ones.
  */
 export function Overview({ rows: allRows, meta }: SectionPageProps) {

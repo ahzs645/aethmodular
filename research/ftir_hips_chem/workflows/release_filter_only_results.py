@@ -132,7 +132,7 @@ def build():
     for name in ["write_manuscript.py", "build_manuscript_docx.py"]:
         shutil.copy2(Path(__file__).parent / "release_assets" / name, authoring / name)
     (RELEASE / "requirements-documentation.txt").write_text("python-docx==1.2.0\n")
-    for p in (REPO / "docs").glob("filter*spec*.md"):
+    for p in (REPO / "docs" / "notes").glob("filter*spec*.md"):
         dest = RELEASE / "specifications" / p.name
         dest.parent.mkdir(exist_ok=True)
         shutil.copy2(p, dest)

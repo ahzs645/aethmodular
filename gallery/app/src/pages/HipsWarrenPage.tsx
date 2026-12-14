@@ -44,7 +44,7 @@ import {
  * Warren White's patterned-deposit model beside the gallery's saturating curve: whether ours is an extreme version of his,
  * what either does to Addis and the network, and how far SPARTAN's unknown support screen matters.
  * Model in lib/hipsPattern.ts; data from
- * gallery/data/export_hips_warren.py. Account: docs/hips-warren-model-2026-11-24.md.
+ * gallery/data/export_hips_warren.py. Account: docs/notes/hips-warren-model-2026-11-24.md.
  */
 const Part = ({ children }: { children: string }) => <h2 className="meeting-section-title">{children}</h2>
 const PAPER = <>White et al. (2025, JAWMA 75, 209–232), Eq. 15 and 18; h = {IMPROVE_HOLES} from McDade, Dillner and Indresand (2009)</>

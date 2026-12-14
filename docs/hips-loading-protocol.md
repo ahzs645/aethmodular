@@ -1,7 +1,7 @@
 # HIPS on loaded filters: the protocol
 
-Date: 11 November 2026. The procedure that came out of [addis-reference-closure-2026-11-10.md](addis-reference-closure-2026-11-10.md)
-and [hips-network-2026-11-11.md](hips-network-2026-11-11.md). Code: `research/ftir_hips_chem/scripts/hips_loading.py`.
+Date: 11 November 2026. The procedure that came out of [addis-reference-closure-2026-11-10.md](notes/addis-reference-closure-2026-11-10.md)
+and [hips-network-2026-11-11.md](notes/hips-network-2026-11-11.md). Code: `research/ftir_hips_chem/scripts/hips_loading.py`.
 Gallery: Meeting tab, Nov 11, "HIPS: the procedure".
 
 HIPS reads low as a filter darkens. This is how to find the filters and sites it affects, see what it does to the numbers
@@ -118,7 +118,7 @@ there. With FTIR EC as the only reference, the check cannot say which.
 per unit FTIR EC for reasons that are not loading. Pooled, that reads as a failed correction. At Addis the pooled check
 gives 0.84 while Bega, Belg and Kiremt each pass (1.10, 1.04, 1.13). At Johannesburg the site passes on average while
 winter is under-corrected and spring over-corrected. `aeth hips screen` reports both and writes `seasons.csv`; a file takes
-`--season COLUMN`. See [hips-seasons-2026-11-11.md](hips-seasons-2026-11-11.md).
+`--season COLUMN`. See [hips-seasons-2026-11-11.md](notes/hips-seasons-2026-11-11.md).
 
 ## Per site, per season or per filter
 
@@ -186,7 +186,7 @@ the committed summary.
   five rules (every filter, sites where expected, sites where seen, filters past a cut-off, one factor per site). Its
   ceiling and rule are in Page options (`?hl.ceil=`, `?hn.rule=`, `?hn.cut=`); the code is `lib/hipsRules.ts`. What
   it shows: one factor per site moves a site's level and leaves its exponent unchanged, and a cut-off on filters puts
-  a step of × 1.25 in the response at 20 %. Account: [hips-linearise-rules-2026-11-19.md](hips-linearise-rules-2026-11-19.md).
+  a step of × 1.25 in the response at 20 %. Account: [hips-linearise-rules-2026-11-19.md](notes/hips-linearise-rules-2026-11-19.md).
 - Every filter with HIPS and a sampled volume carries two measurements, in the pickers under **HIPS loading**:
   `HIPS optical depth` and `HIPS expected under-read` (optical depth ÷ 2.26, in percent). Plot them, colour by them,
   or band them at 20 % and 30 % (Plot, Groupings) to see the statuses of step 1 on any chart. They are read off the

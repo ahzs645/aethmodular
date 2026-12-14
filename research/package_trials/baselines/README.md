@@ -1,7 +1,7 @@
 # Baseline-package trial: pybaselines / rampy vs the AIRSpec port
 
 Trial of the baseline-correction candidates from
-[`docs/package-survey-2026-08-17.md`](../../../docs/package-survey-2026-08-17.md)
+[`docs/notes/package-survey-2026-08-17.md`](../../../docs/notes/package-survey-2026-08-17.md)
 (section 1) against the validated AIRSpec/APRLssb port
 (`research/ftir_ec_phase3/scripts/airspec_baseline.py`, matches R to ~1e-7).
 Run 2026-08-17. Everything here is reproducible with:

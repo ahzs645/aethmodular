@@ -72,7 +72,7 @@ for (const [i,[title,footnote]] of specs.entries()) {
   text(s,String(10+i),1190,660,40,30,18,muted);
   let note=sections[i].split('\n\n').slice(1).join('\n\n');
   if(i===0) note+=' One registered Delhi exclusion leaves 545 eligible HIPS/FTIR diagnostic pairs.';
-  note+='\n\nSources:\n'+path.join(root,'docs/matched-sample-audit-2026-09-10.md');
+  note+='\n\nSources:\n'+path.join(root,'docs/notes/matched-sample-audit-2026-09-10.md');
   if(i===7) note+='\n'+path.join(root,'docs/open-items.md');
   note+='\n'+notebook+'\n'+f.png;
   note+='\n'+path.join(active,'output/tables/matched_sample_audit_figures');

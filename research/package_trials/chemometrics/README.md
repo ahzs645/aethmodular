@@ -1,7 +1,7 @@
 # Chemometrics package trials — 2026-08-17
 
 Evidence-based verdicts on the section-2 recommendations of
-[`docs/package-survey-2026-08-17.md`](../../../docs/package-survey-2026-08-17.md),
+[`docs/notes/package-survey-2026-08-17.md`](../../../docs/notes/package-survey-2026-08-17.md),
 tested against the repo's validated PLS/CV/Deming machinery on the
 lowest-OC/EC 800 cohort (X 800×2722 raw spectra, y = TOR EC loading µg/filter,
 126 IMPROVE sites).

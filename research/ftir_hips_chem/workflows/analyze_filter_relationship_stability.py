@@ -36,7 +36,7 @@ def verify_freeze():
             if file_hash(Path(r[key])) != r["sha256"]:
                 raise ValueError("Frozen input changed: " + r[key])
     for path in [
-        ROOT / "docs/filter-relationship-stability-spec-2026-09-10.md",
+        ROOT / "docs/notes/filter-relationship-stability-spec-2026-09-10.md",
         OUT / "frozen_inputs/analysis_specification.md",
     ]:
         if file_hash(path) != freeze["specification_sha256"]:

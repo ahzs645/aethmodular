@@ -613,7 +613,7 @@
       "from": "early_research_summary",
       "to": "audit_catalog",
       "type": "qualifies_claim",
-      "evidence": "docs/matched-sample-audit-2026-09-10.md",
+      "evidence": "docs/notes/matched-sample-audit-2026-09-10.md",
       "reason": "Later filter-identity and sampling evidence limits historical instrument-comparison claims."
     },
     {

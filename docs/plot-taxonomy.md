@@ -6,7 +6,7 @@
 > FTIR-vs-ChemSpec pairs are duplicate-product checks, not method validation.
 > `HIPS_Uncertainty` and `HIPS_MDL` exist as separate parameter rows, so the
 > claim below that HIPS uncertainty is unavailable is also obsolete. Use
-> [AGENTS.md](../AGENTS.md#carbon-measurement-provenance--do-not-infer-tor-from-chemspec),
+> [carbon-provenance.md](carbon-provenance.md),
 > [the corrected provenance record](open-items.md#establish-the-provenance-of-ec_ftir--substantially-resolved),
 > and [the current scientific summary](current-research-summary.md) for analysis.
 

@@ -1,10 +1,10 @@
 """Is the Addis season effect in HIPS-per-EC the loading ceiling in disguise? (3 December 2026)
 
 The two 30 Nov notes point the Addis ceiling tau_inf two ways: SPARTAN's own aethalometer gives 1.9 to 2.2
-(docs/hips-ceiling-evidence-2026-11-30.md), and IMPROVE without smoke gives about 3 (docs/hips-alpha-tau-2026-11-30.md).
+(docs/notes/hips-ceiling-evidence-2026-11-30.md), and IMPROVE without smoke gives about 3 (docs/notes/hips-alpha-tau-2026-11-30.md).
 At Addis the ceiling, the FTIR intercept and the season difference in absorption per EC trade off: the sampled volume
 never changes and Kiremt's filters are the darkest, so "tau_inf 3 and Bega absorbs 1.4x more per EC" and "tau_inf 2 and
-most of the season gap is the loading effect" fit the FTIR data about equally. See docs/hips-ceiling-position-2026-12-03.md.
+most of the season gap is the loading effect" fit the FTIR data about equally. See docs/notes/hips-ceiling-position-2026-12-03.md.
 
 This script separates them with references that do not involve FTIR:
 

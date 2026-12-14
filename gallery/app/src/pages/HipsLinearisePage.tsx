@@ -43,7 +43,7 @@ import { DENSITY_COLOR, DensityCells, fitKey, fitLabel, IMPROVE_DENSITY_COMMAND,
 
 export const COMMAND = 'uv run python gallery/data/export_hips_linearise.py'
 export const WORKFLOW = 'research/ftir_hips_chem/workflows/run_addis_reference_closure_20261110.py'
-const NOTE_DOC = 'docs/addis-reference-closure-2026-11-10.md'
+const NOTE_DOC = 'docs/notes/addis-reference-closure-2026-11-10.md'
 export const PROVENANCE = <>{WORKFLOW}; summary <code>{NOTE_DOC}</code> and its JSON; per-filter optical depths from the workflow's <code>load()</code> (<code>hips_linearise/linearise.json</code>).</>
 
 

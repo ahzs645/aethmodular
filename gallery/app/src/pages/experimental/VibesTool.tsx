@@ -20,7 +20,7 @@ import { sourceOf } from './shared'
  * VIBES on one spectrum, solved in the browser: the converged solver (Newton on the ELBO, certified MAP)
  * compiled to WebAssembly (lib/vibes), with the network run's 87-blank background. The browser
  * fits each raw SPARTAN scan or local spectrum at the selected rank and tau.
- * (docs/vibes-rank-and-wasm-2026-11-10.md; background: gallery/data/export_vibes_background.py)
+ * (docs/notes/vibes-rank-and-wasm-2026-11-10.md; background: gallery/data/export_vibes_background.py)
  */
 
 const source = sourceOf('VibesTool')
@@ -104,7 +104,7 @@ export function VibesTool() {
     <ChartFrame id="xt-tool" source={source('VibesTool')} exportable={false}
       title="VIBES on one spectrum — solved in your browser"
       subtitle={`The converged VIBES solver, compiled to WebAssembly, with the network run's background (${blanks}). It fits the noise level, then the baseline, and accepts the baseline only when its optimality check closes. Nothing leaves this page.`}
-      provenance="research/ftir_hips_chem/wasm_demo (solver) · gallery/data/export_vibes_background.py (background) · docs/vibes-rank-and-wasm-2026-11-10.md"
+      provenance="research/ftir_hips_chem/wasm_demo (solver) · gallery/data/export_vibes_background.py (background) · docs/notes/vibes-rank-and-wasm-2026-11-10.md"
       controls={<>
         <Segmented label="Spectrum" value={from} options={SOURCES} onChange={setFrom} />
         {from === 'Network scan' ? scan.pickers : <label className="btn" title="Two columns: wavenumber (cm⁻¹), then absorbance. Commas, tabs or spaces. The file is read here and is not uploaded.">

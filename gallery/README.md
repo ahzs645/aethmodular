@@ -3,7 +3,7 @@
 ## Seasonal carbon in Addis Ababa
 
 Open **Investigations → Meetings → Dec 11, 2026 · Seasonal carbon**.
-[Results, filter matching, weather adjustment and rebuild commands](../docs/seasonal-carbon-2026-12-11.md)
+[Results, filter matching, weather adjustment and rebuild commands](../docs/notes/seasonal-carbon-2026-12-11.md)
 also cover the separate Python PMF comparison in Research diagnostics.
 
 ## Optional free-form chart builder
@@ -336,7 +336,7 @@ dots) draws them through `components/ScatterLayer`: it gives the linked hover,
 the pin ring, click to open, the right-click menu and nearest-point picking,
 and keeps a hover from redrawing the dots. When a shared piece lacks
 something, extend it for every caller instead of writing a local copy
-(AGENTS.md, "Gallery charts: extend the shared pieces"); `src/lib/pointLayers.test.mjs`
+([AGENTS.md](AGENTS.md), "Gallery charts: extend the shared pieces"); `src/lib/pointLayers.test.mjs`
 fails on the patterns that used to be copied chart by chart.
 
 Four chart types cover most research figures; draw with them instead of
@@ -506,7 +506,7 @@ Python model in `lib/hipsScreenInverse.test.mjs`); units then read ", linearised
 `HIPS optical depth` and `HIPS expected under-read` as fields (group "HIPS loading"). The Meeting page "Linearising
 HIPS across SPARTAN" (`meeting=hips-story`, `pages/HipsStoryPage.tsx`, `lib/hipsRules.ts`) compares five ways of
 applying the correction on the same filters. The site readings it uses are bundled as `src/lib/hipsSites.json`,
-written by `gallery/data/export_hips_linearise.py`. Account: `docs/hips-linearise-rules-2026-11-19.md`.
+written by `gallery/data/export_hips_linearise.py`. Account: `docs/notes/hips-linearise-rules-2026-11-19.md`.
 
 The Meeting page "HIPS bend checks" (`meeting=hips-checks`, `pages/HipsBendChecks.tsx`, `pages/hipsDensity.tsx`) has
 the 19 Nov follow-ups: every IMPROVE filter as a count grid under the bend (the bend chart's "IMPROVE: Every filter",
@@ -516,7 +516,7 @@ filters in the browser (`lib/hipsGroupings.ts`; Page options, IMPROVE grouping, 
 the fit's error at every ceiling, a sweep of 70 groupings and a leave-one-group-out check; a refitted ceiling can drive the
 page (`?hl.ceil=custom&hl.ceilv=`). Data: `hips_linearise/improve_density.json` and `improve_groupings.json` from
 `gallery/data/export_hips_improve_density.py` and `export_hips_improve_groupings.py` (need the FTIR local database's
-TOR and HIPS tables). Account: `docs/hips-bend-checks-2026-11-20.md`.
+TOR and HIPS tables). Account: `docs/notes/hips-bend-checks-2026-11-20.md`.
 
 ### Publishing
 

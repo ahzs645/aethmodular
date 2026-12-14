@@ -10,7 +10,7 @@ import { Forest, rowsOf, Scatter, sourceOf, useCounted, useXp, type Cols, type X
 
 /**
  * VIBES with the ELBO solved to convergence (the v2 run) next to the 19 Oct run: what the 155 premature stops change.
- * (research/ftir_hips_chem/vibes_newton_refit_20261103.ipynb, docs/vibes-newton-adoption-tests-2026-11-03.md)
+ * (research/ftir_hips_chem/vibes_newton_refit_20261103.ipynb, docs/notes/vibes-newton-adoption-tests-2026-11-03.md)
  */
 
 interface Checks { n: number; closer: number; closer_p: number; flatter: number; flatter_p: number; res_saved: number; res_newton: number; flat_saved: number; flat_newton: number }

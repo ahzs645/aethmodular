@@ -50,9 +50,19 @@ historical presentation decks remain tracked pending retention review.
 
 ## Reference Docs
 
+`docs/` holds standing references. Dated investigation notes, meeting accounts
+and snapshots (anything named `*-YYYY-MM-DD.md`) live in [`notes/`](notes/); the
+dated `.json` summaries stay in `docs/` because exporters and tests read them by
+path.
+
 - [`open-items.md`](open-items.md): short, current list of human decisions and
   unfinished cleanup work; also records the quality-stack merge as explicitly
-  declined.
+  declined. Its full text as of 14 Dec 2026 is in
+  [`notes/open-items-2026-12-14.md`](notes/open-items-2026-12-14.md).
+
+- [`carbon-provenance.md`](carbon-provenance.md): what each EC, OC, BC and HIPS
+  column is and is not (ChemSpec EC/OC are FTIR-derived, not TOR), and the
+  claim limits that follow.
 
 - [`cleanup-history.md`](cleanup-history.md): detailed chronological cleanup
   record, including fixed defects, measurements, and rejected audit claims.

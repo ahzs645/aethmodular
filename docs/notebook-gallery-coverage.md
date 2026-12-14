@@ -1,6 +1,6 @@
 # Notebooks vs the gallery: what has been ported and what has not
 
-> **Superseded in part (30 Oct 2026):** [notebook-gallery-audit-2026-10-30.md](notebook-gallery-audit-2026-10-30.md)
+> **Superseded in part (30 Oct 2026):** [notebook-gallery-audit-2026-10-30.md](notes/notebook-gallery-audit-2026-10-30.md)
 > re-checks every figure of the 164 active notebooks under `research/` against the gallery, classes each as live, live with a small
 > export, or static (model fitting), and lists where this snapshot is out of date. Model-fitting results now have
 > their own section, Machine learning (`#tab=ml`).

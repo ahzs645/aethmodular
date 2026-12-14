@@ -7,7 +7,7 @@ duplicate `datetime_local` columns. Addis timestamps are 09:00 but its file has
 no observed-coverage field. The builder's boundary calculation is now fixed
 and tested, but the existing pickles have **not** been regenerated. Actual
 filter collection and active sampling intervals still need verification.
-See [the measured audit](../../../docs/matched-sample-audit-2026-09-10.md).
+See [the measured audit](../../../docs/notes/matched-sample-audit-2026-09-10.md).
 
 The descriptions below record the original intended processing and historical
 file contents; they do not establish matching validity.

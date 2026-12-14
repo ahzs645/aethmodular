@@ -1,7 +1,7 @@
 # PMF future-batch readiness and remaining gates
 
 This extends the initial implementation merged through PR #13 with recovered
-implementation pointers. See [the current integration record](pmf-integration-2026-11-05.md).
+implementation pointers. See [the current integration record](notes/pmf-integration-2026-11-05.md).
 The implementation extension is not automatically considered published: inspect
 the PR head and the supplied release receipt to distinguish a local package from
 commits actually present in GitHub.

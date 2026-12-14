@@ -269,7 +269,7 @@ These were each established by checking the data. Keep them when changing an exp
   filters spread 24 h of sampling over about 8 days, and their window is the elapsed period. The
   notebooks' ±1-day averages are not used.
 - **The MA350 daily pickles' bins are labelled at their start.** Beijing, Delhi and JPL bins start
-  at 15:00; Addis at 09:00 (`docs/matched-sample-audit-2026-09-10.md`). Read that way,
+  at 15:00; Addis at 09:00 (`docs/notes/matched-sample-audit-2026-09-10.md`). Read that way,
   r(IR BCc, HIPS Fabs) is 0.86–0.93 at all four sites. Shifted a day it falls to 0.45–0.60.
   Filters take the overlap-weighted mean of the bins, kept where they cover at least 12 h.
 - **Jacros is the Addis instrument.** `df_Jacros_9am_resampled.pkl` is the same MA350-0238 as the

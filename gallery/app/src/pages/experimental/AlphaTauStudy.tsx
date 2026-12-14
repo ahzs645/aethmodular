@@ -21,7 +21,7 @@ import { Forest, sourceOf, useXp, type XpBase } from './shared'
  * Warren's alpha and our ceiling (30 Nov 2026): White et al. (2025) Eq. 15 beside our curve τ = L/(1 + L/τ∞), which α
  * mimics which τ∞, both against IMPROVE and CSN, what each does to Addis and Delhi; and whether IMPROVE's dark filters are
  * fire smoke. gallery/data/export_hips_alpha_tau.py; research/improve_hips_offset/hips_alpha_tau_fire_20261130.ipynb;
- * docs/hips-alpha-tau-2026-11-30.md. Model functions from lib/hipsPattern.ts.
+ * docs/notes/hips-alpha-tau-2026-11-30.md. Model functions from lib/hipsPattern.ts.
  */
 
 type Inf = number | 'inf' | null

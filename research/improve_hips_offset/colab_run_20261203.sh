@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The 3 Dec 2026 checks that need Drive data, for a Colab runtime (docs/colab-runsheet-2026-12-03.md).
+# The 3 Dec 2026 checks that need Drive data, for a Colab runtime (docs/notes/colab-runsheet-2026-12-03.md).
 # Expects: the repository unpacked at $REPO (default /content/aethmodular) and Drive mounted at /content/drive
 # (`colab drivemount`). Writes everything to /content/out_20261203 and a tarball beside it.
 set -euo pipefail

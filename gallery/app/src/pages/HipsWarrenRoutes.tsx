@@ -42,7 +42,7 @@ interface Csn {
 }
 export const useCsn = () => useExport<Csn>(FILE)
 const PROV = <><code>{FILE}</code> (<code>gallery/data/export_hips_csn.py</code>): EPA AQS Fabs (parameter 63102, Met One SASS) and IMPROVE HIPS on standard 3.53 cm² deposits. Public data.</>
-const PAPER = <>White et al. (2025, JAWMA 75, 209–232) and White et al. (2016, AST 50, 984–1002); ours from <code>docs/addis-reference-closure-2026-11-10.md</code>.</>
+const PAPER = <>White et al. (2025, JAWMA 75, 209–232) and White et al. (2016, AST 50, 984–1002); ours from <code>docs/notes/addis-reference-closure-2026-11-10.md</code>.</>
 const REST_COLOR = RESEARCH_SERIES[3], CSN_COLOR = RESEARCH_SERIES[5]
 /** the published ceiling's 90 % interval */
 const PUBLISHED: [number, number] = [1.8212, 2.7014]

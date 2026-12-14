@@ -44,7 +44,7 @@
       "id": "addis_reference_closure_20261110",
       "title": "Linearising HIPS at Addis: the IMPROVE thermal-EC ceiling and the Addis intercept",
       "family": "blanks",
-      "source": "docs/addis-reference-closure-2026-11-10.md",
+      "source": "docs/notes/addis-reference-closure-2026-11-10.md",
       "sourceAvailable": true,
       "sourceDate": "2026-12-09",
       "tracked": true,
@@ -568,7 +568,7 @@
       "sourceDate": "2026-11-03",
       "tracked": true,
       "evidence": "source",
-      "summary": "Runs scripts/vibes_batch.py / scripts/vibes_jax.py (batched ELBO by damped Newton, vectorised L-BFGS or JAX-compiled L-BFGS, + batched interior-point MAP) on the frozen 19 Oct network VIBES inputs (4,452 SPARTAN spectra, 2,722 channels, 87-blank rank-70 background) and compares with that run's saved sigma / ELBO / baselines. Benchmark only: no saved correction is changed. What each number means: MAP given saved sigma: the GPU MAP solver alone, fed the saved sigma. Should match the saved baselines to ~1e-6. end to end: ELBO + MAP. sigma will not match the saved run on a few % of spectra, because SciPy's relative-reduction stop is path dependent (the fused objective alone differs by >10 % on ~5 % of rows). vs polished: ELBO and sigma against the 5-restart polished SciPy run (bundle v2 only). cpu_fused: the adapter's own SciPy procedure (fused objective) on this VM's CPUs, as the same-machine comparator. Input: bundle_v2.tar.gz built on the Mac with python research/ftir_hips_chem/workflows/benchmark_vibes_batch.py prepare --out .../bundle_v2 --polished .../cpu_all_polish5.csv. Put it in Drive at My Drive/Aethmodular VIBES/gpu_bench/bundle_v2.tar.gz, or upload it to /content/. Runtime: GPU (G4, L4, A100 or H100). Results and interpretation: docs/vibes-batch-gpu-tests-2026-11-03.md (L-BFGS paths, polish) and docs/vibes-elbo-newton-jax-2026-11-03.md (Newton and JAX).",
+      "summary": "Runs scripts/vibes_batch.py / scripts/vibes_jax.py (batched ELBO by damped Newton, vectorised L-BFGS or JAX-compiled L-BFGS, + batched interior-point MAP) on the frozen 19 Oct network VIBES inputs (4,452 SPARTAN spectra, 2,722 channels, 87-blank rank-70 background) and compares with that run's saved sigma / ELBO / baselines. Benchmark only: no saved correction is changed. What each number means: MAP given saved sigma: the GPU MAP solver alone, fed the saved sigma. Should match the saved baselines to ~1e-6. end to end: ELBO + MAP. sigma will not match the saved run on a few % of spectra, because SciPy's relative-reduction stop is path dependent (the fused objective alone differs by >10 % on ~5 % of rows). vs polished: ELBO and sigma against the 5-restart polished SciPy run (bundle v2 only). cpu_fused: the adapter's own SciPy procedure (fused objective) on this VM's CPUs, as the same-machine comparator. Input: bundle_v2.tar.gz built on the Mac with python research/ftir_hips_chem/workflows/benchmark_vibes_batch.py prepare --out .../bundle_v2 --polished .../cpu_all_polish5.csv. Put it in Drive at My Drive/Aethmodular VIBES/gpu_bench/bundle_v2.tar.gz, or upload it to /content/. Runtime: GPU (G4, L4, A100 or H100). Results and interpretation: docs/notes/vibes-batch-gpu-tests-2026-11-03.md (L-BFGS paths, polish) and docs/notes/vibes-elbo-newton-jax-2026-11-03.md (Newton and JAX).",
       "caveats": [],
       "charts": [],
       "notebook": {
@@ -587,7 +587,7 @@
       "sourceDate": "2026-11-03",
       "tracked": true,
       "evidence": "saved",
-      "summary": "Every step here reads saved outputs of workflows/vibes_newton_refit_20261103.py; nothing is refitted. Conclusions and caveats are in docs/vibes-newton-adoption-tests-2026-11-03.md.",
+      "summary": "Every step here reads saved outputs of workflows/vibes_newton_refit_20261103.py; nothing is refitted. Conclusions and caveats are in docs/notes/vibes-newton-adoption-tests-2026-11-03.md.",
       "caveats": [],
       "charts": [
         {
@@ -1031,7 +1031,7 @@
       "id": "vibes_subgroup_audit",
       "title": "VIBES/AIRSpec paired site, lot and loading audit",
       "family": "vibes",
-      "source": "docs/vibes-subgroup-audit-2026-09-21.md",
+      "source": "docs/notes/vibes-subgroup-audit-2026-09-21.md",
       "sourceAvailable": true,
       "sourceDate": "2026-09-24",
       "tracked": true,
@@ -1056,7 +1056,7 @@
       "id": "active_interval",
       "title": "Active-interval and instrument-provenance evidence",
       "family": "validation",
-      "source": "docs/active-interval-matching-2026-09-10.md",
+      "source": "docs/notes/active-interval-matching-2026-09-10.md",
       "sourceAvailable": true,
       "sourceDate": "2026-09-16",
       "tracked": true,
@@ -1108,7 +1108,7 @@
       "id": "audit_catalog",
       "title": "Physical-filter and date-candidate audit",
       "family": "validation",
-      "source": "docs/matched-sample-audit-2026-09-10.md",
+      "source": "docs/notes/matched-sample-audit-2026-09-10.md",
       "sourceAvailable": true,
       "sourceDate": "2026-09-16",
       "tracked": true,
@@ -1152,7 +1152,7 @@
       "sourceDate": "2026-09-16",
       "tracked": true,
       "evidence": "source",
-      "summary": "Eight reproducible figures for the audit section of the weekly presentation. Run this active notebook from research/ftir_hips_chem/ in the repository uv environment. The executed companion is saved under notebooks/archive/executed/. This is an inventory and metadata audit, so all flags remain visible. The source audit already applies the exclusion registry non-destructively. We do not call get_clean_data to discard flagged records, do not re-match observations, and do not fit or validate a calibration. Each input hash must match the audit manifest before plotting. Source report: docs/matched-sample-audit-2026-09-10.md. The figures use the canonical site colors and plotting defaults. Reusable figure code lives in scripts/plotting/matched_sample_audit.py. PNG and SVG exports go under output/plots/matched_sample_audit/, with plotted data and provenance under output/tables/matched_sample_audit_figures/.",
+      "summary": "Eight reproducible figures for the audit section of the weekly presentation. Run this active notebook from research/ftir_hips_chem/ in the repository uv environment. The executed companion is saved under notebooks/archive/executed/. This is an inventory and metadata audit, so all flags remain visible. The source audit already applies the exclusion registry non-destructively. We do not call get_clean_data to discard flagged records, do not re-match observations, and do not fit or validate a calibration. Each input hash must match the audit manifest before plotting. Source report: docs/notes/matched-sample-audit-2026-09-10.md. The figures use the canonical site colors and plotting defaults. Reusable figure code lives in scripts/plotting/matched_sample_audit.py. PNG and SVG exports go under output/plots/matched_sample_audit/, with plotted data and provenance under output/tables/matched_sample_audit_figures/.",
       "caveats": [],
       "charts": [],
       "notebook": {
@@ -3638,7 +3638,7 @@
       "to": "audit_catalog",
       "type": "qualifies_claim",
       "reason": "Later filter-identity and sampling evidence limits historical instrument-comparison claims.",
-      "source": "docs/matched-sample-audit-2026-09-10.md",
+      "source": "docs/notes/matched-sample-audit-2026-09-10.md",
       "sourceTracked": true
     },
     {

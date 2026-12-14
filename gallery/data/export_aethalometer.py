@@ -6,7 +6,7 @@ Inputs (in the repo):
   research/ftir_hips_chem/processed_sites/df_<Site>_9am_resampled.pkl   daily aggregates (config.SITES, plus Jacros)
   gallery/app/public/data/weather/filters.json                         each filter's local sampling window
 
-The pickles are legacy daily aggregates (processed_sites/README.md, docs/matched-sample-audit-2026-09-10.md):
+The pickles are legacy daily aggregates (processed_sites/README.md, docs/notes/matched-sample-audit-2026-09-10.md):
 each row is a 24 h bin labelled at its start (`datetime_local`). Beijing, Delhi and JPL bins start at
 15:00, Addis at 09:00; observed coverage was never verified. So a filter's value is the mean of the bins
 it overlaps, weighted by the overlap in hours, and kept only when the bins cover at least 12 h of its
@@ -163,7 +163,7 @@ def main() -> None:
         print(f"{code} ({site_name}): {len(daily)} daily bins, {n} filters matched")
 
     meta = dict(generated=datetime.now(timezone.utc).isoformat(),
-                source="MA350 aethalometers, legacy daily aggregates in research/ftir_hips_chem/processed_sites (unverified 9 AM matching; see docs/matched-sample-audit-2026-09-10.md)",
+                source="MA350 aethalometers, legacy daily aggregates in research/ftir_hips_chem/processed_sites (unverified 9 AM matching; see docs/notes/matched-sample-audit-2026-09-10.md)",
                 note=f"Overlap-weighted mean of the daily bins over each filter's sampling window; kept where the bins cover at least {MIN_OVERLAP_H:g} h. AAE from absorption (BCc × MA350 cross-section).")
     payload = dict(**meta, fields=names, field_units={f: FIELDS[f][0] for f in names}, count_fields=["Overlap hours", "Daily bins"])
     by_site: dict[str, dict] = {}

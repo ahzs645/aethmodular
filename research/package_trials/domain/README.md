@@ -1,7 +1,7 @@
 # Domain-package trials — PyMieScatt / monetio / AeroViz (2026-08-17)
 
 Trials of the section-3 (aerosol/domain) recommendations from
-`docs/package-survey-2026-08-17.md`, run in the default anaconda env
+`docs/notes/package-survey-2026-08-17.md`, run in the default anaconda env
 (Python 3.13.9). Scripts in this folder are runnable as-is:
 
 - `mac_sweep.py` — PyMieScatt MAC-of-BC sweep at 633 nm → `mac_vs_diameter.png`

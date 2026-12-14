@@ -90,7 +90,7 @@ def main():
         'applies the exclusion registry non-destructively. We do not call `get_clean_data` to discard '
         'flagged records, do not re-match observations, and do not fit or validate a calibration. '
         'Each input hash must match the audit manifest before plotting.\n\n'
-        'Source report: `docs/matched-sample-audit-2026-09-10.md`. '
+        'Source report: `docs/notes/matched-sample-audit-2026-09-10.md`. '
         'The figures use the canonical site colors and plotting defaults. Reusable figure code lives '
         'in `scripts/plotting/matched_sample_audit.py`. PNG and SVG exports go under '
         '`output/plots/matched_sample_audit/`, with plotted data and provenance under '

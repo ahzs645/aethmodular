@@ -40,7 +40,7 @@ Stages (default: all)
 
 ``--with-aethalometer`` adds the aethalometer rows and a triple collocation as a side check, labelled as such.
 Writes ``output/tables/addis_reference_closure_20261110/`` (git-ignored) and, with ``--summary``, the numbers
-quoted in docs/addis-reference-closure-2026-11-10.md. Nothing here is fitted to make FTIR agree with an optical
+quoted in docs/notes/addis-reference-closure-2026-11-10.md. Nothing here is fitted to make FTIR agree with an optical
 instrument, and nothing here measures thermal EC at Addis: the level stays a range.
 """
 from __future__ import annotations

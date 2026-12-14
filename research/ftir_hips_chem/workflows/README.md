@@ -19,7 +19,7 @@ restore reported collection windows, sampled hours and source conditions. They
 resolve via `--portal-dir`, `AETHMODULAR_PORTAL_DIR`, a local copy, or the
 existing Drive resolver; `--skip-portal` runs from local pickles alone.
 Candidates are explicitly unvalidated. See
-[`docs/matched-sample-audit-2026-09-10.md`](../../../docs/matched-sample-audit-2026-09-10.md)
+[`docs/notes/matched-sample-audit-2026-09-10.md`](../../../docs/notes/matched-sample-audit-2026-09-10.md)
 for findings and the remaining requirements for interval matching.
 
 `create_matched_sample_audit_notebook.py` builds and executes eight audit figures:
@@ -83,7 +83,7 @@ build preserves unresolved schedules and observation histories; its typed
 active-interval table is empty until reviewed source evidence is supplied.
 `--sampling-intervals` accepts documented periods and `--processing-evidence`
 accepts reviewed stream contracts. No calibration is fitted. See
-[`docs/active-interval-matching-2026-09-10.md`](../../../docs/active-interval-matching-2026-09-10.md)
+[`docs/notes/active-interval-matching-2026-09-10.md`](../../../docs/notes/active-interval-matching-2026-09-10.md)
 for findings, schemas, coverage policy and the remaining evidence requirements.
 
 `analyze_filter_diagnostics.py` produces the scientific filter-only report from
@@ -97,7 +97,7 @@ uv run python research/ftir_hips_chem/workflows/analyze_filter_diagnostics.py
 uv run python research/ftir_hips_chem/workflows/create_filter_diagnostics_notebook.py
 ```
 
-See [`docs/filter-only-results-2026-09-10.md`](../../../docs/filter-only-results-2026-09-10.md).
+See [`docs/notes/filter-only-results-2026-09-10.md`](../../../docs/notes/filter-only-results-2026-09-10.md).
 Filter-only outputs use the frozen interval-build decisions without changing
 their sampling evidence. Reviewed stream assertions now require explicit
 time/session scope, and the interval builder exports descriptive quarter

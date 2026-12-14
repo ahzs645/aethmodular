@@ -63,7 +63,7 @@ Every calendar here is now scored against ERA5 monthly normals for 1991–2020 (
 from `research/ftir_hips_chem/workflows/fetch_climate_normals_era5.py`): the share of the month-to-month spread in rain and in
 temperature that falls between a calendar's seasons, beside the best split of the year into as many runs of consecutive
 months. Run `python research/ftir_hips_chem/workflows/run_hips_seasons_20261111.py --stages calendars`; results and limits are in
-[hips-seasons-2026-11-11.md](hips-seasons-2026-11-11.md) and the gallery's Meeting tab (Nov 11, "HIPS and seasons").
+[hips-seasons-2026-11-11.md](notes/hips-seasons-2026-11-11.md) and the gallery's Meeting tab (Nov 11, "HIPS and seasons").
 
 - All 42 calendars cover each month once, and the Python calendars give the same months as these.
 - Addis's calendar in use (`belg_feb`) is the best three-season split of its climate; `dry_feb` is better on rain alone.

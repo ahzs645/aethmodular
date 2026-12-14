@@ -188,7 +188,7 @@ def normalize_gf_fractions(factors_df, frac_cols=None, rename=True):
     roughly 0.03-0.46 per row -- they are not relative source contributions.
     Used unnormalized, ``dominant_fraction`` tops out near 0.24 and no sample
     ever crosses a 30 % threshold; after normalization the mean is about 46 %.
-    See the "Data join quirks" section of AGENTS.md.
+    See the "Data join quirks" section of research/ftir_hips_chem/AGENTS.md.
 
     Each fraction column is divided by that row's sum across all fraction
     columns, so the columns sum to 1.0 per row.
