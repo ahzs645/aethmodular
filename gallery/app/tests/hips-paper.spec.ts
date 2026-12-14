@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const url = (process.env.GALLERY_URL ?? '/') + '#tab=hips-loading&xp=hips-paper'
 const chapter = (page: Page, id: string) => page.locator('#hp-' + id)
@@ -255,33 +255,67 @@ test('SPARTAN opens at whole filter and the volume plot stays square at desktop 
   await selected('Whole filter')
 })
 
-test('all three screen presets zoom the same deposit, including the SPARTAN reference crop',async ({page})=>{
+const fingerprint = (disc: Locator) => disc.evaluate(el=>{
+  const canvas = el as HTMLCanvasElement
+  const bytes = canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data
+  return bytes.reduce((hash,x)=>(hash*31+x)>>>0,0)
+})
+
+test('the SPARTAN comparison stays whole when switching to CSN and IMPROVE', async ({page})=>{
+  const base = process.env.GALLERY_URL ?? '/'
+  await page.goto(base+'?paper.screen=SPARTAN#tab=hips-loading&xp=hips-paper')
+  const air = chapter(page,'air')
+  const tile = (name: string) => air.getByRole('button',{name:'Use '+name+' mesh preset'})
+  const ref = tile('SPARTAN')
+  const image = ref.locator('canvas')
+  const whole = await fingerprint(image)
+  for (const name of ['CSN','IMPROVE']) {
+    await radio(page,'air',name)
+    await expect(air.getByRole('radio',{name:'5× detail'})).toHaveAttribute('aria-checked','true')
+    await expect.poll(()=>fingerprint(image)).toBe(whole)
+    await expect(ref).toContainText('SPARTAN · 1×')
+    await expect(ref).toContainText('13.6 across')
+    await expect(tile(name)).toContainText(name+' · 5×')
+    await expect(air.locator('.hp-photo-field')).toHaveCount(0)
+    await tile('SPARTAN').click()
+    await tile(name).click()
+    await expect.poll(()=>fingerprint(image)).toBe(whole)
+  }
+  await radio(page,'air','Whole filter')
+  await expect(tile('IMPROVE')).toContainText('IMPROVE · 1×')
+  await expect(tile('CSN')).toContainText('CSN · 1×')
+  await radio(page,'air','5× detail')
+  await page.reload()
+  await expect(ref).toContainText('13.6 across')
+  await expect.poll(()=>fingerprint(image)).toBe(whole)
+})
+
+test('main samples zoom on every screen while the SPARTAN photograph stays whole',async ({page})=>{
   const base = process.env.GALLERY_URL ?? '/'
   await page.goto(base+'?paper.screen=SPARTAN&paper.zoom=Whole+filter#tab=hips-loading&xp=hips-paper')
   const air = chapter(page,'air')
   const photo = air.locator('.hp-photo img')
   await expect.poll(()=>photo.evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBe(1417)
   await expect(air.getByRole('radio',{name:'SPARTAN',exact:true})).toHaveAttribute('aria-checked','true')
-  const fingerprint = () => air.locator('.hp-filter canvas').last().evaluate(el=>{
-    const canvas = el as HTMLCanvasElement
-    const bytes = canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data
-    return bytes.reduce((hash,x)=>(hash*31+x)>>>0,0)
-  })
+  const sample = air.locator('.hp-filter canvas').last()
   for (const screen of ['SPARTAN','IMPROVE','CSN']) {
     await air.getByRole('button',{name:'Use '+screen+' mesh preset'}).click()
     await expect(air).toContainText('21.2 mm across')
-    const before = await fingerprint()
+    const before = await fingerprint(sample)
     const readings = await air.locator('.hp-samples').innerText()
     const width = (await photo.boundingBox())!.width
     await radio(page,'air','5× detail')
     await expect(air).toContainText('4.2 mm across')
-    await expect.poll(fingerprint).not.toBe(before)
+    await expect.poll(()=>fingerprint(sample)).not.toBe(before)
     expect((await photo.boundingBox())!.width).toBeCloseTo(width,2)
-    const field = (await air.locator('.hp-photo-field').boundingBox())!
-    expect(field.width/(await air.locator('.hp-photo').boundingBox())!.width).toBeCloseTo(.2,2)
+    const marker = air.locator('.hp-photo-field')
+    if (screen === 'SPARTAN') {
+      const field = (await marker.boundingBox())!
+      expect(field.width/(await air.locator('.hp-photo').boundingBox())!.width).toBeCloseTo(.2,2)
+    } else await expect(marker).toHaveCount(0)
     expect(await air.locator('.hp-samples').innerText()).toEqual(readings)
     await radio(page,'air','Whole filter')
-    await expect.poll(fingerprint).toBe(before)
+    await expect.poll(()=>fingerprint(sample)).toBe(before)
     await expect(air.locator('.hp-photo-field')).toHaveCount(0)
   }
   await air.getByRole('button',{name:/SPARTAN photo/}).click()

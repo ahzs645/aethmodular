@@ -112,13 +112,13 @@ export function Filter({ volume, ideal, deposit, ...view }: View & Sample & { de
 // Unmodified 1417 × 944 JPEG embedded in Oxford et al. (2026), supplement
 // p. 12, Fig. S7, CC BY 4.0. The viewport is centred on the deposit at
 // (631.4,501.2) px. Its diameter is ~130 px. No synthetic detail is added.
-function Photo({ detail }: { detail:boolean }) {
+function Photo({ showField }: { showField:boolean }) {
   const [open,setOpen] = useState(false)
   return <>
     <button type="button" className="hp-specimen" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
       <span className="hp-photo">
         <img alt="" src={specimen} style={{width:100*1417/130+'%'}} />
-        {detail && <span className="hp-photo-field" aria-hidden="true" />}
+        {showField && <span className="hp-photo-field" aria-hidden="true" />}
       </span>
       <b>SPARTAN photo</b>
       <span>Whole deposit · View photo</span>
@@ -127,7 +127,7 @@ function Photo({ detail }: { detail:boolean }) {
       <header><strong>SPARTAN · BIBU-0017-1</strong><button type="button" className="btn quiet" onClick={()=>setOpen(false)}>Close</button></header>
       <div className="eq-dialog-body">
         <img alt="SPARTAN filter with a square grid visible across the deposit on the calibrated background used in the study" src={specimen}/>
-        <p>The filter in this photograph comes from Bujumbura, Burundi. The grid repeats about every 9.5 pixels across a deposit about 130 pixels wide. This corresponds to roughly 1.5–1.6 mm between lines for a 19.9–21.2 mm deposit. The thumbnail keeps the whole deposit in view. At 5×, the circle marks the area the models show.</p>
+        <p>The filter in this photograph comes from Bujumbura, Burundi. The grid repeats about every 9.5 pixels across a deposit about 130 pixels wide. This corresponds to roughly 1.5–1.6 mm between lines for a 19.9–21.2 mm deposit. The thumbnail keeps the whole deposit in view. When you magnify the SPARTAN samples, the ring marks the area shown at 5×.</p>
         <p>Photograph from <a href="https://doi.org/10.5194/amt-19-7933-2026-supplement">Oxford et al. (2026), Fig. S7</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The comparison shows a circular crop. This is the full published image.</p>
       </div>
     </Dialog>}
@@ -138,20 +138,29 @@ export function FilterExamples({screen, detail, volume, ideal, kind, alpha, h, s
   show:string; setShow:(value:string)=>void; kind: DepositKind; alpha:number; h:number; setScreen:(s: Screen)=>void; setKind:(k: DepositKind)=>void
 }) {
   const sizes = show === 'Screen sizes'
+  const scaleLabel = sizes ? (detail ? 'IMPROVE & CSN' : 'All models') : screen
+  const showField = screen === 'SPARTAN' && detail
   return <div className="hp-examples">
     <div className="hp-options">
       <Segmented label="Compare" value={show} onChange={setShow} options={['Screen sizes','Deposits']} />
-      <span className="control">{sizes ? 'Models' : screen} · {detail ? '5× detail' : 'Whole filter'} · {fmt(fieldWidth(detail),1)} mm across</span>
+      <span className="control">{scaleLabel} · {detail ? '5× detail' : 'Whole filter'} · {fmt(fieldWidth(detail),1)} mm across</span>
     </div>
     <div className="hp-examples-grid">
       {sizes ? <>
-        {screenTypes.map(s=><button key={s} type="button" className="hp-specimen" onClick={()=>{setScreen(s);setKind('Warren mesh')}}
-          aria-pressed={screen === s && kind === 'Warren mesh' && alpha === WHITE_ALPHA && h === screens[s].open/100}
-          aria-label={'Use '+s+' mesh preset'}>
-          <Disc screen={s} detail={detail} deposit={{alpha:WHITE_ALPHA,h:screens[s].open/100}} L={1} />
-          <b>{s}</b><span>≈{fmt(screens[s].pitch,2)} mm pitch · {fmt(fieldWidth(detail)/screens[s].pitch,detail ? 1 : 0)} across</span>
-        </button>)}
-        <Photo detail={detail} />
+        {screenTypes.map(s=>{
+          // Keep the SPARTAN reference at the same scale as the photograph.
+          const magnified = s !== 'SPARTAN' && detail
+          const { pitch, open } = screens[s]
+          const across = fieldWidth(magnified) / pitch
+          return <button key={s} type="button" className="hp-specimen" onClick={()=>{setScreen(s);setKind('Warren mesh')}}
+            aria-pressed={screen === s && kind === 'Warren mesh' && alpha === WHITE_ALPHA && h === open/100}
+            aria-label={'Use '+s+' mesh preset'}>
+            <Disc screen={s} detail={magnified} deposit={{alpha:WHITE_ALPHA,h:open/100}} L={1} />
+            <b>{s} · {magnified ? '5×' : '1×'}</b>
+            <span>≈{fmt(pitch,2)} mm pitch · {fmt(across,magnified || s === 'SPARTAN' ? 1 : 0)} across</span>
+          </button>
+        })}
+        <Photo showField={showField} />
       </> : depositTypes.map(k=>{
         const deposit = depositFor(k,alpha,h)
         const sample = sampleAir(ideal,volume,deposit)
@@ -161,7 +170,11 @@ export function FilterExamples({screen, detail, volume, ideal, kind, alpha, h, s
         </button>
       })}
     </div>
-    {sizes ? <p className="hp-small">Pitch is the distance between neighboring openings. The three models use L = 1 and α = {WHITE_ALPHA} for comparison. Actual CSN deposits can be nearly uniform. {detail ? 'The ring on the photograph marks the central fifth shown at 5×. ' : 'Fine dots can merge at this scale. Choose 5× detail to see them. '}The <a href="https://doi.org/10.5194/amt-19-7933-2026-supplement">Oxford et al. photo, Fig. S7</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, cropped) shows reflected light from one Bujumbura filter. Use it to compare spacing only.</p> :
+    {sizes ? <p className="hp-small">
+      {detail ? 'Choose Whole filter to compare spacing at the same scale. ' : 'Fine dots can merge at this scale. Choose 5× detail to see them. '}
+      {showField && 'The ring marks the part of the SPARTAN deposit shown in the two samples above. '}
+      Pitch is the distance between neighboring openings. The models use L = 1 and α = {WHITE_ALPHA}. Actual CSN deposits can be nearly uniform. The <a href="https://doi.org/10.5194/amt-19-7933-2026-supplement">Oxford et al. photo, Fig. S7</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, cropped) shows reflected light from one Bujumbura filter. Use it to compare spacing only.
+    </p> :
       <p className="hp-small">All four diagrams use the second sample ({fmt(volume,2)} m³). At α = 1, Warren mesh gives the uniform reading, and Mesh + clumps gives the clumped reading. The combined pattern is a hypothesis.</p>}
   </div>
 }
