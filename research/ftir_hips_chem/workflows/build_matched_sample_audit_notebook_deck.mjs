@@ -16,7 +16,7 @@ const workspaceDir = path.join(root,'deliverables/ann_weekly_audit_2026-09-10');
 const build = path.join(workspaceDir,'.build/notebook_revision');
 await fs.mkdir(build,{recursive:true});
 const source = path.join(workspaceDir,'output/ann_weekly_with_audit.pptx');
-const expectedSource = 'b1ca33f7955afe8346e976c0114aaf0315f6fe60c0117f9a8b381404ad02fb31';
+const expectedSource = '95b05ee0f28a43a8c6b2ef507fb1d5a4b7897f7e590c3d648a8d6702f4b58c05';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 if (hash(await fs.readFile(source)) !== expectedSource) throw new Error('Reinspect the changed source deck');
 const active = path.join(root,'research/ftir_hips_chem');
