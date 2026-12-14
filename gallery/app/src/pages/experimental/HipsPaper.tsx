@@ -83,7 +83,9 @@ function Air({ study }: { study: Study }) {
   const { kind, setKind, screen, setScreen, alpha, setAlpha, open, setCustom, h, setOverlay } = study
   const [volume, setVolume] = useNumber('volume', 7.2, 1.8, 12, .05)
   const [ideal, setIdeal] = useNumber('absorption', 60, 5, 140, 1)
-  const [view, setView] = useSearchParam<string>('paper.zoom', '5× detail', ['5× detail','Whole filter'])
+  // Follow the screen until the reader explicitly picks a scale for comparison.
+  const [zoom, setZoom] = useSearchParam<string>('paper.zoom', 'auto', ['auto','5× detail','Whole filter'])
+  const view = zoom === 'auto' ? (screen === 'SPARTAN' ? 'Whole filter' : '5× detail') : zoom
   const [show, setShow] = useSearchParam<string>('paper.compare','Screen sizes',['Screen sizes','Deposits'])
   const mixed = study.model.clumps
   const mesh = kind === 'Warren mesh' || mixed
@@ -96,7 +98,7 @@ function Air({ study }: { study: Study }) {
   const light = pct(100 * b.transmission)
   const filter = { ideal, deposit, screen, detail: view === '5× detail' }
   const reset = () => {
-    setVolume(7.2); setIdeal(60); setKind('Warren mesh'); setView('5× detail')
+    setVolume(7.2); setIdeal(60); setKind('Warren mesh'); setZoom('auto')
     setScreen('IMPROVE'); setAlpha(WHITE_ALPHA); setCustom('preset'); setOverlay('off'); setShow('Screen sizes')
   }
   const point = (x: number, model: Deposit, name: string) => {
@@ -129,7 +131,7 @@ function Air({ study }: { study: Study }) {
     controls={<>
       <Segmented label="Screen" options={screenTypes} value={screen} optionLabel={s=>s} onChange={selectScreen} />
       <Segmented label="Deposit" options={depositTypes} value={kind} onChange={setKind} optionLabel={s=>s} />
-      <Segmented label="View" options={['Whole filter','5× detail']} value={view} onChange={setView} />
+      <Segmented label="View" options={['Whole filter','5× detail']} value={view} onChange={setZoom} />
       <Field label="Second volume" value={volume} onChange={setVolume} unit="m³" range={[1.8,12,.05]} />
       <Field label="Air absorption" value={ideal} onChange={setIdeal} unit="Mm⁻¹" range={[5,140,1]} />
       {mesh && <>
@@ -145,7 +147,7 @@ function Air({ study }: { study: Study }) {
         <div className="hp-delta" aria-live="polite">{gap < .00001 ? 'Both filters give the same reading' : 'The second filter reads ' + (gap < .05 ? '<0.1%' : pct(gap)) + ' lower'}</div>
       </div>
       <div><SweepPlot series={series} xLabel="Volume sampled (m³)" yLabel="Absorption (Mm⁻¹)" yDomain={[0,ideal*1.12]}
-        xDomain={[0,12]} height={248} minWidth={190} /><LineKey series={series} /></div>
+        xDomain={[0,12]} square={320} minWidth={190} /><LineKey series={series} /></div>
     </div>
     <p className="hp-take">
       {uniform ? <>At α = 1 a smooth deposit is uniform. Changing the screen or magnification leaves the absorption per cubic metre unchanged.</> :
@@ -599,15 +601,5 @@ function FilterStudy() {
 export default function HipsPaper() {
   return <article className="hips-paper">
     <FilterStudy /><Flag /><Time /><Check /><Rules /><Test /><Trial />
-    <footer className="panel hp-end">
-      <h2>Field experiment · collect two filters in the same window</h2>
-      <p>Pair the standard and lower volumes in Addis Ababa and Delhi. Rotate channels and log flow, pressure drop, area and blanks. Check that the smaller sample still supports chemical analysis. Test each rule on later sampling periods before changing network practice.</p>
-      <details><summary>Data, definitions and limitations</summary>
-        <p>These figures reproduce fixed paper cohorts from 12 December 2026. Global sample filters do not redefine them. The investigation uses 2005–2025 IMPROVE HIPS and TOR lab pairs, four-city CSN collocations and the SPARTAN and MA350 comparison windows. The field results are aggregate. The public flame-soot series shows each of the 12 laboratory pairs. The first and last experiments are model scenarios.</p>
-        <p>Period contrasts are descriptive. The individual lab status flags and calibration history still need verification. Reported absorption, optically inferred equivalent black carbon and infrared estimates of elemental carbon should remain separately labelled.</p>
-        <p>Sources include <a href="https://doi.org/10.1080/02786826.2016.1211615">White et al. (2016)</a>, <a href="https://doi.org/10.1080/10962247.2024.2442634">White et al. (2025)</a>, <a href="https://www.spartan-network.org/">SPARTAN</a> and the <a href="https://doi.org/10.17632/vcn7j4jz54.1">Singh et al. UV–Vis dataset</a>.</p>
-      </details>
-      <button type="button" className="btn quiet" onClick={() => go('air')}>↑ Back to the first experiment</button>
-    </footer>
   </article>
 }

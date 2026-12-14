@@ -13,6 +13,8 @@ test('paper controls keep model, measurements and predictions distinct across re
   page.on('pageerror', e => errors.push(e.message))
   await page.goto(url)
   await expect(page.locator('.hips-paper section.panel')).toHaveCount(9)
+  await expect(page.locator('.hips-paper > :last-child')).toHaveAttribute('id','hp-trial')
+  await expect(page.locator('.hips-paper')).not.toContainText('Data, definitions and limitations')
   await radio(page,'air','Clumped')
   await expect(chapter(page,'air')).toContainText('26.3% lower')
   await radio(page,'air','Uniform')
@@ -219,6 +221,40 @@ test('clumped example and flame-soot chart open directly from share links',async
   await expect(chapter(page,'soot')).toContainText('51.4% below')
 })
 
+test('SPARTAN opens at whole filter and the volume plot stays square at desktop and phone widths',async ({page})=>{
+  const base = process.env.GALLERY_URL ?? '/'
+  await page.goto(base+'?paper.screen=SPARTAN#tab=hips-loading&xp=hips-paper')
+  const air = chapter(page,'air')
+  const selected = (name:string) => expect(air.getByRole('radio',{name,exact:true})).toHaveAttribute('aria-checked','true')
+  await selected('Whole filter')
+  await expect(air).toContainText('21.2 mm across')
+  await expect(air.locator('.hp-photo-field')).toHaveCount(0)
+  const plot = air.locator('.hp-air svg rect[fill="transparent"]')
+  const desktop = (await plot.boundingBox())!
+  expect(desktop.width).toBeGreaterThan(250)
+  expect(desktop.width).toBeCloseTo(desktop.height,1)
+  await radio(page,'air','CSN')
+  await selected('5× detail')
+  await radio(page,'air','IMPROVE')
+  await selected('5× detail')
+  await air.getByRole('button',{name:'Use SPARTAN mesh preset'}).click()
+  await selected('Whole filter')
+  await radio(page,'air','5× detail')
+  await page.reload()
+  await selected('5× detail')
+  await selected('SPARTAN')
+  await expect(air).toContainText('11.4% lower')
+  await page.setViewportSize({width:390,height:844})
+  await expect.poll(async ()=>(await plot.boundingBox())!.width).toBeLessThan(desktop.width)
+  const phone = (await plot.boundingBox())!
+  expect(phone.width).toBeCloseTo(phone.height,1)
+  await air.getByRole('button',{name:'Reset example'}).click()
+  await selected('IMPROVE')
+  await selected('5× detail')
+  await radio(page,'air','SPARTAN')
+  await selected('Whole filter')
+})
+
 test('all three screen presets zoom the same deposit, including the SPARTAN reference crop',async ({page})=>{
   const base = process.env.GALLERY_URL ?? '/'
   await page.goto(base+'?paper.screen=SPARTAN&paper.zoom=Whole+filter#tab=hips-loading&xp=hips-paper')
@@ -240,10 +276,13 @@ test('all three screen presets zoom the same deposit, including the SPARTAN refe
     await radio(page,'air','5× detail')
     await expect(air).toContainText('4.2 mm across')
     await expect.poll(fingerprint).not.toBe(before)
-    expect((await photo.boundingBox())!.width/width).toBeCloseTo(5,2)
+    expect((await photo.boundingBox())!.width).toBeCloseTo(width,2)
+    const field = (await air.locator('.hp-photo-field').boundingBox())!
+    expect(field.width/(await air.locator('.hp-photo').boundingBox())!.width).toBeCloseTo(.2,2)
     expect(await air.locator('.hp-samples').innerText()).toEqual(readings)
     await radio(page,'air','Whole filter')
     await expect.poll(fingerprint).toBe(before)
+    await expect(air.locator('.hp-photo-field')).toHaveCount(0)
   }
   await air.getByRole('button',{name:/SPARTAN photo/}).click()
   const dialog = page.getByRole('dialog',{name:'Bujumbura filter photograph'})

@@ -13,7 +13,7 @@
 .hp-tag { font-size:calc(13px * var(--text-scale)); font-weight:600; color:var(--ink-axis); }
 .hp-bridge,.hp-pair,.hp-halves,.hp-air,.hp-samples { display: grid; gap: clamp(12px,2.1cqw,34px); align-items: center; grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
 .hp-pair { grid-template-columns: minmax(0, 1.85fr) minmax(255px,1fr); }
-.hp-air { grid-template-columns: minmax(290px, .78fr) minmax(0,1.22fr); }
+.hp-air { max-width:1120px; margin-inline:auto; }
 .hp-pair>*,.hp-air>*,.hp-halves>*,.hp-bridge>* { min-width: 0; }
 .hp-bridge,.hp-halves { align-items:start; }
 .hp-math { text-align:center; overflow-x:auto; font-size: clamp(14px,1.6cqw,19px); }
@@ -35,11 +35,10 @@
 .hp-aside h3 { padding-top: 12px; }
 .hips-paper p.hp-take { max-width:none; margin-top:14px; padding-top:12px; border-top:1px solid var(--ink-border); }
 .hp-readout { color:var(--good); }
-.hp-end details { border-block:1px solid var(--hp-line); margin: 16px 0; padding: 12px 0; }
 .hp-details { border-top: 1px solid var(--hp-line); margin-top:14px; padding-top:14px; }
 .hp-details summary { color:var(--good); margin-bottom:10px; }
-.hp-details summary,.hp-end summary { cursor:pointer; font-weight:600; }
-.hp-mesh a,.hp-examples a,.hp-photo-dialog a,.hp-soot-source a,.hp-take a,.hp-end a { color:var(--accent); text-decoration:underline; }
+.hp-details summary { cursor:pointer; font-weight:600; }
+.hp-mesh a,.hp-examples a,.hp-photo-dialog a,.hp-soot-source a,.hp-take a { color:var(--accent); text-decoration:underline; }
 .hp-options { display:flex; align-items:center; justify-content:space-between; gap:10px 15px; flex-wrap:wrap; }
 .hp-examples { margin-top:14px; padding-top:14px; border-top:1px solid var(--hp-line); }
 .hp-examples-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:12px; }
@@ -57,6 +56,7 @@
 .hips-paper .hp-examples p.hp-small { max-width:none; font-size:calc(13px * var(--text-scale)); }
 .hp-photo { position:relative; overflow:hidden; }
 .hp-photo img { position:absolute; top:50%; left:50%; transform:translate(-44.558%,-53.096%); max-width:none; height:auto; }
+.hp-photo-field { position:absolute; inset:40%; border-radius:50%; border:1px solid #fff; outline:1px solid #27303a; }
 .hp-photo-dialog { width:min(800px,100vw - 32px); }
 .hp-photo-dialog img { display:block; width:100%; height:auto; }
 .hp-photo-dialog p { line-height:1.5; margin:12px 0 0; }

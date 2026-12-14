@@ -117,16 +117,17 @@ function Photo({ detail }: { detail:boolean }) {
   return <>
     <button type="button" className="hp-specimen" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
       <span className="hp-photo">
-        <img alt="" src={specimen} style={{width:100*1417/130*(detail ? 5 : 1)+'%'}} />
+        <img alt="" src={specimen} style={{width:100*1417/130+'%'}} />
+        {detail && <span className="hp-photo-field" aria-hidden="true" />}
       </span>
       <b>SPARTAN photo</b>
-      <span>Bujumbura · View photo</span>
+      <span>Whole deposit · View photo</span>
     </button>
     {open && <Dialog label="Bujumbura filter photograph" className="eq-dialog hp-photo-dialog" onClose={()=>setOpen(false)}>
       <header><strong>SPARTAN · BIBU-0017-1</strong><button type="button" className="btn quiet" onClick={()=>setOpen(false)}>Close</button></header>
       <div className="eq-dialog-body">
         <img alt="SPARTAN filter with a square grid visible across the deposit on the calibrated background used in the study" src={specimen}/>
-        <p>The filter in this photograph comes from Bujumbura, Burundi. The grid repeats about every 9.5 pixels across a deposit about 130 pixels wide. This corresponds to roughly 1.5–1.6 mm between lines for a 19.9–21.2 mm deposit. Magnification enlarges the same pixels.</p>
+        <p>The filter in this photograph comes from Bujumbura, Burundi. The grid repeats about every 9.5 pixels across a deposit about 130 pixels wide. This corresponds to roughly 1.5–1.6 mm between lines for a 19.9–21.2 mm deposit. The thumbnail keeps the whole deposit in view. At 5×, the circle marks the area the models show.</p>
         <p>Photograph from <a href="https://doi.org/10.5194/amt-19-7933-2026-supplement">Oxford et al. (2026), Fig. S7</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The comparison shows a circular crop. This is the full published image.</p>
       </div>
     </Dialog>}
@@ -140,7 +141,7 @@ export function FilterExamples({screen, detail, volume, ideal, kind, alpha, h, s
   return <div className="hp-examples">
     <div className="hp-options">
       <Segmented label="Compare" value={show} onChange={setShow} options={['Screen sizes','Deposits']} />
-      <span className="control">{sizes ? 'Screen presets' : screen} · {detail ? '5× detail' : 'Whole filter'} · {fmt(fieldWidth(detail),1)} mm across</span>
+      <span className="control">{sizes ? 'Models' : screen} · {detail ? '5× detail' : 'Whole filter'} · {fmt(fieldWidth(detail),1)} mm across</span>
     </div>
     <div className="hp-examples-grid">
       {sizes ? <>
@@ -160,7 +161,7 @@ export function FilterExamples({screen, detail, volume, ideal, kind, alpha, h, s
         </button>
       })}
     </div>
-    {sizes ? <p className="hp-small">Pitch is the distance between neighboring openings. The three models use L = 1 and α = {WHITE_ALPHA} for comparison. Actual CSN deposits can be nearly uniform. {detail ? '' : 'Fine dots can merge at this scale. Choose 5× detail to see them. '}The <a href="https://doi.org/10.5194/amt-19-7933-2026-supplement">Oxford et al. photo, Fig. S7</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, cropped) shows reflected light from one Bujumbura filter. Use it to compare spacing only.</p> :
+    {sizes ? <p className="hp-small">Pitch is the distance between neighboring openings. The three models use L = 1 and α = {WHITE_ALPHA} for comparison. Actual CSN deposits can be nearly uniform. {detail ? 'The ring on the photograph marks the central fifth shown at 5×. ' : 'Fine dots can merge at this scale. Choose 5× detail to see them. '}The <a href="https://doi.org/10.5194/amt-19-7933-2026-supplement">Oxford et al. photo, Fig. S7</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, cropped) shows reflected light from one Bujumbura filter. Use it to compare spacing only.</p> :
       <p className="hp-small">All four diagrams use the second sample ({fmt(volume,2)} m³). At α = 1, Warren mesh gives the uniform reading, and Mesh + clumps gives the clumped reading. The combined pattern is a hypothesis.</p>}
   </div>
 }
