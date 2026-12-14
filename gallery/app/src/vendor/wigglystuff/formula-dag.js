@@ -1,6 +1,6 @@
 // Vendored from wigglystuff 0.6.3 (https://github.com/koaning/wigglystuff, MIT, Copyright (c) 2022 Vincent D.
 // Warmerdam; public/licenses/wigglystuff.txt). Gallery changes for KaTeX, page themes and optional
-// unit labels on live quantities: search "aethmodular".
+// unit labels on live quantities, and fraction routing: search "aethmodular".
 // components/FormulaGraph.tsx hosts it; lib/formulaDag.ts lays out the graph it is given.
 
 // FormulaDAG: rows of KaTeX formula cards (one row per DAG depth) plus an SVG
@@ -174,6 +174,12 @@ function landingSide(sym, glyphs, fromX) {
   const preferRight = fromX >= (sym.left + sym.right) / 2;
   if (rightY !== null && (preferRight || leftY === null)) return { side: "right", y: rightY };
   if (leftY !== null) return { side: "left", y: leftY };
+  // aethmodular: tall parentheses can block both side paths to a denominator.
+  // Approach it from below when the numerator blocks the direct path.
+  const cx = (sym.left + sym.right) / 2;
+  if (!glyphs.some((g) => g.bottom > sym.bottom + 1 && g.right > cx - HEAD_HALF && g.left < cx + HEAD_HALF)) {
+    return { side: "bottom" };
+  }
   return { side: "top" };
 }
 
@@ -1031,6 +1037,7 @@ async function render({ model, el }) {
 
     // 1. Work out every arrow's columns: the x it holds in each row it passes.
     const arrows = [];
+    const bottomEntries = new Set();
     for (const route of model.get("routes") || []) {
       const src = route[0];
       const dst = route[route.length - 1];
@@ -1055,6 +1062,13 @@ async function render({ model, el }) {
           const { side, y } = landingSide(sym, others, stems[src].x);
           if (side === "top") {
             landing = { side, x: cx, tip: { x: cx, y: sym.top - LAND_GAP } };
+          } else if (side === "bottom") {
+            // Avoid crossing the outgoing stem, whether the result is on the
+            // left of an equation or on the right of a unit conversion.
+            const right = producers.has(dst) ? cx > stems[dst].x : cx > (ink.left + ink.right) / 2;
+            const x = right ? ink.right + SIDE_GAP : ink.left - SIDE_GAP;
+            landing = { side, x, bend: ink.bottom + LAND_GAP + HEAD_LEN + CORNER, tip: { x: cx, y: sym.bottom + LAND_GAP } };
+            bottomEntries.add(dst);
           } else if (side === "right") {
             landing = { side, x: ink.right + SIDE_GAP, tip: { x: sym.right + LAND_GAP, y } };
           } else {
@@ -1081,6 +1095,15 @@ async function render({ model, el }) {
         }
         const xs = [stems[src].x, ...laneXs, landing.x];
         arrows.push({ src, dst, row: rowOf[src], xs, landing });
+      }
+    }
+    // Reserve space above the caption only on cards with a bottom approach.
+    for (const id of Object.keys(cards)) {
+      const caption = parts[id].caption;
+      const margin = bottomEntries.has(id) ? `${LAND_GAP + HEAD_LEN + CORNER + SIDE_PAD}px` : "";
+      if (caption.style.marginTop !== margin) {
+        caption.style.marginTop = margin;
+        relayoutSoon();
       }
     }
     blocks = newBlocks;
@@ -1139,6 +1162,13 @@ async function render({ model, el }) {
       let dir;
       if (side === "top") {
         dir = { x: 0, y: 1 };
+      } else if (side === "bottom") {
+        const y = a.landing.bend;
+        const s = Math.sign(tip.x - last);
+        const r = Math.min(CORNER, Math.abs(tip.x - last) / 2);
+        d += ` L ${last} ${y - r} Q ${last} ${y}, ${last + s * r} ${y}`;
+        d += ` L ${tip.x - s * r} ${y} Q ${tip.x} ${y}, ${tip.x} ${y - r}`;
+        dir = { x: 0, y: -1 };
       } else {
         const s = side === "right" ? -1 : 1; // direction of travel into the symbol
         d += ` L ${last} ${tip.y - CORNER} Q ${last} ${tip.y}, ${last + s * CORNER} ${tip.y}`;

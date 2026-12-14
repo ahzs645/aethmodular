@@ -407,6 +407,7 @@ test('actual sampler settings drive volume, mesh, observed cohorts and local equ
   const inline = modal.getByRole('checkbox',{name:'Show units'})
   await expect(inline).not.toBeChecked()
   await inline.check()
+  await expect(equations.locator('.katex-html [data-fdag-unit=q] .mfrac')).toBeVisible()
   const load = equations.locator('[data-node=load] .katex-html')
   await expect(load.locator('[data-fdag-unit=area]')).toContainText('cm')
   await expect(load.locator('[data-fdag-unit=vol]')).toContainText('m')
@@ -424,6 +425,14 @@ test('actual sampler settings drive volume, mesh, observed cohorts and local equ
   await expect(units.locator('[data-tangle-param],.formula-dag__legend,.formula-dag__tex--error')).toHaveCount(0)
   await expect(units.locator('[data-node=load] .katex-html [data-fdag-use]')).toHaveCount(3)
   await expect(units.locator('[data-node=read] .katex-html [data-fdag-use=vol]')).toBeVisible()
+  // Area belongs below volume in the loading fraction and above it on the return path.
+  for (const [step, top, bottom] of [['load','vol','area'],['read','area','vol']]) {
+    const fraction = units.locator(`[data-node=${step}] .katex-html .mfrac`)
+    const y = (selector:string) => fraction.locator(selector).evaluate(el => el.getBoundingClientRect().top)
+    const bar = await y('.frac-line')
+    expect(await y(`[data-fdag-use=${top}]`)).toBeLessThan(bar)
+    expect(await y(`[data-fdag-use=${bottom}]`)).toBeGreaterThan(bar)
+  }
   const opening = units.locator('[data-node=opening]')
   await opening.hover()
   await expect(units.locator('[data-node=support]')).toHaveClass(/is-dim/)

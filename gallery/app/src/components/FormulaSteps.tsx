@@ -1,4 +1,5 @@
 import type { Formula, FormulaDag } from '@/lib/formulaDag'
+import { quotientUnit } from '@/lib/formulaUnits'
 import { formulaText } from '@/lib/formulaViews'
 import { ScrubField } from './ScrubField'
 import { Tex } from './Tex'
@@ -14,7 +15,11 @@ export function FormulaSteps({ dag, now, formulas, units, edit }: {
   const used = new Set(formulas.flatMap(f => f.inputs))
   const parameters = Object.entries(dag.state.parameters).filter(([key]) => used.has(key))
   const { outputs } = dag.compute(now)
-  const dim = (key: string) => dag.units[key] === '1' ? 'unitless' : dag.units[key]
+  const dim = (key: string) => {
+    const unit = dag.units[key]
+    const ratio = quotientUnit(unit)
+    return ratio ? <Tex>{ratio}</Tex> : unit === '1' ? 'unitless' : unit
+  }
   const value = (key: string) => {
     const item = dag.state.parameters[key] ?? dag.state.formulas.find(f => f.name === key)
     const n = key in now ? now[key] : outputs[key]

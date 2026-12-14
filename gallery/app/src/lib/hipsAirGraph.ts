@@ -27,12 +27,12 @@ export function airGraph({kind, ideal, exposed, volume, flow, h, alpha}: AirInpu
   if (flow) {
     inputs.q = {symbol:'Q', label:'Sampler flow', value:flow, min_value:1, max_value:30, step:.05, digits:2, unit:'L/min'}
     inputs.time = {symbol:'t', label:'Duration', value:24, min_value:1, max_value:24, step:1, unit:'h'}
-    nodes.vol = {dimensions: dim('Sampled volume', T`@q \times @time`, T`\times 60/1000`),
-      tex:T`V=60\,\tangle{time}\,\tangle{q}/1000`, label:'Sampled volume', unit:'m³', flow:'Multiply hours by 60 min/h and divide litres by 1,000 L/m³.',
+    nodes.vol = {dimensions: dim('Sampled volume', T`@q \times @time`, T`\times \tfrac{60}{1000}`),
+      tex:T`V=\frac{60\,\tangle{time}\,\tangle{q}}{1000}`, label:'Sampled volume', unit:'m³', flow:'Multiply hours by 60 min/h and divide litres by 1,000 L/m³.',
       args:['q','time'],fn:v=>60*v.time*v.q/1000}
   } else inputs.vol = {unitLabel:'Sampled volume', symbol:'V',label:'Sampled volume',value:volume,min_value:.1,max_value:40,step:.05,digits:2,unit:'m³'}
   const vol = flow ? T`\use{vol}` : T`\tangle{vol}`
-  nodes.load = {dimensions: dim('Filter load', T`@b0 \times @vol \div @area`),
+  nodes.load = {dimensions: dim('Filter load', T`\frac{@b0 \times @vol}{@area}`),
     tex:T`L=\frac{\tangle{b0}\cdot ${vol}}{100\cdot\tangle{area}}`, unit:'1', label:'Load the filter', digits:4,
     flow:'1 Mm⁻¹ = 10⁻⁶ m⁻¹ and 1 cm² = 10⁻⁴ m². The metres cancel and 10⁻⁶ ÷ 10⁻⁴ gives 1/100.',
     args:['b0','vol','area'],fn:v=>opticalDepth(v.b0,v.vol,v.area)}
@@ -47,11 +47,13 @@ export function airGraph({kind, ideal, exposed, volume, flow, h, alpha}: AirInpu
   }
   for (const zone of mesh ? ['opening','support'] : ['deposit']) {
     const top = zone === 'opening'
-    const expr = !mesh ? T`\use{load}` : top ? T`\tangle{alpha}\use{load}/\use{w}` : T`\use{load}/\use{w}`
+    const numerator = top ? T`\tangle{alpha}\use{load}` : T`\use{load}`
+    const denominator = mesh ? T`\use{w}` : '1'
     const symbol = mesh ? (top ? 'T_o' : 'T_s') : 'T'
-    // u/(1+u/p) = 1/(1/u+1/p). Keep the expression compact in the graph.
-    const depth = clumps ? T`\frac{1}{1/(${expr})+1/\tangle{p}}` : expr
-    const local = !mesh ? '@load' : top ? T`@alpha \times @load \div @w` : T`@load \div @w`
+    // Use 1/(1/u + 1/p) for clumps so each incoming quantity appears once.
+    const depth = clumps ? T`\frac{1}{\frac{${denominator}}{${numerator}}+\frac{1}{\tangle{p}}}`
+      : mesh ? T`\frac{${numerator}}{${denominator}}` : numerator
+    const local = !mesh ? '@load' : top ? T`\frac{@alpha \times @load}{@w}` : T`\frac{@load}{@w}`
     const label = mesh ? (top ? 'Through openings' : 'Through supports') : 'Transmission'
     nodes[zone] = {dimensions: dim(label, clumps ? T`${local},\,@p` : local, clumps ? T`\mathrm{clump},\,\exp` : T`\exp`),
       tex:T`${symbol}=\exp\!\left(-${depth}\right)`, label, unit:'1', digits:5,
@@ -69,7 +71,7 @@ export function airGraph({kind, ideal, exposed, volume, flow, h, alpha}: AirInpu
   nodes.tau = {dimensions: dim('Apparent depth', '@deposit', T`-\ln`),
     tex:T`\tau=-\ln\use{deposit}`, unit:'1', label:'Apparent optical depth', digits:4,
     flow:'The logarithm of a fraction gives a unitless optical depth.',args:['deposit'],fn:v=>-Math.log(v.deposit)}
-  nodes.read = {dimensions: dim('Reported absorption', T`@area \times @tau \div @vol \to \mathrm{m}^{-1}`, T`\times 10^6`),
+  nodes.read = {dimensions: dim('Reported absorption', T`\frac{@area \times @tau}{@vol} \to \mathrm{m}^{-1}`, T`\times 10^6`),
     tex:T`B=\frac{100\cdot\tangle{area}\cdot\use{tau}}{${vol}}`, unit:'Mm⁻¹', label:'Reported absorption', digits:2,
     flow:'Area ÷ volume gives inverse length. Converting cm² to m² and m⁻¹ to Mm⁻¹ gives the factor 100.',
     args:['area','tau','vol'],fn:v=>100*v.area*v.tau/v.vol}

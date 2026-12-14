@@ -66,8 +66,8 @@ on first use (`app/src/lib/katex.ts`; `components/Tex` for inline and numbered
 equations). Graphs of connected, draggable equations (`components/FormulaGraph`)
 use the front-end of [wigglystuff](https://github.com/koaning/wigglystuff)'s
 FormulaDAG, vendored in `app/src/vendor/wigglystuff/` (MIT,
-`app/public/licenses/wigglystuff.txt`) and patched for KaTeX loading, the page theme
-and optional unit labels on live quantities. Its Python layout is ported in `lib/formulaDag.ts`, which a
+`app/public/licenses/wigglystuff.txt`) and patched for KaTeX loading, the page theme,
+unit labels on live quantities and arrows to stacked denominators. Its Python layout is ported in `lib/formulaDag.ts`, which a
 fixture written by the Python widget checks (`formulaDag.test.mjs`); the HIPS
 graphs and their reference values are in `lib/hipsEquations.ts`.
 

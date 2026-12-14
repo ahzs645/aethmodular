@@ -2,11 +2,17 @@ import { formulaDag, orderAndRoute, PRODUCER_COLORS, type Formula, type FormulaD
 import { splitFormulas } from './formulaViews.ts'
 
 const T = String.raw
+const concentration = T`\frac{\mu\mathrm{g}}{\mathrm{m}^3}`
 const units: Record<string, string> = {
   '1': T`\mathsf{1}`, 'm³': T`\mathrm{m}^3`, 'cm²': T`\mathrm{cm}^2`, 'Mm⁻¹': T`\mathrm{Mm}^{-1}`,
-  'm²/g': T`\mathrm{m}^2/\mathrm{g}`, 'µg': T`\mu\mathrm{g}`, 'µg⁻¹': T`\mu\mathrm{g}^{-1}`,
-  'µg/m³': T`\mu\mathrm{g}/\mathrm{m}^3`, '(µg/m³)²': T`(\mu\mathrm{g}/\mathrm{m}^3)^2`,
-  'ATN': T`\mathrm{ATN}`, 'ATN⁻¹': T`\mathrm{ATN}^{-1}`, 'h': T`\mathrm{h}`, 'L/min': T`\mathrm{L}/\mathrm{min}`,
+  'm²/g': T`\frac{\mathrm{m}^2}{\mathrm{g}}`, 'µg': T`\mu\mathrm{g}`, 'µg⁻¹': T`\mu\mathrm{g}^{-1}`,
+  'µg/m³': concentration, '(µg/m³)²': T`\left(${concentration}\right)^2`,
+  'ATN': T`\mathrm{ATN}`, 'ATN⁻¹': T`\mathrm{ATN}^{-1}`, 'h': T`\mathrm{h}`, 'L/min': T`\frac{\mathrm{L}}{\mathrm{min}}`,
+}
+
+// Keep fractions legible below a symbol, including inside a denominator or exponent.
+export function quotientUnit(unit: string) {
+  return unit.includes('/') ? units[unit]?.replace(/\\frac\b/g, T`\tfrac`) : undefined
 }
 
 // Express length in metres and mass in micrograms before cancelling. Carry only the
@@ -14,7 +20,7 @@ const units: Record<string, string> = {
 const conversions: Record<string, [number, string, string]> = {
   'Mm⁻¹': [-6, T`\mathrm{m}^{-1}`, 'One inverse megametre is 10⁻⁶ inverse metres.'],
   'cm²': [-4, T`\mathrm{m}^2`, 'A centimetre is 10⁻² metres. Squaring the length gives 10⁻⁴ m² per cm².'],
-  'm²/g': [-6, T`\mathrm{m}^2/\mu\mathrm{g}`, 'A gram contains a million micrograms. Multiply by 10⁻⁶ to get area per microgram.'],
+  'm²/g': [-6, T`\frac{\mathrm{m}^2}{\mu\mathrm{g}}`, 'A gram contains a million micrograms. Multiply by 10⁻⁶ to get area per microgram.'],
 }
 
 export function dim(label: string, inputs: string, via?: string): Dimensions {
@@ -84,8 +90,11 @@ export function unitLayout(units: Pick<FormulaDag, 'state' | 'edges'>, columns: 
  * on the quantity instead of turning them into operator limits. */
 export function unitAnnotator(dag: FormulaDag) {
   return (body: string, name: string) => {
-    const unit = units[dag.units[name]]
-    return unit && body ? T`{\underset{\htmlData{fdag-unit=${name}}{\scriptstyle\rule{0pt}{1.05em}\,[${unit}]\,}}{${body}}}` : body
+    const unit = dag.units[name]
+    if (!body || !units[unit]) return body
+    const ratio = quotientUnit(unit)
+    const label = ratio ? T`\left[${ratio}\right]` : T`\rule{0pt}{1.05em}[${units[unit]}]`
+    return T`{\underset{\htmlData{fdag-unit=${name}}{\scriptstyle\,${label}\,}}{${body}}}`
   }
 }
 

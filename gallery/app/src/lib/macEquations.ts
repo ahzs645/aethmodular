@@ -40,7 +40,7 @@ export function macGraph(s: MacStart): FormulaDag {
   return formulaDag({
     sxx: { dimensions: dim('BC variance', T`\left(\frac{\mathrm{Mm}^{-1}}{@mac}\right)^2`),
       unit: '(µg/m³)²', flow: 'Squared absorption ÷ MAC² gives squared concentration.', tex: T`s_{xx} = \frac{${n(sff)}}{\tangle{mac}^2}`, label: 'spread of HIPS BC: Σ(Fabs − mean)² ÷ MAC²', digits: 2, args: ['mac'], fn: (v) => sff / v.mac ** 2 },
-    sxy: { dimensions: dim('BC and EC covariance', T`\frac{\mathrm{Mm}^{-1}}{@mac}\times\mu\mathrm{g}/\mathrm{m}^3`),
+    sxy: { dimensions: dim('BC and EC covariance', T`\frac{\mathrm{Mm}^{-1}}{@mac}\times\frac{\mu\mathrm{g}}{\mathrm{m}^3}`),
       unit: '(µg/m³)²', flow: 'Absorption × concentration ÷ MAC gives squared concentration.', tex: T`s_{xy} = \frac{${n(sfy)}}{\tangle{mac}}`, label: 'co-spread with FTIR EC: Σ(Fabs − mean)(EC − mean) ÷ MAC', digits: 2, args: ['mac'], fn: (v) => sfy / v.mac },
     lam: { dimensions: dim('Error ratio', T`@lam0 \times \left(\frac{@mac}{@mac}\right)^2`),
       unit: '1', flow: 'The two MACs cancel, leaving the ratio of error variances.', tex: T`\lambda = \tangle{lam0}\left(\frac{\tangle{mac}}{${n(s.mac0)}}\right)^{2}`, label: 'λ moving with MAC² (the workflow’s convention)', digits: 3,
@@ -51,9 +51,9 @@ export function macGraph(s: MacStart): FormulaDag {
     betafix: { dimensions: dim('Fixed-ratio slope', T`\frac{@lam0 \times @sxx}{@sxy}`),
       unit: '1', flow: 'Using a fixed error ratio still gives a unitless slope.', tex: T`\beta_{\lambda} = \frac{d + \sqrt{d^2 + 4\cdot\tangle{lam0}\,\use{sxy}^2}}{2\,\use{sxy}},\; d = ${n(syy)} - \tangle{lam0}\cdot\use{sxx}`,
       label: 'Deming slope, λ held at λ₀', color: MATH_COLORS.purple, args: ['sxx', 'sxy', 'lam0'], fn: (v) => demingSlope(v.sxx, syy, v.sxy, v.lam0) },
-    mac1: { dimensions: dim('MAC at unit slope', T`(@mac) \div @beta`),
+    mac1: { dimensions: dim('MAC at unit slope', T`\frac{@mac}{@beta}`),
       unit: 'm²/g', flow: 'MAC divided by a unitless slope retains m²/g.', tex: T`\mathrm{MAC}_1 = \frac{\tangle{mac}}{\use{beta}}`, label: 'MAC for slope 1 (the same at any starting MAC)', args: ['mac', 'beta'], fn: (v) => v.mac / v.beta },
-    mac1fix: { dimensions: dim('Rescaled MAC', T`(@mac) \div @betafix`),
+    mac1fix: { dimensions: dim('Rescaled MAC', T`\frac{@mac}{@betafix}`),
       unit: 'm²/g', flow: 'MAC divided by a unitless slope retains m²/g. At fixed λ the new slope may differ from 1.', tex: T`\mathrm{MAC}_{\mathrm{step}} = \frac{\tangle{mac}}{\use{betafix}}`, label: 'One rescaling at fixed λ. Refit to check the new slope.', args: ['mac', 'betafix'], fn: (v) => v.mac / v.betafix },
   }, {
     mac: { unit: 'm²/g', value: s.mac0, min_value: 4, max_value: 20, step: 0.1, digits: 1, symbol: T`\mathrm{MAC}`, label: 'MAC, m²/g (HIPS BC = Fabs ÷ MAC)' },

@@ -48,7 +48,9 @@ test('unit flow covers every argument and output, resolving widget tokens in eve
     assert.ok(units, graph.formulas[0].name)
     const render = f => katex.renderToString(f, { throwOnError: true, strict: 'ignore', trust: true })
     for (const f of withInlineUnits(unitAnnotator(dag), dag.state.formulas)) {
-      const html = render(formulaText(dag, f))
+      const tex = formulaText(dag, f)
+      assert.doesNotMatch(tex, /\/|\\div\b/, f.name)
+      const html = render(tex)
       assert.ok(html.includes('data-fdag-unit="' + f.name + '"'))
     }
     assert.deepEqual(units.state.parameters, {})
@@ -63,7 +65,9 @@ test('unit flow covers every argument and output, resolving widget tokens in eve
       }
     }
     for (const f of units.state.formulas) {
-      render(formulaText(units, f))
+      const tex = formulaText(units, f)
+      assert.doesNotMatch(tex, /\/|\\div\b/, f.name)
+      render(tex)
       assert.equal(f.has_fn, false)
       assert.doesNotMatch(f.tex, /@|undefined|tangle/)
       assert.ok(!standalone.some(isolated => isolated.name === f.name))
