@@ -427,3 +427,21 @@ test('chart type search lists locations and opens meeting and investigation char
   await expect(search.getByRole('option').filter({hasText:'Heatmap'}).first()).toBeVisible()
   await page.keyboard.press('Escape')
 })
+
+test('every observed median wins over the model line at its position',async ({page})=>{
+  await page.setViewportSize({width:1450,height:1050})
+  await page.goto((process.env.GALLERY_URL ?? '/')+'?paper.conditions=Actual+network#tab=hips-loading&xp=hips-paper')
+  const air = chapter(page,'air')
+  const dots = air.locator('.hp-observed circle[r="4"]')
+  for(const screen of ['CSN','IMPROVE','SPARTAN']) {
+    await radio(page,'air',screen)
+    await air.locator('.hp-observed').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+    await expect(dots).toHaveCount(12)
+    for (const dot of await dots.all()) {
+      const r = (await dot.boundingBox())!
+      await page.mouse.move(r.x+r.width/2,r.y+r.height/2)
+      await expect(page.locator('.tooltip')).toContainText(screen+' · ')
+      await expect(page.locator('.tooltip')).toContainText('Middle 50%')
+    }
+  }
+})

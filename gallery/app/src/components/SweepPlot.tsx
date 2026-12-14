@@ -206,6 +206,10 @@ export function SweepPlot({
   const fmtY = yFormat ?? ((v: number) => String(+v.toPrecision(3)))
   const op = (g?: string) => (g && dim ? dim(g) : 1)
   const isChosen = (s: SweepSeries, p: SweepPoint) => chosen.some((c) => c.series === s.id && String(c.x) === String(p.x))
+  // Use the drawn radius for picking as well. A visible observation can lie
+  // directly on top of a curve whose sampled vertices have no dots.
+  const dotRadius = (s: SweepSeries, p: SweepPoint, selected: boolean) =>
+    selected ? (s.r ?? 3) + 2 : (s.marks ?? s.points.length <= 60) || clamped(p.y as number) ? s.r ?? 3 : 0
   // the marks inside the axes, in plot pixels (they never widen the range, so one outside it is not drawn)
   const [xa, xb] = k === 'point' ? [-Infinity, Infinity] : (x as d3.ScaleLinear<number, number>).domain().map(Number)
   const shownMarks = marks.filter((mk) => ok(mk.y) && !clamped(mk.y) && (k === 'point' ? (x as d3.ScalePoint<string>)(String(mk.x)) != null : +(mk.x as number) >= Math.min(xa, xb) && +(mk.x as number) <= Math.max(xa, xb)))
@@ -214,13 +218,19 @@ export function SweepPlot({
 
   const onMove = (e: React.MouseEvent<SVGRectElement>) => {
     const [mx, my] = d3.pointer(e)
-    let best: { s: number; i: number } | null = null, bestD = 12
+    let best: { s: number; i: number } | null = null, bestD = 12, insideDot = false
     series.forEach((s, si) => s.points.forEach((p, i) => {
       if (!ok(p.y)) return
       // a bar answers anywhere over it, a point within 12 px
       const [b0, bw] = s.bar ? barBox(s, p) : [0, 0], base = s.bar ? py(0) : 0
       const d = s.bar && mx >= b0 && mx <= b0 + bw && my >= Math.min(base, py(p.y)) - 2 && my <= Math.max(base, py(p.y)) ? 0 : Math.hypot(sx(s, p) - mx, py(p.y) - my)
-      if (d < bestD) { bestD = d; best = { s: si, i } }
+      const r = !s.bar && d <= (s.r ?? 3) + 2 ? dotRadius(s,p,isChosen(s,p)) : 0
+      const hit = r > 0 && d <= r
+      if (hit !== insideDot ? hit : d < bestD) {
+        bestD = d
+        insideDot = hit
+        best = { s: si, i }
+      }
     }))
     if (!best) {
       setHover(null)
@@ -278,7 +288,6 @@ export function SweepPlot({
                   </g> })}
               </g>
               const band = (s.interval ?? 'band') === 'band' && pts.some((p) => ok(p.lo) && ok(p.hi))
-              const marks = s.marks ?? s.points.length <= 60
               const at = (p: SweepPoint) => px(p.x) + (s.dodge ?? 0)
               return <g key={s.id} opacity={op(s.group)} data-export-site={s.site} data-export-season={s.season} data-export-color={s.site || s.season ? s.color : undefined}>
                 {band && <path fill={s.color} fillOpacity={s.fill ?? 0.15} d={d3.area<SweepPoint>().defined((p) => ok(p.lo) && ok(p.hi)).curve(curve(s.curve))
@@ -289,8 +298,9 @@ export function SweepPlot({
                   <line key={`w${i}`} x1={at(p)} x2={at(p)} y1={py(p.lo as number)} y2={py(p.hi as number)} stroke={s.color} strokeWidth={1.2} strokeOpacity={0.7} />)}
                 {s.points.filter((p) => ok(p.y)).map((p, i) => {
                   const out = clamped(p.y as number), ch = isChosen(s, p)
-                  if (!marks && !out && !ch) return null
-                  return <circle key={i} cx={at(p)} cy={py(p.y as number)} r={ch ? (s.r ?? 3) + 2 : s.r ?? 3}
+                  const r = dotRadius(s,p,ch)
+                  if (!r) return null
+                  return <circle key={i} cx={at(p)} cy={py(p.y as number)} r={r}
                     fill={out || ch ? INK.panel : s.color} stroke={s.color} strokeWidth={out || ch ? 1.6 : 0} />
                 })}
                 {s.valueLabel && s.points.filter((p) => ok(p.y)).map((p, i) =>
