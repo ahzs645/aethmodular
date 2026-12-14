@@ -3,6 +3,9 @@
  "charts": [
   {
    "title": "AERONET monthly climatology — …, site by month",
+   "types": [
+    "Heatmap"
+   ],
    "id": "aeronet-climatology",
    "component": "AeronetClimatology",
    "tab": "aeronet",
@@ -10,6 +13,10 @@
   },
   {
    "title": "Surface against column — the Eom et al. (2025) tests",
+   "types": [
+    "Scatter plot",
+    "Line chart"
+   ],
    "id": "aeronet-eom",
    "component": "AeronetEom",
    "tab": "aeronet",
@@ -17,6 +24,9 @@
   },
   {
    "title": "Non-absorbing fraction against SSA — by wavelength",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "aeronet-w-ssa",
    "component": "AeronetNonAbsorbing",
    "tab": "aeronet",
@@ -24,6 +34,9 @@
   },
   {
    "title": "Absorption scale height through time — by …",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "aeronet-scale-height-time",
    "component": "AeronetScaleHeightTime",
    "tab": "aeronet",
@@ -31,6 +44,9 @@
   },
   {
    "title": "Sites compared — the column over each site's filters",
+   "types": [
+    "Table"
+   ],
    "id": "aeronet-sites",
    "component": "AeronetSiteTable",
    "tab": "aeronet",
@@ -38,6 +54,9 @@
   },
   {
    "title": "Column against surface — the absorption scale height by …",
+   "types": [
+    "Interval plot"
+   ],
    "id": "aeronet-scale-height",
    "component": "ScaleHeightStrip",
    "tab": "aeronet",
@@ -45,6 +64,10 @@
   },
   {
    "title": "SSA spectral shape — by …",
+   "types": [
+    "Line chart",
+    "Spectrum"
+   ],
    "id": "aeronet-ssa-spectrum",
    "component": "AeronetSsaSpectrum",
    "tab": "aeronet",
@@ -52,6 +75,9 @@
   },
   {
    "title": "…AERONET timeline",
+   "types": [
+    "Time series"
+   ],
    "id": "aeronet-timeline",
    "component": "AeronetTimeline",
    "tab": "aeronet",
@@ -59,6 +85,9 @@
   },
   {
    "title": "Aerosol typing — absorption against size Ångström exponents",
+   "types": [
+    "Table"
+   ],
    "id": "aeronet-typing",
    "component": "AeronetTyping",
    "tab": "aeronet",
@@ -66,6 +95,9 @@
   },
   {
    "title": "PM2.5 / AOD by … — η, the conversion from column AOD to surface PM2.5",
+   "types": [
+    "Interval plot"
+   ],
    "id": "aeronet-eta",
    "component": "EtaBySite",
    "tab": "aeronet",
@@ -73,6 +105,9 @@
   },
   {
    "title": "Analog lab — does the committed spectral-analog ranking survive other metrics?",
+   "types": [
+    "Table"
+   ],
    "id": "analog-lab",
    "component": "AnalogLab",
    "tab": "calibration",
@@ -80,6 +115,9 @@
   },
   {
    "title": "Cross-validation curve — why the rule stopped at this number of PLS factors",
+   "types": [
+    "Line chart"
+   ],
    "id": "cv-curve",
    "component": "CVCurve",
    "tab": "calibration",
@@ -87,6 +125,9 @@
   },
   {
    "title": "Cohort composition — TOR OC/EC of the cohort against the pool",
+   "types": [
+    "Bar chart"
+   ],
    "id": "cohort-composition",
    "component": "CohortComposition",
    "tab": "calibration",
@@ -94,6 +135,9 @@
   },
   {
    "title": "Cross-site heatmap — does the calibration travel?",
+   "types": [
+    "Heatmap"
+   ],
    "id": "cross-site",
    "component": "CrossSiteHeatmap",
    "tab": "calibration",
@@ -101,6 +145,9 @@
   },
   {
    "title": "Every site under one calibration — …",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "cross-site-multiples",
    "component": "SiteMultiples",
    "tab": "calibration",
@@ -108,6 +155,9 @@
   },
   {
    "title": "Transfer summary — …",
+   "types": [
+    "Table"
+   ],
    "id": "cross-site-table",
    "component": "TransferTable",
    "tab": "calibration",
@@ -115,6 +165,9 @@
   },
   {
    "title": "Does the site ordering hold across calibrations?",
+   "types": [
+    "Other figures"
+   ],
    "id": "cross-site-ordering",
    "component": "OrderingAcrossCalibrations",
    "tab": "calibration",
@@ -122,6 +175,11 @@
   },
   {
    "title": "Cutoff sweep — how big should the IMPROVE calibration cohort be?",
+   "types": [
+    "Line chart",
+    "Time series",
+    "Table"
+   ],
    "id": "cutoff-sweep",
    "component": "CutoffSweep",
    "tab": "calibration",
@@ -129,6 +187,10 @@
   },
   {
    "title": "HIPS diagnostics — does the offset move with the blank line?",
+   "types": [
+    "Interval plot",
+    "Table"
+   ],
    "id": "hips-york",
    "component": "HipsYork",
    "tab": "calibration",
@@ -136,6 +198,9 @@
   },
   {
    "title": "PLS-factor sweep — choosing the number of PLS factors for one configuration",
+   "types": [
+    "Line chart"
+   ],
    "id": "k-sweep",
    "component": "KSweep",
    "tab": "calibration",
@@ -143,6 +208,9 @@
   },
   {
    "title": "Cohort overlap — are the selection methods picking the same filters?",
+   "types": [
+    "Heatmap"
+   ],
    "id": "overlap",
    "component": "OverlapMatrix",
    "tab": "calibration",
@@ -150,6 +218,9 @@
   },
   {
    "title": "Crossplot — predicted EC vs … at …",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "run-crossplot",
    "component": "RunCrossplot",
    "tab": "calibration",
@@ -157,6 +228,10 @@
   },
   {
    "title": "Dated series — predicted EC at … under this configuration",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
    "id": "run-series",
    "component": "RunSeries",
    "tab": "calibration",
@@ -164,6 +239,9 @@
   },
   {
    "title": "Selection ranking — where the cutoff sits on the metric",
+   "types": [
+    "Bar chart"
+   ],
    "id": "selection-ranking",
    "component": "SelectionRanking",
    "tab": "calibration",
@@ -171,6 +249,9 @@
   },
   {
    "title": "Slope vs intercept — the full-scale slope trap",
+   "types": [
+    "Table"
+   ],
    "id": "slope-trap",
    "component": "SlopeInterceptTrap",
    "tab": "calibration",
@@ -178,6 +259,9 @@
   },
   {
    "title": "Specification curve — every Addis configuration, sorted by the intercept it produces",
+   "types": [
+    "Line chart"
+   ],
    "id": "spec-curve",
    "component": "SpecCurve",
    "tab": "calibration",
@@ -185,6 +269,9 @@
   },
   {
    "title": "Preprocessing dumbbell — what baseline correction does to each configuration",
+   "types": [
+    "Interval plot"
+   ],
    "id": "spectra-dumbbell",
    "component": "SpectraDumbbell",
    "tab": "calibration",
@@ -192,6 +279,9 @@
   },
   {
    "title": "Blind-half check — does the readout move between halves at …?",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "split-check",
    "component": "SplitCheck",
    "tab": "calibration",
@@ -199,6 +289,9 @@
   },
   {
    "title": "Heatmap — sample coverage by site and month",
+   "types": [
+    "Heatmap"
+   ],
    "id": "coverage",
    "component": "AvailabilityHeatmap",
    "tab": "correlation",
@@ -206,6 +299,9 @@
   },
   {
    "title": "Connected scatter — the pair's path through the year",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "connected",
    "component": "ConnectedScatter",
    "tab": "correlation",
@@ -213,6 +309,11 @@
   },
   {
    "title": "Correlogram — how the chemistry co-varies",
+   "types": [
+    "Heatmap",
+    "Correlation matrix",
+    "Scatter plot"
+   ],
    "id": "correlogram",
    "component": "Correlogram",
    "tab": "correlation",
@@ -220,6 +321,9 @@
   },
   {
    "title": "2D density (hexbin) — where the crossplot is actually dense",
+   "types": [
+    "Hexbin"
+   ],
    "id": "hexbin",
    "component": "DensityHexbin",
    "tab": "correlation",
@@ -227,12 +331,18 @@
   },
   {
    "title": "Scatterplot",
+   "types": [
+    "Scatter plot"
+   ],
    "component": "Scatterplot",
    "tab": "correlation",
    "file": "charts/correlation/Scatterplot.tsx"
   },
   {
    "title": "Scatterplot — the crossplot family",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "scatter",
    "component": "Scatterplot",
    "tab": "correlation",
@@ -240,6 +350,9 @@
   },
   {
    "title": "Species network — which measurements move together",
+   "types": [
+    "Network graph"
+   ],
    "id": "species-graph",
    "component": "SpeciesGraph",
    "tab": "correlation",
@@ -247,6 +360,9 @@
   },
   {
    "title": "Split at a cutoff — … against …, fitted either side of … = …",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "split-fit",
    "component": "SplitFit",
    "tab": "correlation",
@@ -254,6 +370,12 @@
   },
   {
    "title": "Boxplot · Violin · Beeswarm — one distribution, four encodings",
+   "types": [
+    "Scatter plot",
+    "Box plot",
+    "Violin plot",
+    "Beeswarm"
+   ],
    "id": "distribution",
    "component": "DistributionPanel",
    "tab": "distribution",
@@ -261,6 +383,9 @@
   },
   {
    "title": "Histogram + density — overlaid, panelled, or mirrored",
+   "types": [
+    "Histogram"
+   ],
    "id": "histogram",
    "component": "Histogram",
    "tab": "distribution",
@@ -268,6 +393,9 @@
   },
   {
    "title": "Ridgeline — distribution shift across groups",
+   "types": [
+    "Ridgeline"
+   ],
    "id": "ridgeline",
    "component": "Ridgeline",
    "tab": "distribution",
@@ -275,6 +403,10 @@
   },
   {
    "title": "Area chart — monthly climatology with an IQR band",
+   "types": [
+    "Line chart",
+    "Time series"
+   ],
    "id": "monthly",
    "component": "MonthlyBand",
    "tab": "evolution",
@@ -282,6 +414,9 @@
   },
   {
    "title": "Monthly heatmap — site by month, coloured by the measurement",
+   "types": [
+    "Heatmap"
+   ],
    "id": "monthly-heatmap",
    "component": "MonthlyHeatmap",
    "tab": "evolution",
@@ -289,6 +424,9 @@
   },
   {
    "title": "Seasonal clock — the year as a circle",
+   "types": [
+    "Seasonal clock"
+   ],
    "id": "seasonal-clock",
    "component": "SeasonalClock",
    "tab": "evolution",
@@ -296,6 +434,10 @@
   },
   {
    "title": "Timeseries — filter measurements over time",
+   "types": [
+    "Line chart",
+    "Time series"
+   ],
    "id": "timeseries",
    "component": "Timeseries",
    "tab": "evolution",
@@ -303,6 +445,9 @@
   },
   {
    "title": "Sankey — which filters reach which measurement",
+   "types": [
+    "Sankey"
+   ],
    "id": "sankey",
    "component": "MethodSankey",
    "tab": "flow",
@@ -310,6 +455,9 @@
   },
   {
    "title": "Bubble map — …",
+   "types": [
+    "Map"
+   ],
    "id": "map",
    "component": "SiteBubbleMap",
    "tab": "map",
@@ -317,6 +465,9 @@
   },
   {
    "title": "SPARTAN PM2.5 composition — every site's mean reconstructed mass, as in SPARTAN's network figure",
+   "types": [
+    "Map"
+   ],
    "id": "spartan-composition-map",
    "component": "SpartanCompositionMap",
    "tab": "map",
@@ -324,6 +475,11 @@
   },
   {
    "title": "Stacked bars — what the PM2.5 is made of, per site and season",
+   "types": [
+    "Bar chart",
+    "Time series",
+    "Treemap"
+   ],
    "id": "composition",
    "component": "CompositionTreemap",
    "tab": "partOfWhole",
@@ -331,6 +487,10 @@
   },
   {
    "title": "Functional groups — the FTIR organic functional groups, stacked per site and season",
+   "types": [
+    "Bar chart",
+    "Treemap"
+   ],
    "id": "fgroups",
    "component": "FunctionalGroups",
    "tab": "partOfWhole",
@@ -338,6 +498,9 @@
   },
   {
    "title": "How dominant is the dominant source — the dominant PMF factor's share of each day, by the GF and K_F rules",
+   "types": [
+    "Histogram"
+   ],
    "id": "pmf-dominance",
    "component": "DominanceHistogram",
    "tab": "pmf",
@@ -345,6 +508,9 @@
   },
   {
    "title": "PMF coverage — the … filters the PMF solution analysed, among all of them",
+   "types": [
+    "Time series"
+   ],
    "id": "pmf-coverage",
    "component": "PmfCoverage",
    "tab": "pmf",
@@ -352,6 +518,10 @@
   },
   {
    "title": "Method difference against the biomass share, by season — ……, per … PMF day",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
    "id": "pmf-residual-biomass",
    "component": "ResidualVsBiomass",
    "tab": "pmf",
@@ -359,6 +529,9 @@
   },
   {
    "title": "Stacked area · Streamgraph — PMF source contributions over time",
+   "types": [
+    "Treemap"
+   ],
    "id": "sourcestack",
    "component": "SourceStack",
    "tab": "pmf",
@@ -366,6 +539,9 @@
   },
   {
    "title": "Barplot — …, with the spread shown",
+   "types": [
+    "Bar chart"
+   ],
    "id": "barplot",
    "component": "Barplot",
    "tab": "ranking",
@@ -373,6 +549,9 @@
   },
   {
    "title": "Lollipop — everything that predicts …, ranked",
+   "types": [
+    "Bar chart"
+   ],
    "id": "ranking",
    "component": "CorrelationRanking",
    "tab": "ranking",
@@ -380,6 +559,10 @@
   },
   {
    "title": "Network rank — site medians of …",
+   "types": [
+    "Bar chart",
+    "Table"
+   ],
    "id": "netrank",
    "component": "NetworkRankPlacement",
    "tab": "ranking",
@@ -387,6 +570,9 @@
   },
   {
    "title": "Parallel coordinates — every species of a family, every filter",
+   "types": [
+    "Parallel coordinates"
+   ],
    "id": "parallel",
    "component": "ParallelCoordinates",
    "tab": "ranking",
@@ -394,6 +580,9 @@
   },
   {
    "title": "Radar — each site's chemical fingerprint",
+   "types": [
+    "Radar chart"
+   ],
    "id": "radar",
    "component": "SiteRadar",
    "tab": "ranking",
@@ -401,6 +590,9 @@
   },
   {
    "title": "Sites ranked — median and interquartile range of … per site",
+   "types": [
+    "Bar chart"
+   ],
    "id": "siterank",
    "component": "SiteRank",
    "tab": "ranking",
@@ -408,6 +600,9 @@
   },
   {
    "title": "Site cards — the same numbers for every site, sorted",
+   "types": [
+    "Summary"
+   ],
    "id": "sitecards",
    "component": "SiteCards",
    "tab": "aethalometer",
@@ -416,6 +611,9 @@
   },
   {
    "title": "Site — where, when, and what was measured",
+   "types": [
+    "Summary"
+   ],
    "id": "sitesummary",
    "component": "SiteSummary",
    "tab": "aethalometer",
@@ -424,6 +622,9 @@
   },
   {
    "title": "… — median over the filters in view, with the monthly medians",
+   "types": [
+    "Summary"
+   ],
    "id": "stat",
    "component": "StatTile",
    "tab": "aethalometer",
@@ -432,6 +633,10 @@
   },
   {
    "title": "Humidity and method agreement — dry vs humid filters",
+   "types": [
+    "Scatter plot",
+    "Line chart"
+   ],
    "id": "weather-humidity",
    "component": "HumidityAgreement",
    "tab": "weather",
@@ -439,6 +644,10 @@
   },
   {
    "title": "Monthly climate and the season calendar — one panel per site",
+   "types": [
+    "Bar chart",
+    "Time series"
+   ],
    "id": "weather-climate",
    "component": "MonthlyClimate",
    "tab": "weather",
@@ -446,6 +655,9 @@
   },
   {
    "title": "Polar plot — the measurement by wind direction and speed",
+   "types": [
+    "Polar plot"
+   ],
    "id": "weather-polar",
    "component": "PolarPlot",
    "tab": "weather",
@@ -453,6 +665,9 @@
   },
   {
    "title": "Pollution rose — the measurement by where the air came from",
+   "types": [
+    "Wind rose"
+   ],
    "id": "weather-pollution-rose",
    "component": "PollutionRose",
    "tab": "weather",
@@ -460,6 +675,10 @@
   },
   {
    "title": "Column water against surface moisture — AERONET precipitable water against …",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
    "id": "weather-pw-moisture",
    "component": "PwMoisture",
    "tab": "weather",
@@ -467,6 +686,9 @@
   },
   {
    "title": "Rain washout — the measurement by how wet each filter's window was",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "weather-washout",
    "component": "RainWashout",
    "tab": "weather",
@@ -474,6 +696,9 @@
   },
   {
    "title": "Sites compared — which weather goes with the measurement where",
+   "types": [
+    "Heatmap"
+   ],
    "id": "weather-sites",
    "component": "SiteWeatherSummary",
    "tab": "weather",
@@ -481,6 +706,9 @@
   },
   {
    "title": "ERA5 against the Addis Ababa airport station — day by day",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "weather-station",
    "component": "StationCheck",
    "tab": "weather",
@@ -488,6 +716,9 @@
   },
   {
    "title": "…weather × chemistry correlations, by season",
+   "types": [
+    "Heatmap"
+   ],
    "id": "weather-correlations",
    "component": "WeatherCorrelations",
    "tab": "weather",
@@ -495,6 +726,9 @@
   },
   {
    "title": "…weather timeline",
+   "types": [
+    "Time series"
+   ],
    "id": "weather-timeline",
    "component": "WeatherTimeline",
    "tab": "weather",
@@ -502,6 +736,9 @@
   },
   {
    "title": "Wind roses — where the air came from while the filters sampled",
+   "types": [
+    "Wind rose"
+   ],
    "id": "weather-roses",
    "component": "WindRoses",
    "tab": "weather",
@@ -509,6 +746,9 @@
   },
   {
    "title": "The measurement by wind speed — dilution or transport",
+   "types": [
+    "Line chart"
+   ],
    "id": "weather-wind-speed",
    "component": "WindSpeedConcentration",
    "tab": "weather",
@@ -516,6 +756,9 @@
   },
   {
    "title": "Completed VIBES · EC prediction benchmark",
+   "types": [
+    "Other figures"
+   ],
    "id": "completed-vibes-benchmark",
    "component": "FullRangeVibesResults",
    "tab": "baseline",
@@ -523,6 +766,9 @@
   },
   {
    "title": "Held-out EC error · lower is better",
+   "types": [
+    "Table"
+   ],
    "id": "completed-vibes-rmse",
    "component": "Performance",
    "tab": "baseline",
@@ -530,6 +776,9 @@
   },
   {
    "title": "Paired uncertainty · VIBES minus spline RMSE",
+   "types": [
+    "Interval plot"
+   ],
    "id": "completed-vibes-intervals",
    "component": "Intervals",
    "tab": "baseline",
@@ -537,6 +786,9 @@
   },
   {
    "title": "Completed correction · paired spectral overlay",
+   "types": [
+    "Spectrum"
+   ],
    "id": "completed-vibes-spectra",
    "component": "AggregateSpectra",
    "tab": "baseline",
@@ -544,6 +796,9 @@
   },
   {
    "title": "Held-out blanks · residual medians",
+   "types": [
+    "Other figures"
+   ],
    "id": "completed-vibes-blanks",
    "component": "BlankMedians",
    "tab": "baseline",
@@ -551,6 +806,9 @@
   },
   {
    "title": "Known-signal preservation · synthetic additions",
+   "types": [
+    "Line chart"
+   ],
    "id": "completed-vibes-injections",
    "component": "InjectionRecovery",
    "tab": "baseline",
@@ -558,6 +816,9 @@
   },
   {
    "title": "Completed full-range VIBES · background rank …",
+   "types": [
+    "Summary"
+   ],
    "id": "full-range-vibes-status",
    "component": "FullRangeVibesStatus",
    "tab": "baseline",
@@ -565,6 +826,9 @@
   },
   {
    "title": "Spectra",
+   "types": [
+    "Spectrum"
+   ],
    "id": "satoshi-spectra",
    "component": "SatoshiSpectra",
    "tab": "meeting",
@@ -573,6 +837,9 @@
   },
   {
    "title": "Addis seasonal chemistry",
+   "types": [
+    "Other figures"
+   ],
    "id": "meeting-seasonal-composition",
    "component": "SeasonalComposition",
    "tab": "meeting",
@@ -581,12 +848,18 @@
   },
   {
    "title": "Spectra — target filters against their closest matches",
+   "types": [
+    "Spectrum"
+   ],
    "component": "SpectraTraces",
    "tab": "similarity",
    "file": "components/SimilaritySpectra.tsx"
   },
   {
    "title": "Does the known signal survive?",
+   "types": [
+    "Line chart"
+   ],
    "id": "vibes-validation-recovery",
    "component": "ValidationFigures",
    "tab": "baseline",
@@ -594,6 +867,9 @@
   },
   {
    "title": "Signal recovery for each held-out blank",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "vibes-validation-errors",
    "component": "ValidationFigures",
    "tab": "baseline",
@@ -601,6 +877,9 @@
   },
   {
    "title": "Known addition versus recovered spectral shape",
+   "types": [
+    "Spectrum"
+   ],
    "id": "vibes-validation-traces",
    "component": "ValidationFigures",
    "tab": "baseline",
@@ -608,6 +887,9 @@
   },
   {
    "title": "Blank removal on the same independent filters",
+   "types": [
+    "Other figures"
+   ],
    "id": "vibes-validation-blanks",
    "component": "ValidationFigures",
    "tab": "baseline",
@@ -615,6 +897,9 @@
   },
   {
    "title": "Measured execution of this local check",
+   "types": [
+    "Table"
+   ],
    "id": "vibes-validation-runtime",
    "component": "ValidationFigures",
    "tab": "baseline",
@@ -622,6 +907,9 @@
   },
   {
    "title": "Original rank-70 fit log, before recovery",
+   "types": [
+    "Table"
+   ],
    "id": "vibes-validation-reference",
    "component": "ValidationFigures",
    "tab": "baseline",
@@ -629,6 +917,9 @@
   },
   {
    "title": "Research note",
+   "types": [
+    "Summary"
+   ],
    "id": "research-note",
    "component": "NoteTile",
    "tab": "aethalometer",
@@ -639,6 +930,9 @@
    "title": "Held-out IMPROVE vs Addis intercepts — the calibration predicts its own held-out sites with a near-zero intercept; Addis does not",
    "id": "a1009-self-intercepts",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "ann-20261009",
    "file": "meetings/ann-20261009.meeting.ts"
@@ -647,6 +941,9 @@
    "title": "Slopes and cross-validation R² — VIBES predicts IMPROVE better than spline",
    "id": "a1009-self-slopes",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "ann-20261009",
    "file": "meetings/ann-20261009.meeting.ts"
@@ -655,6 +952,9 @@
    "title": "All-IMPROVE models — three populations under one calibration",
    "id": "a1009-allimprove",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "ann-20261009",
    "file": "meetings/ann-20261009.meeting.ts"
@@ -663,6 +963,9 @@
    "title": "VIBES full vs VIBES cut at 1425 — cutting the fingerprint region closes little of the gap to spline",
    "id": "a1009-window",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "ann-20261009",
    "file": "meetings/ann-20261009.meeting.ts"
@@ -671,6 +974,9 @@
    "title": "Addis intercept against the number of PLS factors — the bias follows k",
    "id": "a1009-k",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "ann-20261009",
    "file": "meetings/ann-20261009.meeting.ts"
@@ -679,6 +985,9 @@
    "title": "All-IMPROVE models by season — the cut moves the intercept the way k moves",
    "id": "a1009-allimprove-addis",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "ann-20261009",
    "file": "meetings/ann-20261009.meeting.ts"
@@ -687,6 +996,9 @@
    "title": "Concentration",
    "id": "a1009-conc",
    "component": "histogram",
+   "types": [
+    "Histogram"
+   ],
    "tab": "meeting",
    "meeting": "ann-20261009",
    "file": "meetings/ann-20261009.meeting.ts"
@@ -695,6 +1007,9 @@
    "title": "Mass per filter",
    "id": "a1009-mass",
    "component": "histogram",
+   "types": [
+    "Histogram"
+   ],
    "tab": "meeting",
    "meeting": "ann-20261009",
    "file": "meetings/ann-20261009.meeting.ts"
@@ -703,6 +1018,9 @@
    "title": "Where the Addis median sits in the IMPROVE distribution",
    "id": "a1009-mass-table",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "ann-20261009",
    "file": "meetings/ann-20261009.meeting.ts"
@@ -711,6 +1029,9 @@
    "title": "Addis vs IMPROVE below 1900 cm⁻¹ — CH-normalised median spectra",
    "id": "a1009-hump",
    "component": "spectrum",
+   "types": [
+    "Spectrum"
+   ],
    "tab": "meeting",
    "meeting": "ann-20261009",
    "file": "meetings/ann-20261009.meeting.ts"
@@ -719,6 +1040,9 @@
    "title": "Band areas against SPARTAN chemistry — the Si-O band tracks Si and Al",
    "id": "a1009-band-chem",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "ann-20261009",
    "file": "meetings/ann-20261009.meeting.ts"
@@ -727,6 +1051,9 @@
    "title": "What was asked, and what the sweep found",
    "id": "cl-glance",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "calibration-linearised-20261119",
    "file": "meetings/calibration-linearised-20261119.meeting.ts"
@@ -735,6 +1062,9 @@
    "title": "With every IMPROVE filter in training: raw spectra rise from 0.30 to 0.57, VIBES to 0.60, the spline baseline stays under 0.25",
    "id": "cl-by-k",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "calibration-linearised-20261119",
    "file": "meetings/calibration-linearised-20261119.meeting.ts"
@@ -743,6 +1073,9 @@
    "title": "By training set, raw spectra: heavy filters in training raise the slope, a cut-off lowers it, and none passes 0.72",
    "id": "cl-by-training",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "calibration-linearised-20261119",
    "file": "meetings/calibration-linearised-20261119.meeting.ts"
@@ -751,6 +1084,9 @@
    "title": "957 fits against linearised HIPS: the largest slope at MAC 10 is 0.72; at MAC 16.4 the raw-spectra fits reach 1 with an intercept near 0",
    "id": "cl-plane",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "calibration-linearised-20261119",
    "file": "meetings/calibration-linearised-20261119.meeting.ts"
@@ -759,6 +1095,9 @@
    "title": "Closest at MAC 10: raw spectra trained on heavy filters only, 0.72x − 0.05, with more than four times the error on IMPROVE",
    "id": "cl-best-10",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "calibration-linearised-20261119",
    "file": "meetings/calibration-linearised-20261119.meeting.ts"
@@ -767,6 +1106,9 @@
    "title": "Closest at MAC …: raw spectra reach 1.00x + 0.02, and seven of the first eight are raw spectra",
    "id": "cl-best-urban",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "calibration-linearised-20261119",
    "file": "meetings/calibration-linearised-20261119.meeting.ts"
@@ -775,6 +1117,9 @@
    "title": "For comparison, the plain models: raw spectra with every filter read 0.49x + 0.11 at MAC 10 and 0.81x + 0.11 at the urban IMPROVE MAC",
    "id": "cl-plain",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "calibration-linearised-20261119",
    "file": "meetings/calibration-linearised-20261119.meeting.ts"
@@ -783,6 +1128,9 @@
    "title": "Addis slope against the level on IMPROVE: raw-spectra fits within 5 % of thermal EC give slopes of 0.39 to 0.71, median 0.56",
    "id": "cl-cost",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "calibration-linearised-20261119",
    "file": "meetings/calibration-linearised-20261119.meeting.ts"
@@ -791,6 +1139,9 @@
    "title": "One model on 233 Addis filters, against linearised HIPS",
    "id": "cl-drawn",
    "component": "crossplot",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "calibration-linearised-20261119",
    "file": "meetings/calibration-linearised-20261119.meeting.ts"
@@ -799,6 +1150,9 @@
    "title": "Calibration tab, the nine saved configurations at Addis: as measured against linearised",
    "id": "cl-saved",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "calibration-linearised-20261119",
    "file": "meetings/calibration-linearised-20261119.meeting.ts"
@@ -807,6 +1161,9 @@
    "title": "With FTIR EC exactly right, the slope at MAC 10 would be 0.53 to 0.76",
    "id": "cl-mac",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "calibration-linearised-20261119",
    "file": "meetings/calibration-linearised-20261119.meeting.ts"
@@ -815,6 +1172,9 @@
    "title": "Per unit of thermal EC, HIPS reads about a third less at Addis optical depth than on light filters",
    "id": "c1110-improve-ratio",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -823,6 +1183,9 @@
    "title": "The ceiling is the same whichever IMPROVE sites are used, but it differs between 2005–2014 and 2015–2025",
    "id": "c1110-ceilings",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -831,6 +1194,9 @@
    "title": "HIPS rises as about the square root of FTIR EC; the IMPROVE curve predicts 0.56 for HIPS alone",
    "id": "c1110-exponents",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -839,6 +1205,9 @@
    "title": "The same filters: 2.31x − 6.17 as measured, 0.55x + 0.01 once HIPS is linearised",
    "id": "c1110-against-hips",
    "component": "crossplot",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -847,6 +1216,9 @@
    "title": "The fits, across the ceiling’s interval",
    "id": "c1110-fits",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -855,6 +1227,9 @@
    "title": "Linearising HIPS removes most of the seasonal swing; a smaller one remains, and lot 248 reads low",
    "id": "c1110-season",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -863,6 +1238,9 @@
    "title": "Every MAC measured against thermal EC is above 10; Adama, the only Ethiopian one, is about what Addis needs",
    "id": "c1110-mac-bars",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -871,6 +1249,9 @@
    "title": "The MAC you believe decides the FTIR level: 0.53 at MAC 10, 0.88 at the urban IMPROVE value, 1.0 at the Adama value",
    "id": "c1110-mac-levels",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -879,6 +1260,9 @@
    "title": "PM2.5 mass closure caps the level: a factor near 2 over-fills the mass",
    "id": "c1110-mass",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -887,6 +1271,9 @@
    "title": "Every anchor on the level, and what limits it",
    "id": "c1110-anchors",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -895,6 +1282,9 @@
    "title": "The exponent falls with a site’s optical depth about as the IMPROVE thermal curve predicts; Addis is the heaviest site",
    "id": "c1110-network",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -903,6 +1293,9 @@
    "title": "Site by site: the intercept of FTIR EC against HIPS, as measured and once HIPS is linearised",
    "id": "c1110-site-intercepts",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -911,6 +1304,9 @@
    "title": "One site’s filters: FTIR EC against HIPS as measured and linearised",
    "id": "c1110-site-points",
    "component": "crossplot",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -919,6 +1315,9 @@
    "title": "Every site with at least 40 complete filters",
    "id": "c1110-site-table",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -927,6 +1326,9 @@
    "title": "The seasonal spread of every calibration shrinks once HIPS is linearised",
    "id": "c1110-cand-season",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -935,6 +1337,9 @@
    "title": "All seasons together",
    "id": "c1110-cand-overall",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -943,6 +1348,9 @@
    "title": "FTIR reads about a tenth low on the most Addis-like IMPROVE filters; the larger figure came from how the filters were chosen",
    "id": "c1110-ftir-level",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -951,6 +1359,9 @@
    "title": "Addis is outside IMPROVE’s composition range: 99 % of Addis filters are below IMPROVE’s 5th percentile",
    "id": "c1110-ftir-ocec",
    "component": "histogram",
+   "types": [
+    "Histogram"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -959,6 +1370,9 @@
    "title": "The saved calibrations differ little once the filters are chosen fairly: 0.82 to 0.92, not 0.65 to 0.85",
    "id": "c1110-ftir-candidates",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -967,6 +1381,9 @@
    "title": "Site by site, FTIR reads lower as OC/EC falls, and no IMPROVE site is near Addis",
    "id": "c1110-ftir-by-site",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -975,6 +1392,9 @@
    "title": "Why a correction cannot be learned by binning on OC/EC: the answer depends on whose OC/EC you bin on",
    "id": "c1110-ftir-selection",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -983,6 +1403,9 @@
    "title": "The five Adama filters with thermal EC are light and organic-rich: the opposite end from Addis",
    "id": "c1110-adama-filters",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -991,6 +1414,9 @@
    "title": "At Adama the calibrations disagree by more than a factor of two, so Adama cannot pick one for Addis",
    "id": "c1110-adama-ftir",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -999,6 +1425,9 @@
    "title": "EPO, re-scored fairly: a small real gain on the urban IMPROVE sites (0.93 against 0.91)",
    "id": "c1110-ftir-epo",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -1007,6 +1436,9 @@
    "title": "What the calibration responds to: about 0.78 µg per µg of thermal EC, plus a fixed offset",
    "id": "c1110-ftir-sensitivity",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -1015,6 +1447,9 @@
    "title": "Blank filters read about 2 µg of EC, and co-adding spectra shows only that offset",
    "id": "c1110-ftir-blanks",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -1023,6 +1458,9 @@
    "title": "On held-out IMPROVE sites FTIR EC is proportional to thermal EC",
    "id": "c1110-source",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -1031,6 +1469,9 @@
    "title": "IMPROVE filters of lot 248 read thermal EC no lower than lot 251",
    "id": "c1110-lots",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -1039,6 +1480,9 @@
    "title": "Recalibrating on other sites brings heavy and urban filters to 1; the training variants move the gain less",
    "id": "c1110-gain-variants",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -1047,6 +1491,9 @@
    "title": "Every variant, with the cost on light filters and the blank reading",
    "id": "c1110-gain-table",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -1055,6 +1502,9 @@
    "title": "More components do not close the gain",
    "id": "c1110-gain-k",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -1063,6 +1513,9 @@
    "title": "The baseline changes the gain only a little, on the closeout’s saved predictions",
    "id": "c1110-gain-closeout",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -1071,6 +1524,9 @@
    "title": "Earlier readings that used HIPS / 10 as the yardstick",
    "id": "c1110-rereads",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -1079,6 +1535,9 @@
    "title": "Pathways: done, open with data in hand, blocked",
    "id": "c1110-pathways",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "closure-20261110",
    "file": "meetings/closure-20261110.meeting.ts"
@@ -1087,6 +1546,9 @@
    "title": "Addis Ababa loses the most, 42 %; Delhi 21 %; thirteen sites under a tenth",
    "id": "h1111-sites",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1095,6 +1557,9 @@
    "title": "Every site: the air, the volume, the optical depth and the share of filters past each mark",
    "id": "h1111-sites-table",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1103,6 +1568,9 @@
    "title": "Addis, Delhi and Jaipur have the heaviest air; only Addis draws the full 7.2 m³ through the filter",
    "id": "h1111-air-volume",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1111,6 +1579,9 @@
    "title": "The same air at each of SPARTAN's three volumes: Addis would lose 27 % at 3.6 m³ and 15 % at 1.8 m³",
    "id": "h1111-replay",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1119,6 +1590,9 @@
    "title": "Every filter through time, coloured by sampled volume: Delhi's volume was cut twice, Addis's never",
    "id": "h1111-history",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1127,6 +1601,9 @@
    "title": "Delhi, same months at two volumes: more absorption per unit PM2.5 at the lower volume, as the curve predicts",
    "id": "h1111-matched",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1135,6 +1612,9 @@
    "title": "Sites that have sampled at more than one volume",
    "id": "h1111-regimes",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1143,6 +1623,9 @@
    "title": "Expected under-read by site and calendar month: Addis is above a third all year",
    "id": "h1111-months",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1151,6 +1634,9 @@
    "title": "How far each site swings between its best and worst month",
    "id": "h1111-swing",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1159,6 +1645,9 @@
    "title": "Two thirds of the network's filters lose a fifth or less; 594 lose more than three tenths",
    "id": "h1111-bands",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1167,6 +1656,9 @@
    "title": "The correction is known to ±3 % up to a fifth, and to ±13 % beyond three tenths",
    "id": "h1111-bands-table",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1175,6 +1667,9 @@
    "title": "Where each site's filters fall: 95 % of Addis filters are in the last band",
    "id": "h1111-bands-site",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1183,6 +1678,9 @@
    "title": "One site's filters by optical depth: 0.45 is a fifth lost, 0.68 three tenths",
    "id": "h1111-tau",
    "component": "histogram",
+   "types": [
+    "Histogram"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1191,6 +1689,9 @@
    "title": "Observed exponent of HIPS against FTIR EC beside what the curve predicts, for the twelve sites that can tell",
    "id": "h1111-exponents",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1199,6 +1700,9 @@
    "title": "The twelve sites that can tell: observed follows predicted, with Addis, Delhi and the Chilean sites below and Johannesburg and Taipei above",
    "id": "h1111-agreement",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1207,6 +1711,9 @@
    "title": "All 23 sites with enough filters, including the eleven whose interval is too wide to read",
    "id": "h1111-evidence-table",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1215,6 +1722,9 @@
    "title": "The tally",
    "id": "h1111-tally",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1223,6 +1733,9 @@
    "title": "Six ways to handle it, and where each stands on the evidence above",
    "id": "h1111-options",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-network-20261111",
    "file": "meetings/hips-network-20261111.meeting.ts"
@@ -1231,6 +1744,9 @@
    "title": "Identify, trace, correct, check: what each step asks, computes, needs and gives",
    "id": "hp-steps",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1239,6 +1755,9 @@
    "title": "Every filter gets a status: Addis has none it can use for level; thirteen sites can use almost all",
    "id": "hp-status",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1247,6 +1766,9 @@
    "title": "A test that assumes no curve: Fabs ÷ FTIR EC on the most loaded third of filters over the least loaded third",
    "id": "hp-ratios",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1255,6 +1777,9 @@
    "title": "Each site's reading: expected and seen at eight, expected but untestable at five",
    "id": "hp-found",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1263,6 +1788,9 @@
    "title": "One site, every number: reported, linearised, and the range the ceiling allows",
    "id": "hp-traced",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1271,6 +1799,9 @@
    "title": "How far each number moves at each site: levels rise, seasons widen, slopes fall",
    "id": "hp-change",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1279,6 +1810,9 @@
    "title": "The order of sites changes: Delhi reports the most BC, but linearised Addis and Delhi are level",
    "id": "hp-ranks",
    "component": "crossplot",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1287,6 +1821,9 @@
    "title": "Straight-line fits of FTIR EC on HIPS BC: the slope above 1 with a negative intercept is the bend's signature",
    "id": "hp-fits",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1295,6 +1832,9 @@
    "title": "The correction is known to ±2 % where it is small and ±13 % where it is large",
    "id": "hp-by-status",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1303,6 +1843,9 @@
    "title": "Every filter, reported against linearised: the correction grows with the filter's darkness, not the site",
    "id": "hp-points",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1311,6 +1854,9 @@
    "title": "The exponent before and after correcting: it should reach 1",
    "id": "hp-after",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1319,6 +1865,9 @@
    "title": "The verdict at every site",
    "id": "hp-checked",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1327,6 +1876,9 @@
    "title": "Three tables from one command",
    "id": "hp-outputs",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1335,6 +1887,9 @@
    "title": "When to run it again, and what would change the answer",
    "id": "hp-revisit",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-procedure-20261111",
    "file": "meetings/hips-procedure-20261111.meeting.ts"
@@ -1343,6 +1898,9 @@
    "title": "One factor for a group against each filter's own: finer groups help, but a season is still wrong by about as much as the ceiling is uncertain",
    "id": "hs-levels",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "hips-seasons-20261111",
    "file": "meetings/hips-seasons-20261111.meeting.ts"
@@ -1351,6 +1909,9 @@
    "title": "The same, with the worst tenth of filters and the share missed by more than a tenth",
    "id": "hs-levels-table",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-seasons-20261111",
    "file": "meetings/hips-seasons-20261111.meeting.ts"
@@ -1359,6 +1920,9 @@
    "title": "Where the spread in the correction lies: seasons carry the least",
    "id": "hs-variance",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "hips-seasons-20261111",
    "file": "meetings/hips-seasons-20261111.meeting.ts"
@@ -1367,6 +1931,9 @@
    "title": "Site by site: how far each coarser factor is from the filter's own",
    "id": "hs-levels-site",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-seasons-20261111",
    "file": "meetings/hips-seasons-20261111.meeting.ts"
@@ -1375,6 +1942,9 @@
    "title": "The check pooled and within seasons: Addis fails pooled but holds within seasons",
    "id": "hs-within",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "hips-seasons-20261111",
    "file": "meetings/hips-seasons-20261111.meeting.ts"
@@ -1383,6 +1953,9 @@
    "title": "Each site's reading, and how far HIPS per unit FTIR EC differs between its seasons",
    "id": "hs-within-table",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-seasons-20261111",
    "file": "meetings/hips-seasons-20261111.meeting.ts"
@@ -1391,6 +1964,9 @@
    "title": "One site, season by season: how dark the filters are, and whether the correction holds",
    "id": "hs-site-seasons",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-seasons-20261111",
    "file": "meetings/hips-seasons-20261111.meeting.ts"
@@ -1399,6 +1975,9 @@
    "title": "Every calendar in use, scored against 1991–2020 rain and temperature",
    "id": "hs-calendars",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-seasons-20261111",
    "file": "meetings/hips-seasons-20261111.meeting.ts"
@@ -1407,6 +1986,9 @@
    "title": "Sites with two calendars on file: December in winter fits better at the Indian sites; Addis's calendar in use is the best",
    "id": "hs-alternatives",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-seasons-20261111",
    "file": "meetings/hips-seasons-20261111.meeting.ts"
@@ -1415,6 +1997,9 @@
    "title": "The climate the calendars are scored against: one site's year",
    "id": "hs-climate",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "hips-seasons-20261111",
    "file": "meetings/hips-seasons-20261111.meeting.ts"
@@ -1423,6 +2008,9 @@
    "title": "The calendars in the Python code and in the gallery are the same",
    "id": "hs-consistency",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-seasons-20261111",
    "file": "meetings/hips-seasons-20261111.meeting.ts"
@@ -1431,6 +2019,9 @@
    "title": "How much of the monthly cycle in expected under-read the calendar carries, and whether it follows rain or temperature",
    "id": "hs-cycle",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-seasons-20261111",
    "file": "meetings/hips-seasons-20261111.meeting.ts"
@@ -1439,6 +2030,9 @@
    "title": "Correct per filter, check per season, keep the calendars and score them",
    "id": "hs-actions",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "hips-seasons-20261111",
    "file": "meetings/hips-seasons-20261111.meeting.ts"
@@ -1447,6 +2041,9 @@
    "title": "Addis slope and intercept by season, for five ways of choosing the IMPROVE calibration filters",
    "id": "m1028-cals",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1455,6 +2052,9 @@
    "title": "Carbon ratios with different references: IMPROVE and Addis",
    "id": "m1028-ocec",
    "component": "histogram",
+   "types": [
+    "Histogram"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1463,6 +2063,9 @@
    "title": "The same fits as a table",
    "id": "m1028-cals-table",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1471,6 +2074,9 @@
    "title": "FTIR residual from seasonal HIPS fit against residual C–H signal",
    "id": "m1028-deficit",
    "component": "crossplot",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1479,6 +2085,9 @@
    "title": "FTIR EC against the organic index, HIPS-derived optical BC held fixed",
    "id": "m1028-deficit-rho",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1487,6 +2096,9 @@
    "title": "SPARTAN dust elements and HIPS optical BC (MAC 10) (medians, µg/m³)",
    "id": "m1028-dust",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1495,6 +2107,9 @@
    "title": "FTIR EC against Si, HIPS-derived optical BC held fixed",
    "id": "m1028-dust-rho",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1503,6 +2118,9 @@
    "title": "The MAC each season would need, and the look-alikes’ own",
    "id": "m1028-mac",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1511,6 +2129,9 @@
    "title": "3600–4000 cm⁻¹ band area (per m³) against Addis chemistry and humidity",
    "id": "m1028-highwn-rho",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1519,6 +2140,9 @@
    "title": "The residual follows Si",
    "id": "m1028-highwn-si",
    "component": "crossplot",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1527,6 +2151,9 @@
    "title": "FTIR EC / reference EC against EC on the filter",
    "id": "m1028-loading",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1535,6 +2162,9 @@
    "title": "OLS fits in µg per filter",
    "id": "m1028-loading-fits",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1543,6 +2173,9 @@
    "title": "TOR EC / (HIPS Fabs / 10) against HIPS-derived optical BC on the filter, IMPROVE library",
    "id": "m1028-dark",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1551,6 +2184,9 @@
    "title": "How often the look-alikes are OP-zero filters",
    "id": "m1028-dark-share",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1559,6 +2195,9 @@
    "title": "VIP: raw SPARTAN-like calibration vs the all-IMPROVE baseline-corrected one",
    "id": "m1028-vip-raw",
    "component": "spectrum",
+   "types": [
+    "Spectrum"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1567,6 +2206,9 @@
    "title": "VIP of the season-specific look-alike calibrations and the low-OC/EC one",
    "id": "m1028-vip-seasons",
    "component": "spectrum",
+   "types": [
+    "Spectrum"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1575,6 +2217,9 @@
    "title": "Share of VIP² by spectral region",
    "id": "m1028-vip-regions",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1583,6 +2228,9 @@
    "title": "Composition as a share of PM2.5",
    "id": "m1028-speciation",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1591,6 +2239,9 @@
    "title": "The same shares, with OC/EC",
    "id": "m1028-speciation-table",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1599,6 +2250,9 @@
    "title": "Addis by season: concentration, and concentration × boundary-layer height",
    "id": "m1028-blh",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "meeting-20261028",
    "file": "meetings/meeting-20261028.meeting.ts"
@@ -1607,6 +2261,9 @@
    "title": "Prediction gap by site and response curve",
    "id": "oc-scores",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1615,6 +2272,9 @@
    "title": "How much does the ceiling matter?",
    "id": "oc-sweep",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1623,6 +2283,9 @@
    "title": "Which months favor the correction?",
    "id": "oc-months",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1631,6 +2294,9 @@
    "title": "Where does the corrected prediction overshoot?",
    "id": "oc-errors",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1639,6 +2305,9 @@
    "title": "Paired filters in each measured depth band",
    "id": "oc-counts",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1647,6 +2316,9 @@
    "title": "Does correction help inside each band?",
    "id": "oc-gains",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1655,6 +2327,9 @@
    "title": "Site composition and the gap in HIPS response",
    "id": "oc-sites",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1663,6 +2338,9 @@
    "title": "How sensitive is the association to the site screen?",
    "id": "oc-widths",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1671,6 +2349,9 @@
    "title": "Where does chemistry beat the other sites’ mean?",
    "id": "oc-omit",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1679,6 +2360,9 @@
    "title": "Compare chemistry predictors on the same sites",
    "id": "oc-precision",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1687,6 +2371,9 @@
    "title": "Chemistry versus measured HIPS depth at comparable loading",
    "id": "oc-within",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1695,6 +2382,9 @@
    "title": "Historical charcoal share and measured tracers",
    "id": "oc-raw",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1703,6 +2393,9 @@
    "title": "Which filters still move together after adjustment?",
    "id": "oc-adjusted",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1711,6 +2404,9 @@
    "title": "How do the five source shares and the wood–charcoal mix compare?",
    "id": "oc-tracers",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1719,6 +2415,9 @@
    "title": "Does one month drive the correlation?",
    "id": "oc-drop",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1727,6 +2426,9 @@
    "title": "Fraction meeting the 20% loss limit by season",
    "id": "oc-volume",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1735,6 +2437,9 @@
    "title": "Largest volume that reaches the selected coverage",
    "id": "oc-limits",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "optical-checks-20261211",
    "file": "meetings/optical-checks-20261211.meeting.ts"
@@ -1743,6 +2448,9 @@
    "title": "Six steps: what was done before, what is done now, and why",
    "id": "p1110-choices",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1751,6 +2459,9 @@
    "title": "What the calibration is built on",
    "id": "p1110-population",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1759,6 +2470,9 @@
    "title": "Where the calibration filters sit: mostly light and organic-rich, with six urban sites at the other end",
    "id": "p1110-sites",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1767,6 +2481,9 @@
    "title": "Addis is outside the calibration set’s composition: 99 % of Addis filters are below IMPROVE’s 5th percentile",
    "id": "p1110-composition",
    "component": "histogram",
+   "types": [
+    "Histogram"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1775,6 +2492,9 @@
    "title": "Whole sites held out against interleaved folds: the error by number of components",
    "id": "p1110-cv",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1783,6 +2503,9 @@
    "title": "The response to EC rises with the component count and levels off below 1",
    "id": "p1110-gain-k",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1791,6 +2514,9 @@
    "title": "The same filters, opposite answers: it depends on whose OC/EC you bin on",
    "id": "p1110-selection",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1799,6 +2525,9 @@
    "title": "Chosen fairly, FTIR reads about a tenth low on the most Addis-like IMPROVE filters, not a quarter",
    "id": "p1110-level",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1807,6 +2536,9 @@
    "title": "Scored the old way the saved calibrations spread from 0.65 to 0.85; scored fairly, 0.82 to 0.92",
    "id": "p1110-candidates",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1815,6 +2547,9 @@
    "title": "Training variants do not move the response to EC; a recalibration fitted on other sites does",
    "id": "p1110-variants",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1823,6 +2558,9 @@
    "title": "Every variant, with the blank reading and the cost",
    "id": "p1110-variants-table",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1831,6 +2569,9 @@
    "title": "Addis, filter by filter: published, as trained, and recalibrated, against HIPS as measured and linearised",
    "id": "p1110-addis",
    "component": "crossplot",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1839,6 +2580,9 @@
    "title": "The fits",
    "id": "p1110-addis-fits",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1847,6 +2591,9 @@
    "title": "No baseline changes the calibration’s response to thermal EC; the same recalibration works on each",
    "id": "p1110-baselines",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1855,6 +2602,9 @@
    "title": "Every baseline follows the same curve with components",
    "id": "p1110-baseline-k",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1863,6 +2613,9 @@
    "title": "At Addis the baselines only looked different because HIPS was the yardstick",
    "id": "p1110-baseline-addis",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1871,6 +2624,9 @@
    "title": "The baselines, in numbers",
    "id": "p1110-baselines-table",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "process-20261110",
    "file": "meetings/process-20261110.meeting.ts"
@@ -1879,6 +2635,9 @@
    "title": "How the carbon fractions and HIPS absorption per unit mass change from Bega",
    "id": "sc-shares",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1887,6 +2646,9 @@
    "title": "Carbon and measured particle mass on the same filters",
    "id": "sc-levels",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1895,6 +2657,9 @@
    "title": "Do the carbon fractions rise in the same years?",
    "id": "sc-cycle",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1903,6 +2668,9 @@
    "title": "Check the sample counts and medians behind the seasonal comparison",
    "id": "sc-bases",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1911,6 +2679,9 @@
    "title": "Do wetter or less ventilated conditions coincide with more carbon?",
    "id": "sc-weather-points",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1919,6 +2690,9 @@
    "title": "Which relationships persist within each season and year?",
    "id": "sc-weather",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1927,6 +2701,9 @@
    "title": "How closely do weather and carbon move together in each season?",
    "id": "sc-season-weather",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1935,6 +2712,9 @@
    "title": "Check ERA5 against weather from Bole airport",
    "id": "sc-station",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1943,6 +2723,9 @@
    "title": "Does a shallower mixing layer explain the seasonal increase?",
    "id": "sc-mixing",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1951,6 +2734,9 @@
    "title": "The charcoal and wood-burning factors take a larger share in Kiremt",
    "id": "sc-profile",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1959,6 +2745,9 @@
    "title": "Compare each historical PMF share with carbon on the same 102 filters",
    "id": "sc-pmf-points",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1967,6 +2756,9 @@
    "title": "Which PMF relationships remain after accounting for weather?",
    "id": "sc-pmf",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1975,6 +2767,9 @@
    "title": "Source mixture and weather move together",
    "id": "sc-pmf-weather",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1983,6 +2778,9 @@
    "title": "Does one month drive the result?",
    "id": "sc-stability",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1991,6 +2789,9 @@
    "title": "Kiremt has the most filters beyond the reference groups",
    "id": "sc-reach",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -1999,6 +2800,9 @@
    "title": "How many filters would meet the proposed 20% HIPS loss limit?",
    "id": "sc-volume",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -2007,6 +2811,9 @@
    "title": "Site rankings before and after adjusting each filter for HIPS loading",
    "id": "sc-ranks",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -2015,6 +2822,9 @@
    "title": "Similar calibration errors can give different Addis EC estimates",
    "id": "sc-transfer",
    "component": "scatter",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -2023,6 +2833,9 @@
    "title": "Which site medians depend most on the calibration set?",
    "id": "sc-site-stability",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "seasonal-carbon-20261211",
    "file": "meetings/seasonal-carbon-20261211.meeting.ts"
@@ -2031,6 +2844,9 @@
    "title": "Addis optical BC share is higher than IMPROVE TOR EC share; the measurement bases differ",
    "id": "s1109-ec-share",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "status-20261109",
    "file": "meetings/status-20261109.meeting.ts"
@@ -2039,6 +2855,9 @@
    "title": "Where the Addis median sits in the IMPROVE distribution",
    "id": "s1109-loading",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "status-20261109",
    "file": "meetings/status-20261109.meeting.ts"
@@ -2047,6 +2866,9 @@
    "title": "Saved published and spline pipelines have HIPS intercepts near −6 and −1.4 on different populations; the VIBES variants sit between −3.4 and −6.4",
    "id": "s1109-addis-intercept",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "status-20261109",
    "file": "meetings/status-20261109.meeting.ts"
@@ -2055,6 +2877,9 @@
    "title": "No candidate gives a 1:1 slope against HIPS",
    "id": "s1109-addis-slope",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "status-20261109",
    "file": "meetings/status-20261109.meeting.ts"
@@ -2063,6 +2888,9 @@
    "title": "Historical dry_feb results: look-alikes bring Kiremt’s optical slope near one",
    "id": "s1109-seasons",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "status-20261109",
    "file": "meetings/status-20261109.meeting.ts"
@@ -2071,6 +2899,9 @@
    "title": "No universal winner: each error metric names a different best pipeline",
    "id": "s1109-scores",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "status-20261109",
    "file": "meetings/status-20261109.meeting.ts"
@@ -2079,6 +2910,9 @@
    "title": "EPO brings the heavy, low-OC/EC filters nearest 1:1",
    "id": "s1109-heavy",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "status-20261109",
    "file": "meetings/status-20261109.meeting.ts"
@@ -2087,6 +2921,9 @@
    "title": "The scoreboard as a table",
    "id": "s1109-scores-table",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "status-20261109",
    "file": "meetings/status-20261109.meeting.ts"
@@ -2095,6 +2932,9 @@
    "title": "Repository activity peaked in late October; external writing progress is unknown",
    "id": "s1109-commits",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "status-20261109",
    "file": "meetings/status-20261109.meeting.ts"
@@ -2103,6 +2943,9 @@
    "title": "Milestones",
    "id": "s1109-milestones",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "status-20261109",
    "file": "meetings/status-20261109.meeting.ts"
@@ -2111,6 +2954,9 @@
    "title": "Claims the paper should not make",
    "id": "s1109-claims",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "status-20261109",
    "file": "meetings/status-20261109.meeting.ts"
@@ -2119,6 +2965,9 @@
    "title": "Converged, rank 70, tau 0.1: what each step asked, found and settled",
    "id": "vs-glance",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2127,6 +2976,9 @@
    "title": "The words on this page",
    "id": "vs-terms",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2135,6 +2987,9 @@
    "title": "EC, October run against converged: unchanged on 97 % of PM2.5 scans, a median 5 % on the early stops",
    "id": "vs-solver-groups",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2143,6 +2998,9 @@
    "title": "The 97 early stops: most move down, and all ten Addis filters move down",
    "id": "vs-solver-scans",
    "component": "crossplot",
+   "types": [
+    "Scatter plot"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2151,6 +3009,9 @@
    "title": "One filter, CHTS-0830: the early-stop scan moves 3 %; the filter's other scan reads nearly three times higher under either solver",
    "id": "vs-solver-example",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2159,6 +3020,9 @@
    "title": "Every rank and tau against the network setting: the rank matters only below 40, tau a little everywhere",
    "id": "vs-grid",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2167,6 +3031,9 @@
    "title": "By rank at tau 0.1: field blanks spread out as the rank falls; repeat scans agree the same",
    "id": "vs-by-rank",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2175,6 +3042,9 @@
    "title": "Why: a band added to a real scan is kept the same at ranks 20, 40 and 70, unless the scan is a blank",
    "id": "vs-injection",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2183,6 +3053,9 @@
    "title": "By tau at rank 70: every scan moves a little, and a few move a lot",
    "id": "vs-by-tau",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2191,6 +3064,9 @@
    "title": "The fitted noise level follows tau: it roughly doubles when tau doubles",
    "id": "vs-noise",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2199,6 +3075,9 @@
    "title": "Held-out IMPROVE error against k: the three tau curves cross, and all three fall with k",
    "id": "vs-heldout",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2207,6 +3086,9 @@
    "title": "Each tau against tau 0.1 on the same filters: tau 0.05 is never better; tau 0.2 is better at low k and worse at high k",
    "id": "vs-boot",
    "component": "intervals",
+   "types": [
+    "Interval plot"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2215,6 +3097,9 @@
    "title": "Held-out RMSE (µg) at four fixed k",
    "id": "vs-heldout-fixed",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2223,6 +3108,9 @@
    "title": "Addis against HIPS: the slope follows k, from 0.4 at k 4 to 1.8 at k 18, and the three tau values stay together",
    "id": "vs-addis",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2231,6 +3119,9 @@
    "title": "The k the frozen selection rule picks, and the held-out RMSE at that k",
    "id": "vs-rule",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2239,6 +3130,9 @@
    "title": "The curve the rule reads: an early dip near k 4 and a later one near k 8 to 11 are close in depth, so small changes swap them",
    "id": "vs-cv",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2247,6 +3141,9 @@
    "title": "The k 4 model with and without IMPROVE filter 2008808, on every network scan: PM2.5 EC moves by a median 17 %, field blanks from 1.27 to 0.30 µg",
    "id": "vs-qc-groups",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2255,6 +3152,9 @@
    "title": "By site: medians move from −64 % (PRFJ) to +51 % (ILHA); Addis (ETAD) moves 2 %",
    "id": "vs-qc-sites",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2263,6 +3163,9 @@
    "title": "Which model is right? IMPROVE cannot tell them apart, and the other checks disagree",
    "id": "vs-qc-checks",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2271,6 +3174,9 @@
    "title": "The pull is strongest at low k: 17 % at k 4, 8 % at k 8, 3 % at k 12",
    "id": "vs-qc-by-k",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2279,6 +3185,9 @@
    "title": "It is 364 times farther from the mean than a typical training spectrum; the next most extreme are heavy filters that passed QC, and one of them alone moves network EC by up to 6 %",
    "id": "vs-qc-leverage",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2287,6 +3196,9 @@
    "title": "The 3 Nov transfer table was made with it in training: without it the Addis slope at k 5 is 0.61, not 0.41",
    "id": "vs-qc",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2295,6 +3207,9 @@
    "title": "Six training sets: trimming cuts the pull of one spectrum from 6 % to 0.4 %, but EC still spreads 8 % when IMPROVE sites are resampled",
    "id": "vs-domain",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2303,6 +3218,9 @@
    "title": "Each training set gives a different network EC: the k 4 models are 3 to 30 % apart",
    "id": "vs-domain-pairs",
    "component": "heatmap",
+   "types": [
+    "Heatmap"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2311,6 +3229,9 @@
    "title": "With the training set held fixed the Addis slope still follows k; the set trained below 25 µg reads about half the slope at every k and never reaches 1",
    "id": "vs-domain-addis",
    "component": "sweep",
+   "types": [
+    "Line chart"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2319,6 +3240,9 @@
    "title": "Which sites are least pinned down: PRFJ spreads by 61 % with every spectrum in, and no site by more than 13 % below 25 µg",
    "id": "vs-domain-sites",
    "component": "bars",
+   "types": [
+    "Bar chart"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
@@ -2327,66 +3251,99 @@
    "title": "The solver, the rank and tau are settled; the calibration (its k and its training spectra) and the background are not",
    "id": "vs-choices",
    "component": "table",
+   "types": [
+    "Table"
+   ],
    "tab": "meeting",
    "meeting": "vibes-settings-20261116",
    "file": "meetings/vibes-settings-20261116.meeting.ts"
   },
   {
    "title": "Baseline versions",
+   "types": [
+    "Other figures"
+   ],
    "component": "BaselineComparisonPage",
    "tab": "baseline",
    "file": "pages/BaselineComparisonPage.tsx"
   },
   {
    "title": "Archived comparison · VIBES fit 4000–1425 cm⁻¹",
+   "types": [
+    "Other figures"
+   ],
    "component": "BaselineComparisonPage",
    "tab": "baseline",
    "file": "pages/BaselineComparisonPage.tsx"
   },
   {
    "title": "Spline / VIBES comparison",
+   "types": [
+    "Other figures"
+   ],
    "component": "BaselineComparisonPage",
    "tab": "baseline",
    "file": "pages/BaselineComparisonPage.tsx"
   },
   {
    "title": "Paired EC performance",
+   "types": [
+    "Table"
+   ],
    "component": "BaselineComparisonPage",
    "tab": "baseline",
    "file": "pages/BaselineComparisonPage.tsx"
   },
   {
    "title": "Earlier spectral cuts changed analog membership",
+   "types": [
+    "Table"
+   ],
    "component": "BaselineComparisonPage",
    "tab": "baseline",
    "file": "pages/BaselineComparisonPage.tsx"
   },
   {
    "title": "Sample eligibility and provenance",
+   "types": [
+    "Table"
+   ],
    "component": "BaselineComparisonPage",
    "tab": "baseline",
    "file": "pages/BaselineComparisonPage.tsx"
   },
   {
    "title": "Test errors by EC loading",
+   "types": [
+    "Scatter plot"
+   ],
    "component": "ResidualPlot",
    "tab": "baseline",
    "file": "pages/BaselineComparisonPage.tsx"
   },
   {
    "title": "Which method is closer for each filter?",
+   "types": [
+    "Line chart"
+   ],
    "component": "ErrorDifferencePlot",
    "tab": "baseline",
    "file": "pages/BaselineComparisonPage.tsx"
   },
   {
    "title": "Loading-band differences",
+   "types": [
+    "Interval plot"
+   ],
    "component": "LoadingPlot",
    "tab": "baseline",
    "file": "pages/BaselineComparisonPage.tsx"
   },
   {
    "title": "One physical filter, both corrections",
+   "types": [
+    "Time series"
+   ],
    "id": "baseline-spectrum",
    "component": "SpectraPlot",
    "tab": "baseline",
@@ -2394,6 +3351,9 @@
   },
   {
    "title": "Completed rank 70 · paired EC diagnostics",
+   "types": [
+    "Table"
+   ],
    "id": "rank70-paired",
    "component": "PairedViews",
    "tab": "baseline",
@@ -2401,36 +3361,54 @@
   },
   {
    "title": "Blank removal and known-addition recovery",
+   "types": [
+    "Line chart"
+   ],
    "component": "RecoveryPlot",
    "tab": "baseline",
    "file": "pages/BaselineComparisonPage.tsx"
   },
   {
    "title": "Rank-70 external application",
+   "types": [
+    "Other figures"
+   ],
    "component": "BaselineExternalPilot",
    "tab": "baseline",
    "file": "pages/BaselineExternalPilot.tsx"
   },
   {
    "title": "Completed rank-70 external pilot: Adama and Bishoftu",
+   "types": [
+    "Other figures"
+   ],
    "component": "BaselineExternalPilot",
    "tab": "baseline",
    "file": "pages/BaselineExternalPilot.tsx"
   },
   {
    "title": "Adama against quartz thermal EC",
+   "types": [
+    "Scatter plot"
+   ],
    "component": "BaselineExternalPilot",
    "tab": "baseline",
    "file": "pages/BaselineExternalPilot.tsx"
   },
   {
    "title": "Bishoftu versus Addis at near-equal HIPS Fabs",
+   "types": [
+    "Scatter plot"
+   ],
    "component": "BaselineExternalPilot",
    "tab": "baseline",
    "file": "pages/BaselineExternalPilot.tsx"
   },
   {
    "title": "Every filter with HIPS and frozen FTIR EC",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "baseline-optical-sites",
    "component": "AllFilterScatter",
    "tab": "baseline",
@@ -2438,6 +3416,9 @@
   },
   {
    "title": "Every corrected spectrum: two local bands",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "baseline-spectral-sites",
    "component": "AllFilterScatter",
    "tab": "baseline",
@@ -2445,12 +3426,18 @@
   },
   {
    "title": "Completed rank-70 calibration selection and routing",
+   "types": [
+    "Other figures"
+   ],
    "component": "BaselineFollowup",
    "tab": "baseline",
    "file": "pages/BaselineFollowup.tsx"
   },
   {
    "title": "Executed notebook follow-up",
+   "types": [
+    "Other figures"
+   ],
    "id": "baseline-followup",
    "component": "BaselineFollowup",
    "tab": "baseline",
@@ -2458,24 +3445,36 @@
   },
   {
    "title": "Common-test calibration selection",
+   "types": [
+    "Bar chart"
+   ],
    "component": "SelectionChart",
    "tab": "baseline",
    "file": "pages/BaselineFollowup.tsx"
   },
   {
    "title": "Lowest-OC/EC transfer check",
+   "types": [
+    "Table"
+   ],
    "component": "RestrictedCheck",
    "tab": "baseline",
    "file": "pages/BaselineFollowup.tsx"
   },
   {
    "title": "Spectrum-only method routing",
+   "types": [
+    "Line chart"
+   ],
    "component": "RoutingChart",
    "tab": "baseline",
    "file": "pages/BaselineFollowup.tsx"
   },
   {
    "title": "Research diagnostics",
+   "types": [
+    "Other figures"
+   ],
    "id": "baseline-research",
    "component": "BaselineResearchDiagnostics",
    "tab": "baseline",
@@ -2483,42 +3482,63 @@
   },
   {
    "title": "Completed rank-70 training spectral space",
+   "types": [
+    "Other figures"
+   ],
    "component": "CompletedVibesDiagnostics",
    "tab": "baseline",
    "file": "pages/BaselineResearchDiagnostics.tsx"
   },
   {
    "title": "Distance from training spectra",
+   "types": [
+    "Line chart"
+   ],
    "component": "ApplicabilityViews",
    "tab": "baseline",
    "file": "pages/BaselineResearchDiagnostics.tsx"
   },
   {
    "title": "How often are spectra beyond the training 95th percentile?",
+   "types": [
+    "Bar chart"
+   ],
    "component": "ApplicabilityViews",
    "tab": "baseline",
    "file": "pages/BaselineResearchDiagnostics.tsx"
   },
   {
    "title": "What moves this prediction?",
+   "types": [
+    "Line chart"
+   ],
    "component": "RegionContribution",
    "tab": "baseline",
    "file": "pages/BaselineResearchDiagnostics.tsx"
   },
   {
    "title": "Site and loading pattern",
+   "types": [
+    "Heatmap"
+   ],
    "component": "SiteBandPattern",
    "tab": "baseline",
    "file": "pages/BaselineResearchDiagnostics.tsx"
   },
   {
    "title": "Held-out blank spread",
+   "types": [
+    "Scatter plot"
+   ],
    "component": "BlankSpread",
    "tab": "baseline",
    "file": "pages/BaselineResearchDiagnostics.tsx"
   },
   {
    "title": "What the blanks show — short answers",
+   "types": [
+    "Summary"
+   ],
    "id": "blanks-findings",
    "component": "Findings",
    "tab": "blanks",
@@ -2526,6 +3546,10 @@
   },
   {
    "title": "Inventory — every labeled blank, when it was sampled, and which background it trained",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
    "id": "blanks-inventory",
    "component": "Inventory",
    "tab": "blanks",
@@ -2533,6 +3557,9 @@
   },
   {
    "title": "Raw blank spectra — what a clean PTFE filter looks like, by lot",
+   "types": [
+    "Spectrum"
+   ],
    "id": "blanks-raw",
    "component": "RawSpectra",
    "tab": "blanks",
@@ -2540,6 +3567,9 @@
   },
   {
    "title": "Where blanks vary — standard deviation across blanks at each wavenumber",
+   "types": [
+    "Spectrum"
+   ],
    "id": "blanks-variability",
    "component": "Variability",
    "tab": "blanks",
@@ -2547,6 +3577,10 @@
   },
   {
    "title": "PCA map of every blank — which blanks look alike",
+   "types": [
+    "Scatter plot",
+    "Spectrum"
+   ],
    "id": "blanks-pca",
    "component": "PcaMap",
    "tab": "blanks",
@@ -2554,6 +3588,9 @@
   },
   {
    "title": "Drift over time — do blanks change across the sampling period?",
+   "types": [
+    "Scatter plot"
+   ],
    "id": "blanks-drift",
    "component": "Drift",
    "tab": "blanks",
@@ -2561,6 +3598,10 @@
   },
   {
    "title": "Rank selection — how many background components each blank bank supports",
+   "types": [
+    "Line chart",
+    "Table"
+   ],
    "id": "blanks-rank",
    "component": "RankSelection",
    "tab": "blanks",
@@ -2568,6 +3609,11 @@
   },
   {
    "title": "Which blanks dominate — each blank's leave-one-out error",
+   "types": [
+    "Scatter plot",
+    "Spectrum",
+    "Table"
+   ],
    "id": "blanks-outliers",
    "component": "PerBlankError",
    "tab": "blanks",
@@ -2575,6 +3621,9 @@
   },
   {
    "title": "Background components — the shapes VIBES may subtract from every spectrum",
+   "types": [
+    "Spectrum"
+   ],
    "id": "blanks-components",
    "component": "Components",
    "tab": "blanks",
@@ -2582,6 +3631,10 @@
   },
   {
    "title": "After correction — what is left on blanks no background trained on",
+   "types": [
+    "Spectrum",
+    "Table"
+   ],
    "id": "blanks-after",
    "component": "AfterCorrection",
    "tab": "blanks",
@@ -2589,6 +3642,9 @@
   },
   {
    "title": "What the background could absorb — share of each spectrum inside the blank subspace",
+   "types": [
+    "Line chart"
+   ],
    "id": "blanks-capture",
    "component": "Capture",
    "tab": "blanks",
@@ -2596,42 +3652,754 @@
   },
   {
    "title": "Calibration",
+   "types": [
+    "Other figures"
+   ],
    "component": "CalibrationPage",
    "tab": "calibration",
    "file": "pages/CalibrationPage.tsx"
   },
   {
    "title": "No run",
+   "types": [
+    "Other figures"
+   ],
    "component": "CalibrationPage",
    "tab": "calibration",
    "file": "pages/CalibrationPage.tsx"
   },
   {
    "title": "What the notebooks already draw",
+   "types": [
+    "Table"
+   ],
    "component": "CensusPage",
    "tab": "census",
    "file": "pages/CensusPage.tsx"
   },
   {
    "title": "Built here but absent from the estate",
+   "types": [
+    "Table"
+   ],
    "component": "CensusPage",
    "tab": "census",
    "file": "pages/CensusPage.tsx"
   },
   {
    "title": "Where each chart type comes from",
+   "types": [
+    "Other figures"
+   ],
    "component": "CensusPage",
    "tab": "census",
    "file": "pages/CensusPage.tsx"
   },
   {
    "title": "Heaviest notebooks",
+   "types": [
+    "Other figures"
+   ],
    "component": "CensusPage",
    "tab": "census",
    "file": "pages/CensusPage.tsx"
   },
   {
+   "title": "The bend does not come from the grouping — the same curve through single IMPROVE filters, every way it can be fitted",
+   "types": [
+    "Table"
+   ],
+   "id": "hc-fits",
+   "component": "BendFits",
+   "tab": "meeting",
+   "meeting": "hips-checks",
+   "file": "pages/HipsBendChecks.tsx"
+  },
+  {
+   "title": "In Fabs the bend sits at a filter loading, not a concentration — IMPROVE bends near 5 Mm⁻¹, a SPARTAN site at its own, far higher Fabs",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hc-fabs",
+   "component": "BendInFabs",
+   "tab": "meeting",
+   "meeting": "hips-checks",
+   "file": "pages/HipsBendChecks.tsx"
+  },
+  {
+   "title": "Every SPARTAN site, all filters against only those below τ … — the light filters alone give an intercept near zero without any correction",
+   "types": [
+    "Table"
+   ],
+   "id": "hc-cut",
+   "component": "CutTable",
+   "tab": "meeting",
+   "meeting": "hips-checks",
+   "file": "pages/HipsBendChecks.tsx"
+  },
+  {
+   "title": "IMPROVE's darker filters read … lower per unit of EC, and … of Addis filters are darker than any of them — HIPS absorption per unit of thermal EC against optical depth, IMPROVE 2005–2025",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hl-reach",
+   "component": "ImproveReach",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsCaveats.tsx"
+  },
+  {
+   "title": "IMPROVE's darker filters read … lower per unit of EC, and … of Addis filters are darker than any of them — HIPS absorption per unit of thermal EC against optical depth, IMPROVE 2005–2025",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hl-reach",
+   "component": "ImproveReach",
+   "tab": "meeting",
+   "meeting": "hips-parts",
+   "file": "pages/HipsCaveats.tsx"
+  },
+  {
+   "title": "The Addis … runs from … to … µg/m³ with the ceiling and the MAC chosen — HIPS BC linearised with each IMPROVE population's ceiling",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "hl-level",
+   "component": "LevelChoices",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsCaveats.tsx"
+  },
+  {
+   "title": "The Addis … runs from … to … µg/m³ with the ceiling and the MAC chosen — HIPS BC linearised with each IMPROVE population's ceiling",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "hl-level",
+   "component": "LevelChoices",
+   "tab": "meeting",
+   "meeting": "hips-parts",
+   "file": "pages/HipsCaveats.tsx"
+  },
+  {
+   "title": "How the ceiling is decided — group the IMPROVE filters, take each group's medians, and fit the one curve through them; τ∞ is where the fit's error is lowest",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hc-ceiling",
+   "component": "CeilingDecided",
+   "tab": "meeting",
+   "meeting": "hips-checks",
+   "file": "pages/HipsCeilingChoice.tsx"
+  },
+  {
+   "title": "Which groups the ceiling rests on — τ∞ refitted with each group left out in turn",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hc-leverage",
+   "component": "CeilingLeverage",
+   "tab": "meeting",
+   "meeting": "hips-checks",
+   "file": "pages/HipsCeilingChoice.tsx"
+  },
+  {
+   "title": "The ceiling under every grouping — grouped by the previous sample's loading it stays near the published value whatever the edges; grouped by a filter's own TOR or HIPS it does not",
+   "types": [
+    "Scatter plot",
+    "Line chart"
+   ],
+   "id": "hc-sweep",
+   "component": "CeilingSweep",
+   "tab": "meeting",
+   "meeting": "hips-checks",
+   "file": "pages/HipsCeilingChoice.tsx"
+  },
+  {
+   "title": "Every way of estimating the ceiling — the bend is in all of them; how far it bends depends on the method, from about 1.5 to 2.8",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hc-methods",
+   "component": "CeilingMethods",
+   "tab": "meeting",
+   "meeting": "hips-checks",
+   "file": "pages/HipsCeilingDefence.tsx"
+  },
+  {
+   "title": "What each ceiling does to Addis — every one removes the −6 intercept, but how much is left, and the MAC, depend on which",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
+   "id": "hc-addis-ceiling",
+   "component": "AddisAtCeiling",
+   "tab": "meeting",
+   "meeting": "hips-checks",
+   "file": "pages/HipsCeilingDefence.tsx"
+  },
+  {
+   "title": "How many decimal places a linearised HIPS BC can carry",
+   "types": [
+    "Other figures"
+   ],
+   "id": "hl-decimals",
+   "component": "SiteDecimals",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsDecimals.tsx"
+  },
+  {
+   "title": "How many decimal places a linearised HIPS BC can carry",
+   "types": [
+    "Other figures"
+   ],
+   "id": "hl-decimals",
+   "component": "SiteDecimals",
+   "tab": "meeting",
+   "meeting": "hips-parts",
+   "file": "pages/HipsDecimals.tsx"
+  },
+  {
+   "title": "… — uncertainty of each site's linearised HIPS BC against its optical depth",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
+   "id": "hl-decimals",
+   "component": "SiteDecimals",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsDecimals.tsx"
+  },
+  {
+   "title": "… — uncertainty of each site's linearised HIPS BC against its optical depth",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
+   "id": "hl-decimals",
+   "component": "SiteDecimals",
+   "tab": "meeting",
+   "meeting": "hips-parts",
+   "file": "pages/HipsDecimals.tsx"
+  },
+  {
+   "title": "… — uncertainty of each filter's linearised HIPS BC against its optical depth",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hl-decimals-filters",
+   "component": "FilterDecimals",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsDecimals.tsx"
+  },
+  {
+   "title": "… — uncertainty of each filter's linearised HIPS BC against its optical depth",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hl-decimals-filters",
+   "component": "FilterDecimals",
+   "tab": "meeting",
+   "meeting": "hips-parts",
+   "file": "pages/HipsDecimals.tsx"
+  },
+  {
+   "title": "From the curve to the factor, one step at a time — inverting the IMPROVE curve",
+   "types": [
+    "Diagram"
+   ],
+   "id": "hl-derivation",
+   "component": "LineariseDerivation",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsDerivation.tsx"
+  },
+  {
+   "title": "The bend, other axes — … against …, …",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hl-bend",
+   "component": "Bend",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsLinearisePage.tsx"
+  },
+  {
+   "title": "One Addis filter through every step — from reported BC to linearised BC, at the chosen ceiling",
+   "types": [
+    "Table"
+   ],
+   "id": "hl-worked",
+   "component": "Worked",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsLinearisePage.tsx"
+  },
+  {
+   "title": "The same steps as connected equations — drag any number and everything downstream follows",
+   "types": [
+    "Connected equations"
+   ],
+   "id": "hl-equations",
+   "component": "EquationGraph",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsLinearisePage.tsx"
+  },
+  {
+   "title": "The correction is small for light filters and large for Addis — correction factor against measured optical depth, every Addis filter with a sampled volume",
+   "types": [
+    "Line chart"
+   ],
+   "id": "hl-correction",
+   "component": "CorrectionCurve",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsLinearisePage.tsx"
+  },
+  {
+   "title": "Stretch the HIPS axis back out and the negative intercept disappears — SPARTAN published FTIR EC against HIPS BC, Addis Ababa",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hl-against-hips",
+   "component": "AgainstHips",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsLinearisePage.tsx"
+  },
+  {
+   "title": "The same curve predicts the pattern across SPARTAN — exponent b in HIPS ∝ FTIR EC^b, by site median optical depth",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hl-network",
+   "component": "NetworkExponents",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsLinearisePage.tsx"
+  },
+  {
+   "title": "Most of the seasonal swing was loading, not FTIR — median FTIR EC ÷ HIPS BC by season and filter lot",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "hl-season",
+   "component": "SeasonLot",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsLinearisePage.tsx"
+  },
+  {
+   "title": "What linearising does not settle — the ceiling decides the intercept that is left, not whether the −6 goes",
+   "types": [
+    "Table"
+   ],
+   "id": "hl-limits",
+   "component": "Limits",
+   "tab": "meeting",
+   "meeting": "hips-linearise",
+   "file": "pages/HipsLinearisePage.tsx"
+  },
+  {
+   "title": "HIPS reads low on dark filters, part by part — where it is seen, what linearising does, Addis, and every SPARTAN site",
+   "types": [
+    "Table"
+   ],
+   "id": "hw-parts",
+   "component": "HipsPartsPage",
+   "tab": "meeting",
+   "meeting": "hips-parts",
+   "file": "pages/HipsPartsPage.tsx"
+  },
+  {
+   "title": "How a site's linearised HIPS is made — no site has a curve of its own; each filter is corrected from its own optical depth",
+   "types": [
+    "Table"
+   ],
+   "id": "hw-recipe",
+   "component": "PerSiteRecipe",
+   "tab": "meeting",
+   "meeting": "hips-parts",
+   "file": "pages/HipsPartsPage.tsx"
+  },
+  {
+   "title": "What linearising costs — it corrects after the fact, so noise and the ceiling's uncertainty grow with the correction",
+   "types": [
+    "Table"
+   ],
+   "id": "hw-downsides",
+   "component": "Downsides",
+   "tab": "meeting",
+   "meeting": "hips-parts",
+   "file": "pages/HipsPartsPage.tsx"
+  },
+  {
+   "title": "Less air, lighter filter — the same air at a lower sampled volume needs a smaller, better-known correction",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hw-volume",
+   "component": "VolumeReplay",
+   "tab": "meeting",
+   "meeting": "hips-parts",
+   "file": "pages/HipsPartsPage.tsx"
+  },
+  {
+   "title": "One site's filters on the curve — the curve is shared; a site differs only in where its filters fall on it",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hw-site-curve",
+   "component": "SiteOnCurve",
+   "tab": "meeting",
+   "meeting": "hips-parts",
+   "file": "pages/HipsPartsPage.tsx"
+  },
+  {
+   "title": "Every SPARTAN filter on the one curve — the factor is the filter's own, and close to 1 on a light filter",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hn-curve",
+   "component": "NetworkOnCurve",
+   "tab": "meeting",
+   "meeting": "hips-story",
+   "file": "pages/HipsStoryPage.tsx"
+  },
+  {
+   "title": "How dark each site's filters are — a site is read by its median filter, and its filters spread well to either side of it",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hn-strips",
+   "component": "SiteStrips",
+   "tab": "meeting",
+   "meeting": "hips-story",
+   "file": "pages/HipsStoryPage.tsx"
+  },
+  {
+   "title": "Expected and seen — at most dark sites the site's own filters show the bend the curve expects; a few do not, and some cannot be tested",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hn-readings",
+   "component": "SiteReadings",
+   "tab": "meeting",
+   "meeting": "hips-story",
+   "file": "pages/HipsStoryPage.tsx"
+  },
+  {
+   "title": "What each rule does to a filter — only its own factor follows the curve; a site rule leaves dark filters at 1, a cut-off puts a step in the response",
+   "types": [
+    "Line chart"
+   ],
+   "id": "hn-response",
+   "component": "RuleResponse",
+   "tab": "meeting",
+   "meeting": "hips-story",
+   "file": "pages/HipsStoryPage.tsx"
+  },
+  {
+   "title": "A site's level before and after — the dark sites rise and change order; a site rule decides which rows move at all",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hn-levels",
+   "component": "SiteLevels",
+   "tab": "meeting",
+   "meeting": "hips-story",
+   "file": "pages/HipsStoryPage.tsx"
+  },
+  {
+   "title": "Does the bend go — a site's exponent moves towards 1 only where its filters get their own factor; one factor per site leaves it where it was",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hn-check",
+   "component": "SiteCheck",
+   "tab": "meeting",
+   "meeting": "hips-story",
+   "file": "pages/HipsStoryPage.tsx"
+  },
+  {
+   "title": "The six rules on the same filters — per filter is the only one that is right for every filter; a site rule is a choice about which sites to trust the curve at",
+   "types": [
+    "Table"
+   ],
+   "id": "hn-rules",
+   "component": "RuleTable",
+   "tab": "meeting",
+   "meeting": "hips-story",
+   "file": "pages/HipsStoryPage.tsx"
+  },
+  {
+   "title": "Which α matches which τ∞ — on …'s filters, Warren's α … corrects most like our curve at τ∞ ……",
+   "types": [
+    "Heatmap"
+   ],
+   "id": "wp-grid",
+   "component": "ModelGrid",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenGrid.tsx"
+  },
+  {
+   "title": "Both curves as connected equations — drag the EC, the ceiling or α",
+   "types": [
+    "Connected equations"
+   ],
+   "id": "wp-equations",
+   "component": "CurveEquations",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPage.tsx"
+  },
+  {
+   "title": "What we can say, and how firmly — HIPS reading low is firm; how much, and so the Addis MAC, is not",
+   "types": [
+    "Table"
+   ],
+   "id": "wp-claims",
+   "component": "Claims",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPage.tsx"
+  },
+  {
+   "title": "Why a dark filter reads low — the same soot spread unevenly lets light through the thin places, so HIPS sees less of it",
+   "types": [
+    "Filter simulation"
+   ],
+   "id": "wp-picture",
+   "component": "Picture",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPage.tsx"
+  },
+  {
+   "title": "Ours is the same kind of curve as Warren's, bent further, with every month in, than IMPROVE's own screen can bend it — early on it is the more extreme, past τ 1 it is the gentler",
+   "types": [
+    "Scatter plot",
+    "Table",
+    "Connected equations"
+   ],
+   "id": "wp-curves",
+   "component": "Curves",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPage.tsx"
+  },
+  {
+   "title": "Inside Warren's trusted samples the ceiling hardly moves — what moves it is the period, and that is mostly July to October (next charts)",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "wp-range",
+   "component": "TrustedSamples",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPage.tsx"
+  },
+  {
+   "title": "Applied to … — …",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
+   "id": "wp-applied",
+   "component": "AppliedSite",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPage.tsx"
+  },
+  {
+   "title": "Applied to the network — the corrections agree on light sites and part on dark ones, where Addis is the extreme",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "wp-sites",
+   "component": "SiteStrip",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPage.tsx"
+  },
+  {
+   "title": "Our screen is not IMPROVE's, and it matters — many screens would take …'s intercept to zero, at very different MACs",
+   "types": [
+    "Heatmap"
+   ],
+   "id": "wp-mesh",
+   "component": "Mesh",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPage.tsx"
+  },
+  {
+   "title": "IMPROVE cannot say how much of its bend is the screen — and that is what decides Addis if SPARTAN's filters have no pattern",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "wp-split",
+   "component": "Split",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPage.tsx"
+  },
+  {
+   "title": "Air moves through a SPARTAN filter far slower than through IMPROVE's — a reason to expect less pattern, not more",
+   "types": [
+    "Table"
+   ],
+   "id": "wp-geometry",
+   "component": "Geometry",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPage.tsx"
+  },
+  {
+   "title": "Where to start correcting — at τ … Warren's upper bound is … %, and past τ … there is none",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
+   "id": "wp-factors",
+   "component": "Factors",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPage.tsx"
+  },
+  {
+   "title": "The IMPROVE groups by period",
+   "types": [
+    "Other figures"
+   ],
+   "id": "wp-groups",
+   "component": "PeriodCharts",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPeriods.tsx"
+  },
+  {
+   "title": "How the groups are made, and what each period puts in them — the two periods agree in November to June and part in July to October",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "wp-groups",
+   "component": "GroupsByPeriod",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPeriods.tsx"
+  },
+  {
+   "title": "Every group in every year, with no fit — the darkest groups of July to October fall furthest, down to … m²/g in …",
+   "types": [
+    "Heatmap"
+   ],
+   "id": "wp-years",
+   "component": "GroupYears",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPeriods.tsx"
+  },
+  {
+   "title": "The bend over the years — it grows in July to October from about 2016 and eases in the last window; November to June rises less and stays near the page's value",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "wp-time",
+   "component": "BendOverTime",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPeriods.tsx"
+  },
+  {
+   "title": "Grouping the filters another way does not remove the July to October bend, or make the two periods of November to June differ",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "wp-othergroups",
+   "component": "OtherGroupings",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPeriods.tsx"
+  },
+  {
+   "title": "What the months do at Addis — the November to June curve agrees with Warren's α = 10 and leaves a negative intercept; the July to October one cannot be used there",
+   "types": [
+    "Table"
+   ],
+   "id": "wp-season-addis",
+   "component": "SeasonAtAddis",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenPeriods.tsx"
+  },
+  {
+   "title": "How Warren got there, and how we got there",
+   "types": [
+    "Other figures"
+   ],
+   "id": "wp-routes",
+   "component": "RouteCharts",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenRoutes.tsx"
+  },
+  {
+   "title": "Two routes to the same bend — Warren started from the screen and tested it on CSN; we started from Addis and fitted it on thermal EC",
+   "types": [
+    "Other figures"
+   ],
+   "id": "wp-routes",
+   "component": "Routes",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenRoutes.tsx"
+  },
+  {
+   "title": "Where each route has filters to stand on — half of Addis is past our darkest group median (τ …), and inside the range of Warren's city pairs",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "wp-evidence",
+   "component": "Evidence",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenRoutes.tsx"
+  },
+  {
+   "title": "Warren's test, rerun on the public data — against CSN, with no TOR EC in the values and no FTIR, the bend is there at our size: τ∞ … to …, beside 2.26 [1.82, 2.70] from TOR",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
+   "id": "wp-csn",
+   "component": "WarrensTest",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenRoutes.tsx"
+  },
+  {
+   "title": "Where the two routes meet — every all-month or November to June answer multiplies the median Addis filter by about 1.4 to 1.75, and where in that range decides the intercept and the MAC",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "wp-meet",
+   "component": "Meet",
+   "tab": "meeting",
+   "meeting": "hips-warren",
+   "file": "pages/HipsWarrenRoutes.tsx"
+  },
+  {
    "title": "Analysis version",
+   "types": [
+    "Other figures"
+   ],
    "component": "MeetingView",
    "tab": "meeting",
    "meeting": "followup",
@@ -2639,6 +4407,9 @@
   },
   {
    "title": "Baseline versions",
+   "types": [
+    "Other figures"
+   ],
    "component": "MeetingView",
    "tab": "meeting",
    "meeting": "followup",
@@ -2646,6 +4417,9 @@
   },
   {
    "title": "Short answers — medians over 100 site-grouped cross-validation splits per season, spline baseline, CO₂ + >3600 cm⁻¹ excluded from selection",
+   "types": [
+    "Table"
+   ],
    "component": "Answers",
    "tab": "meeting",
    "meeting": "followup",
@@ -2653,6 +4427,9 @@
   },
   {
    "title": "Levers fixed at the meeting — and the meeting numbers reproduced",
+   "types": [
+    "Table"
+   ],
    "component": "Levers",
    "tab": "meeting",
    "meeting": "followup",
@@ -2660,6 +4437,9 @@
   },
   {
    "title": "The meeting's numbers reproduce — slide values vs refits here of the same cohorts",
+   "types": [
+    "Table"
+   ],
    "component": "Levers",
    "tab": "meeting",
    "meeting": "followup",
@@ -2667,6 +4447,9 @@
   },
   {
    "title": "Addis filter coverage",
+   "types": [
+    "Table"
+   ],
    "component": "CohortCoverage",
    "tab": "meeting",
    "meeting": "followup",
@@ -2674,6 +4457,9 @@
   },
   {
    "title": "Baselines compared — one filter (…), spline vs VIBES where both exist, and the full-range VIBES",
+   "types": [
+    "Other figures"
+   ],
    "component": "BaselineCompare",
    "tab": "meeting",
    "meeting": "followup",
@@ -2681,6 +4467,9 @@
   },
   {
    "title": "One separate calibration per season, built from that season's IMPROVE spectral analogs: are the analogs mispredicted the way Addis is? Deming …, median and 10–90 % over 100 splits",
+   "types": [
+    "Interval plot"
+   ],
    "component": "RepeatStrip",
    "tab": "meeting",
    "meeting": "followup",
@@ -2688,6 +4477,9 @@
   },
   {
    "title": "Three crossplots per season — TOR EC vs HIPS, FTIR vs TOR and FTIR vs HIPS on held-out IMPROVE filters, beside the Addis test set from the same calibration and the spectra",
+   "types": [
+    "Scatter plot"
+   ],
    "component": "ThreePlots",
    "tab": "meeting",
    "meeting": "followup",
@@ -2695,6 +4487,9 @@
   },
   {
    "title": "MAC envelope — where the analogs sit in the IMPROVE TOR-vs-HIPS envelope (Fabs / TOR EC)",
+   "types": [
+    "Line chart"
+   ],
    "component": "MacEnvelope",
    "tab": "meeting",
    "meeting": "followup",
@@ -2702,6 +4497,9 @@
   },
   {
    "title": "OP / charring — OP does not track where filters sit on TOR EC vs HIPS",
+   "types": [
+    "Table"
+   ],
    "component": "OpStep",
    "tab": "meeting",
    "meeting": "followup",
@@ -2709,6 +4507,10 @@
   },
   {
    "title": "Starting point — the Addis test set with the calibration SPARTAN uses today: FTIR EC vs HIPS Fabs / MAC 10, by season",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
    "component": "StartingPoint",
    "tab": "meeting",
    "meeting": "followup",
@@ -2716,6 +4518,10 @@
   },
   {
    "title": "Addis by season, all-IMPROVE model — the full baseline-corrected Addis test set coloured by season, with a Deming line per season",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
    "component": "Seasonality",
    "tab": "meeting",
    "meeting": "followup",
@@ -2723,6 +4529,10 @@
   },
   {
    "title": "Seasons stitched — each season's Addis filters predicted by its own season calibration, all on one test set crossplot",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
    "component": "Stitched",
    "tab": "meeting",
    "meeting": "followup",
@@ -2730,6 +4540,9 @@
   },
   {
    "title": "Slope vs intercept — where the season calibrations land among every configuration tried, against the target (slope 1, intercept 0)",
+   "types": [
+    "Scatter plot"
+   ],
    "component": "SlopeInterceptMap",
    "tab": "meeting",
    "meeting": "followup",
@@ -2737,6 +4550,9 @@
   },
   {
    "title": "Calibrations compared — Addis Deming slope and intercept by season for every calibration",
+   "types": [
+    "Interval plot"
+   ],
    "component": "Combined",
    "tab": "meeting",
    "meeting": "followup",
@@ -2744,6 +4560,9 @@
   },
   {
    "title": "Category grid",
+   "types": [
+    "Other figures"
+   ],
    "component": "GridStep",
    "tab": "meeting",
    "meeting": "followup",
@@ -2751,6 +4570,9 @@
   },
   {
    "title": "Category grid — prioritization categories re-run on baselined spectra: Addis readout by cohort size",
+   "types": [
+    "Heatmap"
+   ],
    "component": "GridStep",
    "tab": "meeting",
    "meeting": "followup",
@@ -2758,6 +4580,9 @@
   },
   {
    "title": "Still open after this pass",
+   "types": [
+    "Summary"
+   ],
    "component": "NextSteps",
    "tab": "meeting",
    "meeting": "followup",
@@ -2765,6 +4590,9 @@
   },
   {
    "title": "Satoshi's questions, 2 Oct · original 1 Oct region — short answers (similarity region as presented 1 Oct; completed rank-70 VIBES)",
+   "types": [
+    "Table"
+   ],
    "component": "Answers",
    "tab": "meeting",
    "meeting": "satoshi",
@@ -2772,6 +4600,11 @@
   },
   {
    "title": "Analog overlap — how many of the 500 analogs per set both baselines select",
+   "types": [
+    "Scatter plot",
+    "Bar chart",
+    "Table"
+   ],
    "id": "satoshi-overlap",
    "component": "Overlap",
    "tab": "meeting",
@@ -2780,6 +4613,10 @@
   },
   {
    "title": "Training set or baseline — Addis Deming … when each analog set is calibrated on each baseline",
+   "types": [
+    "Interval plot",
+    "Table"
+   ],
    "id": "satoshi-swap",
    "component": "Swap",
    "tab": "meeting",
@@ -2788,6 +4625,10 @@
   },
   {
    "title": "What PLS sees as EC — VIP of the standard all-IMPROVE model vs the analog-trained model",
+   "types": [
+    "Spectrum",
+    "Table"
+   ],
    "id": "satoshi-vip",
    "component": "Vip",
    "tab": "meeting",
@@ -2796,6 +4637,11 @@
   },
   {
    "title": "Fitting or extrapolation — the same readout at every stage, from calibration fit to Addis",
+   "types": [
+    "Scatter plot",
+    "Line chart",
+    "Table"
+   ],
    "id": "satoshi-ladder",
    "component": "Ladder",
    "tab": "meeting",
@@ -2804,6 +4650,11 @@
   },
   {
    "title": "Lower envelope? — where the analogs sit among the standard model's out-of-sample predictions",
+   "types": [
+    "Scatter plot",
+    "Line chart",
+    "Table"
+   ],
    "id": "satoshi-envelope",
    "component": "Envelope",
    "tab": "meeting",
@@ -2812,6 +4663,9 @@
   },
   {
    "title": "How this was computed — and what from the 1 Oct list is not here",
+   "types": [
+    "Table"
+   ],
    "component": "Methods",
    "tab": "meeting",
    "meeting": "satoshi",
@@ -2819,6 +4673,9 @@
   },
   {
    "title": "Where we stand, 14 Oct — the current conclusion",
+   "types": [
+    "Summary"
+   ],
    "id": "satoshi-conclusion",
    "component": "Conclusion",
    "tab": "meeting",
@@ -2827,6 +4684,10 @@
   },
   {
    "title": "Blanks for the VIBES baseline — which labeled blanks trained the background, and the rank each bank supports",
+   "types": [
+    "Line chart",
+    "Table"
+   ],
    "id": "satoshi-blanks",
    "component": "BlankBanks",
    "tab": "meeting",
@@ -2835,6 +4696,9 @@
   },
   {
    "title": "Do more blanks change the answer? One separate calibration per season, built from that season's 500 IMPROVE analogs (agreed 1 Oct region) — Deming …",
+   "types": [
+    "Interval plot"
+   ],
    "id": "satoshi-blank-effect",
    "component": "BlankEffect",
    "tab": "meeting",
@@ -2843,6 +4707,9 @@
   },
   {
    "title": "The standard all-IMPROVE model and the protocol-split analog calibrations on each blank bank",
+   "types": [
+    "Table"
+   ],
    "id": "satoshi-blank-models",
    "component": "BlankModels",
    "tab": "meeting",
@@ -2851,6 +4718,11 @@
   },
   {
    "title": "Within-season groupings of the Addis spectra below 1500 cm⁻¹ — do they line up with higher EC?",
+   "types": [
+    "Scatter plot",
+    "Spectrum",
+    "Table"
+   ],
    "id": "satoshi-groups",
    "component": "FingerprintGroups",
    "tab": "meeting",
@@ -2859,48 +4731,1423 @@
   },
   {
    "title": "Spectral similarity finder",
+   "types": [
+    "Other figures"
+   ],
    "component": "SimilarityView",
    "tab": "similarity",
    "file": "pages/SimilarityPage.tsx"
   },
   {
    "title": "Target — the site or season everything else is compared with",
+   "types": [
+    "Other figures"
+   ],
    "component": "SimilarityView",
    "tab": "similarity",
    "file": "pages/SimilarityPage.tsx"
   },
   {
    "title": "Provenance",
+   "types": [
+    "Other figures"
+   ],
    "component": "SimilarityView",
    "tab": "similarity",
    "file": "pages/SimilarityPage.tsx"
   },
   {
    "title": "Most similar groups — mean Pearson r between every filter pair",
+   "types": [
+    "Interval plot"
+   ],
    "component": "GroupRanking",
    "tab": "similarity",
    "file": "pages/SimilarityPage.tsx"
   },
   {
    "title": "Season by season — is the match year-round or one season only?",
+   "types": [
+    "Heatmap"
+   ],
    "component": "SeasonMatrix",
    "tab": "similarity",
    "file": "pages/SimilarityPage.tsx"
   },
   {
    "title": "Where the most similar filters come from — by site, stacked by season",
+   "types": [
+    "Bar chart"
+   ],
    "component": "TopComposition",
    "tab": "similarity",
    "file": "pages/SimilarityPage.tsx"
   },
   {
    "title": "Most similar filters — ranked individual filters from other sites",
+   "types": [
+    "Table"
+   ],
    "component": "FilterTable",
    "tab": "similarity",
    "file": "pages/SimilarityPage.tsx"
   },
   {
+   "title": "Warren’s alpha and our ceiling: short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "xat-findings",
+   "component": "Findings",
+   "tab": "hips-loading",
+   "page": "alpha-tau",
+   "file": "pages/experimental/AlphaTauStudy.tsx"
+  },
+  {
+   "title": "How screen contrast and the HIPS ceiling change optical depth",
+   "types": [
+    "Connected equations"
+   ],
+   "id": "xat-equations",
+   "component": "Equations",
+   "tab": "hips-loading",
+   "page": "alpha-tau",
+   "file": "pages/experimental/AlphaTauStudy.tsx"
+  },
+  {
+   "title": "Which α mimics a given τ∞: within 5 % from τ∞ about 3, and below about 1.5 none comes within 25 %",
+   "types": [
+    "Line chart",
+    "Table"
+   ],
+   "id": "xat-map",
+   "component": "Mapping",
+   "tab": "hips-loading",
+   "page": "alpha-tau",
+   "file": "pages/experimental/AlphaTauStudy.tsx"
+  },
+  {
+   "title": "Both families on IMPROVE and CSN: move τ∞ and α and watch them track each other",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "xat-families",
+   "component": "Families",
+   "tab": "hips-loading",
+   "page": "alpha-tau",
+   "file": "pages/experimental/AlphaTauStudy.tsx"
+  },
+  {
+   "title": "What each candidate does to the median Addis and Delhi filter and to the Addis fit",
+   "types": [
+    "Table"
+   ],
+   "id": "xat-addis",
+   "component": "Consequences",
+   "tab": "hips-loading",
+   "page": "alpha-tau",
+   "file": "pages/experimental/AlphaTauStudy.tsx"
+  },
+  {
+   "title": "Share of IMPROVE filters past each cut, by month and year: the darkest rural filters peak in fire season, the 7 % do not",
+   "types": [
+    "Line chart",
+    "Table"
+   ],
+   "id": "xat-shares",
+   "component": "SharesChart",
+   "tab": "hips-loading",
+   "page": "alpha-tau",
+   "file": "pages/experimental/AlphaTauStudy.tsx"
+  },
+  {
+   "title": "How many of the dark filters carry a smoke flag that does not use HIPS",
+   "types": [
+    "Table"
+   ],
+   "id": "xat-smoke",
+   "component": "SmokeTable",
+   "tab": "hips-loading",
+   "page": "alpha-tau",
+   "file": "pages/experimental/AlphaTauStudy.tsx"
+  },
+  {
+   "title": "Without the smoke-flagged filters the all-month ceiling is November to June’s: the fire-season bend is in the smoke",
+   "types": [
+    "Line chart",
+    "Interval plot"
+   ],
+   "id": "xat-smoke-ceiling",
+   "component": "SmokeCeiling",
+   "tab": "hips-loading",
+   "page": "alpha-tau",
+   "file": "pages/experimental/AlphaTauStudy.tsx"
+  },
+  {
+   "title": "Loading-matched analogs — short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "xa-findings",
+   "component": "Findings",
+   "tab": "protocol",
+   "page": "analogs",
+   "file": "pages/experimental/AnalogsStudy.tsx"
+  },
+  {
+   "title": "Addis against HIPS — does matching on loading close the gap?",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xa-addis",
+   "component": "AddisForest",
+   "tab": "protocol",
+   "page": "analogs",
+   "file": "pages/experimental/AnalogsStudy.tsx"
+  },
+  {
+   "title": "Did matching work? — how much heavier each Addis filter is than its neighbours",
+   "types": [
+    "Line chart"
+   ],
+   "id": "xa-match",
+   "component": "MatchCheck",
+   "tab": "protocol",
+   "page": "analogs",
+   "file": "pages/experimental/AnalogsStudy.tsx"
+  },
+  {
+   "title": "Does IMPROVE hold? — the same rules against TOR on held-out sites",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xa-improve",
+   "component": "ImproveHolds",
+   "tab": "protocol",
+   "page": "analogs",
+   "file": "pages/experimental/AnalogsStudy.tsx"
+  },
+  {
+   "title": "one",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "xa-scatter",
+   "component": "AddisScatter",
+   "tab": "protocol",
+   "page": "analogs",
+   "file": "pages/experimental/AnalogsStudy.tsx"
+  },
+  {
+   "title": "Attribution grid — short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "xt-findings",
+   "component": "Findings",
+   "tab": "protocol",
+   "page": "attribution",
+   "file": "pages/experimental/AttributionStudy.tsx"
+  },
+  {
+   "title": "The grid — every combination on the same filters",
+   "types": [
+    "Heatmap"
+   ],
+   "id": "xt-grid",
+   "component": "GridHeat",
+   "tab": "protocol",
+   "page": "attribution",
+   "file": "pages/experimental/AttributionStudy.tsx"
+  },
+  {
+   "title": "Effects and interactions — which choice moves the result, alone and together",
+   "types": [
+    "Bar chart"
+   ],
+   "id": "xt-effects",
+   "component": "Effects",
+   "tab": "protocol",
+   "page": "attribution",
+   "file": "pages/experimental/AttributionStudy.tsx"
+  },
+  {
+   "title": "Trade-off — IMPROVE error against the Addis intercept, every cell",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "xt-tradeoff",
+   "component": "TradeOff",
+   "tab": "protocol",
+   "page": "attribution",
+   "file": "pages/experimental/AttributionStudy.tsx"
+  },
+  {
+   "title": "Which ceiling, and one per site? Short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "ce-findings",
+   "component": "Findings",
+   "tab": "hips-loading",
+   "page": "ceiling-evidence",
+   "file": "pages/experimental/CeilingEvidenceStudy.tsx"
+  },
+  {
+   "title": "Every τ∞ estimate, by what it is calibrated against, and the MAC each implies",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "ce-forest",
+   "component": "EstimateForest",
+   "tab": "hips-loading",
+   "page": "ceiling-evidence",
+   "file": "pages/experimental/CeilingEvidenceStudy.tsx"
+  },
+  {
+   "title": "The evidence table",
+   "types": [
+    "Table"
+   ],
+   "id": "ce-table",
+   "component": "EstimateTable",
+   "tab": "hips-loading",
+   "page": "ceiling-evidence",
+   "file": "pages/experimental/CeilingEvidenceStudy.tsx"
+  },
+  {
+   "title": "Which way each known bias pushes the ceiling",
+   "types": [
+    "Table"
+   ],
+   "id": "ce-biases",
+   "component": "Biases",
+   "tab": "hips-loading",
+   "page": "ceiling-evidence",
+   "file": "pages/experimental/CeilingEvidenceStudy.tsx"
+  },
+  {
+   "title": "Against the aethalometers, site by site: HIPS τ on the aethalometer’s loading",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
+   "id": "ce-aeth",
+   "component": "AethFits",
+   "tab": "hips-loading",
+   "page": "ceiling-evidence",
+   "file": "pages/experimental/CeilingEvidenceStudy.tsx"
+  },
+  {
+   "title": "Against FTIR EC: a ceiling per site, and the one shared ceiling",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "ce-ftir",
+   "component": "FtirForest",
+   "tab": "hips-loading",
+   "page": "ceiling-evidence",
+   "file": "pages/experimental/CeilingEvidenceStudy.tsx"
+  },
+  {
+   "title": "One ceiling or one per site: likelihood and AIC against FTIR EC",
+   "types": [
+    "Table"
+   ],
+   "id": "ce-aic",
+   "component": "AicTable",
+   "tab": "hips-loading",
+   "page": "ceiling-evidence",
+   "file": "pages/experimental/CeilingEvidenceStudy.tsx"
+  },
+  {
+   "title": "Existing-data closeout review",
+   "types": [
+    "Summary"
+   ],
+   "id": "xc-closeout",
+   "component": "CloseoutStart",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Physical filters in this comparison",
+   "types": [
+    "Bar chart"
+   ],
+   "id": "xc-coverage",
+   "component": "Coverage",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Source-reference performance on IMPROVE",
+   "types": [
+    "Interval plot",
+    "Table"
+   ],
+   "id": "xc-source",
+   "component": "CandidatePerformance",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Continuum and the baseline — short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "xc-findings",
+   "component": "Findings",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Addis before and after — FTIR EC against …",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "xc-addis",
+   "component": "AddisBeforeAfter",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Addis fits for every baseline",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xc-fits",
+   "component": "AddisFits",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "IMPROVE before and after — held-out heavy filters against TOR",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "xc-improve",
+   "component": "ImproveBeforeAfter",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Same loading, same composition — Addis against IMPROVE's own heavy filters",
+   "types": [
+    "Line chart"
+   ],
+   "id": "xc-matched",
+   "component": "MatchedLoading",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "The broad continuum each baseline keeps",
+   "types": [
+    "Line chart",
+    "Table"
+   ],
+   "id": "xc-continuum",
+   "component": "Continuum",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Every SPARTAN site against the TOR yardstick",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xc-sites",
+   "component": "Sites",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Where in the spectrum Addis falls short",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xc-windows",
+   "component": "Windows",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Whose intercept is it? HIPS and FTIR against the Addis aethalometer",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
+   "id": "xc-aeth",
+   "component": "AethCheck",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Exploratory transfer candidates, by component count",
+   "types": [
+    "Line chart"
+   ],
+   "id": "xc-icpt",
+   "component": "InterceptSweep",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Where the Addis day-to-day gain comes from",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xc-gain",
+   "component": "WindowGain",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Is it filter loading? What the sampled-volume test shows, and where it fails",
+   "types": [
+    "Line chart",
+    "Table"
+   ],
+   "id": "xc-hsat",
+   "component": "HipsSaturation",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "HIPS bends over: optical depth against the aethalometer, with Addis held out",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
+   "id": "xc-tau",
+   "component": "HipsCurve",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Close this stage with a reproducible account of the evidence",
+   "types": [
+    "Table"
+   ],
+   "id": "xc-next",
+   "component": "WhereNext",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Proposal: the pass rule for the Addis city TOR filters",
+   "types": [
+    "Table"
+   ],
+   "id": "xc-proposal",
+   "component": "PassRuleProposal",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "The anchored background and candidate tradeoffs",
+   "types": [
+    "Spectrum",
+    "Table"
+   ],
+   "id": "xc-why",
+   "component": "WhyAnchored",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Can we trust the aethalometer? The flow check",
+   "types": [
+    "Table"
+   ],
+   "id": "xc-flow",
+   "component": "AethFlow",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "HIPS response across selected IMPROVE and SPARTAN filters",
+   "types": [
+    "Line chart",
+    "Table"
+   ],
+   "id": "xc-network",
+   "component": "HipsNetwork",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Testing the pass rule: the TOR filters we actually hold",
+   "types": [
+    "Table"
+   ],
+   "id": "xc-tortest",
+   "component": "TorTest",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Seasonal contrasts against the aethalometer",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xc-season-aeth",
+   "component": "SeasonAeth",
+   "tab": "vibes",
+   "page": "continuum",
+   "file": "pages/experimental/ContinuumStudy.tsx"
+  },
+  {
+   "title": "Delhi placebo and filters above 1:1: short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "fc-findings",
+   "component": "Findings",
+   "tab": "hips-loading",
+   "page": "filter-checks",
+   "file": "pages/experimental/FilterChecksStudy.tsx"
+  },
+  {
+   "title": "Delhi: what moves with sampled volume, species by species",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "fc-coef",
+   "component": "Coefficients",
+   "tab": "hips-loading",
+   "page": "filter-checks",
+   "file": "pages/experimental/FilterChecksStudy.tsx"
+  },
+  {
+   "title": "A fixed mass on every filter cannot make the placebo",
+   "types": [
+    "Line chart"
+   ],
+   "id": "fc-offset",
+   "component": "MassOffset",
+   "tab": "hips-loading",
+   "page": "filter-checks",
+   "file": "pages/experimental/FilterChecksStudy.tsx"
+  },
+  {
+   "title": "November 2025: the two 12 h filters against the nine 6 h ones",
+   "types": [
+    "Table"
+   ],
+   "id": "fc-november",
+   "component": "November",
+   "tab": "hips-loading",
+   "page": "filter-checks",
+   "file": "pages/experimental/FilterChecksStudy.tsx"
+  },
+  {
+   "title": "Delhi: FTIR EC follows the aethalometer, HIPS bends",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "fc-aeth",
+   "component": "DelhiAeth",
+   "tab": "hips-loading",
+   "page": "filter-checks",
+   "file": "pages/experimental/FilterChecksStudy.tsx"
+  },
+  {
+   "title": "Filters above the line: observed against measurement error and real spread alone",
+   "types": [
+    "Line chart",
+    "Table"
+   ],
+   "id": "fc-above",
+   "component": "AboveCounts",
+   "tab": "hips-loading",
+   "page": "filter-checks",
+   "file": "pages/experimental/FilterChecksStudy.tsx"
+  },
+  {
+   "title": "What the filters above their curve have in common",
+   "types": [
+    "Interval plot",
+    "Table"
+   ],
+   "id": "fc-differ",
+   "component": "WhatDiffers",
+   "tab": "hips-loading",
+   "page": "filter-checks",
+   "file": "pages/experimental/FilterChecksStudy.tsx"
+  },
+  {
+   "title": "ETAD-0241 and ETAD-0248 — one exclusion, two filters on the same day",
+   "types": [
+    "Table"
+   ],
+   "id": "xq-etad",
+   "component": "Etad",
+   "tab": "protocol",
+   "page": "fixes",
+   "file": "pages/experimental/FixesStudy.tsx"
+  },
+  {
+   "title": "February: Dry or Belg? — the Addis seasonal slopes under both calendars",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xq-season",
+   "component": "SeasonSlopes",
+   "tab": "protocol",
+   "page": "fixes",
+   "file": "pages/experimental/FixesStudy.tsx"
+  },
+  {
+   "title": "What the flag sees — short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "xflag-findings",
+   "component": "Findings",
+   "tab": "protocol",
+   "page": "flag",
+   "file": "pages/experimental/FlagStudy.tsx"
+  },
+  {
+   "title": "Blind-spot map — where the flag looks and where failures hide",
+   "types": [
+    "Heatmap"
+   ],
+   "id": "xflag-map",
+   "component": "BlindSpotMap",
+   "tab": "protocol",
+   "page": "flag",
+   "file": "pages/experimental/FlagStudy.tsx"
+  },
+  {
+   "title": "Ablation ladder — what each input adds to the flag",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xflag-ladder",
+   "component": "Ladder",
+   "tab": "protocol",
+   "page": "flag",
+   "file": "pages/experimental/FlagStudy.tsx"
+  },
+  {
+   "title": "Distance at fixed loading — does T²/Q rank errors among filters of similar loading?",
+   "types": [
+    "Line chart",
+    "Table"
+   ],
+   "id": "xflag-within",
+   "component": "WithinLoading",
+   "tab": "protocol",
+   "page": "flag",
+   "file": "pages/experimental/FlagStudy.tsx"
+  },
+  {
+   "title": "Error against coverage — what is left after setting flagged filters aside",
+   "types": [
+    "Line chart"
+   ],
+   "id": "xflag-coverage",
+   "component": "Coverage",
+   "tab": "protocol",
+   "page": "flag",
+   "file": "pages/experimental/FlagStudy.tsx"
+  },
+  {
+   "title": "Who gets through — the failures the flag misses, beside those it catches",
+   "types": [
+    "Table"
+   ],
+   "id": "xflag-missed",
+   "component": "WhoGetsThrough",
+   "tab": "protocol",
+   "page": "flag",
+   "file": "pages/experimental/FlagStudy.tsx"
+  },
+  {
+   "title": "Per held-out site — how much each site loses to the flag, and what it buys",
+   "types": [
+    "Bar chart"
+   ],
+   "id": "xflag-sites",
+   "component": "SiteKeepChart",
+   "tab": "protocol",
+   "page": "flag",
+   "file": "pages/experimental/FlagStudy.tsx"
+  },
+  {
+   "title": "SPARTAN sites through the same flag — which ones it would mark",
+   "types": [
+    "Bar chart"
+   ],
+   "id": "xflag-spartan",
+   "component": "SpartanSites",
+   "tab": "protocol",
+   "page": "flag",
+   "file": "pages/experimental/FlagStudy.tsx"
+  },
+  {
+   "title": "Earlier → later years — short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "xf-findings",
+   "component": "Findings",
+   "tab": "protocol",
+   "page": "forward",
+   "file": "pages/experimental/ForwardStudy.tsx"
+  },
+  {
+   "title": "Time against space — the same calibration, four ways to hold out",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xf-summary",
+   "component": "SummaryForest",
+   "tab": "protocol",
+   "page": "forward",
+   "file": "pages/experimental/ForwardStudy.tsx"
+  },
+  {
+   "title": "By number of components — does time transfer need a different k?",
+   "types": [
+    "Line chart"
+   ],
+   "id": "xf-curves",
+   "component": "Curves",
+   "tab": "protocol",
+   "page": "forward",
+   "file": "pages/experimental/ForwardStudy.tsx"
+  },
+  {
+   "title": "IMPROVE calibration filters by year",
+   "types": [
+    "Table"
+   ],
+   "id": "xf-years",
+   "component": "Years",
+   "tab": "protocol",
+   "page": "forward",
+   "file": "pages/experimental/ForwardStudy.tsx"
+  },
+  {
+   "title": "01 · Why can a darker filter read low?",
+   "types": [
+    "Line chart",
+    "Connected equations",
+    "Filter simulation"
+   ],
+   "id": "hp-air",
+   "component": "Air",
+   "tab": "hips-loading",
+   "page": "hips-paper",
+   "file": "pages/experimental/HipsPaper.tsx"
+  },
+  {
+   "title": "02 · Does the response have a ceiling?",
+   "types": [
+    "Line chart"
+   ],
+   "id": "hp-bend",
+   "component": "Bend",
+   "tab": "hips-loading",
+   "page": "hips-paper",
+   "file": "pages/experimental/HipsPaper.tsx"
+  },
+  {
+   "title": "03 · Can HIPS read above 2.26?",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "hp-soot",
+   "component": "FlameSoot",
+   "tab": "hips-loading",
+   "page": "hips-paper",
+   "file": "pages/experimental/HipsPaper.tsx"
+  },
+  {
+   "title": "04 · How much signal is lost at 0.45?",
+   "types": [
+    "Line chart"
+   ],
+   "id": "hp-flag",
+   "component": "Flag",
+   "tab": "hips-loading",
+   "page": "hips-paper",
+   "file": "pages/experimental/HipsPaper.tsx"
+  },
+  {
+   "title": "05 · Did the response change over time?",
+   "types": [
+    "Bar chart",
+    "Interval plot"
+   ],
+   "id": "hp-time",
+   "component": "Time",
+   "tab": "hips-loading",
+   "page": "hips-paper",
+   "file": "pages/experimental/HipsPaper.tsx"
+  },
+  {
+   "title": "06 · Do other instruments see the bend?",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "hp-check",
+   "component": "Check",
+   "tab": "hips-loading",
+   "page": "hips-paper",
+   "file": "pages/experimental/HipsPaper.tsx"
+  },
+  {
+   "title": "07 · What happens if we correct the reading?",
+   "types": [
+    "Bar chart",
+    "Line chart"
+   ],
+   "id": "hp-rules",
+   "component": "Rules",
+   "tab": "hips-loading",
+   "page": "hips-paper",
+   "file": "pages/experimental/HipsPaper.tsx"
+  },
+  {
+   "title": "08 · Can the model predict later filters?",
+   "types": [
+    "Bar chart"
+   ],
+   "id": "hp-test",
+   "component": "Test",
+   "tab": "hips-loading",
+   "page": "hips-paper",
+   "file": "pages/experimental/HipsPaper.tsx"
+  },
+  {
+   "title": "09 · Design a paired-volume experiment",
+   "types": [
+    "Line chart"
+   ],
+   "id": "hp-trial",
+   "component": "Trial",
+   "tab": "hips-loading",
+   "page": "hips-paper",
+   "file": "pages/experimental/HipsPaper.tsx"
+  },
+  {
+   "title": "Lot-aware VIBES blanks — short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "xl-findings",
+   "component": "Findings",
+   "tab": "vibes",
+   "page": "lots",
+   "file": "pages/experimental/LotStudy.tsx"
+  },
+  {
+   "title": "Held-out field blanks by lot — what a correction leaves on a blank",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xl-bylot",
+   "component": "ByLot",
+   "tab": "vibes",
+   "page": "lots",
+   "file": "pages/experimental/LotStudy.tsx"
+  },
+  {
+   "title": "The nine lot-241/241a blanks, one at a time",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xl-each",
+   "component": "Each",
+   "tab": "vibes",
+   "page": "lots",
+   "file": "pages/experimental/LotStudy.tsx"
+  },
+  {
+   "title": "What is left on a held-out blank — the corrected spectrum itself",
+   "types": [
+    "Spectrum"
+   ],
+   "id": "xl-spectra",
+   "component": "Spectra",
+   "tab": "vibes",
+   "page": "lots",
+   "file": "pages/experimental/LotStudy.tsx"
+  },
+  {
+   "title": "Added peaks — does the correction keep real signal?",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xl-spikes",
+   "component": "Spikes",
+   "tab": "vibes",
+   "page": "lots",
+   "file": "pages/experimental/LotStudy.tsx"
+  },
+  {
+   "title": "Why rank 70 — one blank moves the one-SE rule",
+   "types": [
+    "Line chart"
+   ],
+   "id": "xl-ranks",
+   "component": "Ranks",
+   "tab": "vibes",
+   "page": "lots",
+   "file": "pages/experimental/LotStudy.tsx"
+  },
+  {
+   "title": "Lot 241/241a PM2.5 filters — how far the new background moves each spectrum",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "xl-pm25",
+   "component": "Pm25",
+   "tab": "vibes",
+   "page": "lots",
+   "file": "pages/experimental/LotStudy.tsx"
+  },
+  {
+   "title": "The backgrounds compared",
+   "types": [
+    "Table"
+   ],
+   "id": "xl-backgrounds",
+   "component": "Backgrounds",
+   "tab": "vibes",
+   "page": "lots",
+   "file": "pages/experimental/LotStudy.tsx"
+  },
+  {
+   "title": "Season or composition — short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "xs-findings",
+   "component": "Findings",
+   "tab": "protocol",
+   "page": "season",
+   "file": "pages/experimental/SeasonStudy.tsx"
+  },
+  {
+   "title": "Addis FTIR EC by season, every model",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xs-season",
+   "component": "BySeason",
+   "tab": "protocol",
+   "page": "season",
+   "file": "pages/experimental/SeasonStudy.tsx"
+  },
+  {
+   "title": "How much of the season effect the organic measures absorb",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xs-effects",
+   "component": "Effects",
+   "tab": "protocol",
+   "page": "season",
+   "file": "pages/experimental/SeasonStudy.tsx"
+  },
+  {
+   "title": "Addis per filter: FTIR EC against organic matter per BC",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "xs-points",
+   "component": "AddisPoints",
+   "tab": "protocol",
+   "page": "season",
+   "file": "pages/experimental/SeasonStudy.tsx"
+  },
+  {
+   "title": "IMPROVE: FTIR over-reads EC as organics rise (independent TOR OC)",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xs-improve",
+   "component": "Improve",
+   "tab": "protocol",
+   "page": "season",
+   "file": "pages/experimental/SeasonStudy.tsx"
+  },
+  {
+   "title": "Which spectral windows carry the Kiremt over-read",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xs-windows",
+   "component": "Windows",
+   "tab": "protocol",
+   "page": "season",
+   "file": "pages/experimental/SeasonStudy.tsx"
+  },
+  {
+   "title": "Composition by season, leave one season out, and Bishoftu",
+   "types": [
+    "Table"
+   ],
+   "id": "xs-checks",
+   "component": "Checks",
+   "tab": "protocol",
+   "page": "season",
+   "file": "pages/experimental/SeasonStudy.tsx"
+  },
+  {
+   "title": "Error-predicting selector — short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "xs-findings",
+   "component": "Findings",
+   "tab": "protocol",
+   "page": "selector",
+   "file": "pages/experimental/SelectorStudy.tsx"
+  },
+  {
+   "title": "Strategies — typical error and the worst errors, side by side",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xs-strategies",
+   "component": "Strategies",
+   "tab": "protocol",
+   "page": "selector",
+   "file": "pages/experimental/SelectorStudy.tsx"
+  },
+  {
+   "title": "Who gets chosen — each rule's share of filters per model",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xs-picks",
+   "component": "Picks",
+   "tab": "protocol",
+   "page": "selector",
+   "file": "pages/experimental/SelectorStudy.tsx"
+  },
+  {
+   "title": "Abstaining — error left as the selector sets its riskiest filters aside",
+   "types": [
+    "Line chart"
+   ],
+   "id": "xs-coverage",
+   "component": "CoverageCurve",
+   "tab": "protocol",
+   "page": "selector",
+   "file": "pages/experimental/SelectorStudy.tsx"
+  },
+  {
+   "title": "Is the predicted error honest? — predicted against actual, by decile",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "xs-calibration",
+   "component": "RiskCalibration",
+   "tab": "protocol",
+   "page": "selector",
+   "file": "pages/experimental/SelectorStudy.tsx"
+  },
+  {
+   "title": "SPARTAN’s own HIPS curve — short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "sc-findings",
+   "component": "Findings",
+   "tab": "hips-loading",
+   "page": "spartan-curve",
+   "file": "pages/experimental/SpartanCurveStudy.tsx"
+  },
+  {
+   "title": "Every test of the bend, and what each can and can’t separate",
+   "types": [
+    "Table"
+   ],
+   "id": "sc-tests",
+   "component": "Tests",
+   "tab": "hips-loading",
+   "page": "spartan-curve",
+   "file": "pages/experimental/SpartanCurveStudy.tsx"
+  },
+  {
+   "title": "Delhi sampled fewer hours inside the same days, at the same flow",
+   "types": [
+    "Line chart"
+   ],
+   "id": "sc-delhi-record",
+   "component": "DelhiRecord",
+   "tab": "hips-loading",
+   "page": "spartan-curve",
+   "file": "pages/experimental/SpartanCurveStudy.tsx"
+  },
+  {
+   "title": "Delhi: HIPS reads lower per unit of reference when more air goes through the filter",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "sc-delhi-test",
+   "component": "DelhiTest",
+   "tab": "hips-loading",
+   "page": "spartan-curve",
+   "file": "pages/experimental/SpartanCurveStudy.tsx"
+  },
+  {
+   "title": "Addis HIPS against the self-calibrated aethalometer: the bend is in HIPS",
+   "types": [
+    "Line chart"
+   ],
+   "id": "sc-addis-aeth",
+   "component": "AddisAeth",
+   "tab": "hips-loading",
+   "page": "spartan-curve",
+   "file": "pages/experimental/SpartanCurveStudy.tsx"
+  },
+  {
+   "title": "The Addis MAC is decided by the ceiling",
+   "types": [
+    "Line chart"
+   ],
+   "id": "sc-mac",
+   "component": "MacCurve",
+   "tab": "hips-loading",
+   "page": "spartan-curve",
+   "file": "pages/experimental/SpartanCurveStudy.tsx"
+  },
+  {
+   "title": "How many light/dark pairs the experiment needs",
+   "types": [
+    "Line chart"
+   ],
+   "id": "sc-power",
+   "component": "Power",
+   "tab": "hips-loading",
+   "page": "spartan-curve",
+   "file": "pages/experimental/SpartanCurveStudy.tsx"
+  },
+  {
+   "title": "Adama TOR study — short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "xd-findings",
+   "component": "Findings",
+   "tab": "protocol",
+   "page": "tor",
+   "file": "pages/experimental/TorStudy.tsx"
+  },
+  {
+   "title": "Is the pilot where it needs to be? — Adama against SPARTAN Addis, axis by axis",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "xd-position",
+   "component": "PilotPosition",
+   "tab": "protocol",
+   "page": "tor",
+   "file": "pages/experimental/TorStudy.tsx"
+  },
+  {
+   "title": "Loading = concentration × volume — …",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
+   "id": "xd-plane",
+   "component": "LoadingPlane",
+   "tab": "protocol",
+   "page": "tor",
+   "file": "pages/experimental/TorStudy.tsx"
+  },
+  {
+   "title": "Season — when the Addis disagreement happens, and when the pilot was sampled",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xd-season",
+   "component": "SeasonPanel",
+   "tab": "protocol",
+   "page": "tor",
+   "file": "pages/experimental/TorStudy.tsx"
+  },
+  {
+   "title": "The pass contract — written before the Addis city pairs are read",
+   "types": [
+    "Table"
+   ],
+   "id": "xd-contract",
+   "component": "ContractCard",
+   "tab": "protocol",
+   "page": "tor",
+   "file": "pages/experimental/TorStudy.tsx"
+  },
+  {
+   "title": "The TOR network the calibration learned from — and where Addis borrows from",
+   "types": [
+    "Map"
+   ],
+   "id": "xd-map",
+   "component": "NetworkMap",
+   "tab": "protocol",
+   "page": "tor",
+   "file": "pages/experimental/TorStudy.tsx"
+  },
+  {
+   "title": "Every population on the same axes — IMPROVE, the SPARTAN network, SPARTAN Addis and Adama",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "xd-where",
+   "component": "WhereItSits",
+   "tab": "protocol",
+   "page": "tor",
+   "file": "pages/experimental/TorStudy.tsx"
+  },
+  {
+   "title": "Sites compared — every IMPROVE and SPARTAN site, SPARTAN Addis and Adama, on two chosen axes",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "xd-net",
+   "component": "NetworkScatter",
+   "tab": "protocol",
+   "page": "tor",
+   "file": "pages/experimental/TorStudy.tsx"
+  },
+  {
+   "title": "Nearest TOR sites — which IMPROVE sites Addis and Adama borrow their calibration from",
+   "types": [
+    "Bar chart"
+   ],
+   "id": "xd-nearest",
+   "component": "NearestSites",
+   "tab": "protocol",
+   "page": "tor",
+   "file": "pages/experimental/TorStudy.tsx"
+  },
+  {
+   "title": "How many pairs? — how precisely a mean bias can be known",
+   "types": [
+    "Line chart"
+   ],
+   "id": "xd-precision",
+   "component": "Precision",
+   "tab": "protocol",
+   "page": "tor",
+   "file": "pages/experimental/TorStudy.tsx"
+  },
+  {
+   "title": "The Adama pilot pairs — FTIR against TOR, with the draft tolerance",
+   "types": [
+    "Scatter plot",
+    "Table"
+   ],
+   "id": "xd-pilot",
+   "component": "PilotPairs",
+   "tab": "protocol",
+   "page": "tor",
+   "file": "pages/experimental/TorStudy.tsx"
+  },
+  {
+   "title": "VIBES solved to convergence — short answers",
+   "types": [
+    "Summary"
+   ],
+   "id": "xn-findings",
+   "component": "Findings",
+   "tab": "vibes",
+   "page": "vibes-newton",
+   "file": "pages/experimental/VibesNewtonStudy.tsx"
+  },
+  {
+   "title": "Every Addis early stop against two independent checks",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xn-addis",
+   "component": "AddisChecks",
+   "tab": "vibes",
+   "page": "vibes-newton",
+   "file": "pages/experimental/VibesNewtonStudy.tsx"
+  },
+  {
+   "title": "FTIR EC per filter: 19 Oct run against the converged run",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "xn-ec",
+   "component": "EcCross",
+   "tab": "vibes",
+   "page": "vibes-newton",
+   "file": "pages/experimental/VibesNewtonStudy.tsx"
+  },
+  {
+   "title": "Functional-group band areas, 19 Oct baselines against converged",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xn-bands",
+   "component": "Bands",
+   "tab": "vibes",
+   "page": "vibes-newton",
+   "file": "pages/experimental/VibesNewtonStudy.tsx"
+  },
+  {
+   "title": "How close a compiled L-BFGS-B port gets to the saved run",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "xn-port",
+   "component": "Port",
+   "tab": "vibes",
+   "page": "vibes-newton",
+   "file": "pages/experimental/VibesNewtonStudy.tsx"
+  },
+  {
+   "title": "VIBES on one spectrum — solved in your browser",
+   "types": [
+    "Spectrum"
+   ],
+   "id": "xt-tool",
+   "component": "VibesTool",
+   "tab": "vibes",
+   "page": "vibes-tool",
+   "file": "pages/experimental/VibesTool.tsx"
+  },
+  {
    "title": "Published study benchmarks",
+   "types": [
+    "Table"
+   ],
    "id": "aeth-addis-study-benchmarks",
    "component": "AddisStudyBenchmarks",
    "tab": "aethalometer",
@@ -2909,6 +6156,9 @@
   },
   {
    "title": "What is available and what is pending",
+   "types": [
+    "Table"
+   ],
    "id": "aeth-addis-study-readiness",
    "component": "AddisStudyReadiness",
    "tab": "aethalometer",
@@ -2917,6 +6167,9 @@
   },
   {
    "title": "Jacros through the local day",
+   "types": [
+    "Line chart"
+   ],
    "id": "aeth-addis-study-diurnal",
    "component": "AddisStudyDiurnal",
    "tab": "aethalometer",
@@ -2925,6 +6178,9 @@
   },
   {
    "title": "Festival windows in the saved record",
+   "types": [
+    "Line chart"
+   ],
    "id": "aeth-addis-study-events",
    "component": "AddisStudyEvents",
    "tab": "aethalometer",
@@ -2933,6 +6189,9 @@
   },
   {
    "title": "What the supplied materials add",
+   "types": [
+    "Table"
+   ],
    "id": "aeth-addis-study-materials",
    "component": "AddisStudySourceMaterials",
    "tab": "aethalometer",
@@ -2941,6 +6200,9 @@
   },
   {
    "title": "EC/BC fits reported in the presentation",
+   "types": [
+    "Table"
+   ],
    "id": "aeth-addis-study-historical-fits",
    "component": "AddisStudyHistoricalFits",
    "tab": "aethalometer",
@@ -2949,6 +6211,9 @@
   },
   {
    "title": "Source-model sensitivity saved in the archive",
+   "types": [
+    "Table"
+   ],
    "id": "aeth-addis-study-optical-sensitivity",
    "component": "AddisStudyOpticalSensitivity",
    "tab": "aethalometer",
@@ -2957,6 +6222,9 @@
   },
   {
    "title": "Loading-correction sensitivity from the presentation",
+   "types": [
+    "Line chart"
+   ],
    "id": "aeth-addis-study-loading-sensitivity",
    "component": "AddisStudyLoadingSensitivity",
    "tab": "aethalometer",
@@ -2965,6 +6233,9 @@
   },
   {
    "title": "Jacros by season",
+   "types": [
+    "Bar chart"
+   ],
    "id": "aeth-addis-study-seasons",
    "component": "AddisStudySeasons",
    "tab": "aethalometer",
@@ -2973,6 +6244,9 @@
   },
   {
    "title": "Jacros record and its gaps",
+   "types": [
+    "Time series"
+   ],
    "id": "aeth-addis-study-timeline",
    "component": "AddisStudyTimeline",
    "tab": "aethalometer",

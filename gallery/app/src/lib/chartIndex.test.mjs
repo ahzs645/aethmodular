@@ -39,3 +39,16 @@ test('each concept cites a unique meeting figure that can be opened from chart s
   }
   for (const q of QUESTIONS) assert.ok(RESEARCH_CHECKS.some(c => c.questions.includes(q.id)), q.id)
 })
+
+test('type search covers the walkthrough, meeting graph and switchable chart encodings',()=>{
+  const { charts } = JSON.parse(fs.readFileSync(new URL('../chartIndex.json',import.meta.url),'utf8'))
+  assert.ok(charts.every(c=>c.types.length && new Set(c.types).size === c.types.length))
+  const air = charts.find(c=>c.id==='hp-air')
+  assert.equal(air.page,'hips-paper')
+  assert.equal(air.tab,'hips-loading')
+  assert.ok(air.types.includes('Filter simulation'))
+  const graph=charts.find(c=>c.id==='wp-equations')
+  assert.equal(graph.meeting,'hips-warren')
+  assert.ok(graph.types.includes('Connected equations'))
+  assert.ok(charts.some(c=>['Violin plot','Beeswarm','Box plot'].every(t=>c.types.includes(t))))
+})

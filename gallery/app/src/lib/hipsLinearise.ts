@@ -41,7 +41,7 @@ export const CEILING_PICKS: readonly { key: string; tau_inf: number; label: stri
 ]
 
 /** HIPS optical depth of a filter from Fabs (Mm⁻¹) and its sampled volume (m³): the laboratory's own HIPS τ */
-export const opticalDepth = (fabs: number, volume: number): number => (fabs * volume) / (100 * DEPOSIT_AREA_CM2)
+export const opticalDepth = (fabs: number, volume: number, area = DEPOSIT_AREA_CM2): number => (fabs * volume) / (100 * area)
 
 /** the share of the absorption on the filter HIPS does not report, τ/τ∞ (hips_loading.under_read): 0 to 1 */
 export const underRead = (tau: number, ceiling: number = CENTRAL_CEILING): number => Math.min(1, Math.max(0, tau / ceiling))

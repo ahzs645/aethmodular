@@ -547,6 +547,7 @@ function Geometry({ data }: { data: Linearise }) {
       subtitle={`White et al. (2025, p. 225) tie the pattern to how hard the air presses the membrane onto the screen. Addis draws ${fmt(v, 1)} m³ on its median filter (taken over 24 hours).`}
       provenance={<>White et al. (2025), Table 2, Fig. 7 and 13; Addis volume from <code>hips_linearise/linearise.json</code>.</>}>
       <DataTable rows={rows} columns={columns} rowKey={(r) => r.net} highlight={(r) => r.net.startsWith('SPARTAN')} />
+      <a className="btn" href="?paper.conditions=Actual+network&paper.screen=SPARTAN#tab=hips-loading&xp=hips-paper">Compare equal and network conditions with observations →</a>
       <Note>If the pattern were the whole cause, a slower sampler should bend less. Addis does not: its exponent against FTIR EC is 0.46 where our curve expects 0.55. Either SPARTAN's screen patterns the deposit strongly
         despite the flow, or most of the bend is not the screen. An uneven deposit of another kind (the “mudcracks” of White et al., Fig. 12) would also do it.</Note>
     </ChartFrame>

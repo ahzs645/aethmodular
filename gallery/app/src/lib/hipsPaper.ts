@@ -1,17 +1,18 @@
 import { bisectRight } from 'd3'
 import { CENTRAL_CEILING as P, correction, DEFAULT_PAST_TAU as CUT, DEPOSIT_AREA_CM2, linearise, opticalDepth, saturate } from './hipsLinearise.ts'
 import { IMPROVE_HOLES, composite, twoZone } from './hipsPattern.ts'
+import networkData from './hipsNetworkData.json' with { type: 'json' }
 import soot from './flameSoot.json' with { type: 'json' }
 import data from './hipsPaperData.json' with { type: 'json' }
 
-export { data, P, CUT, soot }
+export { networkData, data, P, CUT, soot }
 export type Order = keyof typeof data.loss
 export const area = DEPOSIT_AREA_CM2
 export const orders: Record<Order, string> = {
   prev: 'Previous TOR', csn: 'CSN pairs', neigh: 'Adjacent TOR', M: 'Same-day TOR', tau: 'HIPS itself',
 }
 
-// All views hold exposed area constant. IMPROVE spacing is inferred from a
+// The equal-conditions view holds exposed area constant. IMPROVE spacing is inferred from a
 // 0.33 mm dot and a triangular lattice. SPARTAN is the approximate count
 // across BIBU-0017-1 (Oxford et al. Fig. S7), not an Addis specification.
 export const diameter = 20 * Math.sqrt(area / Math.PI)
@@ -30,13 +31,21 @@ export function depositFor(kind: DepositKind, alpha: number, h: number): Deposit
 }
 export const meshDepth = (L: number, m: Mesh) =>
   m.clumps ? composite(L,m.alpha,P,m.h) : twoZone(L,m.alpha,m.h)
-export const fieldWidth = (detail:boolean) => diameter / (detail ? 5 : 1)
+export const fieldWidth = (detail:boolean, exposed = area) => 20 * Math.sqrt(exposed / Math.PI) / (detail ? 5 : 1)
+
+export function sampling(screen: Screen, actual: boolean, equalVolume = 7.2) {
+  const { area: exposed, flow, alpha } = networkData[screen]
+  const volume = flow * 60 * 24 / 1000
+  return actual
+    ? { exposed, first:volume/4, volume, flow, alpha }
+    : { exposed:area, first:1.8, volume:equalVolume, flow:null, alpha:10 }
+}
 
 /** Ideal absorption per unit air stays fixed. Only the volume of the sample changes. */
-export function sampleAir(ideal: number, volume: number, deposit: Deposit = 'Clumped') {
-  const L = opticalDepth(ideal, volume)
+export function sampleAir(ideal: number, volume: number, deposit: Deposit = 'Clumped', exposed = area) {
+  const L = opticalDepth(ideal, volume, exposed)
   const tau = deposit === 'Uniform' ? L : deposit === 'Clumped' ? saturate(L, P) : meshDepth(L, deposit)
-  return { L, tau, reported: tau * 100 * area / volume, transmission: Math.exp(-tau) }
+  return { L, tau, reported: tau * 100 * exposed / volume, transmission: Math.exp(-tau) }
 }
 
 // The calibration x axis is EC per area on the paired quartz filter, not total mass.

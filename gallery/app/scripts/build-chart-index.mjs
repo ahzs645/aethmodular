@@ -9,6 +9,7 @@
  *   node scripts/build-chart-index.mjs --check  exit 1 if it is out of date (npm test runs the same check)
  */
 import fs from 'node:fs'
+import { visualTypes } from './visual-types.mjs'
 import path from 'node:path'
 import ts from 'typescript'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +19,11 @@ const OUT = path.join(SRC, 'chartIndex.json')
 
 /** where a file is drawn: a tab, or 'meeting:<key>' for a meeting page; first match wins */
 const FILE_TABS = [
+  [/^pages\/HipsWarren/, () => 'meeting:hips-warren'],
+  [/^pages\/HipsBendChecks/, () => 'meeting:hips-checks'],
+  [/^pages\/HipsStoryPage/, () => 'meeting:hips-story'],
+  [/^pages\/HipsPartsPage/, () => 'meeting:hips-parts'],
+  [/^pages\/HipsLinearisePage/, () => 'meeting:hips-linearise'],
   [/^charts\/(correlation|distribution|evolution|ranking|partOfWhole|map|flow|pmf|calibration|weather|aeronet)\//, (m) => m[1]],
   [/^pages\/WeatherPage/, () => 'weather'],
   [/^pages\/AeronetPage/, () => 'aeronet'],
@@ -100,6 +106,18 @@ function titleOf(s, before) {
   return null
 }
 
+// Resolve the investigation component and its subpage from the two route registries.
+function experimentRoutes() {
+  const byKey = new Map(Array.from(read('experiments/index.ts').matchAll(/key: '([^']+)', area: '([^']+)'/g), m=>[m[1],m[2]]))
+  const routes = new Map()
+  const src = read('pages/ExperimentalPage.tsx')
+  for (const [,key,line] of src.matchAll(/experiment === '([^']+)' && (.*)/g)) {
+    const component = [...line.matchAll(/<([A-Z]\w*)\b/g)].at(-1)?.[1]
+    if (component && byKey.has(key)) routes.set(`pages/experimental/${component}.tsx`, `section:${byKey.get(key)}:${key}`)
+  }
+  return routes
+}
+
 function chartsIn(r) {
   const src = read(r)
   const out = []
@@ -119,7 +137,14 @@ function chartsIn(r) {
           const idValue = attr('id')
           const id = idValue && (ts.isStringLiteral(idValue) ? idValue.text : titleOf(idValue.getText(source), before))
           const component = [...before.matchAll(/function\s+([A-Z]\w*)\s*[(<]/g)].pop()?.[1]
-          out.push({ title, ...(id ? { id } : {}), ...(component ? { component } : {}) })
+          // Skip missing-export placeholders and the unpublished Phoenix study.
+          if (id?.endsWith('-missing') || id==='wp-drain') return
+          const frame = ts.isJsxOpeningElement(node) ? node.parent : node
+          const tags = [...frame.getText(source).matchAll(/<([A-Za-z][\w]*)\b/g)].map(m=>m[1])
+          const kind = attr('kind')
+          if (kind && ts.isStringLiteral(kind)) tags.push(kind.text)
+          const types = visualTypes([component ?? '', ...tags])
+          out.push({ title, types, ...(id ? { id } : {}), ...(component ? { component } : {}) })
         }
       }
       ts.forEachChild(node, visit)
@@ -129,7 +154,7 @@ function chartsIn(r) {
   // declared meeting pages: figures' `title: '…'` (src/meetings/*.meeting.ts)
   if (r.endsWith('.meeting.ts')) {
     for (const m of src.matchAll(/\bkind:\s*'(\w+)'[^\n]*?\bid:\s*'([^']+)'[\s\S]{0,600}?\btitle:\s*('(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)/g)) {
-      out.push({ title: literal(m[3]), id: m[2], component: m[1] })
+      out.push({ title: literal(m[3]), id: m[2], component: m[1], types: visualTypes([m[1]]) })
     }
   }
   return out
@@ -153,7 +178,9 @@ export function buildIndex() {
       if (hit) importers.set(hit, [...(importers.get(hit) ?? []), f])
     }
   }
-  const direct = (f) => { for (const [re, fn] of FILE_TABS) { const m = f.match(re); if (m) return fn(m) } return null }
+  const experiments = experimentRoutes()
+  const direct = (f) => { if (experiments.has(f)) return experiments.get(f)
+    for (const [re, fn] of FILE_TABS) { const m = f.match(re); if (m) return fn(m) } return null }
   // a shared component takes the place(s) of the nearest files that import it
   const placesOf = (f, seen = new Set()) => {
     const d = direct(f)

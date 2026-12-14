@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Segmented } from '@/components/ChartFrame'
 import { Dialog } from '@/components/Dialog'
 import { fmt } from '@/lib/format'
-import { depositFor, depositTypes, fieldWidth, P, sampleAir, screens, type Deposit, type DepositKind, type Screen } from '@/lib/hipsPaper'
+import { depositFor, depositTypes, fieldWidth, P, sampleAir, sampling, area, screens, type Deposit, type DepositKind, type Screen } from '@/lib/hipsPaper'
 import { clumpedDeposit, omega, screenLight, WHITE_ALPHA } from '@/lib/hipsPattern'
 import improvePhoto from '@/assets/improve-white-2023.jpg'
 import csnPhoto from '@/assets/csn-ptfe-epa-2022.jpg'
@@ -16,9 +16,9 @@ let texture: number[] | undefined
 
 // Schematic on the same physical scale for every screen. The backing is absent
 // when HIPS reads a filter. Only the load above each region affects the shade.
-function paintScreen(ctx: CanvasRenderingContext2D, screen: Screen, detail: boolean, h: number, opening: number, support: number, mask = false) {
+function paintScreen(ctx: CanvasRenderingContext2D, screen: Screen, detail: boolean, h: number, opening: number, support: number, exposed: number, mask = false) {
   const square = screen === 'SPARTAN'
-  const dx = side * screens[screen].pitch / fieldWidth(detail)
+  const dx = side * screens[screen].pitch / fieldWidth(detail,exposed)
   const dy = square ? dx : dx*Math.sqrt(3)/2
   const radius = Math.sqrt(h*dx*dy/Math.PI)
   const width = dx*Math.sqrt(h)
@@ -58,9 +58,9 @@ function paintScreen(ctx: CanvasRenderingContext2D, screen: Screen, detail: bool
 
 // Draw the same seeded clumps in every example. The 5× view covers the central
 // fifth in both dimensions. The model reports the full analytical expectation.
-function paintClumps(ctx: CanvasRenderingContext2D, screen: Screen, detail: boolean, h: number, alpha: number, L: number) {
+function paintClumps(ctx: CanvasRenderingContext2D, screen: Screen, detail: boolean, h: number, alpha: number, L: number, exposed: number) {
   const z = texture ??= clumpedDeposit(P, grains*grains)
-  paintScreen(ctx,screen,detail,h,alpha === 1 ? 0 : 1,0,true)
+  paintScreen(ctx,screen,detail,h,alpha === 1 ? 0 : 1,0,exposed,true)
   const image = ctx.getImageData(0,0,side,side)
   const d = image.data, base = L/omega(alpha,h)
   const thin = z.map(t=>Math.exp(-base*t))
@@ -78,8 +78,8 @@ function paintClumps(ctx: CanvasRenderingContext2D, screen: Screen, detail: bool
 }
 
 type View = { screen: Screen; detail: boolean }
-type Sample = { volume: number; ideal: number }
-function Disc({ screen, detail, deposit, L }: View & { deposit: Deposit; L: number }) {
+type Sample = { volume: number; ideal: number; exposed: number }
+function Disc({ screen, detail, deposit, L, exposed = area }: View & { exposed?: number; deposit: Deposit; L: number }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const { alpha, h, clumps } = typeof deposit === 'string'
     ? { alpha:1, h:0, clumps:deposit === 'Clumped' } : deposit
@@ -87,21 +87,21 @@ function Disc({ screen, detail, deposit, L }: View & { deposit: Deposit; L: numb
     const ctx = canvas.current?.getContext('2d')
     if (!ctx) return
     const draw = () => {
-      if (clumps) return paintClumps(ctx,screen,detail,h,alpha,L)
+      if (clumps) return paintClumps(ctx,screen,detail,h,alpha,L,exposed)
       const { opening, support } = screenLight(L,alpha,h)
-      paintScreen(ctx,screen,detail,h,opening,support)
+      paintScreen(ctx,screen,detail,h,opening,support,exposed)
     }
     draw()
     if (detail || alpha === 1 || screen === 'SPARTAN') return
     const observer = new ResizeObserver(draw)
     observer.observe(ctx.canvas)
     return () => observer.disconnect()
-  },[L,alpha,h,clumps,screen,detail])
+  },[L,alpha,h,clumps,screen,detail,exposed])
   return <canvas className="hp-disc" ref={canvas} width={side} height={side} aria-hidden="true" />
 }
 
 export function Filter({ volume, ideal, deposit, ...view }: View & Sample & { deposit: Deposit }) {
-  const { L, reported, tau, transmission } = sampleAir(ideal, volume, deposit)
+  const { L, reported, tau, transmission } = sampleAir(ideal, volume, deposit, view.exposed)
   return <div className="hp-filter">
     <b>{fmt(volume, 2)} m³</b>
     <Disc {...view} deposit={deposit} L={L} />
@@ -126,7 +126,7 @@ const photos = {
     src:csnPhoto, width:299, height:277, cx:149, cy:130, diameter:218,
     title:'CSN · 47 mm PTFE filter', credit:'US EPA (2022)',
     alt:'CSN PTFE filter in a clear dish with an identifier near the edge of the membrane.',
-    note:<>The EPA presentation identifies this as the 47 mm PTFE filter used in the Met One SASS or SuperSASS. The photograph shows the filter type. It cannot resolve the roughly 0.20 mm spacing. The standard CSN exposed area is 11.86 cm². The models hold the area at 3.53 cm².</>,
+    note:<>The EPA presentation identifies this as the 47 mm PTFE filter used in the Met One SASS or SuperSASS. The photograph shows the filter type. It cannot resolve the roughly 0.20 mm spacing. The standard CSN exposed area is 11.86 cm². Equal conditions use 3.53 cm².</>,
     source:<a href="https://www.epa.gov/system/files/documents/2022-10/beaver_melinda_2.pdf#page=3">Melinda Beaver and Doug Jager, US EPA, CSN Updates and Overview, 2022, slide 3</a>,
   },
   SPARTAN: {
@@ -163,14 +163,14 @@ function Photo({ screen, detail }: View) {
   </>
 }
 
-export function FilterExamples({screen, detail, volume, ideal, kind, alpha, h, setScreen, setKind, show, setShow}: View & Sample & {
-  show:string; setShow:(value:string)=>void; kind:DepositKind; alpha:number; h:number; setScreen:(s: Screen)=>void; setKind:(k: DepositKind)=>void
+export function FilterExamples({screen, detail, volume, actual, exposed, ideal, kind, alpha, h, setScreen, setKind, show, setShow}: View & Sample & {
+  actual:boolean; show:string; setShow:(value:string)=>void; kind:DepositKind; alpha:number; h:number; setScreen:(s: Screen)=>void; setKind:(k: DepositKind)=>void
 }) {
   const sizes = show === 'Screen sizes'
   return <div className="hp-examples">
     <div className="hp-options">
       <Segmented label="Compare" value={show} onChange={setShow} options={['Screen sizes','Deposits']} />
-      <span className="control">{detail ? '5× detail' : 'Whole filter · 1×'} · {sizes ? 'Models' : screen} · {fmt(fieldWidth(detail),1)} mm across</span>
+      <span className="control">{detail ? '5× detail' : 'Whole filter · 1×'} · {sizes ? 'Models' : screen} · {fmt(fieldWidth(detail,sizes ? area : exposed),1)} mm across</span>
     </div>
     {sizes ? <>
       <div className="hp-references">
@@ -179,7 +179,7 @@ export function FilterExamples({screen, detail, volume, ideal, kind, alpha, h, s
           return <div className="hp-reference" key={s}>
             <h3>{s}</h3>
             <button type="button" className="hp-specimen" onClick={()=>{setScreen(s);setKind('Warren mesh')}}
-              aria-pressed={screen === s && kind === 'Warren mesh' && alpha === WHITE_ALPHA && h === open/100}
+              aria-pressed={screen === s && kind === 'Warren mesh' && alpha === sampling(s,actual).alpha && h === open/100}
               aria-label={'Use '+s+' mesh preset'}>
               <Disc screen={s} detail={detail} deposit={{alpha:WHITE_ALPHA,h:open/100}} L={1} />
               <b>Model · {detail ? '5×' : '1×'}</b>
@@ -191,15 +191,15 @@ export function FilterExamples({screen, detail, volume, ideal, kind, alpha, h, s
       </div>
       <p className="hp-small">
         {detail ? 'At 5× you see the central fifth of each image’s width. ' : 'Use 5× zoom to see the fine spacing in the IMPROVE and CSN models. '}
-        Use the models (L = 1, α = {WHITE_ALPHA}) to compare spacing. The photos have different scales, and the CSN mesh is too fine to see in the EPA photo. Select a photo for the full image and source.
+        These spacing diagrams always use the same field of view, L = 1 and α = {WHITE_ALPHA}. The photos have different scales, and the CSN mesh is too fine to see in the EPA photo. Select a photo for the full image and source.
       </p>
     </> : <>
       <div className="hp-examples-grid">
         {depositTypes.map(k=>{
           const deposit = depositFor(k,alpha,h)
-          const sample = sampleAir(ideal,volume,deposit)
+          const sample = sampleAir(ideal,volume,deposit,exposed)
           return <button key={k} type="button" className="hp-specimen" onClick={()=>setKind(k)} aria-label={'Use '+k+' deposit'} aria-pressed={kind===k}>
-            <Disc {...{screen,detail,deposit}} L={sample.L} />
+            <Disc {...{screen,detail,deposit,exposed}} L={sample.L} />
             <b>{k}</b><span>{fmt(sample.reported,1)} Mm⁻¹</span>
           </button>
         })}

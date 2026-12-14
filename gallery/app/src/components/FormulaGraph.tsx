@@ -28,7 +28,8 @@ type Outputs = Record<string, number | null>
 
 const loadWidget = () => Promise.all([import('@/vendor/wigglystuff/formula-dag.js'), import('@/vendor/wigglystuff/formula-dag.css')]).then(([m]) => m.default)
 
-export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, label, bands, bandsLabel, bandsSummary, reference, overview }: {
+export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, label, bands, bandsLabel, bandsSummary, reference, overview, unitSummary }: {
+  unitSummary?: (values: Values) => ReactNode
   overview?: { label: string; render: (values: Values, edit: (patch: Values) => void) => ReactNode }
   reference?: ReactNode
   dag: FormulaDag
@@ -132,6 +133,7 @@ export function FormulaGraph({ dag, values, onCommit, onValues, legend = true, l
     {view === 'Connected' && <p className="eq-hint">Drag an underlined symbol or edit a value below to recalculate. Hover an equation to trace its connections.{standalone.length > 0 && ` Standalone shows the ${standalone.length} formulas without arrows.`}</p>}
     {view === 'Standalone' && <p className="eq-hint">These formulas use the same inputs but do not feed another equation or read its result.</p>}
     <div ref={host} className="formula-graph-host" hidden={view !== 'Connected'} />
+    {view === 'Unit flow' && unitSummary?.(now)}
     {overview && view === overview.label ? overview.render(now, edit) : view === 'Derivation' ? reference : view !== 'Connected' && <FormulaSteps dag={dag} now={now}
       formulas={view === 'Standalone' ? standalone : dag.state.formulas} units={view === 'Unit flow'}
       edit={edit} />}

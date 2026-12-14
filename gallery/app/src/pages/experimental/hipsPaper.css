@@ -117,3 +117,13 @@
   .hp-apparatus svg { width:47px; }
   .hp-apparatus b { font-size:16px; }
 }
+.hp-data-options { display:flex; gap:10px; flex-wrap:wrap; align-items:center; scroll-margin-top:110px; border-top:1px solid var(--hp-line); margin-top:16px; padding-top:14px; }
+.hp-observed { margin-top:12px; }
+.hp-observed .hp-pair { align-items:start; grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr); }
+.hips-paper .hp-network-note { margin:0 auto 10px; max-width:none; }
+.hp-unit { border-block:1px solid var(--ink-border); margin:14px 0; padding:12px 0; }
+.hp-unit-path { display:flex; flex-wrap:wrap; gap:10px 24px; align-items:center; margin-bottom:10px; }
+.hp-unit-path span { display:grid; gap:3px; position:relative; font-variant-numeric:tabular-nums; }
+.hp-unit-path small { color:var(--ink-axis); }
+.hp-unit-path span:not(:last-child)::after { content:"→"; color:var(--ink-muted); position:absolute; right:-19px; top:25%; }
+@container (max-width: 840px) { .hp-observed .hp-pair { grid-template-columns:minmax(0,1fr); } }

@@ -145,3 +145,47 @@ test('clumps act within each zone, reducing to clumps alone at equal loading', (
     }
   }
 })
+
+import { airGraph } from './hipsAirGraph.ts'
+import { sampling,networkData,depositTypes } from './hipsPaper.ts'
+
+test('all air DAGs compute the displayed reading and honor network volume, area and geometry',()=>{
+  for (const screen of Object.keys(screens)) for (const actual of [false,true]) {
+    const {volume,first,exposed,alpha,flow} = sampling(screen,actual)
+    close(volume/first,4)
+    close(exposed,actual && screen==='CSN'?11.86:3.53)
+    close(volume,actual ? {IMPROVE:32.832,CSN:9.648,SPARTAN:7.272}[screen] : 7.2)
+    const h = screens[screen].open/100
+    for(const kind of depositTypes) {
+      const dag=airGraph({kind,volume,flow,exposed,alpha,ideal:60,h})
+      const {outputs:v,errors} = dag.compute(dag.state.values)
+      const read=sampleAir(60,volume,depositFor(kind,alpha,h),exposed)
+      assert.deepEqual(errors,{})
+      close(v.load,read.L)
+      close(v.deposit,read.transmission)
+      close(v.tau,read.tau)
+      close(v.read,read.reported)
+      if (flow) close(dag.compute({...dag.state.values,time:6}).outputs.vol,first)
+    }
+  }
+})
+
+test('field overlays and Addis sensitivity reproduce the frozen comparison',()=>{
+  for (const name of Object.keys(screens)) {
+    const net = networkData[name]
+    assert.equal(net.groups.length,12)
+    assert.equal(net.groups.reduce((a,g)=>a+g.n,0),name==='SPARTAN'?168:2350)
+    for (const g of net.groups) assert.ok(g.lo<=g.y && g.y<=g.hi)
+  }
+  const x=networkData.test
+  close(x.share,100*(1-x.predicted)/(1-x.observed))
+  close(x.observed,.46149315)
+  close(x.share,50.11431)
+  close(x.allShare,40.79824)
+  assert.ok(x.lo<x.share && x.share<x.hi)
+  assert.equal(x.months,21)
+  for (const v of x.sensitivity.filter(r=>r.alpha===1)) close(v.share,0)
+  close(x.models.mesh.error,.16737)
+  close(x.models.clumps.error,.09505)
+  close(x.models.combined.error,.094284)
+})

@@ -1,4 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Segmented } from '@/components/Controls'
+import { ChartTypeIcon } from '@/components/ChartTypeIcon'
+import { EXPERIMENTS } from '@/experiments'
 import { Dialog } from '@/components/Dialog'
 import { useHeaderNav, type ChartTarget } from '@/lib/headerNav'
 import index from '@/chartIndex.json'
@@ -25,11 +28,12 @@ interface Item extends ChartTarget {
   desc: string
   /** where a chart sits (its tab or meeting page) */
   where?: string
+  types?: string[]
   words: string
 }
 interface Section { name: string; items: Item[] }
 
-const CHARTS = (index as { charts: { title: string; id?: string; component?: string; tab: string; meeting?: string; page?: string; file: string }[] }).charts
+const CHARTS = (index as { charts: { types:string[]; title: string; id?: string; component?: string; tab: string; meeting?: string; page?: string; file: string }[] }).charts
 // "DensityHexbin" → "density hexbin", so a search for the kind of chart finds it
 const spaced = (s?: string) => (s ?? '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
 /** a chart title's head (what ChartFrame shows as its heading) and the rest after ' — ' */
@@ -37,7 +41,14 @@ const head = (t: string) => t.replace(/^…\s*/, '').split(' — ')[0].trim()
 const rest = (t: string) => t.split(' — ').slice(1).join(' — ').trim()
 /** the header menu's groups, in its order (App NAV_GROUPS); a tab without one goes under Investigations */
 const GROUP_ORDER = ['Charts', 'Sites', 'Calibration', 'Investigations']
-const MAX_CHARTS = 50
+const aliases:Record<string,string> = {
+  'Heatmap':'heat map matrix', 'Scatter plot':'scatterplot crossplot xy', 'Hexbin':'hexagonal density',
+  'Line chart':'curve sweep line graph', 'Interval plot':'forest whiskers confidence intervals dumbbell',
+  'Connected equations':'formula equations dag unit flow', 'Filter simulation':'mesh filter photos deposit',
+  'Bar chart':'bars barplot', 'Box plot':'boxplot', 'Map':'geographic spatial', 'Time series':'timeseries timeline',
+  'Network graph':'nodes links','Radar chart':'spider chart','Sankey':'flow diagram','Spectrum':'spectra',
+}
+const typeText = (type:string) => (type+' '+(aliases[type] ?? '')).toLowerCase()
 const RECENT_KEY = 'gallery:palette-recent'
 const RECENT_MAX = 5
 
@@ -82,6 +93,9 @@ function Hit({ text, re }: { text: string; re: RegExp | null }): ReactNode {
 function Palette({ onClose }: { onClose: () => void }) {
   const nav = useHeaderNav()!
   const [q, setQ] = useState('')
+  const [browse,setBrowse] = useState(false)
+  const [selected,setSelected] = useState('')
+  const directory = browse && !selected
   const [active, setActive] = useState(0)
   const [recent] = useState(readRecent)
   const input = useRef<HTMLInputElement>(null)
@@ -90,7 +104,7 @@ function Palette({ onClose }: { onClose: () => void }) {
   const items = useMemo<Item[]>(() => {
     const offered = new Set(nav.tabs.map((t) => t.key))
     // the tabs this build offers (a share build drops some)
-    const charts = CHARTS.filter((c) => offered.has(c.tab))
+    const charts = CHARTS.filter(c=>offered.has(c.tab) && (!c.meeting || nav.meetings.some(m=>m.key===c.meeting)))
     const tabLabel = (t: string) => nav.tabs.find((x) => x.key === t)?.label ?? t
     const meetingLabel = (m?: string) => nav.meetings.find((x) => x.key === m)?.label ?? m ?? ''
     const headsOn = (tab: string, meeting?: string) => charts.filter((c) => c.tab === tab && (!meeting || c.meeting === meeting)).map((c) => head(c.title))
@@ -108,18 +122,22 @@ function Palette({ onClose }: { onClose: () => void }) {
         return { kind: 'meeting', key: `meeting:${m.key}`, label: m.label, desc, tab: 'meeting', meeting: m.key, words: `${m.label} ${desc} meeting`.toLowerCase() }
       }),
       ...charts.map((c): Item => {
-        const where = c.tab === 'meeting' ? meetingLabel(c.meeting) : tabLabel(c.tab)
-        return { kind: 'chart', key: `chart:${c.tab}:${c.meeting ?? ''}:${c.id ?? ''}:${c.title}`, label: head(c.title), desc: rest(c.title), where,
+        const sub = EXPERIMENTS.find(x=>x.area===c.tab && x.key===c.page)?.label ?? c.page
+        const where = c.tab === 'meeting' ? 'Meetings › '+meetingLabel(c.meeting) : [tabLabel(c.tab),sub].filter(Boolean).join(' › ')
+        return { kind: 'chart', key: `chart:${c.tab}:${c.meeting ?? ''}:${c.id ?? ''}:${c.title}`, label: head(c.title), desc: rest(c.title), where, types:c.types,
           tab: c.tab, meeting: c.meeting, page: c.page, id: c.id, title: c.title,
-          words: `${c.title} ${where} ${spaced(c.component)} ${c.id ?? ''}`.toLowerCase() }
+          words: `${c.title} ${where} ${spaced(c.component)} ${c.types.map(typeText).join(" ")} ${c.id ?? ''}`.toLowerCase() }
       }),
     ].reduce<Item[]>((out, i) => {
       // one row per chart: a chart drawn under two titles (a variant's longer one) or twice on a page reads as one;
       // the row keeps the fuller title and is found by either
-      const same = out.findIndex((j) => j.key === i.key || (i.kind === 'chart' && j.kind === 'chart' && j.tab === i.tab && j.meeting === i.meeting && j.label === i.label && sameComponent.get(j.key) === sameComponent.get(i.key)))
+      const same = out.findIndex((j) => j.key === i.key || (i.kind === 'chart' && j.kind === 'chart' && j.tab === i.tab && j.page === i.page && j.meeting === i.meeting && j.label === i.label && sameComponent.get(j.key) === sameComponent.get(i.key)))
       if (same < 0) out.push(i)
-      else if (i.desc.length > out[same].desc.length) out[same] = { ...i, words: `${i.words} ${out[same].words}` }
-      else out[same] = { ...out[same], words: `${out[same].words} ${i.words}` }
+      else {
+        const other = out[same]
+        out[same] = { ...(i.desc.length>other.desc.length ? i : other),
+          words: other.words+' '+i.words, types: [...new Set([...(other.types ?? []),...(i.types ?? [])])] }
+      }
       return out
     }, [])
   }, [nav])
@@ -130,8 +148,19 @@ function Palette({ onClose }: { onClose: () => void }) {
     ? new RegExp(`(${[...terms].sort((a, b) => b.length - a.length).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi')
     : null, [terms])
 
-  const { sections, total, chartsFound } = useMemo(() => {
-    if (!terms.length) {
+  const types = useMemo(()=>{
+    const counts = new Map<string,number>()
+    for (const i of items) {
+      if (i.kind!=='chart' || !terms.every(t=>i.words.includes(t))) continue
+      for (const type of i.types ?? []) counts.set(type,(counts.get(type) ?? 0)+1)
+    }
+    // A type query should offer the matching encoding before related ones in a mixed figure.
+    const rows = [...counts].sort(([a],[b])=>a.localeCompare(b))
+    const matching = rows.filter(([type])=>terms.every(t=>typeText(type).includes(t)))
+    return matching.length ? matching : rows
+  },[items,terms])
+  const { sections, total } = useMemo(() => {
+    if (!terms.length && !selected) {
       const byKey = new Map(items.map((i) => [i.key, i]))
       const groups = new Map<string, Item[]>()
       for (const i of items.filter((x) => x.kind === 'tab')) {
@@ -145,7 +174,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         ...order.map((g) => ({ name: g, items: groups.get(g)!.sort((a, b) => Number(b.tab === 'investigations') - Number(a.tab === 'investigations')) })),
         { name: 'Meetings', items: items.filter((i) => i.kind === 'meeting') },
       ].filter((s) => s.items.length)
-      return { sections: out, total: 0, chartsFound: 0 }
+      return { sections: out, total: 0 }
     }
     const phrase = terms.join(' ')
     // every word must match; then labels that are the query, start with it, or hold every word come first
@@ -153,7 +182,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       const l = i.label.toLowerCase()
       return l === phrase ? 4 : l.startsWith(phrase) ? 3 : terms.every((t) => l.includes(t)) ? (terms.some((t) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(l)) ? 2 : 1.5) : 0
     }
-    const found = items.filter((i) => terms.every((t) => i.words.includes(t)))
+    const found = items.filter((i) => (!selected || i.types?.includes(selected)) && terms.every((t) => i.words.includes(t)))
       .map((i, k) => ({ i, k, s: score(i) })).sort((a, b) => b.s - a.s || a.k - b.k)
     const of = (kind: Kind) => found.filter((x) => x.i.kind === kind)
     const charts = of('chart')
@@ -163,16 +192,15 @@ function Palette({ onClose }: { onClose: () => void }) {
       sections: [
         { name: 'Tabs', found: of('tab') },
         { name: 'Meetings', found: of('meeting') },
-        { name: 'Charts', found: charts.slice(0, MAX_CHARTS) },
+        { name: 'Charts', found: charts },
       ].filter((x) => x.found.length).sort((a, b) => b.found[0].s - a.found[0].s)
         .map((x) => ({ name: x.name, items: x.found.map((f) => f.i) })),
       total: found.length,
-      chartsFound: charts.length,
     }
-  }, [items, terms, recent, groupOf])
+  }, [items, terms, recent, groupOf, selected])
   const flat = useMemo(() => sections.flatMap((s) => s.items), [sections])
 
-  useEffect(() => { setActive(0); list.current?.scrollTo({ top: 0 }) }, [q])
+  useEffect(() => { setActive(0); list.current?.scrollTo({ top: 0 }) }, [q,browse,selected])
   useEffect(() => { list.current?.querySelector('.palette-item.active')?.scrollIntoView({ block: 'nearest' }) }, [active])
   const choose = (i?: Item) => {
     if (!i) return
@@ -180,49 +208,63 @@ function Palette({ onClose }: { onClose: () => void }) {
     onClose()
     nav.goTo(i)
   }
-  const move = (by: number) => setActive((a) => flat.length ? (a + by + flat.length) % flat.length : 0)
+  const length = directory ? types.length : flat.length
+  const move = (by:number) => setActive(a=>length ? (a+by+length)%length : 0)
+  const selectType = (v:string) => {
+    setSelected(v)
+    input.current?.focus()
+  }
 
-  const shownCharts = Math.min(chartsFound, MAX_CHARTS)
-  const status = !terms.length
-    ? `${CHARTS.filter((c) => nav.tabs.some((t) => t.key === c.tab)).length} charts to search`
+  const status = directory ? types.length+' chart types' : !terms.length && !selected
+    ? `${items.filter(i=>i.kind==='chart').length} charts to search`
     : !total ? 'No results'
-      : chartsFound > shownCharts ? `${total} results · first ${shownCharts} charts shown`
         : `${total} result${total === 1 ? '' : 's'}`
   let n = -1
   return (
     <Dialog onClose={onClose} backdropClassName="export-backdrop palette-backdrop" className="palette" label="Search the gallery" initialFocus={input}>
         <div className="palette-bar">
           <span className="palette-icon" aria-hidden><SearchIcon /></span>
-          <input ref={input} className="palette-input" type="text" placeholder="Search tabs, meetings and charts" value={q}
+          <input ref={input} className="palette-input" type="text" aria-label="Search the gallery" placeholder={directory ? 'Find a type, topic or page' : selected ? 'Search within '+selected.toLowerCase() : 'Search tabs, meetings and charts'} value={q}
             role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list"
-            aria-activedescendant={flat.length ? `palette-opt-${active}` : undefined}
+            aria-activedescendant={length ? `palette-opt-${active}` : undefined}
             autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} enterKeyHint="go"
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') { e.preventDefault(); move(1) }
               else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1) }
-              else if (e.key === 'Enter') { e.preventDefault(); choose(flat[active]) }
+              else if (e.key === 'Enter') { e.preventDefault(); if (directory) selectType(types[active]?.[0] ?? ''); else choose(flat[active]) }
             }} />
           <button type="button" className="palette-close" onClick={onClose} aria-label="Close search" title="Close (Esc)">Esc</button>
         </div>
+        <div className="palette-filter">
+          <Segmented label="Browse" options={['All','Chart types']} value={browse?'Chart types':'All'}
+            onChange={v=>{ setBrowse(v==='Chart types'); selectType('') }}/>
+          {selected && <button className="btn quiet" type="button" onClick={()=>selectType('')} aria-label="Back to all chart types">{selected} ×</button>}
+        </div>
         <div ref={list} id="palette-list" className="palette-list" role="listbox" aria-label="Results">
-          {sections.map((s) => (
+          {directory && <div className="palette-types">{types.map(([type,count],k)=>
+            <button key={type} type="button" id={`palette-opt-${k}`} role="option" tabIndex={-1} aria-selected={k===active}
+              onMouseMove={()=>setActive(k)} onClick={()=>selectType(type)}
+              className={'palette-item'+(k===active?' active':'')}>
+              <ChartTypeIcon type={type} /><span><Hit text={type} re={re} /></span><span>{count}</span>
+            </button>)}</div>}
+          {!directory && sections.map((s) => (
             <div key={s.name} role="group" aria-label={s.name} className="palette-section">
-              <div className="palette-head" aria-hidden>{s.name}{s.name === 'Charts' && chartsFound > s.items.length && <span className="palette-head-note">first {s.items.length} of {chartsFound}</span>}</div>
+              <div className="palette-head" aria-hidden>{s.name}</div>
               {s.items.map((i) => {
                 const k = ++n
                 return (
                   <button key={`${s.name}:${i.key}`} id={`palette-opt-${k}`} type="button" role="option" aria-selected={k === active} tabIndex={-1}
                     className={`palette-item${k === active ? ' active' : ''}`} onMouseMove={() => { if (k !== active) setActive(k) }} onClick={() => choose(i)}>
                     <span className="palette-label"><Hit text={i.label} re={re} /></span>
-                    {i.desc && <span className="palette-desc"><Hit text={i.desc} re={re} /></span>}
-                    {i.where && <span className="palette-where"><Hit text={i.where} re={re} /></span>}
+                    {i.kind==='chart' ? <span className="palette-location"><Hit text={i.where ?? ''} re={re}/> · <Hit text={i.types?.join(' / ') ?? ''} re={re}/></span>
+                      : i.desc && <span className="palette-desc"><Hit text={i.desc} re={re} /></span>}
                   </button>
                 )
               })}
             </div>
           ))}
-          {!flat.length && <p className="palette-empty">Nothing matches “{q.trim()}”. Try a chart type (hexbin, ridgeline), a measurement (humidity, EC) or a page name.</p>}
+          {!length && <p className="palette-empty">Nothing matches “{q.trim()}”. Try a chart type (hexbin, ridgeline), a measurement (humidity, EC) or a page name.</p>}
         </div>
         <div className="palette-foot">
           <span className="palette-count" aria-live="polite">{status}</span>
