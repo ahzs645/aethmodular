@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { CUT, P, data, factors, lossAt, modelDepth, projection, sampleAir, screens, soot, flameResponse } from './hipsPaper.ts'
+import { screenLight, WHITE_ALPHA, twoZoneInverse } from './hipsPattern.ts'
+import { ols } from './stats.ts'
+import { linearise, opticalDepth } from './hipsLinearise.ts'
+
+const close = (x,y,eps = 1e-5) => assert.ok(Math.abs(x-y)<eps, x + ' ≠ ' + y)
+test('two filters exposed to identical air recover the original only in the uniform limit', () => {
+  for (const v of [1.8, 7.2, 12]) {
+    const f = sampleAir(60,v)
+    close(f.tau,opticalDepth(f.reported,v))
+    close(linearise(f.tau,P),f.L)
+    close(sampleAir(60,v,'Uniform').reported,60)
+    close(f.transmission,Math.exp(-f.tau))
+  }
+  assert.ok(sampleAir(60,1.8).reported > sampleAir(60,7.2).reported)
+})
+test('the 17 IMPROVE medians cover the paper population and curves diverge outside support', () => {
+  assert.equal(data.medians.length,17)
+  assert.equal(data.medians.reduce((sum,d)=>sum+d.n,0),347936)
+  const h=data.fits.find(f=>f.id==='hyper'), g=data.fits.find(f=>f.id==='gamma')
+  assert.ok(modelDepth(h,500)<P && modelDepth(g,500)>P)
+  close(h.heavy,.244701)
+  close(g.heavy,.24294)
+})
+test('interpolation on each original scale independently reproduces all five point estimates', () => {
+  for (const [k,v] of Object.entries(data.loss)) {
+    close(lossAt(k,CUT),v.at45)
+    assert.ok(v.lo < v.at45 && v.hi > v.at45)
+    for(let i=20;i<=80;i++) assert.ok(Number.isFinite(lossAt(k,i/100)))
+  }
+  assert.equal(lossAt('csn',.1),null)
+  close(lossAt('csn',.45),14.215357)
+  close(lossAt('prev',.45),20.143726)
+})
+test('continuous rule joins the measured scale and invalid inverses do not return plausible values', () => {
+  close(factors(CUT).excess,1)
+  close(factors(CUT).step,1)
+  close(factors(CUT+1e-7).excess,1)
+  close(factors(CUT+1e-7).step,1.248675,.0001)
+  for(const v of [P,3]) assert.ok(Object.values(factors(v)).every(Number.isNaN))
+})
+test('fixed populations and the later-month contrast stay distinct', () => {
+  const common=data.periods.filter(d=>d.group==='same sites')
+  assert.deepEqual(common.map(d=>d.sites),[153,153])
+  close(common[1].loss-common[0].loss,15.042761)
+  assert.equal(data.contrast.n,482)
+  for(const r of data.transfer) close(r.diff,r.error-data.transfer[0].error)
+  assert.ok(data.transfer[1].lo<0 && data.transfer[1].hi>0)
+})
+test('all six volume trials use the historical sample size and an ordered count grid', () => {
+  assert.equal(data.trial.length,6)
+  for (const site of data.trial) for (const s of site.scenarios) {
+    assert.equal(s.counts.length,151)
+    s.counts.forEach((n,i) => assert.ok(n>=0 && n<=site.n && (!i || n>=s.counts[i-1])))
+    assert.throws(()=>projection(s,.475))
+  }
+  const addis=data.trial.find(s=>s.code==='ETAD').scenarios[1]
+  assert.equal(projection(addis,2.5).above,124)
+  assert.equal(projection(addis,1.35).above,24)
+  close(projection(addis,1.35).target,1.348803)
+  const delhi=data.trial.find(s=>s.code==='INDH')
+  assert.equal(projection(delhi.scenarios[1],1.8).above,47)
+})
+
+
+test('mesh settings reproduce the two-volume example and conserve mean optical load', () => {
+  const model = { h: screens.IMPROVE.open / 100, alpha: WHITE_ALPHA }
+  const a = sampleAir(60,1.8,model), b = sampleAir(60,7.2,model)
+  close(a.reported,56.10272)
+  close(b.reported,44.22023)
+  close(100*(1-b.reported/a.reported),21.17989)
+  for (const h of [.1, .9, ...Object.values(screens).map(s=>s.open/100)]) {
+    for (const alpha of [1,10,100]) for (const v of [1.8,7.2,12]) {
+      const f = sampleAir(140,v,{h,alpha})
+      const { opening, support } = screenLight(f.L,alpha,h)
+      close(Math.log(opening), alpha*Math.log(support),1e-10)
+      close(-h*Math.log(opening)-(1-h)*Math.log(support), f.L,1e-10)
+      close(h*opening+(1-h)*support, f.transmission,1e-10)
+      close(twoZoneInverse(f.tau,alpha,h),f.L,1e-10)
+      if(alpha===1) close(f.reported,140)
+      else assert.ok(f.reported < 140)
+    }
+  }
+})
+
+
+test('Jeronimo calibration uses all 12 paired laboratory rows and preserves the units', () => {
+  const {pairs, fit} = soot
+  assert.equal(pairs.length, 12)
+  assert.equal(new Set(pairs.map(r=>r.id)).size, 12)
+  assert.ok(pairs.every((r,i)=>r.tau>0 && r.ec>0 && (!i || r.ec>pairs[i-1].ec)))
+  const row = pairs.at(-1)
+  assert.equal(row.id,'0911-03')
+  close(row.ec,24.434890991,1e-10)
+  close(row.tau,2.5604349,1e-10)
+  close(100*row.tau/row.ec,10.478602)
+  assert.equal(pairs.filter(r=>r.tau>P).length,1)
+  const slope = ols(pairs.map(r=>Math.log(r.ec)),pairs.map(r=>Math.log(r.tau))).slope
+  close(slope,fit.slope,1e-10)
+  assert.ok(fit.lo95<slope && fit.hi95>slope && fit.hi95<1)
+  assert.equal(fit.replicates,4000)
+})
+
+test('soot field comparison changes the bend only and mesh uses its own settings', () => {
+  const {ec,tau} = soot.pairs.at(-1)
+  const s = flameResponse(ec)
+  close(s.fitted,2.519743)
+  close(s.compare,1.243430)
+  close(100*(1-s.compare/tau),51.436759)
+  close(linearise(s.compare,P),linearise(s.fitted,soot.fit.p),1e-10)
+  const uniform = flameResponse(ec,{alpha:1,h:.638})
+  close(uniform.compare, s.L)
+  const mesh = flameResponse(ec,{alpha:10,h:.638})
+  close(mesh.fitted, s.fitted)
+  close(twoZoneInverse(mesh.compare,10,.638),s.L)
+})

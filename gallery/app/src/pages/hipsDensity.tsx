@@ -1,4 +1,3 @@
-import type { ScatterScales } from '@/components/ScatterPlot'
 import { useExport } from '@/lib/data'
 import { fmt } from '@/lib/format'
 import { RESEARCH_SERIES } from '@/lib/palettes'
@@ -49,7 +48,7 @@ export const fitLabel = (f: Pick<SingleFilterFit, 'from_ug' | 'residual'>) =>
 
 /** the grid's cells as rectangles in plot pixels, shaded by log count; drawn under the points and curves */
 export function DensityCells({ grid, x, y, color = DENSITY_COLOR }: {
-  grid: DensityGrid; x: ScatterScales['x']; y: ScatterScales['y']; color?: string
+  grid: DensityGrid; x: (v: number) => number; y: (v: number) => number; color?: string
 }) {
   const top = Math.log1p(grid.max)
   const w = Math.abs(x(grid.x.lower + grid.x.step) - x(grid.x.lower)), h = Math.abs(y(grid.y.lower + grid.y.step) - y(grid.y.lower))

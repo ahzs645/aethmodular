@@ -87,16 +87,10 @@ function checkSteps(kind: FigureEquation, mode: string): Step[] {
   return loadingSteps(kind === 'hips-volume')
 }
 
-export default function FigureEquations({ kind, settings }: { kind: FigureEquation; settings: Record<string, string> }) {
+export function EquationSteps({ context, steps }: { context: string; steps: Step[] }) {
   const [view, change] = useState('Equations')
-  const [tau, setTau] = useState(0.95)
-  const replay = kind === 'hips-volume'
-  const steps = checkSteps(kind, settings.mode ?? 'Pooled')
-  const ceiling = IMPROVE_CEILINGS.find(c => c.tau_inf.toFixed(2) === settings.ceiling?.split(' ')[0])?.tau_inf
-  const volume = settings.volume === 'As sampled' ? 7.2 : parseFloat(settings.volume)
-  const context = [settings.outcome, settings.calendar, settings.mode, settings.cohort, settings.city, settings.model, settings.measure, settings.group, settings.factor, settings.target, settings.volume, settings.ceiling].filter(Boolean)
   return <>
-    <div className="eq-context">{context.join(' · ')}</div>
+    <div className="eq-context">{context}</div>
     <div className="eq-options"><Segmented label="View" value={view} options={['Equations', 'Unit flow']} onChange={change} /></div>
     <div className="eq-steps">
       {steps.map(([label, tex, text, flow], i) => <div className="eq-step" key={label}>
@@ -106,6 +100,18 @@ export default function FigureEquations({ kind, settings }: { kind: FigureEquati
         {view === 'Unit flow' && <div className="eq-result">{flow}</div>}
       </div>)}
     </div>
+  </>
+}
+
+export default function FigureEquations({ kind, settings }: { kind: FigureEquation; settings: Record<string, string> }) {
+  const [tau, setTau] = useState(0.95)
+  const replay = kind === 'hips-volume'
+  const steps = checkSteps(kind, settings.mode ?? 'Pooled')
+  const ceiling = IMPROVE_CEILINGS.find(c => c.tau_inf.toFixed(2) === settings.ceiling?.split(' ')[0])?.tau_inf
+  const volume = settings.volume === 'As sampled' ? 7.2 : parseFloat(settings.volume)
+  const context = [settings.outcome, settings.calendar, settings.mode, settings.cohort, settings.city, settings.model, settings.measure, settings.group, settings.factor, settings.target, settings.volume, settings.ceiling].filter(Boolean)
+  return <>
+    <EquationSteps context={context.join(' · ')} steps={steps} />
     {ceiling != null && kind !== 'volume-limit' && <div className="eq-inputs">
       <div className="eq-input"><span>Example measured τ</span><ScrubField label="Example measured τ" min={0} max={3} value={tau} width={108} step={0.01}
         format={v => v.toFixed(2)} onChange={setTau} /></div>

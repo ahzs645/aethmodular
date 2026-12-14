@@ -25,10 +25,15 @@ export const WHITE_ALPHA = 10
 export const FULL_ALPHA = 1e9
 
 export const omega = (alpha: number, h: number) => 1 + (alpha - 1) * h
+/** Local light fractions at fixed mean load, before HIPS averages across the two zones. */
+export function screenLight(x: number, alpha: number, h: number) {
+  const w = omega(alpha, h)
+  return { opening: Math.exp((-alpha * x) / w), support: Math.exp(-x / w) }
+}
 /** the optical depth HIPS reports for a two-zone deposit of mean density x */
 export function twoZone(x: number, alpha: number, h: number = IMPROVE_HOLES): number {
-  const w = omega(alpha, h)
-  return -Math.log(h * Math.exp((-alpha * x) / w) + (1 - h) * Math.exp(-x / w))
+  const { opening, support } = screenLight(x, alpha, h)
+  return -Math.log(h * opening + (1 - h) * support)
 }
 /**
  * The inverse of twoZone, exactly: the mean density x a two-zone deposit needs to read τ. Written as

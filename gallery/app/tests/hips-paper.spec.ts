@@ -1,0 +1,218 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const url = (process.env.GALLERY_URL ?? '/') + '#tab=hips-loading&xp=hips-paper'
+const chapter = (page: Page, id: string) => page.locator('#hp-' + id)
+const radio = (page: Page, id: string, name: string) => chapter(page,id).getByRole('radio',{name,exact:true}).click()
+async function select(page: Page, id: string, name: string) {
+  await chapter(page,id).getByRole('combobox').click()
+  await page.getByRole('option').filter({hasText:name}).click()
+}
+
+test('paper controls keep model, measurements and predictions distinct across reloads', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.goto(url)
+  await expect(page.locator('.hips-paper section.panel')).toHaveCount(9)
+  await radio(page,'air','Clumped')
+  await expect(chapter(page,'air')).toContainText('26.3% lower')
+  await radio(page,'air','Uniform')
+  await expect(chapter(page,'air')).toContainText('same reading')
+  await radio(page,'bend','Extrapolate')
+  await radio(page,'bend','≥20 µg')
+  await expect(chapter(page,'bend')).toContainText('0.2429')
+  await expect(chapter(page,'flag')).toContainText('14.2%')
+  await select(page,'flag','HIPS itself')
+  await expect(chapter(page,'flag')).toContainText('7.5%')
+  await expect(chapter(page,'time')).toContainText('+15.0 percentage points')
+  await radio(page,'time','All areas')
+  await expect(chapter(page,'time')).toContainText('+12.2 percentage points')
+  await radio(page,'check','UV–Vis')
+  await expect(chapter(page,'check')).toContainText('0.357')
+  await radio(page,'rules','Reported only')
+  await expect(chapter(page,'rules')).toContainText('2,223 common filters')
+  await radio(page,'test','FTIR EC')
+  await expect(chapter(page,'test')).toContainText('6.4%')
+  await expect(chapter(page,'trial')).toContainText('124 of 233')
+  await chapter(page,'trial').getByRole('button',{name:'Try nearest'}).click()
+  await expect(chapter(page,'trial')).toContainText('24 of 233')
+  await select(page,'trial','Delhi')
+  await expect(chapter(page,'trial')).toContainText('30 of 145')
+  await page.reload()
+  await expect(chapter(page,'trial')).toContainText('30 of 145')
+  await expect(chapter(page,'air')).toContainText('same reading')
+  expect(errors).toEqual([])
+})
+
+test('trial hovers identify the displayed point and all nine unit views render on mobile', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.goto((process.env.GALLERY_URL ?? '/') + '?paper.reading=2.50#tab=hips-loading&xp=hips-paper')
+  await expect(chapter(page,'rules')).toContainText('No finite positive inverse')
+  const point = chapter(page,'trial').locator('svg circle[r="5"]').first()
+  await point.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}))
+  const bounds = (await point.boundingBox())!
+  await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2)
+  await expect(page.locator('.tooltip')).toContainText('124 of 233')
+  await page.setViewportSize({width:390,height:844})
+  const modal = page.getByRole('dialog',{name:'Chart equations'})
+  for(const id of ['air','bend','soot','flag','time','check','rules','test','trial']) {
+    const frame = chapter(page,id)
+    await frame.getByRole('button',{name:'Equations'}).click()
+    await modal.getByRole('radio',{name:'Unit flow'}).click()
+    const count = id === 'air' || id === 'soot' ? 5 : id === 'check' ? 2 : 3
+    await expect(modal.locator('.eq-result')).toHaveCount(count)
+    await expect(modal.locator('.eq-math .katex')).toHaveCount(count)
+    await expect(modal.locator('.tex-source,.katex-error')).toHaveCount(0)
+    await modal.getByRole('button',{name:'Close'}).click()
+    await expect.poll(() => frame.evaluate(e => e.scrollWidth - e.clientWidth)).toBe(0)
+  }
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  expect(errors).toEqual([])
+})
+
+
+test('Warren mesh uses the selected geometry, transmits the right light and preserves physics in dark mode', async ({ page }) => {
+  await page.goto(url)
+  const air = chapter(page,'air')
+  const disc = air.locator('canvas').last()
+  const theme = (name:string) => page.locator('.hp-cover').getByRole('radio',{name,exact:true}).click()
+  const zone = (name:string) => air.getByRole('slider',{name,exact:true})
+  const pixels = () => disc.evaluate(el => {
+    const canvas = el as HTMLCanvasElement
+    const rgba = canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data
+    let min = 255, max = 0, sum = 0
+    for(let i=0;i<rgba.length;i+=4) {
+      min = Math.min(min,rgba[i])
+      max = Math.max(max,rgba[i])
+      sum += rgba[i]
+    }
+    return [min,max,sum/(canvas.width*canvas.height*249)]
+  })
+  await expect(air).toContainText('21.2% lower')
+  await expect(air).toContainText('74.4%')
+  const bright = await pixels()
+  expect(bright.slice(0,2)).toEqual([41,208])
+  expect(bright[2]).toBeCloseTo(.406,1)
+  const point = air.locator('svg circle[r="5"]').last()
+  await point.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+  const box = (await point.boundingBox())!
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
+  await expect(page.locator('.tooltip')).toContainText('44.22 Mm⁻¹')
+  await theme('Dark')
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
+  expect(await pixels()).toEqual(bright)
+  await radio(page,'air','Whole filter')
+  await expect(air).toContainText('21.2% lower')
+  await radio(page,'air','CSN')
+  await expect(air).toContainText('34.5% lower')
+  await radio(page,'air','SPARTAN')
+  await expect(air).toContainText('11.4% lower')
+  await zone('Open area').press('ArrowRight')
+  await expect(air).toContainText('Custom open area')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
+  await expect(zone('Open area')).toHaveAttribute('aria-valuenow','81.1')
+  await expect(air).toContainText('square grid')
+  await zone('Contrast α').press('Home')
+  await expect(air).toContainText('same reading')
+  await expect.poll(async()=>{const [a,b]=await pixels(); return b-a}).toBe(0)
+  await air.getByRole('button',{name:'Reset example'}).click()
+  await expect(air).toContainText('21.2% lower')
+  await expect.poll(pixels).toEqual(bright)
+  await theme('System')
+  for (const colorScheme of ['light','dark'] as const) {
+    await page.emulateMedia({colorScheme})
+    await expect(page.locator('html')).toHaveAttribute('data-theme',colorScheme)
+  }
+  await theme('Light')
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light')
+})
+
+
+test('compare the chosen screen with IMPROVE without changing the fitted holdout scores', async ({page}) => {
+  await page.goto(url)
+  const air = chapter(page,'air'), bend = chapter(page,'bend')
+  const original = await bend.locator('.hp-aside').innerText()
+  await air.getByRole('button',{name:/Compare this mesh/}).click()
+  const note = bend.locator('.hp-compare-note')
+  await expect(note).toContainText('τ = 1.071')
+  await expect(note).toContainText('0.891')
+  await expect(note).toContainText('1.016')
+  await bend.getByRole('button',{name:/Adjust mesh/}).click()
+  await radio(page,'air','SPARTAN')
+  await expect(note).toContainText('τ = 1.305')
+  await page.reload()
+  await expect(note).toContainText('SPARTAN')
+  await expect(note).toContainText('τ = 1.305')
+  expect(await bend.locator('.hp-aside').innerText()).toBe(original)
+  await page.setViewportSize({width:390,height:844})
+  await bend.getByRole('button',{name:'Equations'}).click()
+  const dialog = page.getByRole('dialog',{name:'Chart equations'})
+  await dialog.getByRole('radio',{name:'Unit flow'}).click()
+  await expect(dialog.locator('.eq-result')).toHaveCount(4)
+  await expect(dialog).toContainText('τ = 1.305')
+  await expect(dialog.locator('.katex-error,.tex-source')).toHaveCount(0)
+  await dialog.getByRole('button',{name:'Close'}).click()
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390)
+  await air.getByRole('button',{name:'Reset example'}).click()
+  await expect(note).toHaveCount(0)
+})
+
+
+if (!process.env.GALLERY_URL) test('the investigations gallery opens the paper from its area card', async ({page}) => {
+  await page.goto('/?investigations.view=areas#tab=investigations')
+  await page.locator('.area-card').getByRole('button',{name:'HIPS paper',exact:true}).click()
+  await expect(page).toHaveURL(/tab=hips-loading.*xp=hips-paper/)
+  await expect(chapter(page,'air')).toContainText('Warren mesh')
+})
+
+
+test('flame-soot dots, matched-slope estimates, chapter links and unit flow agree', async ({page}) => {
+  await page.goto(url)
+  const lab = chapter(page,'soot')
+  await page.getByRole('navigation',{name:'Paper chapters'}).getByRole('button',{name:/Flame soot/}).click()
+  await expect(lab.locator('.hp-aside')).toContainText('Pair 12 of 12 · 0911-03')
+  await expect(lab.locator('.hp-aside')).toContainText('1.243')
+  await expect(lab.locator('.hp-apparatus')).toContainText('24.435 µg/cm²')
+  const dots = lab.locator('svg circle[r="5"]')
+  await expect(dots).toHaveCount(12)
+  await dots.first().evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}))
+  const b = (await dots.first().boundingBox())!
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2)
+  await expect(page.locator('.tooltip')).toContainText('0911-15')
+  await expect(page.locator('.tooltip')).toContainText('PTFE τ 0.208')
+  await page.mouse.down()
+  await page.mouse.up()
+  await expect(lab.locator('.hp-aside')).toContainText('Pair 1 of 12 · 0911-15')
+  await radio(page,'soot','Per unit EC')
+  await expect(lab.locator('.hp-aside')).toContainText('11.51 m²/g')
+  await radio(page,'air','SPARTAN')
+  await radio(page,'soot','Warren mesh')
+  await expect(lab).toContainText('Mesh · 81.0% open')
+  await page.reload()
+  await expect(lab.locator('.hp-aside')).toContainText('11.51 m²/g')
+  await expect(lab).toContainText('Mesh · 81.0% open')
+  await lab.getByRole('button',{name:'Equations'}).click()
+  const dialog = page.getByRole('dialog',{name:'Chart equations'})
+  await dialog.getByRole('radio',{name:'Unit flow'}).click()
+  await expect(dialog).toContainText('11.51 m²/g')
+  await expect(dialog).toContainText('0.964')
+  await expect(dialog.locator('.katex-error,.tex-source')).toHaveCount(0)
+  await dialog.getByRole('button',{name:'Close'}).click()
+  await lab.getByRole('slider',{name:'Pair by EC'}).press('End')
+  await expect(lab.locator('.hp-aside')).toContainText('10.48 m²/g')
+  await lab.locator('summary').click()
+  await expect(lab.locator('a').first()).toHaveAttribute('href','https://doi.org/10.17632/8krwmzjjrp.1')
+})
+
+test('clumped example and flame-soot chart open directly from share links',async ({page})=>{
+  const base = process.env.GALLERY_URL ?? '/'
+  await page.goto(base+'?paper.deposit=Clumped#tab=hips-loading&xp=hips-paper')
+  const air = chapter(page,'air')
+  await expect(air).toContainText('26.3% lower')
+  await expect(air.locator('.hp-filter').first()).toContainText('52.8')
+  await expect(air.locator('.hp-filter').last()).toContainText('38.9')
+  await page.goto(base+'?focus=hp-soot#tab=hips-loading&xp=hips-paper')
+  await expect(chapter(page,'soot')).toHaveClass(/focused/)
+  await expect(chapter(page,'soot')).toContainText('51.4% below')
+})

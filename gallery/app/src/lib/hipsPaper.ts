@@ -1,0 +1,70 @@
+import { bisectRight } from 'd3'
+import { CENTRAL_CEILING as P, correction, DEFAULT_PAST_TAU as CUT, DEPOSIT_AREA_CM2, linearise, opticalDepth, saturate } from './hipsLinearise.ts'
+import { IMPROVE_HOLES, twoZone } from './hipsPattern.ts'
+import soot from './flameSoot.json' with { type: 'json' }
+import data from './hipsPaperData.json' with { type: 'json' }
+
+export { data, P, CUT, soot }
+export type Order = keyof typeof data.loss
+export const area = DEPOSIT_AREA_CM2
+export const orders: Record<Order, string> = {
+  prev: 'Previous TOR', csn: 'CSN pairs', neigh: 'Adjacent TOR', M: 'Same-day TOR', tau: 'HIPS itself',
+}
+
+// Only geometry changes between screen presets. The square grid is a photo-based
+// sensitivity scenario (Oxford et al., Fig. S7), not an instrument specification.
+export const screens = {
+  IMPROVE: { open: IMPROVE_HOLES * 100, pitch: .33 / Math.sqrt(2 * Math.sqrt(3) * IMPROVE_HOLES / Math.PI) },
+  CSN: { open: 28.3, pitch: .2 },
+  SPARTAN: { open: 81, pitch: null },
+}
+export type Screen = keyof typeof screens
+export type Deposit = 'Uniform' | 'Clumped' | { alpha: number; h: number }
+
+/** Ideal absorption per unit air stays fixed. Only the volume of the sample changes. */
+export function sampleAir(ideal: number, volume: number, deposit: Deposit = 'Clumped') {
+  const L = opticalDepth(ideal, volume)
+  const tau = deposit === 'Uniform' ? L : deposit === 'Clumped' ? saturate(L, P) : twoZone(L, deposit.alpha, deposit.h)
+  return { L, tau, reported: tau * 100 * area / volume, transmission: Math.exp(-tau) }
+}
+
+// The calibration x axis is EC per area on the paired quartz filter, not total mass.
+// Use the same initial slope for both scenarios, as in Fig. 3B of the draft.
+export function flameResponse(ec: number, mesh?: { h: number; alpha: number }) {
+  const L = soot.fit.a * ec
+  return {
+    L, fitted: saturate(L, soot.fit.p),
+    compare: mesh ? twoZone(L, mesh.alpha, mesh.h) : saturate(L, P),
+  }
+}
+
+export const modelDepth = (fit: typeof data.fits[number], mass: number) => {
+  const x = fit.a * mass
+  if (fit.id === 'gamma') return fit.shape * Math.log1p(x / fit.shape)
+  return fit.id === 'hyper' ? saturate(x, fit.shape) : x
+}
+
+// Match the paper's interpolation exactly. CSN interpolates the ratio before taking its reciprocal.
+const curves = Object.fromEntries(Object.entries(data.loss).map(([k, s]) => [k, [...s.points].sort((a,b) => a.x - b.x)]))
+export function lossAt(order: Order, tau: number): number | null {
+  const a = curves[order]
+  if (tau < a[0].x || tau > a[a.length - 1].x) return null
+  const i = bisectRight(a.map(d => d.x), tau)
+  const left = a[i-1], right = a[i]
+  if (!right || tau === left.x) return left.y
+  const f = (tau - left.x) / (right.x - left.x)
+  const y = (v: number) => order === 'csn' ? 1 / (1 - v / 100) : v
+  const interpolated = y(left.y) * (1 - f) + y(right.y) * f
+  return order === 'csn' ? 100 * (1 - 1 / interpolated) : interpolated
+}
+
+export function factors(tau: number) {
+  const full = correction(tau, P)
+  return { full, step: tau > CUT ? full : 1, excess: tau > CUT ? full / correction(CUT, P) : 1 }
+}
+
+export function projection(s: typeof data.trial[number]['scenarios'][number], volume: number) {
+  const i = Math.round(volume * 20) - 10
+  if (i < 0 || i >= s.counts.length || Math.abs((i+10)/20 - volume) > 1e-8) throw RangeError('Volume must be on the trial grid')
+  return { above: s.counts[i], depth: saturate(volume * s.q90, s.ceiling), target: linearise(CUT, s.ceiling) / s.q90 }
+}

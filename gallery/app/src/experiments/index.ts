@@ -28,6 +28,7 @@ export const EXPERIMENTS: Experiment[] = [
   { key: 'vibes-newton', area: 'vibes', label: 'VIBES solved to convergence', title: 'The v2 run next to 19 Oct: what the 155 premature optimizer stops change, and the independent checks at Addis' },
   { key: 'vibes-tool', area: 'vibes', label: 'VIBES on one spectrum', title: 'Run the converged VIBES baseline in your browser on any network scan or your own file, at a chosen rank and tau' },
   { key: 'spartan-curve', area: 'hips-loading', label: 'SPARTAN’s own HIPS curve', title: 'Loading or the air? Delhi’s run lengths, Addis against the aethalometer, the MAC at each ceiling, and the paired light/dark experiment (24 Nov)' },
+  { key: 'hips-paper', area: 'hips-loading', label: 'HIPS paper', title: 'Explore Warren White’s mesh effect, a flame-soot calibration, the 0.45 flag and paired sampling with IMPROVE and SPARTAN' },
   { key: 'ceiling-evidence', area: 'hips-loading', label: 'Which ceiling, and one per site?', title: 'Every HIPS ceiling estimate by what it is calibrated against, the Addis MAC each implies, and per-site ceilings from the aethalometers and FTIR EC (30 Nov)' },
   { key: 'alpha-tau', area: 'hips-loading', label: 'Warren’s alpha and our ceiling', title: 'White’s screen contrast α beside our ceiling τ∞, and whether IMPROVE’s dark filters are fire smoke (30 Nov)' },
   { key: 'filter-checks', area: 'hips-loading', label: 'Delhi placebo and filters above 1:1', title: 'Why FTIR EC per PM2.5 rises with Delhi run length, and whether filters above the 1:1 line are more than scatter (30 Nov)' },
