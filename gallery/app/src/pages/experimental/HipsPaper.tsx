@@ -5,6 +5,7 @@ import { BarRows } from '@/components/BarRows'
 import { ChartFrame, Segmented, Select, Toggle } from '@/components/ChartFrame'
 import { EquationSteps } from '@/components/FigureEquations'
 import { Key } from '@/components/Key'
+import { SearchIcon } from '@/components/Icons'
 import { Marker } from '@/components/RefLines'
 import { ScrubField } from '@/components/ScrubField'
 import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
@@ -83,9 +84,8 @@ function Air({ study }: { study: Study }) {
   const { kind, setKind, screen, setScreen, alpha, setAlpha, open, setCustom, h, setOverlay } = study
   const [volume, setVolume] = useNumber('volume', 7.2, 1.8, 12, .05)
   const [ideal, setIdeal] = useNumber('absorption', 60, 5, 140, 1)
-  // Follow the screen until the reader explicitly picks a scale for comparison.
-  const [zoom, setZoom] = useSearchParam<string>('paper.zoom', 'auto', ['auto','5× detail','Whole filter'])
-  const view = zoom === 'auto' ? (screen === 'SPARTAN' ? 'Whole filter' : '5× detail') : zoom
+  const [zoom, setZoom] = useSearchParam<'Whole filter' | '5× detail'>('paper.zoom', 'Whole filter', ['Whole filter','5× detail'] as const)
+  const detail = zoom === '5× detail'
   const [show, setShow] = useSearchParam<string>('paper.compare','Screen sizes',['Screen sizes','Deposits'])
   const mixed = study.model.clumps
   const mesh = kind === 'Warren mesh' || mixed
@@ -96,9 +96,9 @@ function Air({ study }: { study: Study }) {
   const gap = Math.max(0, 100 * (1 - b.reported/a.reported))
   const { opening, support } = screenLight(b.L, alpha, h, mixed ? P : Infinity)
   const light = pct(100 * b.transmission)
-  const filter = { ideal, deposit, screen, detail: view === '5× detail' }
+  const filter = { ideal, deposit, screen, detail }
   const reset = () => {
-    setVolume(7.2); setIdeal(60); setKind('Warren mesh'); setZoom('auto')
+    setVolume(7.2); setIdeal(60); setKind('Warren mesh'); setZoom('Whole filter')
     setScreen('IMPROVE'); setAlpha(WHITE_ALPHA); setCustom('preset'); setOverlay('off'); setShow('Screen sizes')
   }
   const point = (x: number, model: Deposit, name: string) => {
@@ -131,7 +131,11 @@ function Air({ study }: { study: Study }) {
     controls={<>
       <Segmented label="Screen" options={screenTypes} value={screen} optionLabel={s=>s} onChange={selectScreen} />
       <Segmented label="Deposit" options={depositTypes} value={kind} onChange={setKind} optionLabel={s=>s} />
-      <Segmented label="View" options={['Whole filter','5× detail']} value={view} onChange={setZoom} />
+      <button type="button" className={detail ? 'btn primary hp-zoom' : 'btn hp-zoom'} aria-pressed={detail}
+        title={detail ? 'Show all filters at 1×' : 'Enlarge all filters and photos to 5×'}
+        onClick={()=>setZoom(detail ? 'Whole filter' : '5× detail')}>
+        <SearchIcon /> 5× zoom
+      </button>
       <Field label="Second volume" value={volume} onChange={setVolume} unit="m³" range={[1.8,12,.05]} />
       <Field label="Air absorption" value={ideal} onChange={setIdeal} unit="Mm⁻¹" range={[5,140,1]} />
       {mesh && <>

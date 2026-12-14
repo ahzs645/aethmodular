@@ -4,7 +4,9 @@ import { Dialog } from '@/components/Dialog'
 import { fmt } from '@/lib/format'
 import { depositFor, depositTypes, fieldWidth, P, sampleAir, screens, type Deposit, type DepositKind, type Screen } from '@/lib/hipsPaper'
 import { clumpedDeposit, omega, screenLight, WHITE_ALPHA } from '@/lib/hipsPattern'
-import specimen from '@/assets/spartan-bibu-0017-1.jpg'
+import improvePhoto from '@/assets/improve-white-2023.jpg'
+import csnPhoto from '@/assets/csn-ptfe-epa-2022.jpg'
+import spartanPhoto from '@/assets/spartan-bibu-0017-1.jpg'
 
 export const screenTypes = Object.keys(screens) as Screen[]
 export const shade = (t: number) => 'rgb(' + [249,251,247].map(v => Math.round(v*t)).join(',') + ')'
@@ -109,72 +111,100 @@ export function Filter({ volume, ideal, deposit, ...view }: View & Sample & { de
   </div>
 }
 
-// Unmodified 1417 × 944 JPEG embedded in Oxford et al. (2026), supplement
-// p. 12, Fig. S7, CC BY 4.0. The viewport is centred on the deposit at
-// (631.4,501.2) px. Its diameter is ~130 px. No synthetic detail is added.
-function Photo({ showField }: { showField:boolean }) {
+// Original JPEGs from the linked sources. The circular thumbnails use pixel
+// coordinates on each photograph. The crops have no common physical calibration.
+const whiteSlides = 'https://improvevisibility.org/docs/IMPROVE%20Steering%20Committee%20Meetings/Fall%202023_Kalispell%20MT/06-HIPS-Update-White.pdf'
+const photos = {
+  IMPROVE: {
+    src:improvePhoto, width:842, height:817, cx:422, cy:415, diameter:720,
+    title:'IMPROVE · PTFE deposit', credit:'White (2023)',
+    alt:'A dark circular deposit with staggered dots across the surface of a white IMPROVE filter.',
+    note:<>The lighter spaces between the dots follow the filter support. White’s <a href={whiteSlides+'#page=4'}>three close-ups on slide 4</a> show how the pattern varies with absorptance. The screen model uses an estimated 0.39 mm pitch.</>,
+    source:<a href={whiteSlides+'#page=1'}>Warren H. White, IMPROVE Steering Committee, 2023, slide 1</a>,
+  },
+  CSN: {
+    src:csnPhoto, width:299, height:277, cx:149, cy:130, diameter:218,
+    title:'CSN · 47 mm PTFE filter', credit:'US EPA (2022)',
+    alt:'CSN PTFE filter in a clear dish with an identifier near the edge of the membrane.',
+    note:<>The EPA presentation identifies this as the 47 mm PTFE filter used in the Met One SASS or SuperSASS. The photograph shows the filter type. It cannot resolve the roughly 0.20 mm spacing. The standard CSN exposed area is 11.86 cm². The models hold the area at 3.53 cm².</>,
+    source:<a href="https://www.epa.gov/system/files/documents/2022-10/beaver_melinda_2.pdf#page=3">Melinda Beaver and Doug Jager, US EPA, CSN Updates and Overview, 2022, slide 3</a>,
+  },
+  SPARTAN: {
+    src:spartanPhoto, width:1417, height:944, cx:631.4, cy:501.2, diameter:130,
+    title:'SPARTAN · BIBU-0017-1', credit:'Oxford et al. (2026)',
+    alt:'SPARTAN filter from Bujumbura with a square grid across the deposit on a calibrated background.',
+    note:<>The grid on this Bujumbura filter repeats about every 9.5 pixels across a deposit about 130 pixels wide. This gives roughly 1.5–1.6 mm between lines for a 19.9–21.2 mm deposit. The spacing in Addis Ababa remains unverified.</>,
+    source:<><a href="https://doi.org/10.5194/amt-19-7933-2026-supplement">Oxford et al. (2026), Fig. S7</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></>,
+  },
+} satisfies Record<Screen, unknown>
+
+function Photo({ screen, detail }: View) {
   const [open,setOpen] = useState(false)
+  const photo = photos[screen]
+  const { width, height, cx, cy, diameter } = photo
   return <>
-    <button type="button" className="hp-specimen" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
+    <button type="button" className="hp-specimen" aria-label={'View '+screen+' photo'} aria-haspopup="dialog" onClick={()=>setOpen(true)}>
       <span className="hp-photo">
-        <img alt="" src={specimen} style={{width:100*1417/130+'%'}} />
-        {showField && <span className="hp-photo-field" aria-hidden="true" />}
+        <img alt="" src={photo.src} style={{
+          width:100*width/diameter*(detail ? 5 : 1)+'%',
+          transform:'translate(-'+100*cx/width+'%, -'+100*cy/height+'%)',
+        }} />
       </span>
-      <b>SPARTAN photo</b>
-      <span>Whole deposit · View photo</span>
+      <b>View photo</b><span>{photo.credit}</span>
     </button>
-    {open && <Dialog label="Bujumbura filter photograph" className="eq-dialog hp-photo-dialog" onClose={()=>setOpen(false)}>
-      <header><strong>SPARTAN · BIBU-0017-1</strong><button type="button" className="btn quiet" onClick={()=>setOpen(false)}>Close</button></header>
+    {open && <Dialog label={screen+' filter photograph'} className="eq-dialog hp-photo-dialog" onClose={()=>setOpen(false)}>
+      <header><strong>{photo.title}</strong><button type="button" className="btn quiet" onClick={()=>setOpen(false)}>Close</button></header>
       <div className="eq-dialog-body">
-        <img alt="SPARTAN filter with a square grid visible across the deposit on the calibrated background used in the study" src={specimen}/>
-        <p>The filter in this photograph comes from Bujumbura, Burundi. The grid repeats about every 9.5 pixels across a deposit about 130 pixels wide. This corresponds to roughly 1.5–1.6 mm between lines for a 19.9–21.2 mm deposit. The thumbnail keeps the whole deposit in view. When you magnify the SPARTAN samples, the ring marks the area shown at 5×.</p>
-        <p>Photograph from <a href="https://doi.org/10.5194/amt-19-7933-2026-supplement">Oxford et al. (2026), Fig. S7</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The comparison shows a circular crop. This is the full published image.</p>
+        <img alt={photo.alt} src={photo.src}/>
+        <p>{photo.note}</p>
+        <p>{photo.source}. The comparison uses a circular crop of this photograph.</p>
       </div>
     </Dialog>}
   </>
 }
 
 export function FilterExamples({screen, detail, volume, ideal, kind, alpha, h, setScreen, setKind, show, setShow}: View & Sample & {
-  show:string; setShow:(value:string)=>void; kind: DepositKind; alpha:number; h:number; setScreen:(s: Screen)=>void; setKind:(k: DepositKind)=>void
+  show:string; setShow:(value:string)=>void; kind:DepositKind; alpha:number; h:number; setScreen:(s: Screen)=>void; setKind:(k: DepositKind)=>void
 }) {
   const sizes = show === 'Screen sizes'
-  const scaleLabel = sizes ? (detail ? 'IMPROVE & CSN' : 'All models') : screen
-  const showField = screen === 'SPARTAN' && detail
   return <div className="hp-examples">
     <div className="hp-options">
       <Segmented label="Compare" value={show} onChange={setShow} options={['Screen sizes','Deposits']} />
-      <span className="control">{scaleLabel} · {detail ? '5× detail' : 'Whole filter'} · {fmt(fieldWidth(detail),1)} mm across</span>
+      <span className="control">{detail ? '5× detail' : 'Whole filter · 1×'} · {sizes ? 'Models' : screen} · {fmt(fieldWidth(detail),1)} mm across</span>
     </div>
-    <div className="hp-examples-grid">
-      {sizes ? <>
+    {sizes ? <>
+      <div className="hp-references">
         {screenTypes.map(s=>{
-          // Keep the SPARTAN reference at the same scale as the photograph.
-          const magnified = s !== 'SPARTAN' && detail
           const { pitch, open } = screens[s]
-          const across = fieldWidth(magnified) / pitch
-          return <button key={s} type="button" className="hp-specimen" onClick={()=>{setScreen(s);setKind('Warren mesh')}}
-            aria-pressed={screen === s && kind === 'Warren mesh' && alpha === WHITE_ALPHA && h === open/100}
-            aria-label={'Use '+s+' mesh preset'}>
-            <Disc screen={s} detail={magnified} deposit={{alpha:WHITE_ALPHA,h:open/100}} L={1} />
-            <b>{s} · {magnified ? '5×' : '1×'}</b>
-            <span>≈{fmt(pitch,2)} mm pitch · {fmt(across,magnified || s === 'SPARTAN' ? 1 : 0)} across</span>
+          return <div className="hp-reference" key={s}>
+            <h3>{s}</h3>
+            <button type="button" className="hp-specimen" onClick={()=>{setScreen(s);setKind('Warren mesh')}}
+              aria-pressed={screen === s && kind === 'Warren mesh' && alpha === WHITE_ALPHA && h === open/100}
+              aria-label={'Use '+s+' mesh preset'}>
+              <Disc screen={s} detail={detail} deposit={{alpha:WHITE_ALPHA,h:open/100}} L={1} />
+              <b>Model · {detail ? '5×' : '1×'}</b>
+              <span>≈{fmt(pitch,2)} mm pitch · {fmt(fieldWidth(detail)/pitch,detail || s === 'SPARTAN' ? 1 : 0)} across</span>
+            </button>
+            <Photo screen={s} detail={detail} />
+          </div>
+        })}
+      </div>
+      <p className="hp-small">
+        {detail ? 'At 5× you see the central fifth of each image’s width. ' : 'Use 5× zoom to see the fine spacing in the IMPROVE and CSN models. '}
+        Use the models (L = 1, α = {WHITE_ALPHA}) to compare spacing. The photos have different scales, and the CSN mesh is too fine to see in the EPA photo. Select a photo for the full image and source.
+      </p>
+    </> : <>
+      <div className="hp-examples-grid">
+        {depositTypes.map(k=>{
+          const deposit = depositFor(k,alpha,h)
+          const sample = sampleAir(ideal,volume,deposit)
+          return <button key={k} type="button" className="hp-specimen" onClick={()=>setKind(k)} aria-label={'Use '+k+' deposit'} aria-pressed={kind===k}>
+            <Disc {...{screen,detail,deposit}} L={sample.L} />
+            <b>{k}</b><span>{fmt(sample.reported,1)} Mm⁻¹</span>
           </button>
         })}
-        <Photo showField={showField} />
-      </> : depositTypes.map(k=>{
-        const deposit = depositFor(k,alpha,h)
-        const sample = sampleAir(ideal,volume,deposit)
-        return <button key={k} type="button" className="hp-specimen" onClick={()=>setKind(k)} aria-label={'Use '+k+' deposit'} aria-pressed={kind===k}>
-          <Disc {...{screen,detail,deposit}} L={sample.L} />
-          <b>{k}</b><span>{fmt(sample.reported,1)} Mm⁻¹</span>
-        </button>
-      })}
-    </div>
-    {sizes ? <p className="hp-small">
-      {detail ? 'Choose Whole filter to compare spacing at the same scale. ' : 'Fine dots can merge at this scale. Choose 5× detail to see them. '}
-      {showField && 'The ring marks the part of the SPARTAN deposit shown in the two samples above. '}
-      Pitch is the distance between neighboring openings. The models use L = 1 and α = {WHITE_ALPHA}. Actual CSN deposits can be nearly uniform. The <a href="https://doi.org/10.5194/amt-19-7933-2026-supplement">Oxford et al. photo, Fig. S7</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, cropped) shows reflected light from one Bujumbura filter. Use it to compare spacing only.
-    </p> :
-      <p className="hp-small">All four diagrams use the second sample ({fmt(volume,2)} m³). At α = 1, Warren mesh gives the uniform reading, and Mesh + clumps gives the clumped reading. The combined pattern is a hypothesis.</p>}
+      </div>
+      <p className="hp-small">All four diagrams use the second sample ({fmt(volume,2)} m³). At α = 1, Warren mesh gives the uniform reading, and Mesh + clumps gives the clumped reading. The combined pattern is a hypothesis.</p>
+    </>}
   </div>
 }

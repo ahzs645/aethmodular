@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const url = (process.env.GALLERY_URL ?? '/') + '#tab=hips-loading&xp=hips-paper'
 const chapter = (page: Page, id: string) => page.locator('#hp-' + id)
+const zoomButton = (page: Page) => chapter(page,'air').getByRole('button',{name:'5× zoom',exact:true})
 const radio = (page: Page, id: string, name: string) => chapter(page,id).getByRole('radio',{name,exact:true}).click()
 async function select(page: Page, id: string, name: string) {
   await chapter(page,id).getByRole('combobox').click()
@@ -93,8 +94,11 @@ test('Warren mesh uses the selected geometry, transmits the right light and pres
   })
   await expect(air).toContainText('21.2% lower')
   await expect(air).toContainText('74.4%')
+  await expect(zoomButton(page)).toHaveAttribute('aria-pressed','false')
+  const whole = await pixels()
+  await zoomButton(page).click()
+  await expect.poll(async()=> (await pixels()).slice(0,2)).toEqual([41,208])
   const bright = await pixels()
-  expect(bright.slice(0,2)).toEqual([41,208])
   expect(bright[2]).toBeCloseTo(.406,1)
   const point = air.locator('svg circle[r="5"]').last()
   await point.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
@@ -104,7 +108,7 @@ test('Warren mesh uses the selected geometry, transmits the right light and pres
   await theme('light')
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
   expect(await pixels()).toEqual(bright)
-  await radio(page,'air','Whole filter')
+  await zoomButton(page).click()
   await expect(air).toContainText('21.2% lower')
   await radio(page,'air','CSN')
   await expect(air).toContainText('34.5% lower')
@@ -121,7 +125,8 @@ test('Warren mesh uses the selected geometry, transmits the right light and pres
   await expect.poll(async()=>{const [a,b]=await pixels(); return b-a}).toBe(0)
   await air.getByRole('button',{name:'Reset example'}).click()
   await expect(air).toContainText('21.2% lower')
-  await expect.poll(pixels).toEqual(bright)
+  await expect(zoomButton(page)).toHaveAttribute('aria-pressed','false')
+  await expect.poll(pixels).toEqual(whole)
   await theme('dark')
   for (const colorScheme of ['light','dark'] as const) {
     await page.emulateMedia({colorScheme})
@@ -221,38 +226,36 @@ test('clumped example and flame-soot chart open directly from share links',async
   await expect(chapter(page,'soot')).toContainText('51.4% below')
 })
 
-test('SPARTAN opens at whole filter and the volume plot stays square at desktop and phone widths',async ({page})=>{
+test('zoom is opt-in, follows the selected screen and survives reload while the plot stays square',async ({page})=>{
   const base = process.env.GALLERY_URL ?? '/'
   await page.goto(base+'?paper.screen=SPARTAN#tab=hips-loading&xp=hips-paper')
   const air = chapter(page,'air')
-  const selected = (name:string) => expect(air.getByRole('radio',{name,exact:true})).toHaveAttribute('aria-checked','true')
-  await selected('Whole filter')
+  const zoom = zoomButton(page)
+  await expect(zoom).toHaveAttribute('aria-pressed','false')
   await expect(air).toContainText('21.2 mm across')
-  await expect(air.locator('.hp-photo-field')).toHaveCount(0)
   const plot = air.locator('.hp-air svg rect[fill="transparent"]')
   const desktop = (await plot.boundingBox())!
   expect(desktop.width).toBeGreaterThan(250)
   expect(desktop.width).toBeCloseTo(desktop.height,1)
   await radio(page,'air','CSN')
-  await selected('5× detail')
+  await expect(zoom).toHaveAttribute('aria-pressed','false')
+  await zoom.click()
   await radio(page,'air','IMPROVE')
-  await selected('5× detail')
+  await expect(zoom).toHaveAttribute('aria-pressed','true')
   await air.getByRole('button',{name:'Use SPARTAN mesh preset'}).click()
-  await selected('Whole filter')
-  await radio(page,'air','5× detail')
+  await expect(zoom).toHaveAttribute('aria-pressed','true')
+  await expect.poll(()=>new URL(page.url()).searchParams.get('paper.zoom')).toBe('5× detail')
   await page.reload()
-  await selected('5× detail')
-  await selected('SPARTAN')
+  await expect(zoom).toHaveAttribute('aria-pressed','true')
   await expect(air).toContainText('11.4% lower')
   await page.setViewportSize({width:390,height:844})
   await expect.poll(async ()=>(await plot.boundingBox())!.width).toBeLessThan(desktop.width)
   const phone = (await plot.boundingBox())!
   expect(phone.width).toBeCloseTo(phone.height,1)
   await air.getByRole('button',{name:'Reset example'}).click()
-  await selected('IMPROVE')
-  await selected('5× detail')
-  await radio(page,'air','SPARTAN')
-  await selected('Whole filter')
+  await expect(air.getByRole('radio',{name:'IMPROVE',exact:true})).toHaveAttribute('aria-checked','true')
+  await expect(zoom).toHaveAttribute('aria-pressed','false')
+  await expect.poll(()=>new URL(page.url()).searchParams.has('paper.zoom')).toBe(false)
 })
 
 const fingerprint = (disc: Locator) => disc.evaluate(el=>{
@@ -261,69 +264,61 @@ const fingerprint = (disc: Locator) => disc.evaluate(el=>{
   return bytes.reduce((hash,x)=>(hash*31+x)>>>0,0)
 })
 
-test('the SPARTAN comparison stays whole when switching to CSN and IMPROVE', async ({page})=>{
-  const base = process.env.GALLERY_URL ?? '/'
-  await page.goto(base+'?paper.screen=SPARTAN#tab=hips-loading&xp=hips-paper')
-  const air = chapter(page,'air')
-  const tile = (name: string) => air.getByRole('button',{name:'Use '+name+' mesh preset'})
-  const ref = tile('SPARTAN')
-  const image = ref.locator('canvas')
-  const whole = await fingerprint(image)
-  for (const name of ['CSN','IMPROVE']) {
-    await radio(page,'air',name)
-    await expect(air.getByRole('radio',{name:'5× detail'})).toHaveAttribute('aria-checked','true')
-    await expect.poll(()=>fingerprint(image)).toBe(whole)
-    await expect(ref).toContainText('SPARTAN · 1×')
-    await expect(ref).toContainText('13.6 across')
-    await expect(tile(name)).toContainText(name+' · 5×')
-    await expect(air.locator('.hp-photo-field')).toHaveCount(0)
-    await tile('SPARTAN').click()
-    await tile(name).click()
-    await expect.poll(()=>fingerprint(image)).toBe(whole)
-  }
-  await radio(page,'air','Whole filter')
-  await expect(tile('IMPROVE')).toContainText('IMPROVE · 1×')
-  await expect(tile('CSN')).toContainText('CSN · 1×')
-  await radio(page,'air','5× detail')
-  await page.reload()
-  await expect(ref).toContainText('13.6 across')
-  await expect.poll(()=>fingerprint(image)).toBe(whole)
-})
-
-test('main samples zoom on every screen while the SPARTAN photograph stays whole',async ({page})=>{
+test('one zoom toggle rescales both samples, all three models and photos without changing readings',async ({page})=>{
   const base = process.env.GALLERY_URL ?? '/'
   await page.goto(base+'?paper.screen=SPARTAN&paper.zoom=Whole+filter#tab=hips-loading&xp=hips-paper')
   const air = chapter(page,'air')
-  const photo = air.locator('.hp-photo img')
-  await expect.poll(()=>photo.evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBe(1417)
-  await expect(air.getByRole('radio',{name:'SPARTAN',exact:true})).toHaveAttribute('aria-checked','true')
-  const sample = air.locator('.hp-filter canvas').last()
+  const photos = air.locator('.hp-photo img')
+  const widths = () => photos.evaluateAll(els=>els.map(el=>el.getBoundingClientRect().width))
+  const discs = air.locator('.hp-filter canvas,.hp-reference canvas')
+  const pixels = async () => Promise.all((await discs.all()).map(fingerprint))
+  const zoom = zoomButton(page)
+  await expect(discs).toHaveCount(5)
+  await expect(photos).toHaveCount(3)
   for (const screen of ['SPARTAN','IMPROVE','CSN']) {
     await air.getByRole('button',{name:'Use '+screen+' mesh preset'}).click()
     await expect(air).toContainText('21.2 mm across')
-    const before = await fingerprint(sample)
+    await expect(air.getByText('Model · 1×',{exact:true})).toHaveCount(3)
+    const before = await pixels()
     const readings = await air.locator('.hp-samples').innerText()
-    const width = (await photo.boundingBox())!.width
-    await radio(page,'air','5× detail')
+    const whole = await widths()
+    await zoom.click()
     await expect(air).toContainText('4.2 mm across')
-    await expect.poll(()=>fingerprint(sample)).not.toBe(before)
-    expect((await photo.boundingBox())!.width).toBeCloseTo(width,2)
-    const marker = air.locator('.hp-photo-field')
-    if (screen === 'SPARTAN') {
-      const field = (await marker.boundingBox())!
-      expect(field.width/(await air.locator('.hp-photo').boundingBox())!.width).toBeCloseTo(.2,2)
-    } else await expect(marker).toHaveCount(0)
+    await expect(air.getByText('Model · 5×',{exact:true})).toHaveCount(3)
+    await expect.poll(async ()=>(await pixels()).every((v,i)=>v!==before[i])).toBe(true)
+    const enlarged = await widths()
+    for (const [i,width] of whole.entries()) expect(enlarged[i]/width).toBeCloseTo(5,2)
     expect(await air.locator('.hp-samples').innerText()).toEqual(readings)
-    await radio(page,'air','Whole filter')
-    await expect.poll(()=>fingerprint(sample)).toBe(before)
-    await expect(air.locator('.hp-photo-field')).toHaveCount(0)
+    await zoom.click()
+    await expect.poll(pixels).toEqual(before)
+    expect(await widths()).toEqual(whole)
   }
-  await air.getByRole('button',{name:/SPARTAN photo/}).click()
-  const dialog = page.getByRole('dialog',{name:'Bujumbura filter photograph'})
-  await expect(dialog).toContainText('BIBU-0017-1')
-  await expect(dialog.getByRole('link',{name:'CC BY 4.0'})).toHaveAttribute('href','https://creativecommons.org/licenses/by/4.0/')
-  await page.keyboard.press('Escape')
-  await expect(dialog).toHaveCount(0)
+})
+
+test('all three filter images open the original and source on a phone',async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto(url)
+  const air = chapter(page,'air')
+  await zoomButton(page).click()
+  for (const [screen,width,source] of [
+    ['IMPROVE',842,'06-HIPS-Update-White.pdf#page=1'],
+    ['CSN',299,'beaver_melinda_2.pdf#page=3'],
+    ['SPARTAN',1417,'10.5194/amt-19-7933-2026-supplement'],
+  ] as const) {
+    const button = air.getByRole('button',{name:'View '+screen+' photo'})
+    await button.click()
+    const dialog = page.getByRole('dialog',{name:screen+' filter photograph'})
+    await expect.poll(()=>dialog.getByRole('img').evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBe(width)
+    await expect(dialog.locator('a[href$="'+source+'"]')).toHaveCount(1)
+    if (screen==='SPARTAN') {
+      await expect(dialog).toContainText('BIBU-0017-1')
+      await expect(dialog.getByRole('link',{name:'CC BY 4.0'})).toHaveAttribute('href','https://creativecommons.org/licenses/by/4.0/')
+      await page.keyboard.press('Escape')
+    } else await dialog.getByRole('button',{name:'Close',exact:true}).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(button).toBeFocused()
+  }
+  expect(await air.locator('.hp-references').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true)
 })
 
 test('deposit comparison updates the two samples, equations and linked mesh at either scale', async ({page})=>{
@@ -333,8 +328,12 @@ test('deposit comparison updates the two samples, equations and linked mesh at e
   await air.getByRole('button',{name:'Use Mesh + clumps deposit'}).click()
   await expect(air).toContainText('36.7% lower')
   await expect(air.locator('.hp-filter').last()).toContainText('30.3')
-  await radio(page,'air','Whole filter')
+  const clumps = air.getByRole('button',{name:'Use Mesh + clumps deposit'}).locator('canvas')
+  const whole = await fingerprint(clumps)
+  await zoomButton(page).click()
+  await expect.poll(()=>fingerprint(clumps)).not.toBe(whole)
   await page.reload()
+  await expect(zoomButton(page)).toHaveAttribute('aria-pressed','true')
   await expect(air).toContainText('36.7% lower')
   await expect(air.getByRole('button',{name:'Use Mesh + clumps deposit'})).toHaveAttribute('aria-pressed','true')
   await air.getByRole('button',{name:'Equations'}).click()
