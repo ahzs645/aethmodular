@@ -74,8 +74,9 @@ test('trial hovers identify the displayed point and all nine unit views render o
 test('Warren mesh uses the selected geometry, transmits the right light and preserves physics in dark mode', async ({ page }) => {
   await page.goto(url)
   const air = chapter(page,'air')
-  const disc = air.locator('canvas').last()
-  const theme = (name:string) => page.locator('.hp-cover').getByRole('radio',{name,exact:true}).click()
+  const disc = air.locator('.hp-filter canvas').last()
+  await expect(page.locator('.hp-cover')).toHaveCount(0)
+  const theme = (current:string) => page.getByRole('button',{name:'Theme: '+current,exact:true}).click()
   const zone = (name:string) => air.getByRole('slider',{name,exact:true})
   const pixels = () => disc.evaluate(el => {
     const canvas = el as HTMLCanvasElement
@@ -98,7 +99,7 @@ test('Warren mesh uses the selected geometry, transmits the right light and pres
   const box = (await point.boundingBox())!
   await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
   await expect(page.locator('.tooltip')).toContainText('44.22 Mm⁻¹')
-  await theme('Dark')
+  await theme('light')
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
   expect(await pixels()).toEqual(bright)
   await radio(page,'air','Whole filter')
@@ -119,12 +120,12 @@ test('Warren mesh uses the selected geometry, transmits the right light and pres
   await air.getByRole('button',{name:'Reset example'}).click()
   await expect(air).toContainText('21.2% lower')
   await expect.poll(pixels).toEqual(bright)
-  await theme('System')
+  await theme('dark')
   for (const colorScheme of ['light','dark'] as const) {
     await page.emulateMedia({colorScheme})
     await expect(page.locator('html')).toHaveAttribute('data-theme',colorScheme)
   }
-  await theme('Light')
+  await theme('auto')
   await expect(page.locator('html')).toHaveAttribute('data-theme','light')
 })
 
@@ -170,7 +171,8 @@ if (!process.env.GALLERY_URL) test('the investigations gallery opens the paper f
 test('flame-soot dots, matched-slope estimates, chapter links and unit flow agree', async ({page}) => {
   await page.goto(url)
   const lab = chapter(page,'soot')
-  await page.getByRole('navigation',{name:'Paper chapters'}).getByRole('button',{name:/Flame soot/}).click()
+  await page.getByRole('button',{name:'Sections on this tab'}).click()
+  await page.locator('.toc-link').filter({hasText:'Can HIPS read above'}).click()
   await expect(lab.locator('.hp-aside')).toContainText('Pair 12 of 12 · 0911-03')
   await expect(lab.locator('.hp-aside')).toContainText('1.243')
   await expect(lab.locator('.hp-apparatus')).toContainText('24.435 µg/cm²')
@@ -215,4 +217,64 @@ test('clumped example and flame-soot chart open directly from share links',async
   await page.goto(base+'?focus=hp-soot#tab=hips-loading&xp=hips-paper')
   await expect(chapter(page,'soot')).toHaveClass(/focused/)
   await expect(chapter(page,'soot')).toContainText('51.4% below')
+})
+
+test('all three screen presets zoom the same deposit, including the SPARTAN reference crop',async ({page})=>{
+  const base = process.env.GALLERY_URL ?? '/'
+  await page.goto(base+'?paper.screen=SPARTAN&paper.zoom=Whole+filter#tab=hips-loading&xp=hips-paper')
+  const air = chapter(page,'air')
+  const photo = air.locator('.hp-photo img')
+  await expect.poll(()=>photo.evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBe(1417)
+  await expect(air.getByRole('radio',{name:'SPARTAN',exact:true})).toHaveAttribute('aria-checked','true')
+  const fingerprint = () => air.locator('.hp-filter canvas').last().evaluate(el=>{
+    const canvas = el as HTMLCanvasElement
+    const bytes = canvas.getContext('2d')!.getImageData(0,0,canvas.width,canvas.height).data
+    return bytes.reduce((hash,x)=>(hash*31+x)>>>0,0)
+  })
+  for (const screen of ['SPARTAN','IMPROVE','CSN']) {
+    await air.getByRole('button',{name:'Use '+screen+' mesh preset'}).click()
+    await expect(air).toContainText('21.2 mm across')
+    const before = await fingerprint()
+    const readings = await air.locator('.hp-samples').innerText()
+    const width = (await photo.boundingBox())!.width
+    await radio(page,'air','5× detail')
+    await expect(air).toContainText('4.2 mm across')
+    await expect.poll(fingerprint).not.toBe(before)
+    expect((await photo.boundingBox())!.width/width).toBeCloseTo(5,2)
+    expect(await air.locator('.hp-samples').innerText()).toEqual(readings)
+    await radio(page,'air','Whole filter')
+    await expect.poll(fingerprint).toBe(before)
+  }
+  await air.getByRole('button',{name:/SPARTAN photo/}).click()
+  const dialog = page.getByRole('dialog',{name:'Bujumbura filter photograph'})
+  await expect(dialog).toContainText('BIBU-0017-1')
+  await expect(dialog.getByRole('link',{name:'CC BY 4.0'})).toHaveAttribute('href','https://creativecommons.org/licenses/by/4.0/')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+})
+
+test('deposit comparison updates the two samples, equations and linked mesh at either scale', async ({page})=>{
+  await page.goto(url)
+  const air = chapter(page,'air')
+  await radio(page,'air','Deposits')
+  await air.getByRole('button',{name:'Use Mesh + clumps deposit'}).click()
+  await expect(air).toContainText('36.7% lower')
+  await expect(air.locator('.hp-filter').last()).toContainText('30.3')
+  await radio(page,'air','Whole filter')
+  await page.reload()
+  await expect(air).toContainText('36.7% lower')
+  await expect(air.getByRole('button',{name:'Use Mesh + clumps deposit'})).toHaveAttribute('aria-pressed','true')
+  await air.getByRole('button',{name:'Equations'}).click()
+  const dialog = page.getByRole('dialog',{name:'Chart equations'})
+  await expect(dialog).toContainText('Add clumps within each zone')
+  await expect(dialog.locator('.katex-error,.tex-source')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await air.getByRole('button',{name:/Compare this mesh/}).click()
+  await expect(chapter(page,'bend').locator('.hp-compare-note')).toContainText('with clumps')
+  await air.getByRole('slider',{name:'Contrast α'}).press('Home')
+  await expect(air).toContainText('26.3% lower')
+  await air.getByRole('button',{name:'Use Warren mesh deposit'}).click()
+  await expect(air).toContainText('same reading')
+  await air.getByRole('button',{name:'Reset example'}).click()
+  await expect(air.getByRole('button',{name:'Use IMPROVE mesh preset'})).toHaveAttribute('aria-pressed','true')
 })

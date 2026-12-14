@@ -26,9 +26,12 @@ export const FULL_ALPHA = 1e9
 
 export const omega = (alpha: number, h: number) => 1 + (alpha - 1) * h
 /** Local light fractions at fixed mean load, before HIPS averages across the two zones. */
-export function screenLight(x: number, alpha: number, h: number) {
+export function screenLight(x: number, alpha: number, h: number, ceiling = Infinity) {
   const w = omega(alpha, h)
-  return { opening: Math.exp((-alpha * x) / w), support: Math.exp(-x / w) }
+  // Infinite p gives the smooth layer in each zone. Finite p gives the mean
+  // transmission of the compound Poisson clumps relative to each zone's load.
+  const transmit = (depth: number) => Math.exp(-depth / (1 + depth / ceiling))
+  return { opening: transmit(alpha * x / w), support: transmit(x / w) }
 }
 /** the optical depth HIPS reports for a two-zone deposit of mean density x */
 export function twoZone(x: number, alpha: number, h: number = IMPROVE_HOLES): number {
@@ -74,8 +77,8 @@ export const twoZoneFactor = (tau: number, alpha: number, h: number = IMPROVE_HO
   tau === 0 ? 1 : twoZoneInverse(tau, alpha, h) / tau
 /** the same screen, with each zone reading along the saturating curve instead of Beer–Lambert */
 export function composite(x: number, alpha: number, ceiling: number, h: number = IMPROVE_HOLES): number {
-  const w = omega(alpha, h), curve = (u: number) => u / (1 + u / ceiling)
-  return -Math.log(h * Math.exp(-curve((alpha * x) / w)) + (1 - h) * Math.exp(-curve(x / w)))
+  const { opening, support } = screenLight(x, alpha, h, ceiling)
+  return -Math.log(h * opening + (1 - h) * support)
 }
 /** the optical depth a fully pixelated deposit cannot pass: absorptance = h */
 export const pixelationLimit = (h: number = IMPROVE_HOLES): number => -Math.log(1 - h)

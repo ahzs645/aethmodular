@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { line } from 'd3'
 import { ScatterPlot, type ScatterPoint } from '@/components/ScatterPlot'
 import { BarRows } from '@/components/BarRows'
@@ -10,9 +10,9 @@ import { ScrubField } from '@/components/ScrubField'
 import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
 import { Tex } from '@/components/Tex'
 import { fmt } from '@/lib/format'
-import { area, CUT, data, factors, flameResponse, soot, lossAt, modelDepth, orders, P, projection, sampleAir, screens, type Deposit, type Order, type Screen } from '@/lib/hipsPaper'
-import { setThemePref, useThemePref } from '@/lib/colorTheme'
-import { clumpedDeposit, omega, pixelationLimit, screenLight, twoZone, WHITE_ALPHA } from '@/lib/hipsPattern'
+import { area, CUT, data, depositFor, depositTypes, factors, flameResponse, meshDepth, soot, lossAt, modelDepth, orders, P, projection, sampleAir, screens, type Deposit, type Order, type Screen } from '@/lib/hipsPaper'
+import { Filter, FilterExamples, screenTypes, shade } from './HipsFilterViews'
+import { omega, pixelationLimit, screenLight, WHITE_ALPHA } from '@/lib/hipsPattern'
 import { RESEARCH_SERIES } from '@/lib/palettes'
 import { INK, themed } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
@@ -28,11 +28,9 @@ const violet = themed(RESEARCH_SERIES[4], '#a493d6')
 const num = (n: number) => n.toLocaleString('en-US')
 const pct = (n: number) => fmt(n, 1) + '%'
 const signed = (n: number) => (n > 0 ? '+' : '') + fmt(n, 1)
+const mixtureEquation = T`\tau=-\ln[h T(\alpha L/\omega)+(1-h)T(L/\omega)]`
+const mixtureNote = 'T(u) = exp(−u/(1+u/p)) inside each zone, with p = 2.2596 and ω = 1 + h(α − 1). This is a scenario.'
 const threshold = { at: CUT, label: 'τ = 0.45', color: berry }
-const parts = [
-  ['air', 'Mesh effect'], ['bend', 'The bend'], ['soot', 'Flame soot'], ['flag', 'The 0.45 flag'], ['time', 'Over time'],
-  ['check', 'Other instruments'], ['rules', 'Corrections'], ['test', 'Later filters'], ['trial', 'Field test'],
-]
 const go = (id: string) => document.getElementById('hp-' + id)?.scrollIntoView({ block: 'start' })
 
 /** Link every control through the gallery's share state. Only offer values on the actual grid. */
@@ -68,66 +66,6 @@ function LineKey({ series }: { series: SweepSeries[] }) {
 }
 const grid = (max: number, n = 160) => Array.from({length: n + 1}, (_, i) => i * max / n)
 
-// The support is removed before reading. Shade only the light transmitted through the deposit.
-// Changing the crop or pitch never changes the analytic, area-weighted readings.
-const shade = (t: number) => 'rgb(' + [249,251,247].map(v => Math.round(v*t)).join(',') + ')'
-function paintScreen(ctx: CanvasRenderingContext2D, L: number, alpha: number, h: number, screen: Screen, detail: boolean) {
-  const size = ctx.canvas.width
-  const { opening, support } = screenLight(L, alpha, h)
-  ctx.fillStyle = shade(support)
-  ctx.fillRect(0,0,size,size)
-  if (alpha === 1) return
-  const { pitch } = screens[screen]
-  const across = pitch ? 20 * Math.sqrt(area/Math.PI) / pitch : 13.5
-  const dx = size * (detail ? 5 : 1) / across
-  const dy = pitch ? dx * Math.sqrt(3)/2 : dx
-  const radius = Math.sqrt(h*dx*dy/Math.PI)
-  const width = dx * Math.sqrt(h)
-  ctx.fillStyle = shade(opening)
-  ctx.beginPath()
-  for (let row = -Math.ceil(size/2/dy); row <= Math.ceil(size/2/dy); row++) {
-    const y = size/2 + row*dy
-    const offset = pitch && row % 2 ? dx/2 : 0
-    for (let x = size/2 - Math.ceil(size/2/dx + 1)*dx + offset; x < size+dx; x += dx) {
-      if (pitch) {
-        ctx.moveTo(x+radius,y)
-        ctx.arc(x,y,radius,0,2*Math.PI)
-      } else ctx.rect(x-width/2,y-width/2,width,width)
-    }
-  }
-  ctx.fill()
-}
-
-let thickness: number[] | undefined
-function Filter({ volume, ideal, deposit, screen, detail }: {
-  volume: number; ideal: number; deposit: Deposit; screen: Screen; detail: boolean
-}) {
-  const { L, reported, tau, transmission } = sampleAir(ideal, volume, deposit)
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const side = typeof deposit === 'string' ? 128 : 640
-  useEffect(() => {
-    const ctx = canvas.current?.getContext('2d')
-    if (!ctx) return
-    if (typeof deposit !== 'string') return paintScreen(ctx,L,deposit.alpha,deposit.h,screen,detail)
-    const pixels = ctx.createImageData(side,side)
-    const z = thickness ??= clumpedDeposit(P, side * side)
-    for (let i = 0; i < z.length; i++) {
-      const t = Math.exp(-L * (deposit === 'Uniform' ? 1 : z[i]))
-      pixels.data.set([249*t, 251*t, 247*t, 255], 4*i)
-    }
-    ctx.putImageData(pixels, 0, 0)
-  }, [L, deposit, side, screen, detail])
-  return <div className="hp-filter">
-    <b>{fmt(volume, 2)} m³</b>
-    <canvas ref={canvas} width={side} height={side} aria-hidden="true" />
-    <span>τ {fmt(tau, 3)}</span>
-    <strong>{fmt(reported, 1)} <small>Mm⁻¹</small></strong>
-    <span>{pct(100 * transmission)} transmitted</span>
-  </div>
-}
-
-const depositTypes = ['Warren mesh','Clumped','Uniform'] as const
-const screenTypes = Object.keys(screens) as Screen[]
 function useMeshStudy() {
   const [kind, setKind] = useSearchParam<typeof depositTypes[number]>('paper.deposit', 'Warren mesh', depositTypes)
   const [screen, setScreen] = useSearchParam<Screen>('paper.screen', 'IMPROVE', screenTypes)
@@ -136,7 +74,8 @@ function useMeshStudy() {
   const open = custom === 'preset' || !Number.isFinite(+custom) ? screens[screen].open : Math.min(90, Math.max(10, Math.round(+custom*10)/10))
   const h = open/100
   const [overlay, setOverlay] = useSearchParam<string>('paper.overlay','off',['on','off'])
-  return { kind, setKind, screen, setScreen, alpha, setAlpha, open, setCustom, h, overlay, setOverlay }
+  const model = { alpha, h, clumps:kind === 'Mesh + clumps' }
+  return { model, kind, setKind, screen, setScreen, alpha, setAlpha, open, setCustom, h, overlay, setOverlay }
 }
 type Study = ReturnType<typeof useMeshStudy>
 
@@ -145,17 +84,20 @@ function Air({ study }: { study: Study }) {
   const [volume, setVolume] = useNumber('volume', 7.2, 1.8, 12, .05)
   const [ideal, setIdeal] = useNumber('absorption', 60, 5, 140, 1)
   const [view, setView] = useSearchParam<string>('paper.zoom', '5× detail', ['5× detail','Whole filter'])
-  const mesh = kind === 'Warren mesh'
-  const deposit: Deposit = kind === 'Warren mesh' ? { alpha, h } : kind
-  const uniform = deposit === 'Uniform' || (mesh && alpha === 1)
+  const [show, setShow] = useSearchParam<string>('paper.compare','Screen sizes',['Screen sizes','Deposits'])
+  const mixed = study.model.clumps
+  const mesh = kind === 'Warren mesh' || mixed
+  const deposit = depositFor(kind,alpha,h)
+  const selectScreen = (s: Screen) => { setScreen(s); setCustom('preset') }
+  const uniform = kind === 'Uniform' || (kind === 'Warren mesh' && alpha === 1)
   const a = sampleAir(ideal, 1.8, deposit), b = sampleAir(ideal, volume, deposit)
   const gap = Math.max(0, 100 * (1 - b.reported/a.reported))
-  const { opening, support } = screenLight(b.L, alpha, h)
+  const { opening, support } = screenLight(b.L, alpha, h, mixed ? P : Infinity)
   const light = pct(100 * b.transmission)
   const filter = { ideal, deposit, screen, detail: view === '5× detail' }
   const reset = () => {
     setVolume(7.2); setIdeal(60); setKind('Warren mesh'); setView('5× detail')
-    setScreen('IMPROVE'); setAlpha(WHITE_ALPHA); setCustom('preset'); setOverlay('off')
+    setScreen('IMPROVE'); setAlpha(WHITE_ALPHA); setCustom('preset'); setOverlay('off'); setShow('Screen sizes')
   }
   const point = (x: number, model: Deposit, name: string) => {
     if (x === 0) return { x, y: ideal, tip: [name, 'Zero-volume limit', fmt(ideal,1) + ' Mm⁻¹'] }
@@ -174,27 +116,29 @@ function Air({ study }: { study: Study }) {
   ]
   if (mesh) steps.push(
     ['Keep the mean load fixed', T`\omega=1+h(\alpha-1)`, 'h is the area fraction above openings. The deposit there is α times thicker than over the supports.', 'h = ' + fmt(h,3) + ' and α = ' + alpha + ' give ω = ' + fmt(omega(alpha,h),3) + '. All three are dimensionless.'],
-    ['Transmit light in each zone', T`T_o=e^{-\alpha L/\omega},\quad T_s=e^{-L/\omega}`, 'Each zone transmits light according to its own optical depth.', 'Openings transmit ' + pct(100*opening) + ' and supports transmit ' + pct(100*support) + ' of the incident light.'],
-    ['Average light before taking the log', T`\tau=-\ln[hT_o+(1-h)T_s]`, 'White et al. (2025), Eq. 15. Only infinite contrast gives a hard limit of −ln(1−h). At finite α both zones keep darkening.', 'Mean transmission ' + light + ' gives dimensionless τ = ' + fmt(b.tau,4) + '.'],
+    mixed
+      ? ['Add clumps within each zone', T`T(u)=e^{-u/(1+u/p)},\quad u_o=\alpha L/\omega,\ u_s=L/\omega`, 'This scenario applies the clump model once within each zone. The contrast acts on mean loading. The value p = 2.2596 is illustrative.', 'Openings pass ' + pct(100*opening) + ' and supports pass ' + pct(100*support) + ' on average.']
+      : ['Transmit light in each zone', T`T_o=e^{-\alpha L/\omega},\quad T_s=e^{-L/\omega}`, 'Each zone transmits light according to its own optical depth.', 'Openings transmit ' + pct(100*opening) + ' and supports transmit ' + pct(100*support) + ' of the incident light.'],
+    ['Average light before taking the log', T`\tau=-\ln[hT_o+(1-h)T_s]`, mixed ? 'Here Tₒ and Tₛ are the two zone means. At α = 1 this reduces to the clumped model.' : 'White et al. (2025), Eq. 15. At finite α both zones keep darkening.', 'Mean transmission ' + light + ' gives dimensionless τ = ' + fmt(b.tau,4) + '.'],
   )
   else steps.push(['Average light across the deposit', uniform ? T`\tau=-\ln(e^{-L})=L` : T`\tau=-\ln E[e^{-X}]=\frac{L}{1+L/p}`, uniform ? 'All rays cross the same thickness.' : 'Local depths X come from a Poisson count of clumps with exponentially distributed depths. Here p = 2.2596.', 'Transmission ' + light + ' gives dimensionless τ = ' + fmt(b.tau,4) + '.'])
   steps.push(['Read the absorption back', T`B=\frac{100A\tau}{V}`, 'This reverses the conversion from reported absorption to optical depth in equation 1.', '100 × ' + area + ' × ' + fmt(b.tau,4) + ' ÷ ' + fmt(volume,2) + ' gives ' + fmt(b.reported,2) + ' Mm⁻¹.'])
 
-  return <ChartFrame id="hp-air" title="01   ·   Sample the same air twice" source={source('Air')}
-    evidence="Model experiment · identical air, 3.53 cm² deposits · the discs illustrate transmission"
+  return <ChartFrame id="hp-air" title="01   ·   Why can a darker filter read low?" source={source('Air')}
+    evidence="Two samples of the same air · simulated transmission · 3.53 cm² exposed area"
     controls={<>
+      <Segmented label="Screen" options={screenTypes} value={screen} optionLabel={s=>s} onChange={selectScreen} />
       <Segmented label="Deposit" options={depositTypes} value={kind} onChange={setKind} optionLabel={s=>s} />
+      <Segmented label="View" options={['Whole filter','5× detail']} value={view} onChange={setView} />
       <Field label="Second volume" value={volume} onChange={setVolume} unit="m³" range={[1.8,12,.05]} />
       <Field label="Air absorption" value={ideal} onChange={setIdeal} unit="Mm⁻¹" range={[5,140,1]} />
-      <button className="btn quiet" onClick={reset}>Reset example</button>
+      {mesh && <>
+        <Field label="Open area" value={open} onChange={v=>setCustom(String(v))} unit="%" range={[10,90,.1]} />
+        <Field label="Contrast α" value={alpha} onChange={setAlpha} range={[1,100,1]} />
+      </>}
+      <button type="button" className="btn quiet" onClick={reset}>Reset example</button>
     </>}
-    equations={<EquationSteps context={(mesh ? 'White et al. (2025) · ' + screen + ' geometry' : kind + ' deposit') + ' · second filter'} steps={steps} />}>
-    {mesh && <div className="hp-options hp-screen">
-      <Segmented label="Screen" options={screenTypes} value={screen} optionLabel={s=>s} onChange={s=>{ setScreen(s); setCustom('preset') }} />
-      <Field label="Open area" value={open} onChange={v=>setCustom(String(v))} unit="%" range={[10,90,.1]} />
-      <Field label="Contrast α" value={alpha} onChange={setAlpha} range={[1,100,1]} />
-      <Segmented label="View" options={['5× detail','Whole filter']} value={view} onChange={setView} />
-    </div>}
+    equations={<EquationSteps context={kind + (mesh ? ' · ' + screen + ' geometry' : ' deposit') + ' · second filter'} steps={steps} />}>
     <div className="hp-air">
       <div className="hp-samples">
         <Filter {...filter} volume={1.8} /><Filter {...filter} volume={volume} />
@@ -203,27 +147,35 @@ function Air({ study }: { study: Study }) {
       <div><SweepPlot series={series} xLabel="Volume sampled (m³)" yLabel="Absorption (Mm⁻¹)" yDomain={[0,ideal*1.12]}
         xDomain={[0,12]} height={248} minWidth={190} /><LineKey series={series} /></div>
     </div>
-    {mesh ? <>
+    <p className="hp-take">
+      {uniform ? <>At α = 1 a smooth deposit is uniform. Changing the screen or magnification leaves the absorption per cubic metre unchanged.</> :
+        kind === 'Clumped' || alpha === 1 ? <>At α = 1 the screen leaves no pattern. Clumps still create thin patches that pass more light as the filter loads.</> :
+        <>{mixed && <strong>Mesh + clumps is a simulated combination. </strong>}The model puts {alpha}× as much material per unit area above openings as above supports. On the second filter, the thinner regions cover <b>{pct(100-open)}</b> of the area and pass <b>{pct(100*(1-h)*support/b.transmission)}</b> of the transmitted light.</>}
+    </p>
+    <FilterExamples {...{screen, volume, ideal, kind, alpha, h, setKind, show, setShow}} detail={filter.detail}
+      setScreen={s=>{selectScreen(s); setAlpha(WHITE_ALPHA)}} />
+    <details className="hp-details">
+      <summary>Screen dimensions and transmission</summary>
       <div className="hp-mesh">
         <div>
-          <div className="hp-tag">Through the second filter</div>
-          <div className="hp-row"><span><i style={{background:shade(opening)}} />Above openings · {pct(open)} of area</span><b>{pct(100*opening)} through</b></div>
-          <div className="hp-row"><span><i style={{background:shade(support)}} />Above supports · {pct(100-open)} of area</span><b>{pct(100*support)} through</b></div>
-          <div className="hp-row"><span><i style={{background:shade(b.transmission)}} />Whole deposit</span><b>{light} through</b></div>
+          <h3>{mesh && open !== screens[screen].open ? 'Custom open area · ' : ''}{screen} geometry</h3>
+          <p>{screen === 'IMPROVE' ? <>An estimated 0.33 mm dot diameter and 63.8% open area give a pitch of about 0.39 mm on a triangular lattice. White and colleagues suggest α = 10.</> :
+            screen === 'CSN' ? <>CSN has 28.3% open area with roughly 0.20 mm spacing. White et al. saw a pattern in a modified sampler (3.53 cm²) and a nearly even layer in the standard sampler (11.86 cm²). Try α = 1 for the even layer.</> :
+            <>The square grid covers about 13.6 cells across the photographed deposit. Estimates of thin-line coverage range from 15% to 23%. We use 81% open as a scenario. The geometry and contrast in Addis remain unverified.</>}</p>
+          <p><a href="https://doi.org/10.1080/10962247.2024.2442634">White et al. (2025)</a> show IMPROVE deposits in Fig. 7 and CSN examples in Fig. 13. Table 2 gives screen properties.</p>
         </div>
         <div>
-          <h3>How the mesh changes the reading</h3>
-          <p>{uniform ? 'At α = 1 both zones collect the same load per unit area. The pattern disappears and both readings recover the absorption in air.' :
-            <>The deposit over the openings is {alpha}× as thick. The thinner patches over the supports cover <b>{pct(100-open)}</b> of the area but pass <b>{pct(100*(1-h)*support/b.transmission)}</b> of the transmitted light.</>} HIPS averages that light before taking the logarithm.</p>
+          <h3>Light through the second filter</h3>
+          {mesh && <>
+            <div className="hp-row"><span><i style={{background:shade(opening)}} />Above openings · {pct(open)} of area</span><b>{pct(100*opening)} through</b></div>
+            <div className="hp-row"><span><i style={{background:shade(support)}} />Above supports · {pct(100-open)} of area</span><b>{pct(100*support)} through</b></div>
+          </>}
+          <div className="hp-row"><span><i style={{background:shade(b.transmission)}} />Whole deposit</span><b>{light} through</b></div>
+          <p>HIPS averages light over the full 21.2 mm deposit before taking the logarithm. The 5× view shows its central 4.2 mm. Speckle size is illustrative.</p>
         </div>
       </div>
-      <p className="hp-take"><strong>{open !== screens[screen].open ? 'Custom open area. ' : ''}{screen} geometry.</strong>{' '}
-        {screen === 'IMPROVE' ? <>Warren White and colleagues suggest α = 10 for the 63.8% open screen. Set α to 1 to remove the pattern.</> :
-          screen === 'CSN' ? <>The CSN screen is 28.3% open. The standard sampler shows a nearly even deposit. Try α = 1.</> :
-          <>The square grid in Oxford et al. (2026), Fig. S7, suggests 15–23% thin lines. We use 81% open as a scenario. The actual support geometry and contrast in Addis remain unverified.</>}{' '}
-        These illustrations hold area fixed across screens. The mesh and clumped curves are alternative models. <a href="https://doi.org/10.1080/10962247.2024.2442634">White et al. (2025), Eq. 15 and Table 2</a>.</p>
-      <button type="button" className="btn hp-compare" onClick={() => { setOverlay('on'); go('bend') }}>Compare this mesh with IMPROVE data ↓</button>
-    </> : <p className="hp-take"><strong>Compare the three deposits.</strong> Thick patches block most of the light early. As more particles accumulate, clear patches dominate the transmitted light. A uniform filter keeps the same absorption per cubic metre.</p>}
+    </details>
+    {mesh && <button type="button" className="btn hp-compare" onClick={() => { setOverlay('on'); go('bend') }}>Compare this mesh with IMPROVE data ↓</button>}
   </ChartFrame>
 }
 
@@ -237,8 +189,8 @@ const lastBin = data.medians[data.medians.length-1]
 function Bend({ study }: { study: Study }) {
   const { open, screen, h, alpha, setKind, overlay, setOverlay } = study
   const compare = overlay === 'on'
-  const meshAt = (m: number) => twoZone(initialSlope*m,alpha,h)
-  const settings = screen + ' · ' + pct(open) + ' open · α = ' + alpha
+  const meshAt = (m: number) => meshDepth(initialSlope*m,study.model)
+  const settings = screen + ' · ' + pct(open) + ' open · α = ' + alpha + (study.model.clumps ? ' · with clumps' : '')
   const [counts, setCounts] = useSearchParam<string>('paper.counts', 'on', ['on','off'])
   const {data: density, error} = useImproveDensity(counts === 'on')
   const matching = density?.samples === 347936 && density.loading.inside === 347936
@@ -264,7 +216,7 @@ function Bend({ study }: { study: Study }) {
     equations={<EquationSteps context="Figure 1A · equation 2 · the three fitted curves have separate slopes" steps={[
       ['Convert the companion filter to mass', T`M=C_{\rm TOR} V_Q,\qquad L=aM`, 'TOR is thermal–optical reflectance. Its quartz sample can have a different volume than the PTFE sample.', 'µg/m³ × m³ gives µg. Multiplying by a in µg⁻¹ gives unitless L.'],
       ['Compare the fitted curves', T`\tau_H=\frac{L}{1+L/p},\qquad \tau_G=\nu\ln(1+L/\nu)`, 'The hyperbola approaches p. The logarithmic fit continues increasing. For the proportional model τ = L.', 'Both curves give dimensionless τ. For the hyperbola a = 0.037213 µg⁻¹ and p = 2.25957. For the logarithmic curve a = 0.037597 µg⁻¹ and ν = 0.95941.'],
-      ...(compare ? [[ 'Carry over the mesh', T`\tau_W=-\ln(h e^{-\alpha L/\omega}+(1-h)e^{-L/\omega})`, 'Use the hyperbola’s initial slope and ω = 1 + h(α − 1). The mesh scenario is excluded from all prediction scores.', settings + '. At ' + fmt(lastBin.m,2) + ' µg, L = ' + fmt(initialSlope*lastBin.m,3) + ' gives dimensionless τ = ' + fmt(meshAt(lastBin.m),3) + '.' ] as [string,string,string,string]] : []),
+      ...(compare ? [[ 'Carry over the mesh', study.model.clumps ? mixtureEquation : T`\tau_W=-\ln(h e^{-\alpha L/\omega}+(1-h)e^{-L/\omega})`, study.model.clumps ? mixtureNote : 'Use the hyperbola’s initial slope and ω = 1 + h(α − 1). The mesh scenario is excluded from all prediction scores.', settings + '. At ' + fmt(lastBin.m,2) + ' µg, L = ' + fmt(initialSlope*lastBin.m,3) + ' gives dimensionless τ = ' + fmt(meshAt(lastBin.m),3) + '.' ] as [string,string,string,string]] : []),
       ['Score withheld sites', T`E=\frac1n\sum_i|\ln(\widehat{\tau}_i/\tau_i)|`, 'Each site is withheld once in ten folds. Individual absolute log errors are pooled across folds.', 'Predicted and measured depths form a ratio. The mean log error is unitless.'],
     ]} />}>
     <div className="hp-pair"><div>
@@ -289,10 +241,10 @@ function Bend({ study }: { study: Study }) {
     {compare && <div className="hp-compare-note">
       <div className="hp-options">
         <strong>Mesh scenario · {settings}</strong>
-        <button type="button" className="btn quiet" onClick={() => { setKind('Warren mesh'); go('air') }}>↑ Adjust mesh</button>
+        <button type="button" className="btn quiet" onClick={() => { if (!study.model.clumps) setKind('Warren mesh'); go('air') }}>↑ Adjust mesh</button>
       </div>
       <p>At the largest median mass ({fmt(lastBin.m,2)} µg), this screen gives <b>τ = {fmt(meshAt(lastBin.m),3)}</b>. The observed median was <b>{fmt(lastBin.tau,3)}</b> across {num(lastBin.n)} pairs. The curve borrows the hyperbola’s initial slope to isolate the effect of geometry and contrast. It has no prediction score.</p>
-      <p>If all particles landed above openings, τ would approach {fmt(pixelationLimit(h),3)}. With finite contrast, even the thinner regions keep darkening.</p>
+      <p>{study.model.clumps ? 'The clumps use p = 2.26 within each zone. This hypothetical combination has not been fitted to these filters.' : <>If all particles landed above openings, τ would approach {fmt(pixelationLimit(h),3)}. With finite contrast, even the thinner regions keep darkening.</>}</p>
     </div>}
     <p className="hp-take">The observations support a bend. Both curved models predict held-out sites about equally well, so the data leave the physical limit open.</p>
   </ChartFrame>
@@ -342,13 +294,13 @@ function FlameSoot({ study }: { study: Study }) {
   const [rank, setRank] = useNumber('sootPair', pairs.length, 1, pairs.length, 1)
   const [yView, setYView] = useSearchParam<string>('paper.sootY','Optical depth',['Optical depth','Per unit EC'])
   const [baseline, setBaseline] = useSearchParam<string>('paper.sootCompare','IMPROVE p',['IMPROVE p','Warren mesh'])
-  const mesh = baseline === 'Warren mesh' ? { h:study.h, alpha:study.alpha } : undefined
+  const mesh = baseline === 'Warren mesh' ? study.model : undefined
   const row = pairs[rank-1]
   const perEC = yView === 'Per unit EC'
   const read = (ec:number, t:number) => !perEC ? t : ec === 0 ? 100*fit.a : 100*t/ec
   const unit = perEC ? ' m²/g' : ''
   const response = flameResponse(row.ec,mesh)
-  const compareLabel = mesh ? 'Mesh · ' + pct(100*mesh.h) + ' open · α ' + mesh.alpha : 'IMPROVE p = ' + fmt(P,2)
+  const compareLabel = mesh ? (mesh.clumps ? 'Mesh + clumps · ' : 'Mesh · ') + pct(100*mesh.h) + ' open · α ' + mesh.alpha : 'IMPROVE p = ' + fmt(P,2)
   const points = useMemo<ScatterPoint[]>(()=>pairs.map((r,i)=>({
     x:r.ec, y:perEC ? 100*r.tau/r.ec : r.tau, key:r.id, color:INK.text, r:5, opacity:1,
     tip:['Pair ' + (i+1) + ' · ' + r.id, 'Quartz EC ' + fmt(r.ec,3) + ' µg/cm²',
@@ -361,7 +313,7 @@ function FlameSoot({ study }: { study: Study }) {
     ['Read the PTFE filter', T`\tau=\ln\!\frac{1-r}{t}`, 'HIPS measures calibrated reflectance r and transmittance t. The workbook gives τ directly. The PTFE illustration uses the effective light ratio.', 'τ = ' + fmt(row.tau,4) + ' implies t/(1−r) = ' + pct(100*Math.exp(-row.tau)) + '. Both are dimensionless.'],
     ['Use the paired quartz result', T`\mathrm{MAC}_{\rm app}=\frac{100\,\tau}{E}`, 'E is the TOR elemental carbon per unit area. The paired filters can differ, so this is an apparent mass absorption cross-section.', '1 µg/cm² = 0.01 g/m². 100 × ' + fmt(row.tau,4) + ' ÷ ' + fmt(row.ec,4) + ' gives ' + fmt(100*row.tau/row.ec,2) + ' m²/g.'],
     ['Fit the soot response', T`L=aE,\quad \hat\tau=L/(1+L/p)`, 'Minimize squared log errors on the 12 pairs. The two fitted coefficients describe this curve within the measured range.', 'a = ' + fmt(fit.a,5) + ' cm²/µg × ' + fmt(row.ec,3) + ' µg/cm² gives L = ' + fmt(response.L,3) + '. With p = ' + fmt(fit.p,2) + ', fitted τ = ' + fmt(response.fitted,3) + '.'],
-    mesh ? ['Apply the screen to the same load', T`\hat\tau_W=-\ln[h e^{-\alpha L/\omega}+(1-h)e^{-L/\omega}]`, 'Use ω = 1 + h(α − 1) and the screen settings in chapter 1. The laboratory screen is unknown.', compareLabel + ' gives dimensionless τ = ' + fmt(response.compare,3) + '.']
+    mesh ? ['Apply the screen to the same load', mesh.clumps ? mixtureEquation : T`\hat\tau_W=-\ln[h e^{-\alpha L/\omega}+(1-h)e^{-L/\omega}]`, mesh.clumps ? mixtureNote : 'Use ω = 1 + h(α − 1) and the screen settings in chapter 1. The laboratory screen is unknown.', compareLabel + ' gives dimensionless τ = ' + fmt(response.compare,3) + '.']
       : ['Change only the bend', T`\hat\tau_I=L/(1+L/p_I)`, 'Keep the laboratory starting slope and substitute the IMPROVE value for p. This tests how the field bend would behave on soot.', 'L = ' + fmt(response.L,3) + ' and pᵢ = ' + fmt(P,4) + ' give dimensionless τ = ' + fmt(response.compare,3) + '.'],
     ['Check proportionality separately', T`\ln\tau=c+b\ln(E/E_0)`, 'A slope of one would mean proportional response. The interval resamples pairs and omits systematic calibration uncertainty.', 'E₀ = 1 µg/cm². The unitless log slope is ' + fmt(fit.slope,3) + ' (95% pair bootstrap ' + fmt(fit.lo95,3) + '–' + fmt(fit.hi95,3) + ', ' + num(fit.replicates) + ' draws).'],
   ]
@@ -371,7 +323,7 @@ function FlameSoot({ study }: { study: Study }) {
     controls={<>
       <Field label="Pair by EC" value={rank} onChange={setRank} range={[1,pairs.length,1]} />
       <Segmented label="Show" options={['Optical depth','Per unit EC']} value={yView} onChange={setYView} />
-      <Segmented label="Compare" options={['IMPROVE p','Warren mesh']} value={baseline} onChange={setBaseline} optionLabel={s=>s} />
+      <Segmented label="Compare" options={['IMPROVE p','Warren mesh']} value={baseline} onChange={setBaseline} optionLabel={s=>s==='Warren mesh' && study.model.clumps ? 'Mesh + clumps' : s} />
     </>}
     equations={<EquationSteps context={'Jeronimo · pair ' + row.id + ' · ' + compareLabel} steps={steps} />}>
     <SootPair row={row} />
@@ -629,7 +581,7 @@ function FilterStudy() {
   const study = useMeshStudy()
   return <>
     <Air study={study} />
-    <div className="hp-bridge">
+    <div className="panel hp-bridge">
       <div><div className="hp-tag">From air to filter &nbsp; / &nbsp; Eq. 1</div>
         <MathLine>{T`\tau=\frac{B\,V_P}{100A}\qquad M=C_{\rm TOR}V_Q`}</MathLine>
         <p>HIPS uses a hybrid integrating plate and sphere to estimate absorption B. Optical depth τ puts it on a filter scale. At 3.53 cm² the same 0.45 flag corresponds to 4.87 Mm⁻¹ at 32.60 m³ or 21.84 Mm⁻¹ at 7.27 m³.</p>
@@ -645,22 +597,10 @@ function FilterStudy() {
 }
 
 export default function HipsPaper() {
-  const theme = useThemePref()
   return <article className="hips-paper">
-    <header className="hp-cover">
-      <div className="hp-options">
-        <div className="hp-tag">Paper walkthrough &nbsp; / &nbsp; IMPROVE · CSN · SPARTAN</div>
-        <Segmented label="Theme" options={['light','dark','auto'] as const} value={theme} onChange={setThemePref}
-          optionLabel={k => ({light:'Light',dark:'Dark',auto:'System'})[k]} />
-      </div>
-      <h1>Why can a darker filter read low?</h1>
-      <p>Two samplers can draw the same air and report different absorption. Compare mesh and clumped deposits, see how a flame-soot calibration tests the explanation, then design a field trial.</p>
-      <nav aria-label="Paper chapters">{parts.map(([id,title],i) => <button key={id} onClick={() => go(id)}><span>{String(i+1).padStart(2,'0')}</span>{title}</button>)}</nav>
-    </header>
     <FilterStudy /><Flag /><Time /><Check /><Rules /><Test /><Trial />
-    <footer className="hp-end">
-      <div className="hp-tag">Proposed field experiment</div>
-      <h2>Collect two filters in the same window.</h2>
+    <footer className="panel hp-end">
+      <h2>Field experiment · collect two filters in the same window</h2>
       <p>Pair the standard and lower volumes in Addis Ababa and Delhi. Rotate channels and log flow, pressure drop, area and blanks. Check that the smaller sample still supports chemical analysis. Test each rule on later sampling periods before changing network practice.</p>
       <details><summary>Data, definitions and limitations</summary>
         <p>These figures reproduce fixed paper cohorts from 12 December 2026. Global sample filters do not redefine them. The investigation uses 2005–2025 IMPROVE HIPS and TOR lab pairs, four-city CSN collocations and the SPARTAN and MA350 comparison windows. The field results are aggregate. The public flame-soot series shows each of the 12 laboratory pairs. The first and last experiments are model scenarios.</p>

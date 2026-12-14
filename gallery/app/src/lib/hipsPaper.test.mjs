@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CUT, P, data, factors, lossAt, modelDepth, projection, sampleAir, screens, soot, flameResponse } from './hipsPaper.ts'
+import { CUT, P, data, depositFor, fieldWidth, factors, lossAt, modelDepth, projection, sampleAir, screens, soot, flameResponse } from './hipsPaper.ts'
 import { screenLight, WHITE_ALPHA, twoZoneInverse } from './hipsPattern.ts'
 import { ols } from './stats.ts'
 import { linearise, opticalDepth } from './hipsLinearise.ts'
@@ -115,4 +115,33 @@ test('soot field comparison changes the bend only and mesh uses its own settings
   const mesh = flameResponse(ec,{alpha:10,h:.638})
   close(mesh.fitted, s.fitted)
   close(twoZoneInverse(mesh.compare,10,.638),s.L)
+})
+
+test('changing the field of view magnifies each pitch by five on the common deposit', () => {
+  close(fieldWidth(false),21.2,.01)
+  close(fieldWidth(true),4.24,.01)
+  close(fieldWidth(false)/screens.SPARTAN.pitch,13.6)
+  close(screens.IMPROVE.pitch,.3935,.0001)
+  close(screens.CSN.pitch,.2)
+  for (const {pitch} of Object.values(screens)) {
+    close(pitch/fieldWidth(true),5*pitch/fieldWidth(false))
+  }
+})
+
+test('clumps act within each zone, reducing to clumps alone at equal loading', () => {
+  for (const {open} of Object.values(screens)) {
+    const h = open/100
+    for (const volume of [1.8,7.2,12]) {
+      const read = (kind, alpha) => sampleAir(60,volume,depositFor(kind,alpha,h))
+      close(read('Warren mesh',1).reported,60)
+      close(read('Mesh + clumps',1).tau,read('Clumped',10).tau)
+      const combined = read('Mesh + clumps',10)
+      const u = combined.L / (1+9*h)
+      const t = x => Math.exp(-x/(1+x/P))
+      close(combined.transmission, h*t(10*u)+(1-h)*t(u))
+      assert.ok(combined.tau < read('Warren mesh',10).tau)
+      assert.ok(combined.tau < read('Clumped',1).tau)
+      close(flameResponse(combined.L/soot.fit.a,depositFor('Mesh + clumps',10,h)).compare, combined.tau)
+    }
+  }
 })

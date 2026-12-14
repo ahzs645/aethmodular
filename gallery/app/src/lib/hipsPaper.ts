@@ -1,6 +1,6 @@
 import { bisectRight } from 'd3'
 import { CENTRAL_CEILING as P, correction, DEFAULT_PAST_TAU as CUT, DEPOSIT_AREA_CM2, linearise, opticalDepth, saturate } from './hipsLinearise.ts'
-import { IMPROVE_HOLES, twoZone } from './hipsPattern.ts'
+import { IMPROVE_HOLES, composite, twoZone } from './hipsPattern.ts'
 import soot from './flameSoot.json' with { type: 'json' }
 import data from './hipsPaperData.json' with { type: 'json' }
 
@@ -11,30 +11,41 @@ export const orders: Record<Order, string> = {
   prev: 'Previous TOR', csn: 'CSN pairs', neigh: 'Adjacent TOR', M: 'Same-day TOR', tau: 'HIPS itself',
 }
 
-// Only geometry changes between screen presets. The square grid is a photo-based
-// sensitivity scenario (Oxford et al., Fig. S7), not an instrument specification.
+// All views hold exposed area constant. IMPROVE spacing is inferred from a
+// 0.33 mm dot and a triangular lattice. SPARTAN is the approximate count
+// across BIBU-0017-1 (Oxford et al. Fig. S7), not an Addis specification.
+export const diameter = 20 * Math.sqrt(area / Math.PI)
 export const screens = {
   IMPROVE: { open: IMPROVE_HOLES * 100, pitch: .33 / Math.sqrt(2 * Math.sqrt(3) * IMPROVE_HOLES / Math.PI) },
   CSN: { open: 28.3, pitch: .2 },
-  SPARTAN: { open: 81, pitch: null },
+  SPARTAN: { open: 81, pitch: diameter / 13.6 },
 }
 export type Screen = keyof typeof screens
-export type Deposit = 'Uniform' | 'Clumped' | { alpha: number; h: number }
+export type Mesh = { alpha: number; h: number; clumps?: boolean }
+export type Deposit = 'Uniform' | 'Clumped' | Mesh
+export const depositTypes = ['Warren mesh', 'Mesh + clumps', 'Clumped', 'Uniform'] as const
+export type DepositKind = typeof depositTypes[number]
+export function depositFor(kind: DepositKind, alpha: number, h: number): Deposit {
+  return kind === 'Uniform' || kind === 'Clumped' ? kind : {alpha,h,clumps:kind === 'Mesh + clumps'}
+}
+export const meshDepth = (L: number, m: Mesh) =>
+  m.clumps ? composite(L,m.alpha,P,m.h) : twoZone(L,m.alpha,m.h)
+export const fieldWidth = (detail:boolean) => diameter / (detail ? 5 : 1)
 
 /** Ideal absorption per unit air stays fixed. Only the volume of the sample changes. */
 export function sampleAir(ideal: number, volume: number, deposit: Deposit = 'Clumped') {
   const L = opticalDepth(ideal, volume)
-  const tau = deposit === 'Uniform' ? L : deposit === 'Clumped' ? saturate(L, P) : twoZone(L, deposit.alpha, deposit.h)
+  const tau = deposit === 'Uniform' ? L : deposit === 'Clumped' ? saturate(L, P) : meshDepth(L, deposit)
   return { L, tau, reported: tau * 100 * area / volume, transmission: Math.exp(-tau) }
 }
 
 // The calibration x axis is EC per area on the paired quartz filter, not total mass.
 // Use the same initial slope for both scenarios, as in Fig. 3B of the draft.
-export function flameResponse(ec: number, mesh?: { h: number; alpha: number }) {
+export function flameResponse(ec: number, mesh?: Mesh) {
   const L = soot.fit.a * ec
   return {
     L, fitted: saturate(L, soot.fit.p),
-    compare: mesh ? twoZone(L, mesh.alpha, mesh.h) : saturate(L, P),
+    compare: mesh ? meshDepth(L, mesh) : saturate(L, P),
   }
 }
 
