@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { ChartFrame, Note } from '@/components/ChartFrame'
-import { Segmented } from '@/components/Controls'
+import { Segmented, Select } from '@/components/Controls'
 import { LoadState } from '@/components/ExportState'
 import { Key } from '@/components/Key'
 import { Marker } from '@/components/RefLines'
@@ -53,43 +53,59 @@ export function useGroupingChoice() {
   const minN = Math.min(5000, Math.max(1, Math.round(Number(minText) || 150)))
   const isPublished = basis === 'previous' && rule === 'published' && minN === 150 && residual === 'log'
   const reset = () => { setBasis('previous'); setRule('published'); setN('17'); setMin('150'); setResidual('log') }
-  return { basis, setBasis, rule, setRule, n, setN: (v: number) => setN(String(v)), minN, setMin: (v: number) => setMin(String(v)), residual, setResidual, isPublished, reset }
+  const { data: file, error } = useExport<GroupingsFile>(FILE)
+  const live = useMemo(() => {
+    if (!file) return null
+    const values = file.bases[basis]
+    const edges = ruleEdges(rule, n, values)
+    const { groups, dropped, droppedFilters } = groupsOf(file, values, edges, minN)
+    const fit = fitCeiling(groups, residual)
+    const row = sweepRow(file, basis, rule, n, minN, residual)
+    return { groups, dropped, droppedFilters, fit, row, used: groups.reduce((a, g) => a + g.n, 0) }
+  }, [file, basis, rule, n, minN, residual])
+  return { file, error, live, basis, setBasis, rule, setRule, n, setN: (v: number) => setN(String(v)), minN, setMin: (v: number) => setMin(String(v)), residual, setResidual, isPublished, reset }
 }
 type Choice = ReturnType<typeof useGroupingChoice>
 
-function useGroupingFit(file: GroupingsFile | null, choice: Choice) {
-  return useMemo(() => {
-    if (!file) return null
-    const basis = file.bases[choice.basis]
-    const edges = ruleEdges(choice.rule, choice.n, basis)
-    const { groups, dropped, droppedFilters } = groupsOf(file, basis, edges, choice.minN)
-    const fit = fitCeiling(groups, choice.residual)
-    const row = sweepRow(file, choice.basis, choice.rule, choice.n, choice.minN, choice.residual)
-    return { groups, dropped, droppedFilters, fit, row, used: groups.reduce((a, g) => a + g.n, 0) }
-  }, [file, choice.basis, choice.rule, choice.n, choice.minN, choice.residual])
+function ApplyGrouping({ choice, ceil }: { choice: Choice; ceil: Ceil }) {
+  const fit = choice.live?.fit
+  if (!fit || fit.atBound || Math.abs(ceil.ceiling - fit.tauInf) < 0.0001) return null
+  return <button type="button" className="btn" onClick={() => ceil.applyCustom(fit.tauInf)}>
+    Use τ∞ {fmt(fit.tauInf, 2)} on this page
+  </button>
 }
 
 /** the grouping controls, once in Page options (they drive the three charts) */
-export function GroupingOptions({ choice }: { choice: Choice }) {
-  return <SidebarControls title="IMPROVE grouping" tabNote={choice.isPublished ? 'as published' : 'changed'}>
-    <div role="group" aria-label="IMPROVE grouping" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-      <Segmented label="Group by" value={choice.basis} options={BASES} onChange={choice.setBasis} optionLabel={(b) => BASIS_LABEL[b]}
+export function GroupingOptions({ choice, ceil }: { choice: Choice; ceil: Ceil }) {
+  const { live, error } = choice
+  return <SidebarControls title="IMPROVE grouping">
+    <div role="group" aria-label="IMPROVE grouping" className="hips-settings">
+      <Select label="Group by" value={choice.basis} options={[...BASES]} onChange={v => choice.setBasis(v as GroupBasis)} optionLabel={b => BASIS_LABEL[b as GroupBasis]}
         title="Published: the previous sample's TOR EC loading at the same site. The filter's own loading or own τ are the groupings that select on TOR's or HIPS's own error." />
-      <Segmented label="Edges" value={choice.rule} options={choice.basis === 'tau' ? RULES.filter((r) => r !== 'published') : RULES} onChange={choice.setRule}
-        optionLabel={(r) => RULE_LABEL[r]} title="Published: the 17 hand-set edges (0, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 11, 15, 20, 27, 36, 50, 70, 100 µg). Equal count: each group holds the same share of filters. Log-spaced: edges evenly spaced on a log scale." />
+      <Select label="Edges" value={choice.rule} options={RULES.filter(r => choice.basis !== 'tau' || r !== 'published')} onChange={v => choice.setRule(v as EdgeRule)}
+        optionLabel={r => RULE_LABEL[r as EdgeRule]} title="Published: the 17 hand-set edges (0, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 11, 15, 20, 27, 36, 50, 70, 100 µg). Equal count: each group holds the same share of filters. Log-spaced: edges evenly spaced on a log scale." />
       {choice.rule !== 'published' && <span className="control" title="How many groups (edges that fall together merge)">Groups <ScrubField label="Groups" value={choice.n} min={3} max={40} step={1} width={70} format={(v) => String(Math.round(v))} onChange={(v) => choice.setN(Math.round(v))} /></span>}
       <span className="control" title="Groups with fewer filters are left out of the fit (published: 150)">Smallest group <ScrubField label="Smallest group" value={choice.minN} min={1} max={5000} step={10} width={84} format={(v) => String(Math.round(v))} onChange={(v) => choice.setMin(Math.round(v))} /></span>
       <Segmented label="Residuals" value={choice.residual} options={RESIDUALS} onChange={choice.setResidual} optionLabel={(r) => (r === 'log' ? 'log τ' : 'τ')}
         title="Published: least squares on log τ, so every group weighs alike. On τ, the dark groups weigh more." />
-      {!choice.isPublished && <button type="button" className="btn" onClick={choice.reset}>As published</button>}
+      <div className="hips-fit" role="status">
+        {error ? 'Grouping data unavailable' : !live ? 'Loading groups…' : <>
+          {live.groups.length} groups · {live.used.toLocaleString()} filters
+          <strong>{!live.fit ? 'Too few groups to fit' : live.fit.atBound ? 'No finite ceiling within the fit range' :
+            'Grouped estimate τ∞ ≈ ' + fmt(live.fit.tauInf, 2)}</strong>
+        </>}
+      </div>
+      <div className="hips-actions">
+        <ApplyGrouping choice={choice} ceil={ceil} />
+        {!choice.isPublished && <button type="button" className="area-card-link" onClick={choice.reset}>Reset grouping</button>}
+      </div>
     </div>
   </SidebarControls>
 }
 
 // ------------------------------------------------------------------ 1. medians, the curve, and the fit's error at every ceiling
 export function CeilingDecided({ data, ceil, choice }: { data: Linearise; ceil: Ceil; choice: Choice }) {
-  const { data: file, error } = useExport<GroupingsFile>(FILE)
-  const live = useGroupingFit(file, choice)
+  const { file, error, live } = choice
   const published = data.improve_ceilings[0]
   const ciLo = published.tau_inf_lo, ciHi = published.tau_inf_hi
   const addisTau = useMemo(() => median(data.filters.filter((f) => f.ftir != null).map((f) => f.tau)), [data.filters])
@@ -155,8 +171,8 @@ export function CeilingDecided({ data, ceil, choice }: { data: Linearise; ceil: 
           { label: 'Groups in the fit', value: String(live.groups.length), sub: live.dropped ? `${live.dropped} under ${choice.minN} filters left out (${live.droppedFilters.toLocaleString()} filters)` : 'none left out' },
           { label: `× on the median Addis filter (τ ${fmt(addisTau, 2)})`, value: fit ? fmt(correction(addisTau, fit.tauInf), 2) : '—', sub: `published ×${fmt(correction(addisTau, published.tau_inf), 2)}` },
         ]} />
-        {fit && !fit.atBound && ceil.key !== 'custom' && <button type="button" className="btn" onClick={() => ceil.applyCustom(fit.tauInf)}>Linearise this page with τ∞ {fmt(fit.tauInf, 2)}</button>}
-        {ceil.key === 'custom' && <p className="chart-note">This page is linearised with τ∞ {fmt(ceil.ceiling, 2)} of your own (a grouping's fit or the ceiling field); choose another ceiling under Page options, Ceiling τ∞.</p>}
+        <ApplyGrouping choice={choice} ceil={ceil} />
+        {ceil.key === 'custom' && <p className="chart-note">Active page ceiling τ∞ {fmt(ceil.ceiling, 2)}. Change it in Page options.</p>}
         <Note explain>Why the published grouping is by the <em>previous</em> sample's loading: grouping by a filter's own TOR EC sorts
           filters partly by TOR's measurement error, which makes the curve look more bent than it is (τ∞ 1.1 to 1.9 under equal-count or
           log-spaced edges; the published edges happen to land at 2.27); grouping by its own
@@ -171,8 +187,7 @@ export function CeilingDecided({ data, ceil, choice }: { data: Linearise; ceil: 
 
 // ------------------------------------------------------------------ 2. which groups the ceiling rests on
 export function CeilingLeverage({ choice }: { choice: Choice }) {
-  const { data: file, error } = useExport<GroupingsFile>(FILE)
-  const live = useGroupingFit(file, choice)
+  const { file, error, live } = choice
   const drops = useMemo(() => (live?.fit ? dropOne(live.groups, choice.residual) : []), [live, choice.residual])
   const points = useMemo<ScatterPoint[]>(() => drops.map(({ group: g, tauInf }, i) => ({
     key: `d${i}`, x: g.loading, y: Math.min(tauInf, 20), color: LIVE, r: 3 + Math.sqrt(g.n) / 40,
@@ -195,8 +210,7 @@ export function CeilingLeverage({ choice }: { choice: Choice }) {
 
 // ------------------------------------------------------------------ 3. the ceiling under every grouping
 export function CeilingSweep({ data, choice }: { data: Linearise; choice: Choice }) {
-  const { data: file, error } = useExport<GroupingsFile>(FILE)
-  const live = useGroupingFit(file, choice)
+  const { file, error, live } = choice
   const published = data.improve_ceilings[0]
   const Y_TOP = 5
   const points = useMemo<ScatterPoint[]>(() => (file?.sweep ?? []).map((r: SweepRow) => ({

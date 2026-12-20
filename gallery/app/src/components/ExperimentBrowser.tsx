@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Segmented } from '@/components/Controls'
-import { useExperimentGuide } from '@/components/ExperimentGuide'
+import { ExperimentSteps, useExperimentGuide } from '@/components/ExperimentGuide'
 import { StudyRecord } from '@/components/InvestigationHistory'
 import { experimentDate, experimentGroups, sharesPage, type BrowseOrder } from '@/lib/experimentIndex'
 import type { ExperimentUpdate } from '@/lib/experiments'
@@ -104,11 +104,7 @@ export function ExperimentBrowser({ history, onOpen, onRecord, canOpen }: {
               onClick={() => jump(item)}>{experimentDate(item.date)}</button>)}</nav>}
         </section>}
         <h4>What we tested</h4><p>{guide.test}</p>
-        <ol className="experiment-steps">{guide.steps.map((step, i) => <li key={step.id}>
-          <button className="btn" type="button" onClick={() => { remember(); context.visit(step) }}>
-            <span>{i + 1}</span>{step.label} <span aria-hidden="true">→</span>
-          </button>
-        </li>)}</ol>
+        <ExperimentSteps study={guide} visit={step => { remember(); context.visit(step) }} />
         <h4>What we found</h4><p>{guide.finding}</p>
         <h4>What remains uncertain</h4><p>{guide.limit}</p>
         {!byDate && updates.length > 0 && <>

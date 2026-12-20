@@ -1,8 +1,10 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { group as groupBy, rollup } from 'd3'
+import { GuideDetail } from '@/components/ChartGuide'
 import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
 import { AxisChoices, type AxisOption } from '@/components/AxisChoices'
-import { Segmented, Select } from '@/components/Controls'
+import { fitsWidth } from '@/lib/fitLabel'
+import { MoreControls, Segmented, Select } from '@/components/Controls'
 import { DrawerScroll, DrawerShell } from '@/components/DrawerShell'
 import { LoadState } from '@/components/ExportState'
 import { XIcon } from '@/components/Icons'
@@ -155,13 +157,15 @@ export function useCeiling(data: Linearise | null) {
   /** drive the page with a refitted ceiling */
   const applyCustom = (v: number) => { setCustomText(String(+v.toFixed(4))); setKey('custom') }
   const control = <>
-    <Segmented value={key} options={list.map((c) => c.key)} onChange={setKey}
-      optionLabel={(o) => list.find((c) => c.key === o)?.label ?? o}
-      title="Choose the central fit, either end of its 90 % interval, or the 2015–2025 fit. The ceiling applies across this page." />
-    <span className="control" title="A ceiling of your own: drag sideways or click to type; every chart on the page follows">
-      Your own τ∞ <ScrubField label="Ceiling τ∞" value={pick?.tau_inf ?? CENTRAL_CEILING} min={CEILING_RANGE[0]} max={CEILING_RANGE[1]} step={0.01} width={84}
+    <Select label="Ceiling τ∞" value={pick?.key ?? 'central'}
+      options={[...(data?.ceilings.map(c => c.key) ?? []), 'custom']}
+      onChange={v => v === 'custom' ? applyCustom(custom ?? pick?.tau_inf ?? CENTRAL_CEILING) : setKey(v as CeilingKey)}
+      optionLabel={v => v === 'custom' ? 'Custom' : list.find(c => c.key === v)?.label ?? v}
+      title="Choose the central fit, either end of its 90 % interval, the 2015–2025 fit or a custom ceiling." />
+    {pick?.key === 'custom' && <span className="control" title="Drag sideways or click to type a ceiling for this page">
+      Custom τ∞ <ScrubField label="Custom τ∞" value={pick.tau_inf} min={CEILING_RANGE[0]} max={CEILING_RANGE[1]} step={0.01} width={94}
         format={(v) => v.toFixed(2)} onChange={(v) => applyCustom(Math.min(CEILING_RANGE[1], Math.max(CEILING_RANGE[0], v)))} />
-    </span>
+    </span>}
   </>
   return { ceiling: pick?.tau_inf ?? NaN, label: pick?.label ?? '', key: pick?.key ?? key, control, list, applyCustom }
 }
@@ -223,9 +227,9 @@ export function ceilingBands(data: Linearise): { bands: Record<string, [number, 
     bandsSummary: ['k', 'bclin'] }
 }
 
-export function CeilingOptions({ ceil }: { ceil: Ceil }) {
-  return <SidebarControls title="Ceiling τ∞" tabNote={`τ∞ ${fmt(ceil.ceiling, 2)}`}>
-    <div role="group" aria-label="Ceiling τ∞">{ceil.control}</div>
+export function CeilingOptions({ ceil, modified }: { ceil: Ceil; modified?: boolean }) {
+  return <SidebarControls title="Page correction" tabNote={`τ∞ ${fmt(ceil.ceiling, 2)}${modified ? ' · regrouped' : ''}`}>
+    <div className="hips-settings" role="group" aria-label="Ceiling τ∞">{ceil.control}</div>
   </SidebarControls>
 }
 
@@ -375,6 +379,7 @@ export function Bend({ data, ceil, improveDefault = 'groups', derivation = false
   }
   const ciLo = data.ceilings.find((x) => x.key === 'lo')?.tau_inf, ciHi = data.ceilings.find((x) => x.key === 'hi')?.tau_inf
   const ciBand = ciLo != null && ciHi != null ? [ciLo, ciHi] as const : null
+  const ceilingLabel = `${showImprove ? '' : 'IMPROVE '}ceiling τ∞ = ${fmt(c, 2)} (${ceil.key === 'custom' ? 'your own' : ceil.key === 'era' ? '2015–2025' : ceil.key === 'central' ? 'central' : '90 % ' + (ceil.key === 'lo' ? 'low' : 'high')})`
   const under = ({ x, y, iw, ih }: ScatterScales) => {
     if (!canonical) return null
     // SPARTAN alone gets the same reference as IMPROVE: its curves are IMPROVE's (thermal EC), drawn here to compare FTIR EC against
@@ -385,13 +390,11 @@ export function Bend({ data, ceil, improveDefault = 'groups', derivation = false
       <g clipPath={`url(#${clip})`}>
         {everyFilter && density && <DensityCells grid={density.loading} x={x} y={y} />}
         <rect x={0} y={y(hi)} width={iw} height={y(lo) - y(hi)} fill={MEASURED} opacity={0.1} />
-        <text x={iw - 6} y={y(hi) - 6} textAnchor="end" fontSize={10.5} fontFamily={FONT.mono} fill={INK.muted}>Addis filters, τ {fmt(lo, 2)}–{fmt(hi, 2)}</text>
         {ciBand && <g pointerEvents="none">
           <rect x={0} y={y(ciBand[1])} width={iw} height={Math.max(0, y(ciBand[0]) - y(ciBand[1]))} fill={INK.muted} opacity={0.08} />
           {ciBand.map((v) => <line key={v} x1={0} x2={iw} y1={y(v)} y2={y(v)} stroke={INK.muted} strokeWidth={1} strokeDasharray="1 3" />)}
-          <text x={6} y={y(ciBand[1]) - 4} fontSize={10} fontFamily={FONT.mono} fill={INK.muted}>90 % interval of the IMPROVE fit, {fmt(ciBand[0], 2)}–{fmt(ciBand[1], 2)}</text>
         </g>}
-        <Marker orient="h" at={y(c)} from={0} to={iw} color={MEASURED} label={`${showImprove ? '' : 'IMPROVE '}ceiling τ∞ = ${fmt(c, 2)} (${ceil.key === 'custom' ? 'your own' : ceil.key === 'era' ? '2015–2025' : ceil.key === 'central' ? 'central' : '90 % ' + (ceil.key === 'lo' ? 'low' : 'high')})`} />
+        <Marker orient="h" at={y(c)} from={0} to={iw} color={MEASURED} label={fitsWidth(ceilingLabel, iw - 10, 10, 400, FONT.mono) ? ceilingLabel : `τ∞ = ${fmt(c, 2)}`} />
         <path d={pathOf([[x(0), y(0)], [x(maxLoading), y(a * maxLoading)]])} fill="none" stroke={LINEAR} strokeWidth={2} strokeDasharray="6 4" />
         <path d={pathOf(xs.map((v) => [x(v), y(saturate(a * v, c))]))} fill="none" stroke={MEASURED} strokeWidth={2} />
         {fit && <path d={pathOf(xs.filter((v) => v >= fit.from_ug).map((v) => [x(v), y(saturate(fit.a_per_ug * v, fit.tau_inf))]))} fill="none"
@@ -401,19 +404,24 @@ export function Bend({ data, ceil, improveDefault = 'groups', derivation = false
   }
   const construction = ({ x, y, iw }: ScatterScales) => {
     if (!Number.isFinite(tl) || !canonical) return null
-    const onChart = x(L) < iw - 4
+    const onChart = x(L) < iw - 4 && y(tl) >= 0
     // labels go left of the construction when it sits in the right part of the plot (a phone, a high ceiling)
-    const flip = x(L) > iw - 110
+    const flip = x(L) > iw / 2 && !fitsWidth('linearised ' + fmt(tl, 2), iw - x(L) - 12, 11, 400, FONT.mono)
+    const room = (flip ? x(L) : iw - x(L)) - 12
+    const label = (name: string, v: number) => {
+      const full = name + ' ' + fmt(v, 2)
+      return fitsWidth(full, room, 11, 400, FONT.mono) ? full : fmt(v, 2)
+    }
     const dash = { stroke: INK.text, strokeWidth: 1.25, strokeDasharray: '3 3', fill: 'none' }
     return <g pointerEvents="none">
       <path d={`M${x(0)},${y(t)}H${x(L)}V${y(tl)}H${x(0)}`} {...dash} />
       <path d={`M${x(L)},${y(t)}V${y(0)}`} stroke={INK.muted} strokeDasharray="1 3" />
       <circle cx={x(L)} cy={y(t)} r={6} fill={MEASURED} stroke={INK.panel} strokeWidth={2} />
       <circle cx={x(L)} cy={y(tl)} r={6} fill={LINEAR} stroke={INK.panel} strokeWidth={2} />
-      {onChart ? <>
-        <text x={x(L) + (flip ? -9 : 9)} y={y(tl) + 4} textAnchor={flip ? 'end' : 'start'} fontSize={11} fontFamily={FONT.mono} fill={INK.text}>linearised {fmt(tl, 2)}</text>
-        <text x={x(L) + (flip ? -9 : 9)} y={y(t) + 16} textAnchor={flip ? 'end' : 'start'} fontSize={11} fontFamily={FONT.mono} fill={INK.text}>measured {fmt(t, 2)}</text>
-      </> : <text x={iw - 6} y={16} textAnchor="end" fontSize={11} fontFamily={FONT.mono} fill={INK.text}>linearised τ is off the chart →</text>}
+      {onChart ? <g stroke={INK.panel} strokeWidth={3} paintOrder="stroke" strokeLinejoin="round">
+        <text x={x(L) + (flip ? -9 : 9)} y={y(tl) + (flip ? -6 : 4)} textAnchor={flip ? 'end' : 'start'} fontSize={11} fontFamily={FONT.mono} fill={INK.text}>{label('linearised', tl)}</text>
+        <text x={x(L) + (flip ? -9 : 9)} y={y(t) + 16} textAnchor={flip ? 'end' : 'start'} fontSize={11} fontFamily={FONT.mono} fill={INK.text}>{label('measured', t)}</text>
+      </g> : <text x={iw - 6} y={16} textAnchor="end" fontSize={11} fontFamily={FONT.mono} fill={INK.text}>τ outside plot →</text>}
     </g>
   }
   const primary = data.improve_ceilings[0]
@@ -434,33 +442,37 @@ export function Bend({ data, ceil, improveDefault = 'groups', derivation = false
         : `${everyFilter && beyond ? `${beyond.n.toLocaleString()} filters (${fmt(100 * beyond.share, 1)} %) lie past 90 µg or τ 3.4, up to ${fmt(beyond.top, 0)} µg, most of them western wildfire days; ${bendRange === 'full' ? 'all are drawn' : 'Range → To the darkest filter draws them'}. ` : ''}Each grey dot is the median of one IMPROVE group, binned by the previous sample’s TOR EC loading at the same site (${primary.samples.toLocaleString()} samples at ${primary.sites} sites in the parent population). Dot size shows group sample count.${HAS_IMPROVE_GROUPS ? ' Click a dot to see its samples.' : ''} The dashed blue line shows a proportional response with a = ${fmt(a, 4)} µg⁻¹ (${fmt(primary.unsaturated_fabs_over_ec, 1)} m²/g on light filters). The orange curve shows the fitted saturating response.${everyFilter && density ? ` The purple cells are every one of the ${density.samples.toLocaleString()} filters (${density.first.slice(0, 4)}–${density.last.slice(0, 4)}), ungrouped, darker where more filters fall (log scale); ${density.loading.outside.toLocaleString()} past 90 µg or τ 3.4 are not drawn. The dash-dot curve is the same equation fitted to single filters, not to the group medians.` : ''} Move the measured τ to trace the conversion to linearised τ.`}
       provenance={<>{showImprove && PROVENANCE}{showSpartan && <> <code>spartan_reference.json</code> · paired FTIR EC, HIPS Fabs and sampled volume by filter ID.</>}</>}
       controls={<>
-        {showImprove && canonical && everyFilter && !showSpartan && <Segmented label="Range" value={bendRange} options={['core', 'full'] as const} onChange={setBendRange}
-          optionLabel={(v) => (v === 'core' ? 'To 90 µg (99.8 %)' : 'To the darkest filter')} title="IMPROVE's axes: to 90 µg of EC and τ 3.4, where 99.8 % of filters are and the bend can be read, or out to the darkest filter on file" />}
         <Segmented label="Network" value={network} options={NETWORK_VIEWS} onChange={(value) => { setNetwork(value); closeSamples() }}
           title="The gallery's network (Samples): on this page it stays with the page" />
         {showSpartan && siteList.length > 0 && <>
           <SitePicker label="SPARTAN site" as="select" {...sitePick.picker} onChange={(value) => { sitePick.set(value); closeSamples() }}
             title="The gallery's page site (psite): the other one-site charts on this page follow it" />
-          {groupingPicker}
-          {!!data.loading_edges_ug?.length && canonical && !grp && <Segmented label="SPARTAN view" value={spartanView} options={SPARTAN_BEND_VIEWS}
-            optionLabel={(value) => value === 'groups' ? 'Group medians' : 'Individual filters'} onChange={(value) => { setSpartanView(value); closeSamples() }} />}
-          {showSpartanGroups && <Select label="SPARTAN group" value={selectedSpartan?.binKey ?? 'none'}
-            options={['none', ...spartanGroups.map((p) => p.binKey)]} onChange={pickSpartanGroup}
-            optionLabel={(key) => { const g = spartanGroups.find((p) => p.binKey === key)?.bin; return g ? loadingRange(g) : 'None' }} />}
         </>}
         {canonical && <span className="control" title="The measured HIPS optical depth the construction follows: drag sideways across the Addis range or click to type">Measured τ <ScrubField label="Measured τ" value={t} min={0.05} max={+hi.toFixed(2)} step={0.01} width={96} format={(v) => fmt(v, 2)} onChange={(v) => setTau(String(+v.toFixed(2)))} /></span>}
-        {showImprove && canonical && <>
-          <Segmented label="IMPROVE" value={improveView} options={IMPROVE_BEND_VIEWS} onChange={setImproveView}
-            optionLabel={(v) => v === 'groups' ? 'Group medians' : 'Every filter'}
-            title="Group medians: the 17 medians the ceiling is fitted through. Every filter: all IMPROVE filters as a count grid under the medians, with the curve also fitted to single filters." />
-          {everyFilter && fitOptions.length > 0 && <Select label="Single-filter fit" value={fit ? fitKey(fit) : 'none'} options={['none', ...fitOptions.map(fitKey)]}
-            onChange={setSingleFit} optionLabel={(k) => { const f = fitOptions.find((o) => fitKey(o) === k); return f ? `${fitLabel(f)} (τ∞ ${fmt(f.tau_inf, 2)})` : 'None' }}
-            title="The same equation fitted to single IMPROVE filters (all sites), from a lowest EC loading, with residuals in τ or in log τ. The group-median curve stays the one the gallery linearises with." />}
-          <Select label="IMPROVE group" value={selected?.key ?? 'none'} options={['none', ...points.map((p) => p.key)]} onChange={pickGroup}
-            optionLabel={(key) => points.find((p) => p.key === key)?.details[0] ?? 'None'} />
-        </>}
+        {((showImprove && canonical) || (showSpartan && siteList.length > 0)) && <MoreControls>
+          {showSpartan && siteList.length > 0 && <>
+            {groupingPicker}
+            {!!data.loading_edges_ug?.length && canonical && !grp && <Segmented label="SPARTAN view" value={spartanView} options={SPARTAN_BEND_VIEWS}
+              optionLabel={(value) => value === 'groups' ? 'Group medians' : 'Individual filters'} onChange={(value) => { setSpartanView(value); closeSamples() }} />}
+            {showSpartanGroups && <Select label="SPARTAN group" value={selectedSpartan?.binKey ?? 'none'}
+              options={['none', ...spartanGroups.map((p) => p.binKey)]} onChange={pickSpartanGroup}
+              optionLabel={(key) => { const g = spartanGroups.find((p) => p.binKey === key)?.bin; return g ? loadingRange(g) : 'None' }} />}
+          </>}
+          {showImprove && canonical && <>
+            <Segmented label="IMPROVE" value={improveView} options={IMPROVE_BEND_VIEWS} onChange={setImproveView}
+              optionLabel={(v) => v === 'groups' ? 'Group medians' : 'Every filter'}
+              title="Group medians: the 17 medians the ceiling is fitted through. Every filter: all IMPROVE filters as a count grid under the medians, with the curve also fitted to single filters." />
+            {everyFilter && !showSpartan && <Segmented label="Range" value={bendRange} options={['core', 'full'] as const} onChange={setBendRange}
+              optionLabel={(v) => (v === 'core' ? 'To 90 µg (99.8 %)' : 'To the darkest filter')} title="IMPROVE's axes: to 90 µg of EC and τ 3.4, where 99.8 % of filters are and the bend can be read, or out to the darkest filter on file" />}
+            {everyFilter && fitOptions.length > 0 && <Select label="Single-filter fit" value={fit ? fitKey(fit) : 'none'} options={['none', ...fitOptions.map(fitKey)]}
+              onChange={setSingleFit} optionLabel={(k) => { const f = fitOptions.find((o) => fitKey(o) === k); return f ? `${fitLabel(f)} (τ∞ ${fmt(f.tau_inf, 2)})` : 'None' }}
+              title="The same equation fitted to single IMPROVE filters (all sites), from a lowest EC loading, with residuals in τ or in log τ. The group-median curve stays the one the gallery linearises with." />}
+            <Select label="IMPROVE group" value={selected?.key ?? 'none'} options={['none', ...points.map((p) => p.key)]} onChange={pickGroup}
+              optionLabel={(key) => points.find((p) => p.key === key)?.details[0] ?? 'None'} />
+          </>}
+        </MoreControls>}
       </>}>
-      {canonical && <p className="experiment-note">The response bends gradually. The τ = 0.45 cutoff is a decision rule for applying a correction.</p>}
+      {canonical && <GuideDetail>The response bends gradually. The τ = 0.45 cutoff is a decision rule for applying a correction.</GuideDetail>}
       {plotPoints.length > 0 && <>
         <AxisChoices options={BEND_AXES} x={[xKey, (v) => setX(v as BendX)]} y={[yKey, (v) => setY(v as BendY)]} noun="quantities">
         <ScatterPlot points={plotPoints} xLabel={bendLabel(xKey, network)} yLabel={bendLabel(yKey, network)} pick swap="hl-bend"
@@ -480,7 +492,8 @@ export function Bend({ data, ceil, improveDefault = 'groups', derivation = false
           ...(fit ? [{ label: `Fit to single filters, ${fitLabel(fit)}`, color: SINGLE_FIT_COLOR, kind: 'dash' as const }] : []),
           ...(canonical ? [{ label: 'IMPROVE proportional response', color: LINEAR, kind: 'dash' as const },
             { label: 'IMPROVE saturating fit', color: MEASURED, kind: 'line' as const },
-            { label: 'Addis τ range', color: MEASURED, kind: 'faded' as const }] : []),
+            { label: `Addis τ ${fmt(lo, 2)}–${fmt(hi, 2)}`, color: MEASURED, kind: 'faded' as const }] : []),
+          ...(canonical && ciBand ? [{ label: `IMPROVE 90% interval ${fmt(ciBand[0], 2)}–${fmt(ciBand[1], 2)}`, color: INK.muted, kind: 'faded' as const }] : []),
           ...(showSpartan && spartanMarks.length && !grp ? [{ label: spartanLabel, color: SPARTAN_BEND_COLOR, kind: showSpartanGroups ? 'square' as const : 'dot' as const }] : []),
           ...(showSpartan && grp ? [...grp.labels.map((label) => ({ label: `SPARTAN · ${label}`, color: grp.colorOf(label), kind: 'dot' as const })),
             { label: 'SPARTAN · no data', color: NO_BAND_COLOR, kind: 'dot' as const }] : []),
@@ -810,8 +823,8 @@ export function useHipsSiteFilters(data: Linearise) {
 
 export function AgainstHips({ data, ceil, cutDefault = '' }: { data: Linearise; ceil: Ceil; cutDefault?: string }) {
   const [view, setView] = useSearchParam<(typeof HIPS_VIEWS)[number]>('hl.hips', 'both', HIPS_VIEWS)
-  // only the filters lighter than an optical depth (Ann, 19 Nov: the crossplot without the dark filters); '' keeps every filter
-  const [cutText, setCut] = useSearchParam<string>('hl.hips.cut', cutDefault)
+  // only the filters lighter than an optical depth (Ann, 19 Nov: the crossplot without the dark filters); 'all' keeps every filter
+  const [cutText, setCut] = useSearchParam<string>('hl.hips.cut', cutDefault || 'all')
   const cut = Number(cutText) > 0 ? Number(cutText) : null
   // which filters the linearised series corrects (Ann, 3 Dec): '' every filter, else only those at or past this optical depth
   const [fromText, setFrom] = useSearchParam<string>('hl.hips.from', '')
@@ -883,19 +896,23 @@ export function AgainstHips({ data, ceil, cutDefault = '' }: { data: Linearise; 
         <SitePicker as="select" {...sitePick.picker} optionLabel={(v) => { const s = sites.find((x) => x.code === v); return s ? `${s.name} (${s.n})` : v }}
           title="The gallery's page site (psite): the other one-site charts on this page follow it" />
         <Segmented label="HIPS" value={view} options={HIPS_VIEWS} onChange={setView} optionLabel={(o) => o === 'measured' ? 'As measured' : o === 'linearised' ? 'Linearised' : 'Both'} />
-        <Segmented label="Show" value={cut == null ? 'all' : 'below'} options={['all', 'below'] as const}
-          onChange={(v) => setCut(v === 'all' ? '' : String(cut ?? 0.45))} optionLabel={(o) => o === 'all' ? 'All filters' : 'Only light filters'}
-          title="Which filters are drawn and fitted: all, or only the light ones whose HIPS optical depth is below a cut. This does not choose which filters are corrected; Correct does." />
-        {cut != null && <span className="control" title="Draw and fit only filters with HIPS optical depth below this">show τ below <ScrubField label="show τ below" value={cut} min={0.1} max={2} step={0.01} width={84}
-          format={(v) => fmt(v, 2)} onChange={(v) => setCut(String(+v.toFixed(2)))} /></span>}
-        <Segmented label="Correct" value={from == null ? 'every' : 'past'} options={['every', 'past'] as const}
-          onChange={(v) => setFrom(v === 'every' ? '' : String(from ?? 0.45))} optionLabel={(o) => o === 'every' ? 'Every filter' : 'Only past a τ'}
-          title="Which filters the linearised series corrects: every filter by its own factor, or only those at or past an optical depth (lighter ones keep HIPS as measured). 0.45 is a 20 % expected under-read at the central ceiling." />
-        {from != null && <span className="control" title="Correct only filters with HIPS optical depth at or past this">correct from τ <ScrubField label="correct from τ" value={from} min={0.1} max={2} step={0.01} width={84}
-          format={(v) => fmt(v, 2)} onChange={(v) => setFrom(String(+v.toFixed(2)))} /></span>}
-        {from != null && <Segmented label="Past the cut" value={mode} options={CUT_MODES} onChange={setMode} optionLabel={(o) => (o === 'step' ? 'Whole factor (step)' : 'Only the excess (no step)')}
-          title="Whole factor: a filter past the cut gets its full correction, so the response jumps at the cut. Only the excess: it gets its factor divided by the cut's, so the correction starts from 1 at the cut and every filter keeps the cut's under-read." />}
-        {groupingPicker}
+        <MoreControls label={cut == null ? 'Filter options' : `Filters · τ < ${fmt(cut, 2)}`}>
+          <Segmented label="Show" value={cut == null ? 'all' : 'below'} options={['all', 'below'] as const}
+            onChange={(v) => setCut(v === 'all' ? 'all' : String(cut ?? 0.45))} optionLabel={(o) => o === 'all' ? 'All filters' : 'Only light filters'}
+            title="Which filters are drawn and fitted: all, or only the light ones whose HIPS optical depth is below a cut. This does not choose which filters are corrected; Correct does." />
+          {cut != null && <span className="control" title="Draw and fit only filters with HIPS optical depth below this">show τ below <ScrubField label="show τ below" value={cut} min={0.1} max={2} step={0.01} width={84}
+            format={(v) => fmt(v, 2)} onChange={(v) => setCut(String(+v.toFixed(2)))} /></span>}
+          {view !== 'measured' && <>
+            <Segmented label="Correct" value={from == null ? 'every' : 'past'} options={['every', 'past'] as const}
+              onChange={(v) => setFrom(v === 'every' ? '' : String(from ?? 0.45))} optionLabel={(o) => o === 'every' ? 'Every filter' : 'Only past a τ'}
+              title="Which filters the linearised series corrects: every filter by its own factor, or only those at or past an optical depth (lighter ones keep HIPS as measured). 0.45 is a 20 % expected under-read at the central ceiling." />
+            {from != null && <span className="control" title="Correct only filters with HIPS optical depth at or past this">correct from τ <ScrubField label="correct from τ" value={from} min={0.1} max={2} step={0.01} width={84}
+              format={(v) => fmt(v, 2)} onChange={(v) => setFrom(String(+v.toFixed(2)))} /></span>}
+            {from != null && <Segmented label="Past the cut" value={mode} options={CUT_MODES} onChange={setMode} optionLabel={(o) => (o === 'step' ? 'Whole factor (step)' : 'Only the excess (no step)')}
+              title="Whole factor: a filter past the cut gets its full correction, so the response jumps at the cut. Only the excess: it gets its factor divided by the cut's, so the correction starts from 1 at the cut and every filter keeps the cut's under-read." />}
+          </>}
+          {groupingPicker}
+        </MoreControls>
       </>}>
       <AxisChoices options={HIPS_Y_AXES} y={[yKey, (v) => setY(v as HipsY)]} noun="measurements">
         <ScatterPlot points={points} xLabel="HIPS BC (µg/m³)" yLabel={yLabel} pick="y" swap="hl-against-hips"

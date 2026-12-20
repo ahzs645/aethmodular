@@ -54,8 +54,8 @@ export function HipsChecksPage() {
   )
   return (
     <PageToc>
-      <CeilingOptions ceil={ceil} />
-      <GroupingOptions choice={grouping} />
+      <CeilingOptions ceil={ceil} modified={!grouping.isPublished} />
+      <GroupingOptions choice={grouping} ceil={ceil} />
       <Part>1. The bend on every IMPROVE filter, not only the group medians</Part>
       <Bend data={data} ceil={ceil} improveDefault="filters" />
       <BendFits data={data} />

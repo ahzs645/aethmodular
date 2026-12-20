@@ -1,6 +1,6 @@
 # Experiment guides in the gallery
 
-Open **Investigations → Experiments**. Choose a question, then select a figure. The guide follows the selection across pages. **Experiments** returns to the question, **End guide** removes the guide, and **How to read** opens the methodology. The mobile picker and desktop list use the same question keys.
+Open **Investigations → Experiments**. Choose a question, then select a figure. Open **Guide** beside the page controls to see the question, finding and numbered figures. On phones the tabs sit at the bottom and return when you scroll up. **← Experiments** returns to the question and date, **End guide** removes the tab, and **How to read** opens the methodology. The mobile picker and desktop list use the same question keys.
 
 **By topic** lists each question once. Choose a report under **How the question developed** to open that update in **By date**. For example, [the November 24 ceiling checks](https://projects.ahmadjalil.com/aethmodular-gallery/?investigations.view=experiments&investigations.order=date&investigations.experiment=bend&investigations.date=2026-11-24#tab=investigations) connect the HIPS question to the meeting, earlier and later reports, and the existing figures. Dates identify reports, meetings or source updates. Model runs and sampling periods have their own dates. Questions with no confirmed report date remain searchable.
 

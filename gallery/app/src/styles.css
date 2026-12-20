@@ -496,6 +496,33 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--ink
 .page-sidebar-controls > *, .page-sidebar-controls .control { max-width: 100%; }
 .page-sidebar-controls select { max-width: 100%; }
 .page-sidebar-controls .chart-note { margin: 0; }
+.page-sidebar-slot > .page-sidebar-section:first-child { padding-top: 0; border-top: 0; }
+.hips-settings { display: grid; gap: 10px; min-width: 0; }
+.hips-settings :is(.control, .combobox-control) { display: flex; justify-content: space-between; flex-wrap: wrap; min-width: 0; gap: 5px 10px; }
+.hips-settings .combobox { flex: 0 1 66%; min-width: min(100%, 166px); }
+.hips-settings .combobox-trigger { width: 100%; min-height: 34px; }
+.hips-settings .seg button { min-height: 32px; min-width: 54px; }
+.hips-fit { display: grid; gap: 3px; color: var(--ink-muted); font-size: calc(13px * var(--text-scale)); line-height: 1.5; }
+.hips-fit strong { color: var(--ink-text); }
+.hips-actions { display: flex; gap: 8px 14px; flex-wrap: wrap; }
+.hips-actions:empty { display: none; }
+.hips-actions button { min-height: 36px; }
+.more-controls { white-space: normal; }
+.extra-controls:not([hidden]) { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 10px 14px; min-width: 0; max-width: 100%; align-items: center; }
+.extra-controls > * { min-width: 0; max-width: 100%; }
+@container chart-frame (min-width: 760px) {
+  .frame-body:not(.controls-top) .extra-controls:not([hidden]) { flex: none; flex-direction: column; align-items: stretch; }
+  .frame-body:not(.controls-top) .extra-controls :is(.control, .combobox-control) { flex-direction: column; align-items: flex-start; }
+}
+.extra-controls :is(.control, .combobox-control) { flex-wrap: wrap; }
+.extra-controls .combobox { min-width: 0; max-width: 100%; }
+.extra-controls .combobox-trigger { max-width: 100%; }
+@container chart-frame (max-width: 480px) {
+  .extra-controls:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .extra-controls :is(.control, .combobox-control) { align-items: flex-start; flex-direction: column; }
+  .extra-controls .combobox, .extra-controls .combobox-trigger, .extra-controls .seg { width: 100%; }
+  .extra-controls .seg button { flex: 1; min-width: 0; white-space: normal; }
+}
 .section-switch { display: flex; align-items: center; gap: 8px; }
 .section-switch-label { border: 0; background: none; padding: 0; font: 600 calc(12px * var(--text-scale)) var(--font); color: var(--ink-text); text-transform: uppercase; letter-spacing: 0.4px; cursor: pointer; }
 .filter-section.off .section-switch-label { color: var(--ink-muted); }
@@ -764,7 +791,7 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
   .side-dock-tab { top: auto !important; left: 50%; bottom: calc(100% + 18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); transition: opacity 0.15s, transform 0.15s; }
   .side-dock.open .side-dock-tab { opacity: 0; pointer-events: none; }
   /* while the reader scrolls down they step aside, so they never sit on the chart being read (lib/scrollDirection) */
-  html[data-scroll="down"] .side-dock:not(.open) .side-dock-tab { opacity: 0; transform: translate(-50%, 24px); pointer-events: none; }
+  html[data-scroll="down"] .side-dock:not(.open) .side-dock-tab:not(:has(:focus-visible)) { opacity: 0; transform: translate(-50%, 24px); pointer-events: none; }
   .side-dock-tabs { flex-direction: row; gap: 6px; max-width: calc(100vw - 16px); }
   .side-dock-tabs .subset-tab { padding-inline: 12px; min-width: 0; }
   .side-dock-tabs .subset-tab-count { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

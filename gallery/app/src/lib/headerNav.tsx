@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { revealDockTabs } from './scrollDirection'
 import { useSearchParam } from '@/lib/url'
 
 /**
@@ -76,6 +77,7 @@ function scrollToChart(t: ChartTarget) {
       const align = (behavior: ScrollBehavior) => {
         const top = (document.querySelector('.app-header') as HTMLElement | null)?.offsetHeight ?? 96
         window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - top - 16, behavior })
+        revealDockTabs()
       }
       align('auto')
       // charts above it are still loading and push it down: follow it until the page settles,

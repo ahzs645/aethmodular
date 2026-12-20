@@ -1,10 +1,18 @@
+let last = 0
+
+/** Jumping to a figure should leave its mobile navigation available. */
+export function revealDockTabs() {
+  last = window.scrollY
+  delete document.documentElement.dataset.scroll
+}
+
 /**
  * Marks the page while the reader scrolls down (`html[data-scroll="down"]`), so the phone's floating
  * Samples / Plot / Page buttons can step aside instead of covering the chart being read (styles.css).
  * Scrolling up, stopping near the top or reaching the bottom of the page brings them back.
  */
 export function watchScrollDirection() {
-  let last = window.scrollY
+  last = window.scrollY
   let frame = 0
   const root = document.documentElement
   const update = () => {

@@ -1,4 +1,3 @@
-import { ExperimentLinks } from '@/components/ExperimentGuide'
 import { ChartGuide, GuideDetail, GuideSlot } from '@/components/ChartGuide'
 import { Dialog } from '@/components/Dialog'
 import { estimatorText, useEstimator } from '@/lib/regressionPrefs'
@@ -249,7 +248,6 @@ export function ChartFrame({
     {focused && <div className="focus-scrim" onClick={() => setFocused(false)} />}
     <section className={`panel${focused ? ' focused' : ''}`} ref={ref} id={anchor} {...(pageOnly ? {} : { 'data-frame': '', 'data-frame-title': short, 'data-frame-key': focusKey })} {...cardAttrs} {...displayAttrs}>{/* data-frame: a chart the single-chart view steps through (lib/singleView) */}
       {!headInColumn && head}
-      {!pageOnly && !exportRender && !focused && <ExperimentLinks id={id ?? focusKey} />}
       {evidence && <p className="chart-evidence" data-export="text">{evidence}</p>}
       {/* the fit statistics in single-chart view: at the head of an options column, else above the options row */}
       {inView && (!controls || side === 'top') && <SingleViewStats />}
