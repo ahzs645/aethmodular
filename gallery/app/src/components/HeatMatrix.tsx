@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode, type SVGProps } from 'react'
 import { pointer } from 'd3'
+import { wrapCategory } from '@/components/CategoryAxis'
 import { ColorLegend } from '@/components/ColorLegend'
 import type { SchemeChoice } from '@/components/ColourSchemePicker'
 import { HeatCellBody } from '@/components/HeatCell'
@@ -109,6 +110,10 @@ export interface HeatMatrixProps {
   radius?: number
   crisp?: boolean
 
+  /** Pin row labels when scrolling. Set true to also limit the gutter for long names, false to opt out. */
+  pinRowLabels?: boolean
+  /** Allow a long row identifier to wrap within its gutter on narrow plots. */
+  wrapRows?: boolean
   rowLabelSize?: number
   /** 'start' sets row labels flush left (default when rows carry dots) */
   rowLabelAlign?: 'start' | 'end'
@@ -223,7 +228,8 @@ export function HeatMatrix(p: HeatMatrixProps) {
   const avail = p.width ?? measured
   const [gx, gy] = Array.isArray(p.gap) ? p.gap : [p.gap ?? 1, p.gap ?? 1]
   const rowSize = p.rowLabelSize ?? 11, colSize = p.colLabelSize ?? 11, cellSize = p.labelSize ?? 10
-  const maxLabel = p.maxLabelWidth ?? 220
+  const wrapRows = p.wrapRows && fit === null
+  const maxLabel = Math.min(p.maxLabelWidth ?? 220, wrapRows ? Math.max(94, avail * 0.43) : p.pinRowLabels ? avail * 0.35 : Infinity)
   const pos = p.colLabelPosition ?? 'top'
 
   // ---- the left gutter: group labels, row labels (measured), extra columns
@@ -233,12 +239,14 @@ export function HeatMatrix(p: HeatMatrixProps) {
     const size = r.size ?? rowSize, weight = r.weight ?? 400, label = labelOf(r)
     const extra = (r.dot ? 14 : 0) + (r.suffix ? 4 + monoWidth(r.suffix, size * 0.9) : 0)
     const family = r.mono ? FONT.mono : FONT.family
-    const full = label ? textWidth(label, size, weight, family) : 0
-    const shown = full + extra > maxLabel ? cut(label, size, maxLabel - extra, weight, family) : label
-    return { shown, cut: shown !== label, w: Math.min(maxLabel, full + extra) }
-  }), [R, rowSize, maxLabel])
+    const lines = wrapRows && label ? wrapCategory(label, maxLabel - extra, size, weight, family) : [label]
+    const full = Math.max(...lines.map(line => textWidth(line, size, weight, family)))
+    const shown = lines.map(line => cut(line, size, maxLabel - extra, weight, family))
+    return { shown, cut: full + extra > maxLabel, w: Math.min(maxLabel, full + extra) }
+  }), [R, rowSize, maxLabel, wrapRows])
   const labelW = Math.max(0, ...rowText.map((t) => t.w), p.rowHeader ? textWidth(p.rowHeader, 11) : 0)
-  const groupW = p.groupLabels ? Math.max(0, ...R.map((r) => (r.group ? textWidth(r.group, rowSize, 600) : 0))) + 10 : 0
+  const groupTextWidth = p.groupLabels ? Math.max(0, ...R.map(r => r.group ? textWidth(r.group, rowSize, 600) : 0)) : 0
+  const groupW = p.groupLabels ? Math.min(p.pinRowLabels ? avail * 0.3 : Infinity, groupTextWidth) + 10 : 0
   const extras = (p.extraColumns ?? []).map((e) => ({
     ...e, side: e.side ?? 'left',
     w: Math.max(e.header ? textWidth(e.header, 10.5) : 0, ...R.map((_, i) => monoWidth(e.text(i), 11))) + 12,
@@ -282,6 +290,7 @@ export function HeatMatrix(p: HeatMatrixProps) {
 
   // ---- row heights: fixed, square, or fitted to a tile
   let ch = p.cellHeight === 'square' ? cw : p.cellHeight ?? 26
+  if (wrapRows) ch = Math.max(ch, ...rowText.map(t => t.shown.length * (rowSize + 2) + 6))
   const groupGap = p.groupGap ?? 8
   const nGaps = useMemo(() => R.reduce((n, r, i) => n + (i > 0 && r.group !== R[i - 1].group ? 1 : 0), 0), [R])
   if (fit !== null && p.fitRows !== false && nR > 0) {
@@ -356,6 +365,12 @@ export function HeatMatrix(p: HeatMatrixProps) {
   const keyShow = (ij: [number, number]) => {
     hover.set(ij)
     const body = tipOf(ij[0], ij[1])
+    const wrap = wrapRef.current
+    if (wrap && width > wrap.clientWidth) {
+      const left = cellsX + ij[1] * cw, right = left + cw
+      if (left < wrap.scrollLeft + (pin ? cellsX : 0)) wrap.scrollLeft = left - (pin ? cellsX : 0)
+      else if (right > wrap.scrollLeft + wrap.clientWidth) wrap.scrollLeft = right - wrap.clientWidth
+    }
     const matrix = bgRef.current?.getScreenCTM()
     if (matrix) {
       const pos = new DOMPoint((ij[1] + 0.5) * cw, tops[ij[0]] + ch).matrixTransform(matrix)
@@ -453,6 +468,32 @@ export function HeatMatrix(p: HeatMatrixProps) {
   let rightX = cellsX + innerW + PAD
   extras.forEach((e, k) => { if (e.side === 'right') { extraPos[k] = rightX; rightX += e.w } })
 
+  // Move only the label layer while panning. Keeping this a CSS offset inside the scroll
+  // container leaves the SVG at its original coordinates in a downloaded chart.
+  const truncateGroups = groupW - 10 < groupTextWidth
+  const pin = p.pinRowLabels !== false && width > measured + 1 && cellsX > 0 && cellsX < measured * 0.65
+  const rowLabels = (
+    <g className={pin ? 'matrix-pinned pinned-labels' : undefined}>
+      {pin && <rect width={cellsX} height={height} fill={INK.panel} />}
+      {pin && p.selectedRow != null && p.selectedRow >= 0 && p.selectedRow < nR && <rect y={top + tops[p.selectedRow]} width={cellsX} height={ch - gy} fill={INK.tint} />}
+      {p.rowHeader && <text x={labelRight} y={top - 8} textAnchor="end" fontSize={11} fill={INK.muted}>{p.rowHeader}</text>}
+      {extras.map((e, k) => (!pin || e.side === 'left') && e.header && <text key={e.key} x={extraPos[k] + 4} y={top - 8} fontSize={10.5} fill={INK.muted}>{e.header}</text>)}
+      {R.map((r, i) => {
+        const t = rowText[i], size = r.size ?? rowSize, on = p.selectedRow === i
+        const x = align === 'start' ? groupW + (r.dot ? 14 : 0) : labelRight
+        const rowTip = r.tip ?? (t.cut ? [r.title ?? labelOf(r)] : undefined)
+        return <g key={r.key} style={p.onRow ? { cursor: 'pointer' } : undefined} onClick={p.onRow ? () => p.onRow!(i) : undefined} {...showTip(rowTip)}
+          {...labelButton(p.onRow ? () => p.onRow!(i) : undefined, r.title ?? labelOf(r))}>
+          {r.dot && <circle cx={groupW + 5} cy={rowLabelY(i)} r={5} fill={r.dot} />}
+          {t.shown.map((line, k) => line && <text key={k} x={x} y={rowLabelY(i) + (k - (t.shown.length - 1) / 2) * (size + 2)} dy="0.35em" textAnchor={align} fontSize={size} fontWeight={on ? 650 : r.weight} fontStyle={r.italic ? 'italic' : undefined} fontFamily={r.mono ? FONT.mono : undefined} fill={r.color ?? INK.text}>
+            {line}{k === t.shown.length - 1 && r.suffix && <tspan fill={INK.muted} fontFamily={FONT.mono} fontSize={size * 0.9}> {r.suffix}</tspan>}
+          </text>)}
+          {extras.map((e, k) => (!pin || e.side === 'left') && <text key={e.key} x={extraPos[k] + 4} y={rowLabelY(i)} dy="0.35em" fontSize={11} fontFamily={FONT.mono} fill={e.color ?? INK.muted}>{e.text(i)}</text>)}
+        </g>
+      })}
+      {p.groupLabels && groupStarts(R.map((r) => r.group)).map((g) => <text key={g.group + g.index} x={0} y={top + tops[g.index] + Math.min(ch, 13) - 1} fontSize={rowSize} fontWeight={600} fill={INK.text} {...showTip(truncateGroups ? [g.group] : undefined)}>{truncateGroups ? cut(g.group, rowSize, groupW - 10, 600) : g.group}</text>)}
+    </g>
+  )
   return (
     <div ref={wrapRef} className={`chart-wrap${p.center ? ' centered' : ''}`}>
       {nR === 0 || nC === 0 ? null : (
@@ -460,28 +501,17 @@ export function HeatMatrix(p: HeatMatrixProps) {
           {p.selectedRow != null && p.selectedRow >= 0 && p.selectedRow < nR && <rect x={0} y={top + tops[p.selectedRow]} width={width} height={ch - gy} fill={INK.tint} />}
           {p.title != null && <text x={cellsX} y={before + 13} fontSize={12} fontWeight={600} fill={p.titleColor ?? INK.text}>{p.title}</text>}
           {p.colHeader && <text x={cellsX + innerW / 2} y={yHeader} textAnchor="middle" fontSize={11} fill={INK.muted}>{p.colHeader}</text>}
-          {p.rowHeader && <text x={labelRight} y={top - 8} textAnchor="end" fontSize={11} fill={INK.muted}>{p.rowHeader}</text>}
           {groupLabelsDrawn.map((g) => <text key={g.group + g.index} x={g.x} y={yGroups} fontSize={colSize} fill={INK.text}>{g.group}</text>)}
           {C.map((c, j) => {
             const label = colLabel(c, j)
             if (!p.onCol || !label) return label
             return <g key={c.key} style={{ cursor: 'pointer' }} onClick={() => p.onCol!(j)} {...labelButton(() => p.onCol!(j), c.title ?? labelOf(c))}>{label}</g>
           })}
-          {extras.map((e, k) => e.header && <text key={e.key} x={extraPos[k] + 4} y={top - 8} fontSize={10.5} fill={INK.muted}>{e.header}</text>)}
-          {R.map((r, i) => {
-            const t = rowText[i], size = r.size ?? rowSize, on = p.selectedRow === i
-            const x = align === 'start' ? groupW + (r.dot ? 14 : 0) : labelRight
-            const rowTip = r.tip ?? (t.cut ? [r.title ?? labelOf(r)] : undefined)
-            return <g key={r.key} style={p.onRow ? { cursor: 'pointer' } : undefined} onClick={p.onRow ? () => p.onRow!(i) : undefined} {...showTip(rowTip)}
-              {...labelButton(p.onRow ? () => p.onRow!(i) : undefined, r.title ?? labelOf(r))}>
-              {r.dot && <circle cx={groupW + 5} cy={rowLabelY(i)} r={5} fill={r.dot} />}
-              {t.shown && <text x={x} y={rowLabelY(i)} dy="0.35em" textAnchor={align} fontSize={size} fontWeight={on ? 650 : r.weight} fontStyle={r.italic ? 'italic' : undefined} fontFamily={r.mono ? FONT.mono : undefined} fill={r.color ?? INK.text}>
-                {t.shown}{r.suffix && <tspan fill={INK.muted} fontFamily={FONT.mono} fontSize={size * 0.9}> {r.suffix}</tspan>}
-              </text>}
-              {extras.map((e, k) => <text key={e.key} x={extraPos[k] + 4} y={rowLabelY(i)} dy="0.35em" fontSize={11} fontFamily={FONT.mono} fill={e.color ?? INK.muted}>{e.text(i)}</text>)}
-            </g>
-          })}
-          {p.groupLabels && groupStarts(R.map((r) => r.group)).map((g) => <text key={g.group + g.index} x={0} y={top + tops[g.index] + Math.min(ch, 13) - 1} fontSize={rowSize} fontWeight={600} fill={INK.text}>{g.group}</text>)}
+          {!pin && rowLabels}
+          {pin && extras.map((e, k) => e.side === 'right' && <g key={e.key}>
+            {e.header && <text x={extraPos[k] + 4} y={top - 8} fontSize={10.5} fill={INK.muted}>{e.header}</text>}
+            {R.map((r, i) => <text key={r.key} x={extraPos[k] + 4} y={rowLabelY(i)} dy="0.35em" fontSize={11} fontFamily={FONT.mono} fill={e.color ?? INK.muted}>{e.text(i)}</text>)}
+          </g>)}
           <g transform={`translate(${cellsX},${top})`} onMouseMove={onMove} onMouseLeave={onLeave} onClick={clickable ? onClick : undefined}
             style={clickable ? { cursor: 'pointer' } : undefined} shapeRendering={p.crisp ? 'crispEdges' : undefined} {...keyProps}>
             <rect ref={bgRef} width={innerW} height={innerH} fill="transparent" />
@@ -490,6 +520,7 @@ export function HeatMatrix(p: HeatMatrixProps) {
           {p.colGroupRules && colGroups.filter((g) => g.index > 0).map((g) => <line key={g.index} x1={cellsX + g.index * cw} x2={cellsX + g.index * cw} y1={top} y2={top + innerH} stroke={INK.axis} strokeOpacity={0.45} pointerEvents="none" />)}
           {p.hover !== 'none' && <HoverRing store={hover} layout={layout} tops={tops} gx={gx} gy={gy} cross={p.hover === 'cross'} />}
           {p.children?.(layout)}
+          {pin && rowLabels}
         </svg>
       )}
       {hasLegend && <Key items={p.legendItems ?? []}>

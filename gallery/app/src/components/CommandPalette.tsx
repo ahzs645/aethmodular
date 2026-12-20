@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Segmented } from '@/components/Controls'
 import { ChartTypeIcon } from '@/components/ChartTypeIcon'
-import { EXPERIMENTS } from '@/experiments'
 import { Dialog } from '@/components/Dialog'
 import { useHeaderNav, type ChartTarget } from '@/lib/headerNav'
 import index from '@/chartIndex.json'
@@ -122,7 +121,7 @@ function Palette({ onClose }: { onClose: () => void }) {
         return { kind: 'meeting', key: `meeting:${m.key}`, label: m.label, desc, tab: 'meeting', meeting: m.key, words: `${m.label} ${desc} meeting`.toLowerCase() }
       }),
       ...charts.map((c): Item => {
-        const sub = EXPERIMENTS.find(x=>x.area===c.tab && x.key===c.page)?.label ?? c.page
+        const sub = nav.tabs.find(t => t.key === c.tab)?.pages?.find(p => p.key === c.page)?.label ?? c.page
         const where = c.tab === 'meeting' ? 'Meetings › '+meetingLabel(c.meeting) : [tabLabel(c.tab),sub].filter(Boolean).join(' › ')
         return { kind: 'chart', key: `chart:${c.tab}:${c.meeting ?? ''}:${c.id ?? ''}:${c.title}`, label: head(c.title), desc: rest(c.title), where, types:c.types,
           tab: c.tab, meeting: c.meeting, page: c.page, id: c.id, title: c.title,

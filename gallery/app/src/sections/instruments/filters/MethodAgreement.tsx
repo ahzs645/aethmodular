@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, Empty, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note, Segmented, Select } from '@/components/ChartFrame'
 import { ColorLegend } from '@/components/ColorLegend'
 import { Crossplot, type CrossPoint } from '@/components/Crossplot'
 import { FacetGrid } from '@/components/FacetGrid'
@@ -31,6 +31,8 @@ interface Pairing { key: string; title: string; x: (p: Pair) => number | null; y
 export function MethodAgreement({ pairs, marked = [], meta, sites, ch }: { pairs: Pair[]; marked?: Pair[]; meta: MetaFile; sites: PairSite[]; ch: Channel }) {
   const { mac } = useMac()
   const hipsLabel = `HIPS BC = Fabs ÷ ${mac} (µg/m³)`
+  const [split, setSplit] = useSearchParam<string>('af.compare', 'Methods', ['Methods', 'Seasons'])
+  const [comparison, setComparison] = useSearchParam<string>('af.pair', 'filters', ['filters', 'ec', 'hips', 'abs'])
   const [colour, setColour] = useSearchParam<Colour>('af.col', 'Site', COLOURS)
   const ramp = useColourScheme('af-agree', 'sequential')
   const bcName = `${ch} BCc`
@@ -81,14 +83,25 @@ export function MethodAgreement({ pairs, marked = [], meta, sites, ch }: { pairs
   }).filter((x) => x.n > 0), [pairs, sites])
   const multi = sites.length > 1
   // marked: Filters → excluded: Mark, the excluded filters as × (lib/markedRows), never in a fit
-  const panels = pairings.map((g) => ({ g, pts: pointsOf(g), marked: pointsOf(g, marked) })).filter((x) => x.pts.length >= 3)
+  const bySeason = split === 'Seasons'
+  const pairing = pairings.find(g => g.key === comparison)!
+  const panels = bySeason ? [null, ...meta.seasons.map(s => s.name)].flatMap(season => {
+    const pts = pointsOf(pairing, season ? pairs.filter(p => p.season === season) : pairs)
+    const out = pointsOf(pairing, season ? marked.filter(p => p.season === season) : marked)
+    return pts.length ? [{ g: { ...pairing, title: (season ?? 'All seasons') + ' · n = ' + pts.length }, pts, marked: out }] : []
+  }) : pairings.map((g) => ({ g, pts: pointsOf(g), marked: pointsOf(g, marked) })).filter((x) => x.pts.length >= 3)
   return (
     <ChartFrame id="aeth-filters-agreement" title="Method agreement — the aethalometer, HIPS and FTIR EC filter by filter"
       subtitle={`Each point is one filter: the aethalometer's ${ch} channel averaged over the filter's sampling window (daily bins weighted by their hours inside it) against the same filter's HIPS and FTIR EC. HIPS BC is Fabs ÷ ${mac}, the MAC set under Plot → units (at 10, SPARTAN's public BC). b_ATN = BCc × σ_ATN is an attenuation coefficient that still carries the tape's multiple-scattering enhancement, so its slope against HIPS Fabs is not expected to be 1. Dashed: 1:1. Fits follow the sidebar's estimators${multi ? ', one per site when coloured by site, pooled otherwise' : ''}. Colour by site, season, iron, Fe/EC or Fe/BC (2–98 % of the range; grey: no iron).`}
       provenance="ETAD_Aug13.ipynb §4, §5, §9.5, §11 · ETAD_comprehensive_absorption_analysis.ipynb §4–5 · Multi_Site_Analysis.ipynb §5–6 · Multi_Site_Analysis_Fixed.ipynb §4, §7, §9–10 · Multi_Site_Analysis_FollowUp.ipynb §3–4 · AAARpos.ipynb (method agreement)"
-      controls={<Segmented label="Colour" value={colour} options={COLOURS} onChange={setColour} />}>
+      controls={<>
+        <Segmented label="Compare" value={split} options={['Methods', 'Seasons']} onChange={setSplit} />
+        {bySeason && <Select label="Pair" value={comparison} options={pairings.map(g => g.key)} onChange={setComparison} optionLabel={key => pairings.find(g => g.key === key)!.title} />}
+        <Segmented label="Colour" value={colour} options={COLOURS} onChange={setColour} />
+      </>}>
+      {bySeason && <p className="experiment-note">{pairing.title} · all selected filters and each season on the same scale.</p>}
       {panels.length === 0 ? <Empty>No filter in view has the aethalometer at {ch} with HIPS or FTIR EC.</Empty> : <>
-        <FacetGrid items={panels} minCell={300} maxCols={2} render={({ g, pts, marked }, w) => (
+        <FacetGrid items={panels} share={bySeason} mode={bySeason ? 'Shared' : undefined} minCell={300} maxCols={2} render={({ g, pts, marked }, w) => (
           <Crossplot points={pts} marked={marked} title={g.title} xLabel={g.xLabel} yLabel={g.yLabel} maxSide={Math.max(180, w - 80)}
             grouping={multi ? (colour === 'Site' ? 'site' : 'pooled') : undefined} />
         )} />

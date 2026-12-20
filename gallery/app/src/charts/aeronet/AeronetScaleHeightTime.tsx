@@ -78,7 +78,7 @@ export function AeronetScaleHeightTime({ rows, meta }: { rows: FilterRow[]; meta
     }])
   }, [pts, by]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const iw = Math.max(260, width - M.left - M.right), ih = fitInner(fit, M.top + M.bottom, 140) ?? 260
+  const iw = Math.max(180, width - M.left - M.right), ih = fitInner(fit, M.top + M.bottom, 140) ?? 260
   const { x, y } = useMemo(() => ({
     x: d3.scaleTime().domain(d3.extent(pts, (p) => p.t) as [Date, Date]).range([0, iw]).nice(),
     y: d3.scaleLog().domain([Math.max(10, (d3.min(pts, (p) => p.h) ?? 100) * 0.8), (d3.max(pts, (p) => p.h) ?? 1000) * 1.25]).range([ih, 0]),

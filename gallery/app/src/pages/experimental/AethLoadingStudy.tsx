@@ -248,13 +248,13 @@ function Criteria({ m }: { m: Loading }) {
   return (
     <ChartFrame id="xk-criteria" equations={<LoadingEquations m={m} local />} source={source('Criteria')} provenance={runLine(m)}
       title="Three ways to choose k, and where each one lands"
-      subtitle={`Left: correlation of corrected BC with ATN1 over every minute (Kyan’s test; the instrument’s own BCc gives ${fmt(cd.corr_instrument, 3)}). Middle: BC just after a tape advance over just before (5–15 min each side, median and interquartile band); 1 means the loading effect is gone. Right: correlation of the FTIR EC residuals (OLS of EC on BC) with each filter’s mean ATN1, over ${m.counted.length} filters${m.nOut ? `, ${m.nOut} left out by Filters → excluded` : ''}. The first two use no FTIR.`}>
+      subtitle={`First, compare the correlation of corrected BC with ATN1 over every minute (Kyan’s test; the instrument’s own BCc gives ${fmt(cd.corr_instrument, 3)}). The second plot divides BC after a tape advance by BC before it (5–15 min each side, median and interquartile band); 1 means the loading effect is gone. The third shows the correlation of the FTIR EC residuals (OLS of EC on BC) with each filter’s mean ATN1, over ${m.counted.length} filters${m.nOut ? `, ${m.nOut} left out by Filters → excluded` : ''}. The first two use no FTIR.`}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-        <div style={{ flex: '1 1 260px' }}><SweepPlot series={[line('corr', 'r(BC, ATN1)', RESEARCH_SERIES[0], cd.corr)]} xLabel="k" yLabel="r of BC with ATN1 (minutes)" reference={0} xMarkers={markers} height={230} xFormat={(v) => fmt(v, 3)} /></div>
-        <div style={{ flex: '1 1 260px' }}><SweepPlot series={[{ ...line('step', 'after ÷ before', RESEARCH_SERIES[2], cd.step, cd.step_q25, cd.step_q75), interval: 'band' }]} xLabel="k" yLabel="BC after ÷ before a tape advance" reference={1} xMarkers={markers} height={230} xFormat={(v) => fmt(v, 3)} /></div>
-        <div style={{ flex: '1 1 260px' }}><SweepPlot series={[line('resid', 'r(residual, ATN1)', RESEARCH_SERIES[3], m.residualCorr)]} xLabel="k" yLabel="r of FTIR residual with ATN1 (filters)" reference={0} xMarkers={markers} height={230} xFormat={(v) => fmt(v, 3)} /></div>
+        <div style={{ flex: '1 1 260px', minWidth: 0 }}><SweepPlot series={[line('corr', 'r(BC, ATN1)', RESEARCH_SERIES[0], cd.corr)]} xLabel="k" yLabel="r of BC with ATN1 (minutes)" reference={0} xMarkers={markers} height={230} xFormat={(v) => fmt(v, 3)} /></div>
+        <div style={{ flex: '1 1 260px', minWidth: 0 }}><SweepPlot series={[{ ...line('step', 'after ÷ before', RESEARCH_SERIES[2], cd.step, cd.step_q25, cd.step_q75), interval: 'band' }]} xLabel="k" yLabel="BC after ÷ before a tape advance" reference={1} xMarkers={markers} height={230} xFormat={(v) => fmt(v, 3)} /></div>
+        <div style={{ flex: '1 1 260px', minWidth: 0 }}><SweepPlot series={[line('resid', 'r(residual, ATN1)', RESEARCH_SERIES[3], m.residualCorr)]} xLabel="k" yLabel="r of FTIR residual with ATN1 (filters)" reference={0} xMarkers={markers} height={230} xFormat={(v) => fmt(v, 3)} /></div>
       </div>
-      <Note>Each vertical line is one way of choosing k; the chosen one drives every other chart (Page options). {m.mode === 'instrument' ? null : <>At k {fmt(m.k, 4)} the correction triples BC once ATN1 reaches {fmt(2 / (3 * m.k), 0)} (1 − k·ATN1 = ⅓).</>}</Note>
+      <Note summary="The selected k applies across this page.">Each vertical line is one way of choosing k; the chosen one drives every other chart (Page options). {m.mode === 'instrument' ? null : <>At k {fmt(m.k, 4)} the correction triples BC once ATN1 reaches {fmt(2 / (3 * m.k), 0)} (1 − k·ATN1 = ⅓).</>}</Note>
     </ChartFrame>
   )
 }
@@ -417,7 +417,7 @@ function Diurnal({ m }: { m: Loading }) {
   return (
     <ChartFrame id="xk-diurnal" equations={<LoadingEquations m={m} local />} source={source('Diurnal')} provenance={runLine(m)}
       title="Hour of day: the loading correction scales the day, it doesn’t reshape it"
-      subtitle={`Mean ${m.ch} BC by local hour over the whole record.`}>
+      subtitle={`Compare the mean ${m.ch} BC at the same local hour across methods. Check whether correction changes the timing of the peaks or only their height.`}>
       <SweepPlot series={series} xLabel="hour of day (local)" yLabel="µg/m³" xDomain={[0, 23]} height={240} />
     </ChartFrame>
   )

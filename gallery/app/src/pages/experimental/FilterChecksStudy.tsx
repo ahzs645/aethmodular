@@ -110,7 +110,7 @@ function Coefficients({ d }: { d: ChecksData }) {
       controls={<Segmented label="Comparison" value={spec} options={specs} optionLabel={(s) => d.delhi.regressions.find((r) => r.spec === s)?.spec_label ?? s} onChange={setSpec} />}>
       <Forest rows={rows} labelWidth={250} rowHeight={22} panels={[{ key: 'b', label: 'b_V: change in log ratio per log volume', ref: 0, fmt: f2, domain: [-3.5, 2.5] }]} />
       <Legend items={(Object.keys(GROUP_LABEL) as Reg['group'][]).map((g) => ({ label: GROUP_LABEL[g], color: color[g], shape: g === 'placebo' ? 'ring' as const : undefined }))} />
-      <Note>The run-length contrast with month effects is November 2025: {d.delhi.nov_12h.join(' and ')} (12 h, 1 and 3 November) against nine 6 h filters from 8 November, plus one 8.6 h filter in August. With season + year effects it is the same pair, because every winter filter is 6 h. “Without the two 12 h November filters” shows what is left: every interval widens six- to tenfold. Intervals past ±3.5 are cut at the edge.</Note>
+      <Note summary="The run-length contrast accounts for month.">The run-length contrast with month effects is November 2025: {d.delhi.nov_12h.join(' and ')} (12 h, 1 and 3 November) against nine 6 h filters from 8 November, plus one 8.6 h filter in August. With season + year effects it is the same pair, because every winter filter is 6 h. “Without the two 12 h November filters” shows what is left: every interval widens six- to tenfold. Intervals past ±3.5 are cut at the edge.</Note>
     </ChartFrame>
   )
 }
@@ -267,7 +267,7 @@ function WhatDiffers({ d }: { d: ChecksData }) {
             <td>{x.groups!.map((g) => `${g.level} ${fmt(100 * g.share_above, 0)} % (${g.n})`).join(' · ')}</td><td>{fmt(x.p, 2)}</td></tr>)}</tbody>
         </table>
       </div>
-      <Note>Addis: filters above their curve are dry-season (Bega) and dusty (Si, Al, Fe and Ca per PM2.5), with less OC per PM2.5; lot 248 is the first dry season (December 2022 to March 2023), so lot and season cannot be separated. Nothing tracks τ, so the heavy filters are not escaping the bend: they absorb more per µg of EC. Delhi: weak (dust ratios ρ 0.2 to 0.27; season p {fmt(cats.find((x) => x.site === 'Delhi' && x.key === 'season')?.p, 2)}). For a per-filter correction this means the factor should depend on τ alone; the remaining spread is a question for the MAC by season.</Note>
+      <Note summary="Compare the season and site of filters on each side of the curve.">Addis: filters above their curve are dry-season (Bega) and dusty (Si, Al, Fe and Ca per PM2.5), with less OC per PM2.5; lot 248 is the first dry season (December 2022 to March 2023), so lot and season cannot be separated. Nothing tracks τ, so the heavy filters are not escaping the bend: they absorb more per µg of EC. Delhi: weak (dust ratios ρ 0.2 to 0.27; season p {fmt(cats.find((x) => x.site === 'Delhi' && x.key === 'season')?.p, 2)}). For a per-filter correction this means the factor should depend on τ alone; the remaining spread is a question for the MAC by season.</Note>
     </ChartFrame>
   )
 }

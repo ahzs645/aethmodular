@@ -88,7 +88,8 @@ function Curves({ d }: { d: ForwardData }) {
 
 function Years({ d }: { d: ForwardData }) {
   return (
-    <ChartFrame id="xf-years" source={source('Years')} title="IMPROVE calibration filters by year" exportable={false}>
+    <ChartFrame id="xf-years"
+      subtitle="Compare the filter counts for each year. Years with more filters contribute more observations to a pooled evaluation. Check which years fall on each side of a time split." source={source('Years')} title="IMPROVE calibration filters by year" exportable={false}>
       <table className="census-table">
         <thead><tr><th>Year</th><th>Filters</th><th>Sites</th><th>Median TOR EC (µg/filter)</th></tr></thead>
         <tbody>{d.years.map((y) => <tr key={y.year}><td>{y.year}</td><td>{y.filters.toLocaleString()}</td><td>{y.sites}</td><td>{f2(y.median_tor_ug)}</td></tr>)}</tbody>

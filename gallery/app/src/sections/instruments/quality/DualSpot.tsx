@@ -1,3 +1,4 @@
+import { dailyIr } from './dateMatches'
 import { useMemo } from 'react'
 import { ChartFrame, Empty, Segmented } from '@/components/ChartFrame'
 import { IntervalStrip, type IntervalBlock } from '@/components/IntervalStrip'
@@ -100,11 +101,11 @@ export function WindowEffect({ all, rows, meta }: { all: Record<string, Day[]>; 
   const blocks = useMemo<IntervalBlock[]>(() => {
     const rowsOut = Object.entries(all).flatMap(([code, days]) => {
       const dates = [...new Set(rows.filter((r) => r.code === code).map((r) => r.date.slice(0, 10)))]
-      const ir = new Map(days.map((d) => [d.start.slice(0, 10), d.bc.IR]))
-      const shift = (d: string, k: number) => new Date(Date.parse(`${d}T00:00:00Z`) + k * 864e5).toISOString().slice(0, 10)
+      const matches = dailyIr(days)
       const diffs = dates.flatMap((d) => {
-        const one = ir.get(d)
-        const tol = [-1, 0, 1].map((k) => ir.get(shift(d, k))).filter(finite)
+        const candidates = matches(d)
+        const one = candidates.find(m => !m.offset)?.value
+        const tol = candidates.map(m => m.value)
         return finite(one) && one !== 0 && tol.length ? [(100 * (tol.reduce((a, b) => a + b, 0) / tol.length - one)) / one] : []
       })
       if (!diffs.length) return []

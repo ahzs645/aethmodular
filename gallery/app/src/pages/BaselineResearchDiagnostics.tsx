@@ -107,12 +107,12 @@ export function RegionContribution({data,sample}:{data:BaselineData;sample:strin
   const series:SweepSeries[]=terms.filter(([,,label])=>lg.show(label)).map(([key,color,label])=>({id:key,label,color,group:label,bar:true,fill:1,
     points:entries.map(e=>({x:e.name,y:e[key],tip:[`${e.name} ${key}: ${f(e[key],3)} µg/filter`]}))}))
   return <ChartFrame title="What moves this prediction?" subtitle="An exact algebraic split of VIBES minus the spline baseline EC prediction for the selected inspected case. Terms depend on both frozen models.">
-    <ExplainOnly><Note>{sample}. Each interval has a change from corrected spectra and a change from fitted EC coefficients. A separate intercept and centering term contributes {f(row.intercept_and_centering_delta,3)} µg/filter.</Note></ExplainOnly>
+    <Note explain>{sample}. Each interval has a change from corrected spectra and a change from fitted EC coefficients. A separate intercept and centering term contributes {f(row.intercept_and_centering_delta,3)} µg/filter.</Note>
     <div ref={ref} className="chart-wrap" role="img" aria-label="Prediction difference decomposed by spectral region and model coefficient">
       <SweepPlot series={series} xScale="point" yDomain={yDomain} reference={0} height={298} barWidth={.78} dim={lg.dim} xLabel="Wavenumber (cm⁻¹)" yLabel="Δ prediction (µg/filter)"/>
       <Legend items={[{label:'Corrected spectra',color:COLOR.VIBES,shape:'square' as const},{label:'EC coefficients',color:COLOR.AIRSpec,shape:'square' as const}]} {...lg.props}/>
     </div>
-    <ExplainOnly><Note>All terms plus rounding sum to {f(row.prediction_delta,3)} µg/filter. The symmetric split explains saved model arithmetic; it does not identify a chemical cause. The 12 inspection cases were selected after reviewing errors.</Note></ExplainOnly>
+    <Note explain>All terms plus rounding sum to {f(row.prediction_delta,3)} µg/filter. The symmetric split explains saved model arithmetic; it does not identify a chemical cause. The 12 inspection cases were selected after reviewing errors.</Note>
   </ChartFrame>
 }
 
@@ -128,14 +128,14 @@ export function SiteBandPattern({rows,cohort}:{rows:BaselinePair[];cohort:Baseli
   const bound=d3.quantile(cells.flat().filter(c=>c.n>=5).map(c=>Math.abs(c.delta!)).sort(d3.ascending),.9)||1
   const color=d3.scaleDiverging([-bound,0,bound],d3.interpolateRgbBasis(colours.stops)).clamp(true)
   return <ChartFrame title="Site and loading pattern" subtitle="Mean difference in absolute EC error (VIBES minus the spline baseline) in the selected frozen test population. This screens for heterogeneity; it is not a trained model-routing rule.">
-    <ExplainOnly><Note>{cohort==='full_pool'?'Full pool':'Restricted lowest-OC/EC'}, current display subset ({rows.length} paired physical filters). Colors show ΔMAE in µg/filter: the negative end of the palette favors VIBES, the positive end favors the spline baseline (AIRSpec). Cells with fewer than five filters are gray; blank cells have none.</Note></ExplainOnly>
+    <Note explain>{cohort==='full_pool'?'Full pool':'Restricted lowest-OC/EC'}, current display subset ({rows.length} paired physical filters). Colors show ΔMAE in µg/filter: the negative end of the palette favors VIBES, the positive end favors the spline baseline (AIRSpec). Cells with fewer than five filters are gray; blank cells have none.</Note>
     <HeatMatrix rows={sites} columns={bands} cellWidth={[40,400]} cellHeight={22} gap={1.5} rowLabelSize={10} colLabelPosition="bottom" colHeader="Training-defined EC loading quartile" cellLabels="never"
       ariaLabel="Site by training loading quartile heatmap of paired absolute error difference"
       cell={(i,j)=>{const c=cells[i][j];return c.n?{value:c.delta,fill:c.n<5?INK.grid:color(c.delta!),stroke:INK.panel,
         tip:[`${c.site} / ${c.band}`,`${c.n} physical filters`,`ΔMAE ${f(c.delta,3)} µg/filter`,...(c.n<5?['Shown gray: fewer than five filters']:[])]}:undefined}}
       legend={{scale:color,scheme:colours.scheme,label:'ΔMAE, µg/filter (− VIBES closer · + spline closer)',width:220,format:v=>f(v,2)}}
       legendItems={[{label:'fewer than 5 filters',color:INK.grid,kind:'square'}]}/>
-    <ExplainOnly><Note>Color saturates beyond ±{f(bound,2)} µg/filter, the 90th percentile of displayed cell magnitudes; hover gives exact values and counts. The quartiles use measured TOR EC, so they cannot route an Addis prediction without independent EC. The separate CLI notebook evaluates an exploratory spectrum-only router; this heatmap is not that model.</Note></ExplainOnly>
+    <Note explain>Color saturates beyond ±{f(bound,2)} µg/filter, the 90th percentile of displayed cell magnitudes; hover gives exact values and counts. The quartiles use measured TOR EC, so they cannot route an Addis prediction without independent EC. The separate CLI notebook evaluates an exploratory spectrum-only router; this heatmap is not that model.</Note>
     <FixedSetNote what="the frozen paired IMPROVE test filters of this benchmark" />
   </ChartFrame>
 }

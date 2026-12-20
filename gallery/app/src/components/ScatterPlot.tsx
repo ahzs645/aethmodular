@@ -7,6 +7,7 @@ import { ScatterLayer } from '@/components/ScatterLayer'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
 import { robustDomain } from '@/lib/axes'
+import { clipText } from '@/lib/fitLabel'
 import { useFitHeight } from '@/lib/chartFit'
 import { fidProps } from '@/lib/filterEdits'
 import { baseFilterId, dotFill, dotRim, useHighlightActions, type FilterRecord } from '@/lib/highlight'
@@ -196,6 +197,8 @@ export function ScatterPlot({
   const fitHeight = useFitHeight()
   const clipId = useId()
   const m = { top: 14, right: 18, bottom: 46, left: 62, ...margin }
+  // Band labels share the card with the plot. Reserve space for both on a narrow screen.
+  if (yBands && width > 0) m.left = Math.min(m.left, Math.floor(width * 0.43))
   const titleH = title ? 14 : 0
   const xLog = xScale === 'log', yLog = yScale === 'log'
   // every point that can be drawn; Filters → excluded takes filters out of the points, the ranges and any fit
@@ -224,7 +227,7 @@ export function ScatterPlot({
   const fitInner = fitHeight == null ? null : fitHeight - m.top - m.bottom - titleH
   const square = height == null
   const side = Math.max(minSide, Math.min(avail, maxSide, fitInner ?? Infinity))
-  const iw = square ? side : Math.max(minSide, avail)
+  const iw = square ? side : Math.max(yBands ? Math.min(120, minSide) : minSide, avail)
   const ih0 = square ? side : Math.max(80, fitInner ?? height!)
 
   // the same scales until the ranges change, so the dots and the pointer index survive a re-render (a tooltip)
@@ -323,10 +326,14 @@ export function ScatterPlot({
         {title && <text x={m.left + dx} y={14} fontSize={12.5} fontWeight={600} fill={INK.text}>{title}</text>}
         {fitting && <g transform={`translate(12,${m.top + titleH + 8})`}>{summary.node}</g>}
         <g transform={`translate(${m.left + dx},${top})`}>
-          {yBands?.map((b, i) => <g key={b.key}>
-            {bandStripes && i % 2 === 0 && <rect x={-m.left + 4} y={y(i)} width={iw + m.left - 4} height={y(i + 1) - y(i)} fill={INK.page} />}
-            <text x={-10} y={(y(i) + y(i + 1)) / 2} dy="0.32em" textAnchor="end" fontSize={bandLabelSize} fontWeight={bandStripes ? 600 : 400} fill={b.color ?? INK.text}>{b.label}</text>
-          </g>)}
+          {yBands?.map((b, i) => {
+            const label = clipText(b.label, m.left - 12, { size: bandLabelSize, weight: bandStripes ? 600 : 400 })
+            return <g key={b.key}>
+              {bandStripes && i % 2 === 0 && <rect x={-m.left + 4} y={y(i)} width={iw + m.left - 4} height={y(i + 1) - y(i)} fill={INK.page} />}
+              <text x={-10} y={(y(i) + y(i + 1)) / 2} dy="0.32em" textAnchor="end" fontSize={bandLabelSize} fontWeight={bandStripes ? 600 : 400}
+                fill={b.color ?? INK.text} {...(label !== b.label && tip.bind([b.label]))}>{label}</text>
+            </g>
+          })}
           {!yBands && <YAxis scale={y as d3.ScaleLinear<number, number>} x={0} label={yLabel} tickCount={yTicks ?? 5} gridWidth={iw} labelX={labelX ?? -48} format={yFormat ?? fmt(yScale)} pick={pickY} />}
           {xBandScale ? <XAxis scale={xBandScale} y={ih} label={xLabel} labelDy={38} format={(k) => bandLabel.get(k) ?? k} pick={pickX} />
             : <XAxis scale={x as d3.ScaleLinear<number, number>} y={ih} label={xLabel} tickCount={xTicks ?? Math.max(3, Math.floor(iw / 80))} labelDy={38} format={xFormat ?? fmt(xScale)} pick={pickX} />}

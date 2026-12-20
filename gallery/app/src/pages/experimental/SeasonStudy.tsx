@@ -208,7 +208,7 @@ function Checks({ d }: { d: SeasonData }) {
         <thead><tr><th>Model</th><th>Bishoftu filters</th><th>Months</th><th>Observed</th><th>Predicted from Addis</th><th>Addis Bega observed</th></tr></thead>
         <tbody>{bi.map((r) => <tr key={r.model}><td>{label(r.model)}</td><td>{r.n}</td><td>{r.months}</td><td>{f2(r.observed)}</td><td>{f2(r.predicted_from_addis)}</td><td>{f2(r.addis_bega_observed)}</td></tr>)}</tbody>
       </table>
-      <Note>Leave-one-season-out fits log ratio ~ log HIPS + organic proxy on two seasons and predicts the third. Bega comes out lower and Kiremt higher than predicted, matching the remaining season effect. Bishoftu has only Bega filters (Nov–Dec 2025), so the season question can't be tested there. The Addis relation over-predicts it for raw, anchored and published, so Bishoftu under-reads beyond what its composition implies.</Note>
+      <Note summary="Bishoftu has data for Bega only, so the seasonal comparison is limited to Addis.">Leave-one-season-out fits log ratio ~ log HIPS + organic proxy on two seasons and predicts the third. Bega comes out lower and Kiremt higher than predicted, matching the remaining season effect. Bishoftu has only Bega filters (Nov–Dec 2025), so the season question can't be tested there. The Addis relation over-predicts it for raw, anchored and published, so Bishoftu under-reads beyond what its composition implies.</Note>
     </ChartFrame>
   )
 }

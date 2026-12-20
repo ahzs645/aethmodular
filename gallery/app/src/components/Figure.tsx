@@ -1,7 +1,8 @@
-import { lazy, Suspense, createContext, useContext, useMemo, type ComponentType, type ReactNode } from 'react'
+import { lazy, Suspense, createContext, useContext, useMemo, useRef, type ComponentType, type ReactNode } from 'react'
 import type { FigureEquation } from './FigureEquations'
 import * as d3 from 'd3'
-import { ChartFrame, Empty } from '@/components/ChartFrame'
+import { GuideDetail } from '@/components/ChartGuide'
+import { ChartFrame, Empty, ReadingNote } from '@/components/ChartFrame'
 import { mediaKey, useEtadByMedia } from '@/lib/etadMedia'
 import { Crossplot, type CrossPoint } from '@/components/Crossplot'
 import { ScatterPlot, type ScatterPoint } from '@/components/ScatterPlot'
@@ -11,6 +12,9 @@ import { useHighlightActions } from '@/lib/highlight'
 import { PanelAxesControl } from '@/lib/panelAxes'
 import type { PanelDim } from '@/lib/axes'
 import { FacetGrid } from '@/components/FacetGrid'
+import { useDimensions } from '@/hooks/useGalleryData'
+import { labelGutter } from '@/lib/fitLabel'
+import { useFitHeight } from '@/lib/chartFit'
 import { HeatMatrix } from '@/components/HeatMatrix'
 import { BarRows, type BarRow } from '@/components/BarRows'
 import { IntervalStrip, type IntervalBlock, type IntervalMark, type IntervalPanel } from '@/components/IntervalStrip'
@@ -69,6 +73,8 @@ interface Base {
   note?: string
   /** Measurement or scope information needed even with Explain off. */
   noteAlways?: boolean
+  /** Keep this concise warning or definition by the plot and put the full note behind How to read. */
+  noteSummary?: string
   /**
    * Filters → excluded: Mark (lib/markedRows useExclusionSplit): rows of the same shape the gallery's exclusions take
    * out of `data`; a crossplot draws them as muted ×, never fitted or counted (the same `where`, `choose` and facets apply)
@@ -87,6 +93,39 @@ export type FigureSpec =
   | (Base & { kind: 'bars'; label: string; value: string; color?: string; sort?: 'none' | 'desc' | 'asc'; format?: FormatName; xLabel?: string; reference?: number; domain?: [number, number] })
   | (Base & { kind: 'table'; columns?: { key: string; label?: string; format?: FormatName }[] })
   | (Base & { kind: 'custom'; component: string; props?: Record<string, unknown> })
+/** Use the active variant's labels. These stay in sync when the reader changes
+ * fields, grouping, scales or reference lines. Authored captions take priority. */
+function figureGuide(spec: FigureSpec, rows: Row[]): string | null {
+  const field = (name: string) => name.replace(/_/g, ' ')
+  switch (spec.kind) {
+    case 'table': {
+      const columns = spec.columns?.map(c => c.label ?? field(c.key)) ?? Object.keys(rows[0] ?? {}).map(field)
+      if (!columns.length) return 'No rows match the current selection. Change the filters to compare records.'
+      const others = columns.slice(1, 4).join(', ')
+      return `Read across each row from “${columns[0]}”${others ? ` to compare ${others}` : ''}. The current selection contains ${rows.length.toLocaleString()} ${rows.length === 1 ? 'row' : 'rows'}. A dash marks an unavailable value.`
+    }
+    case 'scatter':
+    case 'crossplot':
+      return `Each point pairs ${spec.xLabel} on the horizontal axis with ${spec.yLabel} on the vertical axis. Compare the vertical spread at similar horizontal values.${spec.color ? ` Colour groups the points by ${field(spec.color)}.` : ''}`
+    case 'spectrum':
+      return `Follow ${spec.yLabel ?? field(spec.y)} along the wavenumber axis. Compare the traces at the same wavenumber to see where their peaks and baselines differ.`
+    case 'sweep':
+      return `Follow ${spec.yLabel} as ${spec.xLabel} changes along the horizontal axis.${spec.reference != null ? ` The horizontal reference is ${spec.reference}.` : ''}`
+    case 'intervals':
+      return `Each row represents ${field(spec.row)}. Compare marker positions for ${spec.panels.map(p => p.label).join(', ')} using the scale beneath each panel.`
+    case 'histogram':
+      return `Compare the distributions of ${spec.xLabel} by ${field(spec.series)}. The height is density${spec.log ? ' per log₁₀ unit' : ''}. Higher peaks mean values are more concentrated in that range.`
+    case 'ecdf':
+      return `Choose a value on the ${spec.xLabel} axis. The curve height gives the fraction at or below that value. At 0.5, read down to find the median.`
+    case 'heatmap':
+      return `Find the row for ${field(spec.row)} and the column for ${field(spec.column)}. Use the colour scale to compare ${spec.valueLabel ?? field(spec.value)} across cells. An empty cell has no value.`
+    case 'bars':
+      return `Compare ${spec.xLabel ?? field(spec.value)} across rows using the horizontal scale. Each bar represents ${field(spec.label)}.`
+    case 'custom':
+      return null
+  }
+}
+
 export type RegionName = 'analog' | 'oct1' | 'ptfe' | 'co2'
 export interface FigureVariant {
   key: string
@@ -172,6 +211,7 @@ export function Figure(props: FigureSpec & { about?: ReactNode; provenance?: Rea
   const own = (spec.choose?.length || variants.length || panelAxes) ? <>{(spec.choose?.length || variants.length) ? o.controls() : null}{panelAxes && <PanelAxesControl dims={facetDim ? [facetDim] : []} />}</> : undefined
   const controls = props.lead || own ? <>{props.lead}{own}</> : undefined
 
+  const guidance = spec.subtitle ?? (!spec.tip && !spec.noteSummary ? figureGuide(spec, rows) ?? undefined : undefined)
   const Custom = spec.kind === 'custom' ? CUSTOM.get(spec.component) : null
   const body = spec.kind === 'custom'
     ? (Custom ? <Custom bundle={bundle} props={spec.props} /> : <Empty>No figure registered as “{spec.component}”.</Empty>)
@@ -189,10 +229,13 @@ export function Figure(props: FigureSpec & { about?: ReactNode; provenance?: Rea
   return (
     <ChartFrame id={id} equations={spec.equations && <Suspense fallback={<p>Loading equations…</p>}>
       <FigureEquations kind={spec.equations} settings={Object.fromEntries((spec.choose ?? []).map(c => [c.column, String(o.values[c.column])]))} />
-    </Suspense>} title={spec.title} subtitle={spec.subtitle} tip={spec.tip} controls={controls} about={props.about} provenance={props.provenance}
+    </Suspense>} title={spec.title} subtitle={guidance} tip={spec.tip} controls={controls} about={props.about} provenance={props.provenance}
       exportable={spec.kind !== 'table'} source={bundle ? `gallery/app/src/meetings/${bundle.id}.meeting.ts › ${id}${spec.table ? `; data: table "${spec.table}" in gallery/app/public/data/meetings/${bundle.id}.json, from ${bundle.generated_from}` : ''}` : undefined}>
       {body}
-      {spec.note && <div className={spec.noteAlways ? 'legend-definition' : 'legend-note'} data-export={spec.noteAlways ? 'text' : undefined} style={{ marginTop: 6 }}><Markdown text={spec.note} /></div>}
+      {spec.note && (!spec.noteAlways || spec.noteSummary !== undefined
+        ? <ReadingNote summary={spec.noteSummary}><Markdown text={spec.note} /></ReadingNote>
+        : <><div className="legend-definition" data-export="text" style={{ marginTop: 6 }}><Markdown text={spec.note} /></div>
+          <GuideDetail><Markdown text={spec.note} /></GuideDetail></>)}
       {props.aside}
     </ChartFrame>
   )
@@ -400,10 +443,36 @@ function HeatmapFigure({ spec, rows, context }: { context?: string; spec: Extrac
   // `cell` enlarges the grid; the labels grow with the cell height
   const cell = { w: spec.cell?.[0] ?? 64, h: spec.cell?.[1] ?? 26 }, k = Math.max(1, cell.h / 26)
   const at = useMemo(() => (i: number, j: number) => byCell.get(`${rs[i]}\u0000${cs[j]}`) ?? null, [byCell, rs, cs])
-  return <HeatMatrix rows={rs} columns={cs} cell={at} color={scale} format={(v) => f(v)} cellWidth={cell.w} cellHeight={cell.h} gap={2} center
-    tip={context ? (i, j) => [rs[i] + ' · ' + cs[j], at(i, j) == null ? 'no value' : f(at(i, j)), context] : undefined}
-    rowLabelSize={11 * k} colLabelSize={11 * k} colLabelWeight={600} colLabels="slant" colLabelAngle={-35} labelSize={10 * k} maxLabelWidth={200 * k}
-    legend={{ scale: scale as unknown as { domain(): number[]; (v: number): string }, scheme: colours.scheme, label: spec.valueLabel ?? spec.value, format: (v) => f(v) }} />
+  // Preserve the original size where it fits. On a phone keep values legible and split wide grids
+  // into balanced sets of columns, with the same row order, scale and tooltip lookup in each set.
+  const ref = useRef<HTMLDivElement>(null)
+  const { width } = useDimensions(ref)
+  const tile = useFitHeight() !== null
+  const heading = labelGutter(cs, { size: 11 * k, weight: 600 })
+  const overhang = heading <= cell.w - 4 ? 0 : Math.max(0, heading * Math.cos(35 * Math.PI / 180) - cell.w / 2)
+  const narrow = !tile && width < labelGutter(rs, { size: 11 * k, max: 200 * k }) + 12 + cell.w * cs.length + overhang
+  const size = narrow ? 11 : 11 * k
+  const maxLabelWidth = narrow ? width * 0.38 : 200 * k
+  const gutter = labelGutter(rs, { size, max: maxLabelWidth }) + 12
+  const minCell = narrow ? labelGutter(vals.map(f), { size: 11, family: FONT.mono, min: 40, pad: 7 }) : cell.w
+  const perBand = Math.max(1, Math.floor((width - gutter) / minCell))
+  const bands = narrow ? Math.max(1, Math.ceil(cs.length / perBand)) : 1
+  const columns = Math.max(1, Math.ceil(cs.length / bands))
+  const cellWidth = narrow ? Math.min(Math.max(cell.w, minCell), (width - gutter) / columns) : cell.w
+  const legend = { scale: scale as unknown as { domain(): number[]; (v: number): string }, scheme: colours.scheme,
+    label: spec.valueLabel ?? spec.value, format: (v: number) => f(v) }
+  return <div ref={ref} className="figure-matrix">
+    {Array.from({ length: bands }, (_, b) => {
+      const start = b * columns
+      const group = cs.slice(start, start + columns)
+      return <HeatMatrix key={start} rows={rs} columns={group} cell={(i, j) => at(i, start + j)} color={scale} format={f}
+        cellWidth={cellWidth}
+        cellHeight={narrow ? Math.max(30, cell.h) : cell.h} gap={2} center keyboard
+        tip={context ? (i, j) => [rs[i] + ' · ' + group[j], at(i, start + j) == null ? 'no value' : f(at(i, start + j)), context] : undefined}
+        rowLabelSize={size} colLabelSize={size} colLabelWeight={600} colLabels={narrow ? 'auto' : 'slant'} colLabelAngle={!narrow ? -35 : heading > cellWidth * 2.5 ? -90 : -80}
+        labelSize={narrow ? 11 : 10 * k} maxLabelWidth={maxLabelWidth} legend={b === bands - 1 ? legend : undefined} />
+    })}
+  </div>
 }
 
 // ------------------------------------------------------------------ bars

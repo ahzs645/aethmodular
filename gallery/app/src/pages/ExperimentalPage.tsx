@@ -1,9 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { PageToc } from '@/components/PageToc'
 import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
-import { AreaHeader } from '@/components/AreaHeader'
 import { useExport } from '@/lib/data'
-import { EXPERIMENTS, experimentsOf, type TopicTab } from '@/experiments'
+import { EXPERIMENTS } from '@/experiments'
 import { INK } from '@/lib/theme'
 import { FlagStudy } from '@/pages/experimental/FlagStudy'
 import { AnalogsStudy } from '@/pages/experimental/AnalogsStudy'
@@ -31,10 +30,9 @@ const TorStudy = lazy(() => import('@/pages/experimental/TorStudy').then((m) => 
  * decision workbook (Section 6b, gallery/data/export_experimental.py); tests 3 to 6 from experiments_20261022.ipynb
  * (gallery/data/export_experiments.py); the rest from their own exporters.
  */
-export function ExperimentalPage({ area, label, experiment, onPick }: { area: TopicTab; label: string; experiment: string; onPick: (key: string) => void }) {
+export function ExperimentalPage({ experiment, onPick }: { experiment: string; onPick: (key: string) => void }) {
   return (
     <PageToc>
-      <AreaHeader area={label} pages={experimentsOf(area)} value={experiment} onPage={onPick} />
       {experiment === 'plan' && <TestPlan onPick={onPick} />}
       {experiment === 'flag' && <FlagStudy />}
       {experiment === 'analogs' && <AnalogsStudy />}
@@ -84,7 +82,7 @@ function TestPlan({ onPick }: { onPick: (key: string) => void }) {
   return (
     <ChartFrame id="xp-plan" title="Test plan — the 22 Oct protocol review, test by test" exportable={false}
       subtitle="Every fair test of a calibration runs inside IMPROVE against TOR, holding out whole sites (or years). SPARTAN Addis is read against HIPS only as a cross-check, because HIPS ÷ 10 assumes the MAC. Click a test to open its page.">
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 12, marginTop: 6 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(300px, 100%), 1fr))', gap: 12, marginTop: 6 }}>
         {PLAN.map((p) => {
           const it = data?.items?.[p.key], st = it ? STATUS[it.status] : null
           return (

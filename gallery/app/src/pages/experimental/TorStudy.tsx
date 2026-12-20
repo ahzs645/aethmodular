@@ -1,3 +1,4 @@
+import { RangeBandMarks } from '@/components/RangeRows'
 import { useMemo, useRef, useState } from 'react'
 import { useColourScheme } from '@/lib/colourSchemes'
 import * as d3 from 'd3'
@@ -319,7 +320,7 @@ function LoadingPlane({ d }: { d: TorData }) {
         <tbody>{d.volume.map((v) => <tr key={v.target}><td>{v.target}</td><td>{f2(v['EC µg/filter'])}</td><td>{f2(v["volume at Adama's median EC (m³)"])} m³</td>
           <td>{f2(v["volume at Adama's median EC (m³)"] / v['Adama volume now (m³)'])}×</td><td>{Math.round(v['hours at the Adama flow rate'])} h</td><td>{f2(v['volume at SPARTAN Addis median EC (m³)'])} m³</td></tr>)}</tbody>
       </table>
-      <ExplainOnly><Note>At SPARTAN Addis's own median EC concentration (if the Addis city site resembles it), the volumes in the last column apply. Longer sampling at the same flow reaches the same loading; a 24 h sample at the Adama flow is about {f2(adama.volume)} m³.</Note></ExplainOnly>
+      <Note explain>At SPARTAN Addis's own median EC concentration (if the Addis city site resembles it), the volumes in the last column apply. Longer sampling at the same flow reaches the same loading; a 24 h sample at the Adama flow is about {f2(adama.volume)} m³.</Note>
       {nOut > 0 && <Note>{ec ? 'The band and any site that lost a filter are' : 'The band and the site medians are'} taken from the filters that count under Filters → excluded{ec ? '; the other sites, the arrow and the table are the run\'s' : ''}.</Note>}
     </ChartFrame>
   )
@@ -485,7 +486,8 @@ function WhereItSits({ d }: { d: TorData }) {
   const net = pts.filter((p) => p.population === 'SPARTAN network')
   const sites = useNetwork(d).network.filter((r) => r.population === 'IMPROVE (TOR)')
   const siteVal: Record<string, keyof NetRow> = { 'EC µg/filter': 'ec_ug', 'EC µg/m³': 'ec_ugm3', 'OC/EC': 'ocec', 'PM2.5 µg/filter': 'pm_ug', 'distance percentile': 'distance', 'volume m³': 'volume' }
-  const labelW = 210, rowH = 74, pw = Math.max(300, width - labelW - 30)
+  const narrow = width < 540
+  const labelW = narrow ? 22 : 210, rowH = narrow ? 96 : 74, pw = Math.max(160, width - labelW - 30)
   return (
     <ChartFrame id="xd-where" source={source('WhereItSits')} provenance={runLine(d)}
       title="Every population on the same axes — IMPROVE, the SPARTAN network, SPARTAN Addis and Adama"
@@ -493,30 +495,24 @@ function WhereItSits({ d }: { d: TorData }) {
       <div ref={ref} style={{ position: 'relative' }}>
         <svg width={labelW + pw + 20} height={VARS.length * rowH + 10} fontFamily={FONT.family}>
           {VARS.map((v, vi) => {
-            const q = (arr: number[], p: number) => d3.quantile(arr.slice().sort(d3.ascending), p)!
-            const iv = imp.map((p) => num(p[v.key])).filter((z) => Number.isFinite(z) && (!v.log || z > 0))
-            const nv = net.map((p) => num(p[v.key])).filter((z) => Number.isFinite(z) && (!v.log || z > 0))
+            const q = (arr: number[], p: number) => d3.quantileSorted(arr, p)!
+            const band = (a: number[]) => ({ lo: q(a, 0.05), q1: q(a, 0.25), mid: q(a, 0.5), q3: q(a, 0.75), hi: q(a, 0.95) })
+            const iv = imp.map((p) => num(p[v.key])).filter((z) => Number.isFinite(z) && (!v.log || z > 0)).sort(d3.ascending)
+            const nv = net.map((p) => num(p[v.key])).filter((z) => Number.isFinite(z) && (!v.log || z > 0)).sort(d3.ascending)
             // IMPROVE's 1st–99th percentiles (its near-zero tail would squash a log axis) plus every Addis and Adama value
             const ext = [...add, ...ada].map((p) => num(p[v.key])).filter((x) => Number.isFinite(x) && (!v.log || x > 0))
             const all = [...(iv.length ? [q(iv, 0.01), q(iv, 0.99)] : []), ...ext]
             if (!all.length) return null
             const x = (v.log ? d3.scaleLog() : d3.scaleLinear()).domain(d3.extent(all) as [number, number]).range([0, pw]).nice().clamp(true)
-            const top = vi * rowH + 6, mid = top + 22, midN = mid + 14
+            const top = vi * rowH + (narrow ? 28 : 6), mid = top + 22, midN = mid + 14
             return <g key={v.key}>
-              <text x={labelW - 10} y={mid} dy="0.32em" textAnchor="end" fontSize={11} fill={INK.text}>{v.label}</text>
+              <text x={narrow ? 0 : labelW - 10} y={narrow ? top - 12 : mid} dy="0.32em" textAnchor={narrow ? "start" : "end"} fontSize={11} fill={INK.text}>{v.label}</text>
               <g transform={`translate(${labelW},0)`}>
-                {iv.length > 0 && <>
-                  <rect x={x(q(iv, 0.05))} y={mid - 9} width={x(q(iv, 0.95)) - x(q(iv, 0.05))} height={18} fill={themed('#e5e7eb', '#2c333c')} />
-                  <rect x={x(q(iv, 0.25))} y={mid - 9} width={x(q(iv, 0.75)) - x(q(iv, 0.25))} height={18} fill={themed('#cbd2d9', '#46505c')} />
-                  <line x1={x(q(iv, 0.5))} x2={x(q(iv, 0.5))} y1={mid - 9} y2={mid + 9} stroke={INK.axis} strokeWidth={2} />
-                </>}
-                {nv.length > 0 && <>
-                  <rect x={x(q(nv, 0.05))} y={midN - 4} width={x(q(nv, 0.95)) - x(q(nv, 0.05))} height={8} fill={SPARTAN} fillOpacity={0.18} />
-                  <rect x={x(q(nv, 0.25))} y={midN - 4} width={x(q(nv, 0.75)) - x(q(nv, 0.25))} height={8} fill={SPARTAN} fillOpacity={0.45} />
-                  <line x1={x(q(nv, 0.5))} x2={x(q(nv, 0.5))} y1={midN - 5} y2={midN + 5} stroke={SPARTAN} strokeWidth={2} />
-                </>}
-                {sites.map((s) => { const val = s[siteVal[v.key]] as number; return Number.isFinite(val) && (!v.log || val > 0) ? <line key={s.site} x1={x(val)} x2={x(val)} y1={mid + 11} y2={mid + 16} stroke={IMPROVE_GREY} strokeWidth={0.8} /> : null })}
-                <XAxis scale={x} y={midN + 8} tickCount={6} format={(t) => v.fmt(+t)} />
+                {iv.length > 0 && <RangeBandMarks band={band(iv)} x={x} cy={mid} height={18}
+                  outer={themed('#e5e7eb', '#2c333c')} color={themed('#cbd2d9', '#46505c')} alpha={[1, 1]} median={INK.axis}
+                  ticks={sites.map(s => s[siteVal[v.key]] as number).filter(val => Number.isFinite(val) && (!v.log || val > 0))} />}
+                {nv.length > 0 && <RangeBandMarks band={band(nv)} x={x} cy={midN} height={8} color={SPARTAN} alpha={[0.18, 0.45]} median={SPARTAN} />}
+                <XAxis scale={x} y={midN + 8} tickCount={narrow ? 4 : 6} format={(t) => v.fmt(+t)} />
                 <g transform={`translate(0,${vi * rowH})`}>
                   <WhereMarks v={v} x={x} mid={mid - vi * rowH} width={pw} height={rowH} add={add} ada={ada} addMarked={addMarked} tip={tip} reasonOf={reasonOf} />
                 </g>
@@ -713,6 +709,7 @@ function PilotPairs({ d }: { d: TorData }) {
       title="The Adama pilot pairs — FTIR against TOR, with the draft tolerance"
       subtitle="The five Adama quartz/PTFE date-candidate pairs (hollow: flagged for a start offset or a volume mismatch). Shaded: the draft per-pair tolerance |FTIR − TOR| ≤ max(0.5 µg/m³, 30 % of TOR). No line is fitted to five pairs; the table scores them. A pilot, not the test: identities and sampler equivalence are unconfirmed."
       controls={<><Segmented label="FTIR" value={model} options={models} onChange={setModel} /><Segmented label="TOR" value={refk} options={['ECTR', 'ECTT'] as const} onChange={setRefk} /></>}>
+      <p className="experiment-note">{pts.length} candidate dates · {refk} on quartz vs FTIR on PTFE · different filters. Hollow points flag {d.adama_pairs.filter(p => p.flag).map(p => String(p.date) + ' (' + String(p.flag) + ')').join(' and ')}.</p>
       <Crossplot points={pts} title="" xLabel={`TOR EC, ${refk} (µg/m³)`} yLabel={`FTIR EC, ${model} (µg/m³)`} fit={false} maxSide={400}
         background={(x, y) => { const [lo, hi] = x.domain(), xs = d3.range(lo, hi + (hi - lo) / 120, (hi - lo) / 60)
           const area = d3.area<number>().x((v) => x(v)).y0((v) => y(Math.max(0, v - Math.max(0.5, 0.3 * v)))).y1((v) => y(v + Math.max(0.5, 0.3 * v)))(xs)

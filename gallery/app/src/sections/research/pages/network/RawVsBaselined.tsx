@@ -241,7 +241,8 @@ function RankShift({ list, k, n, name, spartan, colourOf }: {
   const ref = useRef<HTMLDivElement>(null)
   const { width } = useDimensions(ref)
   const tip = useTooltip(ref)
-  const w = Math.max(300, width)
+  // Keep enough space for the two columns of labels and the rank changes between them.
+  const w = Math.max(2 * LABEL_W + 100, width)
   const x0 = LABEL_W, x1 = w - LABEL_W
   const tailTop = HEAD + k * ROW + 16, tailBottom = tailTop + TAIL - 16
   const lo = Math.log(k + 1), hi = Math.log(Math.max(n, k + 2))
@@ -269,7 +270,7 @@ function RankShift({ list, k, n, name, spartan, colourOf }: {
       {name(j)} {r}
     </text>
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={ref} className="chart-wrap">
       <svg width={w} height={height} fontFamily={FONT.family}>
         <text x={x0} y={12} textAnchor="end" fontSize={11} fontWeight={600} fill={INK.text}>raw rank</text>
         <text x={x1} y={12} textAnchor="start" fontSize={11} fontWeight={600} fill={INK.text}>baselined rank</text>

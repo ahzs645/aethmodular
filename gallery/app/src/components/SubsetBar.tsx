@@ -1,12 +1,12 @@
 import { copyText } from '@/lib/views'
-import { PageTabSlot, PlotTabSlot, SamplesTabSlot, usePageSidebarNote, usePageTab } from '@/lib/pageSidebar'
+import { PlotTabSlot, SamplesTabSlot, usePageSidebarNote, usePageTab } from '@/lib/pageSidebar'
 import { RegressionControls } from '@/lib/regressionPrefs'
 import { chemText, trim } from '@/lib/format'
 import { CONVENTION_LABEL, seasonOnly } from '@/lib/seasons'
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { Dialog } from '@/components/Dialog'
 import { useDimensions } from '@/hooks/useGalleryData'
-import { useHeaderHeight, useSidePanelOpen, useSidePanelView, type SidePanelView } from '@/hooks/useSidePanel'
+import { SideDock } from './SideDock'
 import { DateBrush, type DateRange } from '@/components/DateBrush'
 import { FieldSelect, prettyUnit } from '@/components/FieldSelect'
 import { Segmented, SwapButton, Toggle } from '@/components/ChartFrame'
@@ -258,10 +258,6 @@ export function SubsetBar({
   state: SubsetState
   actions: SubsetActions
 }) {
-  const [open, setOpen] = useSidePanelOpen()
-  const [chosenView, setView] = useSidePanelView()
-  // sit just below the sticky app header, whatever height its tab row wraps to
-  const top = useHeaderHeight()
   const { explain } = usePrefs()
   // a page with a one-site mode offers it here while several sites are picked (lib/siteFocus)
   const focusOffered = useSiteFocusOffered()
@@ -273,9 +269,6 @@ export function SubsetBar({
   const pageNote = usePageSidebarNote()
   const hasPage = !!pageTab || focusOffered
   const pageLabel = pageTab ?? 'Page'
-  const view: SidePanelView = chosenView === 'plot' && hasPlot || chosenView === 'page' && hasPage ? chosenView : 'filters'
-  // a tab opens the panel on its half; the showing half's tab closes it
-  const toggle = (v: SidePanelView) => { if (open && view === v) setOpen(false); else { setView(v); setOpen(true) } }
   const hl = useHighlightActions()
   const edits = useFilterEdits()
   // the review panel shows the fields the open tab is drawing
@@ -463,70 +456,24 @@ export function SubsetBar({
     </Row>
   )
 
-  const viewTitle = view === 'plot' ? 'Plot options' : view === 'page' ? `${pageLabel} options` : 'Samples'
   const net = NETWORKS.find((x) => x.key === s.network)!
   const sitesNote = s.network === 'improve' ? 'IMPROVE EC/OC: TOR (thermal-optical reflectance) · absorption from HIPS'
     : 'SPARTAN EC/OC: FTIR-derived · no TOR reference on these filters'
   return (
-    <SideDock open={open} top={top} onClose={() => setOpen(false)} tab={
-      <div className="side-dock-tabs" role="tablist" aria-label="Side panel" aria-orientation="vertical">
-        <button
-          type="button"
-          role="tab"
-          className={`subset-tab${open && view === 'filters' ? ' active' : ''}`}
-          onClick={() => toggle('filters')}
-          aria-selected={view === 'filters'}
-          aria-expanded={open && view === 'filters'}
-          title={open && view === 'filters' ? 'Hide the samples' : 'Show the samples: network, sites, seasons, dates, exclusions'}
-        >
-          <span className="subset-tab-label">Samples</span>
-          <span className="subset-tab-count">{s.shown}/{s.total}</span>
-          {nActive > 0 && <span className="subset-tab-badge" title={badgeTip} aria-label={badgeTip}>{badgeN > 99 ? '99+' : badgeN}</span>}
-        </button>
-        {hasPlot && (
-          <button
-            type="button"
-            role="tab"
-            className={`subset-tab${open && view === 'plot' ? ' active' : ''}`}
-            onClick={() => toggle('plot')}
-            aria-selected={view === 'plot'}
-            aria-expanded={open && view === 'plot'}
-            title={open && view === 'plot' ? 'Hide the plot options' : 'Show the plot options: fits, axes, units, ratios, FTIR baseline'}
-          >
-            <span className="subset-tab-label">Plot</span>
-            {s.hipsCeiling != null && <span className="subset-tab-count" title="HIPS is shown linearised (Plot → HIPS)">HIPS lin.</span>}
-          </button>
-        )}
-        {hasPage && (
-          <button
-            type="button"
-            role="tab"
-            className={`subset-tab${open && view === 'page' ? ' active' : ''}`}
-            onClick={() => toggle('page')}
-            aria-selected={view === 'page'}
-            aria-expanded={open && view === 'page'}
-            title={open && view === 'page' ? `Hide the ${pageLabel.toLowerCase()} options` : `Show this page's own options${focusOffered ? ': the analysis (compare sites or one site) and the rest' : ''}`}
-          >
-            <span className="subset-tab-label">{pageLabel}</span>
-            {focused ? <span className="subset-tab-count" title={`Single-site analysis: ${focused.name}`}>{focused.code}</span>
-              : pageNote && <span className="subset-tab-count">{pageNote}</span>}
-          </button>
-        )}
-      </div>
-    }>
-        <aside className="panel subset subset-panel" aria-label={viewTitle}>
-          <header className="subset-head">
-            <strong>{viewTitle}</strong>
-            {view === 'filters' && <span className="pill" title={`${s.shown} of ${s.total} ${caps.datasetLabel} in view`}>{s.shown} of {s.total}</span>}
-            <span style={{ marginLeft: 'auto', display: 'inline-flex', gap: 4 }}>
-              {view === 'filters' && (s.pagePreset ? !s.pagePreset.at : !isDefault) && <button type="button" className="btn quiet" onClick={a.onReset} title={s.pagePreset ? 'Back to the Samples this page is presented on' : 'Clear every filter'}>Reset</button>}
-              <button type="button" className="btn quiet x-btn" onClick={() => setOpen(false)} aria-label={`Close ${viewTitle.toLowerCase()}`} title="Close"><XIcon /></button>
-            </span>
-          </header>
+    <SideDock tabs={{
+      filters: {
+        label: 'Samples', hint: 'Show samples, sites, seasons, dates and exclusions',
+        note: `${s.shown}/${s.total}`,
+        badge: nActive > 0 && <span className="subset-tab-badge" title={badgeTip} aria-label={badgeTip}>{badgeN > 99 ? '99+' : badgeN}</span>,
+        summary: <span className="pill" title={`${s.shown} of ${s.total} ${caps.datasetLabel} in view`}>{s.shown} of {s.total}</span>,
+        actions: (s.pagePreset ? !s.pagePreset.at : !isDefault) && <button type="button" className="btn quiet" onClick={a.onReset} title={s.pagePreset ? 'Back to the Samples this page is presented on' : 'Clear every filter'}>Reset</button>,
+      },
+      plot: hasPlot && { label: 'Plot', hint: 'Show plot options', note: s.hipsCeiling != null && 'HIPS lin.' },
+      page: hasPage && { label: pageLabel, hint: 'Show options for this page', note: focused?.code ?? pageNote },
+    }}>
+      {(view, open) => <>
           {view === 'plot' && plotOptions}
           {view === 'page' && pageOptions}
-          {/* the page's own controls (lib/pageSidebar SidebarControls): mounted on every tab, shown on its own */}
-          <PageTabSlot hidden={view !== 'page'} />
           {view === 'filters' && <>
             {summary}
             {s.pagePreset && <Row label="page preset">
@@ -759,36 +706,9 @@ export function SubsetBar({
               <PinnedCard row={s.pinned} meta={meta} fields={[s.xField, s.yField, s.field]} inSubset={s.pinnedInSubset} onUnpin={a.onUnpin} onOpen={a.onOpenPinned} />
             )}
           </>}
-        </aside>
+      </>}
     </SideDock>
   )
-}
-
-/**
- * The left side panel and its edge tab, as one sliding unit: the tab is attached to the
- * panel's right edge, so it travels with the panel instead of jumping on its own. The
- * panel stays mounted while closed (slid out of view and inert), so opening animates.
- * Shared by the Filters panel and the Fits panel.
- */
-export function SideDock({ open, top, tab, onClose, children }: { open: boolean; top: number; tab: React.ReactNode; onClose?: () => void; children: React.ReactNode }) {
-  const body = useRef<HTMLDivElement>(null)
-  // the single-chart view moves the page over to sit beside an open dock (styles.css)
-  useEffect(() => {
-    document.documentElement.dataset.dock = open ? 'open' : 'closed'
-    return () => { delete document.documentElement.dataset.dock }
-  }, [open])
-  // closed: out of the tab order and hidden from assistive tech, though still painted for the slide
-  useEffect(() => { body.current?.toggleAttribute('inert', !open) }, [open])
-  // open, the panel runs the full window height over the app header (like the sample drawer);
-  // the tab keeps its place just below the header so it does not move up and down
-  // on a phone the dock is a bottom sheet (styles.css) and the scrim behind it closes it
-  return <>
-    {open && onClose && <div className="sheet-scrim dock-scrim" onClick={onClose} aria-hidden />}
-    <div className={`side-dock ${open ? 'open' : ''}`}>
-      <div ref={body} className="side-dock-body" aria-hidden={!open}>{children}</div>
-      <div className="side-dock-tab" style={{ top: top + 24 }}>{tab}</div>
-    </div>
-  </>
 }
 
 /**

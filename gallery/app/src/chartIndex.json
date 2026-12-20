@@ -45,7 +45,8 @@
   {
    "title": "Sites compared — the column over each site's filters",
    "types": [
-    "Table"
+    "Table",
+    "Summary"
    ],
    "id": "aeronet-sites",
    "component": "AeronetSiteTable",
@@ -286,6 +287,16 @@
    "component": "SplitCheck",
    "tab": "calibration",
    "file": "charts/calibration/SplitCheck.tsx"
+  },
+  {
+   "title": "How often did the same calibration win?",
+   "types": [
+    "Heatmap"
+   ],
+   "id": "model-stability",
+   "component": "ModelStability",
+   "tab": "calibration",
+   "file": "charts/calibration/Stability.tsx"
   },
   {
    "title": "Heatmap — sample coverage by site and month",
@@ -599,39 +610,6 @@
    "file": "charts/ranking/SiteRank.tsx"
   },
   {
-   "title": "Site cards — the same numbers for every site, sorted",
-   "types": [
-    "Summary"
-   ],
-   "id": "sitecards",
-   "component": "SiteCards",
-   "tab": "aethalometer",
-   "page": "addis-study",
-   "file": "charts/summary/SiteCards.tsx"
-  },
-  {
-   "title": "Site — where, when, and what was measured",
-   "types": [
-    "Summary"
-   ],
-   "id": "sitesummary",
-   "component": "SiteSummary",
-   "tab": "aethalometer",
-   "page": "addis-study",
-   "file": "charts/summary/SiteSummary.tsx"
-  },
-  {
-   "title": "… — median over the filters in view, with the monthly medians",
-   "types": [
-    "Summary"
-   ],
-   "id": "stat",
-   "component": "StatTile",
-   "tab": "aethalometer",
-   "page": "addis-study",
-   "file": "charts/summary/StatTile.tsx"
-  },
-  {
    "title": "Humidity and method agreement — dry vs humid filters",
    "types": [
     "Scatter plot",
@@ -755,6 +733,17 @@
    "file": "charts/weather/WindSpeedConcentration.tsx"
   },
   {
+   "title": "Which analogs survive a change of months?",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "analog-stability",
+   "component": "AnalogStability",
+   "tab": "meeting",
+   "meeting": "followup",
+   "file": "components/AnalogStability.tsx"
+  },
+  {
    "title": "Completed VIBES · EC prediction benchmark",
    "types": [
     "Other figures"
@@ -823,6 +812,94 @@
    "component": "FullRangeVibesStatus",
    "tab": "baseline",
    "file": "components/FullRangeVibesStatus.tsx"
+  },
+  {
+   "title": "Network product coverage",
+   "types": [
+    "Table"
+   ],
+   "id": "availability-products",
+   "component": "NetworkAvailability",
+   "tab": "availability",
+   "page": "Network coverage",
+   "file": "components/NotebookAvailability.tsx"
+  },
+  {
+   "title": "Monthly product coverage",
+   "types": [
+    "Other figures"
+   ],
+   "id": "availability-product-months",
+   "component": "NetworkAvailability",
+   "tab": "availability",
+   "page": "Network coverage",
+   "file": "components/NotebookAvailability.tsx"
+  },
+  {
+   "title": "Sampling cadence and gaps",
+   "types": [
+    "Table"
+   ],
+   "id": "availability-cadence",
+   "component": "NetworkAvailability",
+   "tab": "availability",
+   "page": "Network coverage",
+   "file": "components/NotebookAvailability.tsx"
+  },
+  {
+   "title": "Study sample-day overlap",
+   "types": [
+    "Table"
+   ],
+   "id": "availability-study",
+   "component": "StudyAvailability",
+   "tab": "availability",
+   "page": "Study overlap",
+   "file": "components/NotebookAvailability.tsx"
+  },
+  {
+   "title": "Coverage checks and notebook differences",
+   "types": [
+    "Table"
+   ],
+   "id": "availability-study-audit",
+   "component": "StudyAvailability",
+   "tab": "availability",
+   "page": "Study overlap",
+   "file": "components/NotebookAvailability.tsx"
+  },
+  {
+   "title": "AERONET against the filters — photometer days and filter months by site",
+   "types": [
+    "Other figures"
+   ],
+   "id": "availability-aeronet",
+   "component": "AeronetAvailability",
+   "tab": "availability",
+   "page": "AERONET photometer",
+   "file": "components/NotebookAvailability.tsx"
+  },
+  {
+   "title": "AERONET stations and coverage — the station behind each site",
+   "types": [
+    "Table"
+   ],
+   "id": "availability-aeronet-stations",
+   "component": "AeronetAvailability",
+   "tab": "availability",
+   "page": "AERONET photometer",
+   "file": "components/NotebookAvailability.tsx"
+  },
+  {
+   "title": "Prior SPARTAN–IMPROVE coverage comparison",
+   "types": [
+    "Table"
+   ],
+   "id": "availability-prior-comparison",
+   "component": "PriorCoverage",
+   "tab": "availability",
+   "page": "Prior comparison",
+   "file": "components/NotebookAvailability.tsx"
   },
   {
    "title": "Spectra",
@@ -914,17 +991,6 @@
    "component": "ValidationFigures",
    "tab": "baseline",
    "file": "components/VibesValidation.tsx"
-  },
-  {
-   "title": "Research note",
-   "types": [
-    "Summary"
-   ],
-   "id": "research-note",
-   "component": "NoteTile",
-   "tab": "aethalometer",
-   "page": "addis-study",
-   "file": "components/dashboard/NoteTile.tsx"
   },
   {
    "title": "Held-out IMPROVE vs Addis intercepts — the calibration predicts its own held-out sites with a near-zero intercept; Addis does not",
@@ -2423,7 +2489,7 @@
    "file": "meetings/optical-checks-20261211.meeting.ts"
   },
   {
-   "title": "Fraction meeting the 20% loss limit by season",
+   "title": "Simulated sampling volume · fraction meeting the 20% loss limit by season",
    "id": "oc-volume",
    "component": "sweep",
    "types": [
@@ -2566,7 +2632,7 @@
    "file": "meetings/process-20261110.meeting.ts"
   },
   {
-   "title": "Addis, filter by filter: published, as trained, and recalibrated, against HIPS as measured and linearised",
+   "title": "How does the Addis fit change after linearising HIPS?",
    "id": "p1110-addis",
    "component": "crossplot",
    "types": [
@@ -3705,6 +3771,39 @@
    "file": "pages/CensusPage.tsx"
   },
   {
+   "title": "Filter inventory — sites, measurements and sampling history",
+   "types": [
+    "Table"
+   ],
+   "id": "availability-filter-inventory",
+   "component": "FilterAvailabilityExplorer",
+   "tab": "availability",
+   "page": "Filter explorer",
+   "file": "pages/DataAvailabilityPage.tsx"
+  },
+  {
+   "title": "Sampling history — … · …",
+   "types": [
+    "Other figures"
+   ],
+   "id": "availability-history",
+   "component": "FilterAvailabilityExplorer",
+   "tab": "availability",
+   "page": "Filter explorer",
+   "file": "pages/DataAvailabilityPage.tsx"
+  },
+  {
+   "title": "Measurement coverage — …",
+   "types": [
+    "Other figures"
+   ],
+   "id": "availability-measurements",
+   "component": "FilterAvailabilityExplorer",
+   "tab": "availability",
+   "page": "Filter explorer",
+   "file": "pages/DataAvailabilityPage.tsx"
+  },
+  {
    "title": "The bend does not come from the grouping — the same curve through single IMPROVE filters, every way it can be fitted",
    "types": [
     "Table"
@@ -4466,6 +4565,30 @@
    "file": "pages/MeetingFollowupPage.tsx"
   },
   {
+   "title": "Can a calibration travel between seasons?",
+   "types": [
+    "Heatmap",
+    "Scatter plot"
+   ],
+   "id": "season-transfer",
+   "component": "SeasonTransfer",
+   "tab": "meeting",
+   "meeting": "followup",
+   "file": "pages/MeetingFollowupPage.tsx"
+  },
+  {
+   "title": "Does the most frequent choice transfer well?",
+   "types": [
+    "Scatter plot",
+    "Bar chart"
+   ],
+   "id": "component-frequency",
+   "component": "ComponentFrequency",
+   "tab": "meeting",
+   "meeting": "followup",
+   "file": "pages/MeetingFollowupPage.tsx"
+  },
+  {
    "title": "One separate calibration per season, built from that season's IMPROVE spectral analogs: are the analogs mispredicted the way Addis is? Deming …, median and 10–90 % over 100 splits",
    "types": [
     "Interval plot"
@@ -4480,6 +4603,7 @@
    "types": [
     "Scatter plot"
    ],
+   "id": "three-crossplots-per-season",
    "component": "ThreePlots",
    "tab": "meeting",
    "meeting": "followup",
@@ -4793,6 +4917,106 @@
    "file": "pages/SimilarityPage.tsx"
   },
   {
+   "title": "The loading correction as connected equations — drag any number",
+   "types": [
+    "Connected equations"
+   ],
+   "id": "xk-equations",
+   "component": "LoadingEquations",
+   "tab": "aethalometer",
+   "page": "loading-k",
+   "file": "pages/experimental/AethLoadingStudy.tsx"
+  },
+  {
+   "title": "How the MA350 corrects for loading, and what Kyan changed",
+   "types": [
+    "Other figures"
+   ],
+   "id": "xk-findings",
+   "component": "Explain",
+   "tab": "aethalometer",
+   "page": "loading-k",
+   "file": "pages/experimental/AethLoadingStudy.tsx"
+  },
+  {
+   "title": "Three ways to choose k, and where each one lands",
+   "types": [
+    "Line chart"
+   ],
+   "id": "xk-criteria",
+   "component": "Criteria",
+   "tab": "aethalometer",
+   "page": "loading-k",
+   "file": "pages/experimental/AethLoadingStudy.tsx"
+  },
+  {
+   "title": "The denominator 1 − k·ATN1, minute by minute",
+   "types": [
+    "Line chart"
+   ],
+   "id": "xk-den",
+   "component": "Denominator",
+   "tab": "aethalometer",
+   "page": "loading-k",
+   "file": "pages/experimental/AethLoadingStudy.tsx"
+  },
+  {
+   "title": "FTIR EC against aethalometer BC on each filter’s window",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "xk-cross",
+   "component": "Cross",
+   "tab": "aethalometer",
+   "page": "loading-k",
+   "file": "pages/experimental/AethLoadingStudy.tsx"
+  },
+  {
+   "title": "Every choice of k on the same filters",
+   "types": [
+    "Table"
+   ],
+   "id": "xk-table",
+   "component": "Table",
+   "tab": "aethalometer",
+   "page": "loading-k",
+   "file": "pages/experimental/AethLoadingStudy.tsx"
+  },
+  {
+   "title": "Filter by filter through the record",
+   "types": [
+    "Line chart",
+    "Time series"
+   ],
+   "id": "xk-time",
+   "component": "TimeSeries",
+   "tab": "aethalometer",
+   "page": "loading-k",
+   "file": "pages/experimental/AethLoadingStudy.tsx"
+  },
+  {
+   "title": "Hour of day: the loading correction scales the day, it doesn’t reshape it",
+   "types": [
+    "Line chart"
+   ],
+   "id": "xk-diurnal",
+   "component": "Diurnal",
+   "tab": "aethalometer",
+   "page": "loading-k",
+   "file": "pages/experimental/AethLoadingStudy.tsx"
+  },
+  {
+   "title": "The same idea as the HIPS correction: how much of each new bit of soot still registers",
+   "types": [
+    "Line chart"
+   ],
+   "id": "xk-hips",
+   "component": "SameAsHips",
+   "tab": "aethalometer",
+   "page": "loading-k",
+   "file": "pages/experimental/AethLoadingStudy.tsx"
+  },
+  {
    "title": "Warren’s alpha and our ceiling: short answers",
    "types": [
     "Summary"
@@ -4928,7 +5152,7 @@
    "file": "pages/experimental/AnalogsStudy.tsx"
   },
   {
-   "title": "one",
+   "title": "Addis filters — FTIR EC against HIPS BC, one model at a time",
    "types": [
     "Scatter plot"
    ],
@@ -5491,7 +5715,8 @@
   {
    "title": "Per held-out site — how much each site loses to the flag, and what it buys",
    "types": [
-    "Bar chart"
+    "Bar chart",
+    "Interval plot"
    ],
    "id": "xflag-sites",
    "component": "SiteKeepChart",
@@ -6142,6 +6367,1058 @@
    "tab": "vibes",
    "page": "vibes-tool",
    "file": "pages/experimental/VibesTool.tsx"
+  },
+  {
+   "title": "Addis · can the MA350 measure a brown-carbon share? — no: the red channel sits below the black-carbon anchor",
+   "types": [
+    "Line chart"
+   ],
+   "id": "diurnal-brc",
+   "component": "BrcTest",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/BrcTest.tsx"
+  },
+  {
+   "title": "Addis · MA350 channel health — only IR is trustworthy",
+   "types": [
+    "Table"
+   ],
+   "id": "diurnal-channel-health",
+   "component": "ChannelHealth",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/BrcTest.tsx"
+  },
+  {
+   "title": "Addis · the suspect channels against IR, day by day — only IR is trustworthy",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "diurnal-channel-health-scatter",
+   "component": "ChannelHealthScatter",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/BrcTest.tsx"
+  },
+  {
+   "title": "Addis · FTIR EC against MA350 BC at 880 nm — the FTIR axis is not where the offset lives",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "diurnal-ec-bc880",
+   "component": "EcAgainstBc880",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/BrcTest.tsx"
+  },
+  {
+   "title": "What the photometer sees of a 24 h filter — retrieval hours by site",
+   "types": [
+    "Heatmap"
+   ],
+   "id": "diurnal-daylight",
+   "component": "DaylightWindow",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/ColumnCharts.tsx"
+  },
+  {
+   "title": "… · the column through the day — … by local hour",
+   "types": [
+    "Other figures"
+   ],
+   "id": "diurnal-column-cycle",
+   "component": "ColumnCycle",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/ColumnCharts.tsx"
+  },
+  {
+   "title": "… · how far apart the wavelengths sit through the day — Delta-C and the channels' CV by local hour",
+   "types": [
+    "Other figures"
+   ],
+   "id": "diurnal-deltac-cv",
+   "component": "DeltaCAndCv",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/SpectralCharts.tsx"
+  },
+  {
+   "title": "The day's spectral fingerprint — each channel's hourly median over its own daily mean",
+   "types": [
+    "Heatmap"
+   ],
+   "id": "diurnal-heatmap",
+   "component": "NormalisedHeatmap",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/SpectralCharts.tsx"
+  },
+  {
+   "title": "… · three single days — high, typical and low spread between the wavelengths",
+   "types": [
+    "Other figures"
+   ],
+   "id": "diurnal-representative-days",
+   "component": "RepresentativeDays",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/SpectralCharts.tsx"
+  },
+  {
+   "title": "The sites on one axis — is the collapse of the wavelengths onto IR one instrument's or every site's?",
+   "types": [
+    "Line chart"
+   ],
+   "id": "diurnal-cross-site",
+   "component": "CrossSiteOverlay",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/SpectralCharts.tsx"
+  },
+  {
+   "title": "The diagnostics by time of day — …",
+   "types": [
+    "Table"
+   ],
+   "id": "diurnal-spectral-summary",
+   "component": "SpectralSummary",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/SpectralCharts.tsx"
+  },
+  {
+   "title": "… · black carbon through the day — five wavelengths by local hour",
+   "types": [
+    "Other figures"
+   ],
+   "id": "diurnal-channels",
+   "component": "ChannelCycle",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/SurfaceCharts.tsx"
+  },
+  {
+   "title": "… · absorption Ångström exponent by local hour",
+   "types": [
+    "Other figures"
+   ],
+   "id": "diurnal-aae",
+   "component": "AaeCycle",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/SurfaceCharts.tsx"
+  },
+  {
+   "title": "… · where a 24 h filter's black carbon comes from — share of the day's IR BCc by time of day",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "diurnal-morning-share",
+   "component": "MorningShare",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/SurfaceCharts.tsx"
+  },
+  {
+   "title": "… · the 24 h filter against AERONET's hours — Red BCc, 24 h over the inversion hours",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "diurnal-coverage",
+   "component": "CoverageCheck",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/SurfaceCharts.tsx"
+  },
+  {
+   "title": "… · surface against column through the day — BC, AOD and BC/AOD at the photometer's moments",
+   "types": [
+    "Other figures"
+   ],
+   "id": "diurnal-coupling",
+   "component": "ColumnCoupling",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/SurfaceCharts.tsx"
+  },
+  {
+   "title": "… · surface AAE against the column's Ångström exponent — by local hour",
+   "types": [
+    "Other figures"
+   ],
+   "id": "diurnal-aae-ae",
+   "component": "SurfaceVsColumnAae",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/SurfaceCharts.tsx"
+  },
+  {
+   "title": "… · within-day variability — surface BC against column AOD",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "diurnal-intraday-cv",
+   "component": "IntradayCv",
+   "tab": "aethalometer",
+   "page": "diurnal",
+   "file": "sections/instruments/diurnal/SurfaceCharts.tsx"
+  },
+  {
+   "title": "Agreement by channel — which aethalometer wavelength tracks the filters",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aeth-filters-channels",
+   "component": "ChannelAgreement",
+   "tab": "aethalometer",
+   "page": "filters",
+   "file": "sections/instruments/filters/ChannelAgreement.tsx"
+  },
+  {
+   "title": "Four MAC methods — and whether absorption is zero when EC is",
+   "types": [
+    "Scatter plot",
+    "Interval plot"
+   ],
+   "id": "aeth-filters-constraint",
+   "component": "ConstraintCheck",
+   "tab": "aethalometer",
+   "page": "filters",
+   "file": "sections/instruments/filters/ConstraintCheck.tsx"
+  },
+  {
+   "title": "Implied MAC by … — what each pairing says the mass absorption cross-section is",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aeth-filters-mac",
+   "component": "ImpliedMac",
+   "tab": "aethalometer",
+   "page": "filters",
+   "file": "sections/instruments/filters/ImpliedMac.tsx"
+  },
+  {
+   "title": "Iron test — does subtracting iron absorption recover the expected MAC?",
+   "types": [
+    "Other figures"
+   ],
+   "id": "aeth-filters-iron",
+   "component": "IronTest",
+   "tab": "aethalometer",
+   "page": "filters",
+   "file": "sections/instruments/filters/IronTest.tsx"
+  },
+  {
+   "title": "MAC through time — each filter, and the average of each season's run",
+   "types": [
+    "Line chart",
+    "Time series"
+   ],
+   "id": "aeth-filters-mac-time",
+   "component": "MacTimeline",
+   "tab": "aethalometer",
+   "page": "filters",
+   "file": "sections/instruments/filters/MacTimeline.tsx"
+  },
+  {
+   "title": "Method agreement — the aethalometer, HIPS and FTIR EC filter by filter",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "aeth-filters-agreement",
+   "component": "MethodAgreement",
+   "tab": "aethalometer",
+   "page": "filters",
+   "file": "sections/instruments/filters/MethodAgreement.tsx"
+  },
+  {
+   "title": "Data completeness — how much of each month the daily files cover",
+   "types": [
+    "Heatmap"
+   ],
+   "id": "aeth-overview-completeness",
+   "component": "Completeness",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/Completeness.tsx"
+  },
+  {
+   "title": "… · daily black carbon at five wavelengths — and the filters on the same dates",
+   "types": [
+    "Scatter plot",
+    "Time series"
+   ],
+   "id": "aeth-overview-timeline",
+   "component": "DailyTimeline",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/DailyTimeline.tsx"
+  },
+  {
+   "title": "… · high days and day-to-day change — … BCc",
+   "types": [
+    "Line chart"
+   ],
+   "id": "aeth-overview-episodes",
+   "component": "Episodes",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/Episodes.tsx"
+  },
+  {
+   "title": "The excluded samples at five wavelengths — is the aethalometer odd at every channel, or one?",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aeth-overview-excluded",
+   "component": "Excluded",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/Excluded.tsx"
+  },
+  {
+   "title": "… · the filters three ways — aethalometer, FTIR EC and HIPS by month, season and weekday",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aeth-overview-filter-methods",
+   "component": "FilterMethods",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/FilterMethods.tsx"
+  },
+  {
+   "title": "… · high-BC episodes — hours above the record's 95th percentile, minute by minute",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aeth-overview-episodes-hourly",
+   "component": "HighEpisodes",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/HighEpisodes.tsx"
+  },
+  {
+   "title": "High-BC episodes by site — how often, how long and how high, by season",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aeth-overview-episodes-sites",
+   "component": "EpisodesBySite",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/HighEpisodes.tsx"
+  },
+  {
+   "title": "… · black carbon by month — each wavelength over the site's season calendar",
+   "types": [
+    "Other figures"
+   ],
+   "id": "aeth-overview-monthly",
+   "component": "MonthlyPattern",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/MonthlyPattern.tsx"
+  },
+  {
+   "title": "Black carbon by month — … BCc, a panel per instrument on its own season calendar",
+   "types": [
+    "Other figures"
+   ],
+   "id": "aeth-overview-monthly-sites",
+   "component": "MonthlyBySite",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/MonthlyPattern.tsx"
+  },
+  {
+   "title": "When the day peaks — each site's hourly IR BCc",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aeth-overview-peaks",
+   "component": "PeakTiming",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/PeakTiming.tsx"
+  },
+  {
+   "title": "… · black carbon by season — each wavelength's daily distribution",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aeth-overview-seasons",
+   "component": "SeasonalSpread",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/SeasonalSpread.tsx"
+  },
+  {
+   "title": "Black carbon by season — … BCc at each instrument, on its own season calendar",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aeth-overview-seasons-sites",
+   "component": "SeasonalSpreadBySite",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/SeasonalSpread.tsx"
+  },
+  {
+   "title": "Instruments compared — each daily record and its IR black carbon",
+   "types": [
+    "Table",
+    "Summary"
+   ],
+   "id": "aeth-overview-sites",
+   "component": "SiteTable",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/SiteTable.tsx"
+  },
+  {
+   "title": "Black carbon at every instrument — daily … BCc on one time axis",
+   "types": [
+    "Line chart",
+    "Time series"
+   ],
+   "id": "aeth-overview-sites-timeline",
+   "component": "SitesTimeline",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/SitesTimeline.tsx"
+  },
+  {
+   "title": "Spectral shape by site — absorption at five wavelengths relative to 880 nm",
+   "types": [
+    "Heatmap"
+   ],
+   "id": "aeth-overview-spectrum",
+   "component": "SpectralShape",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/SpectralShape.tsx"
+  },
+  {
+   "title": "… · the week by the hour — IR BCc for each weekday and local hour, by season",
+   "types": [
+    "Other figures"
+   ],
+   "id": "aeth-overview-weekhour",
+   "component": "WeekHour",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/WeekHour.tsx"
+  },
+  {
+   "title": "… · weekdays and weekends — … BCc by day of the week and season",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aeth-overview-weekly",
+   "component": "WeeklyPattern",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/WeeklyPattern.tsx"
+  },
+  {
+   "title": "Weekends against weekdays — … BCc at each instrument, by season",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aeth-overview-weekly-sites",
+   "component": "WeeklyBySite",
+   "tab": "aethalometer",
+   "page": "overview",
+   "file": "sections/instruments/overview/WeeklyPattern.tsx"
+  },
+  {
+   "title": "… against … — any pair, per site (click an axis title to change it)",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "aeth-filters-scatter",
+   "component": "FilterComparison",
+   "tab": "aethalometer",
+   "page": "filters",
+   "file": "sections/instruments/pages/FilterComparison.tsx"
+  },
+  {
+   "title": "… · agreement over time — when did the relationship change?",
+   "types": [
+    "Time series"
+   ],
+   "id": "aq-agreement-time",
+   "component": "AgreementOverTime",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/AgreementOverTime.tsx"
+  },
+  {
+   "title": "Raw attenuation against BCc — do the channels agree before processing? (…)",
+   "types": [
+    "Other figures"
+   ],
+   "id": "aq-atn-corr",
+   "component": "AtnCorrelation",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/AtnCorrelation.tsx"
+  },
+  {
+   "title": "Daily coverage — which days have black carbon, per instrument",
+   "types": [
+    "Table"
+   ],
+   "id": "aq-coverage",
+   "component": "CoverageStrip",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/CoverageStrip.tsx"
+  },
+  {
+   "title": "… · the dual-spot chain — attenuation, its rate, the spot ratios and roughness",
+   "types": [
+    "Time series"
+   ],
+   "id": "aq-dualspot",
+   "component": "DualSpotTimeline",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/DualSpot.tsx"
+  },
+  {
+   "title": "Addis · how much of BCc is the loading compensation — K, BCc/BC1 and the spot-2 check per channel",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aq-jacros-chain",
+   "component": "JacrosChain",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/DualSpot.tsx"
+  },
+  {
+   "title": "The ±1-day matching window — how far it moves a filter day's IR BCc",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aq-window-effect",
+   "component": "WindowEffect",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/DualSpot.tsx"
+  },
+  {
+   "title": "… · flow and instrument timeline — the flow fix, day by day",
+   "types": [
+    "Time series"
+   ],
+   "id": "aq-flow-timeline",
+   "component": "FlowTimeline",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/FlowCharts.tsx"
+  },
+  {
+   "title": "Flow by site and period — spot-flow ratio, total flow and UV/IR before and after the fix",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aq-flow-summary",
+   "component": "FlowSummary",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/FlowCharts.tsx"
+  },
+  {
+   "title": "… · before and after the flow fix — the aethalometer against …",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "aq-flowfix-cross",
+   "component": "FlowFixCompare",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/FlowFixCompare.tsx"
+  },
+  {
+   "title": "Slope and r² by flow period — every site, the aethalometer against …",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aq-flowfix-summary",
+   "component": "FlowFixCompare",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/FlowFixCompare.tsx"
+  },
+  {
+   "title": "Flow ratio by site — the daily Flow1/Flow2 at every instrument, as a box plot and over time",
+   "types": [
+    "Line chart",
+    "Interval plot"
+   ],
+   "id": "aq-flow-ratio-sites",
+   "component": "FlowRatioSites",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/FlowQcCharts.tsx"
+  },
+  {
+   "title": "… · flow ratio over the record — daily R, its interquartile range and distribution",
+   "types": [
+    "Line chart"
+   ],
+   "id": "aq-flow-ratio-site",
+   "component": "FlowRatioSite",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/FlowQcCharts.tsx"
+  },
+  {
+   "title": "… · flow ratio by the hour — hourly median R, its 24-hour rolling median and the pass rate",
+   "types": [
+    "Line chart"
+   ],
+   "id": "aq-min-flow-hourly",
+   "component": "MinuteFlowHourly",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/FlowQcCharts.tsx"
+  },
+  {
+   "title": "… · flow fractions by the hour — f1 and f2 against the 75/25 split",
+   "types": [
+    "Other figures"
+   ],
+   "id": "aq-min-flow-fractions",
+   "component": "MinuteFlowFractions",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/FlowQcCharts.tsx"
+  },
+  {
+   "title": "… · flow consistency — does Flow1 + Flow2 equal the total, and does the total track its setpoint?",
+   "types": [
+    "Other figures"
+   ],
+   "id": "aq-min-flow-diffs",
+   "component": "MinuteFlowDiffs",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/FlowQcCharts.tsx"
+  },
+  {
+   "title": "… · distribution of the flow ratio — density, KDE and box plot of every minute's R",
+   "types": [
+    "Line chart",
+    "Interval plot"
+   ],
+   "id": "aq-min-flow-rdist",
+   "component": "MinuteRDistribution",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/FlowQcCharts.tsx"
+  },
+  {
+   "title": "… · Flow1 against Flow2 by QC class — where the passing, warning and failing minutes lie",
+   "types": [
+    "Other figures"
+   ],
+   "id": "aq-min-flow-classes",
+   "component": "MinuteFlowClasses",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/FlowQcCharts.tsx"
+  },
+  {
+   "title": "Was the sampler running for the whole window?",
+   "types": [
+    "Heatmap",
+    "Bar chart"
+   ],
+   "id": "sampling-audit",
+   "component": "MatchingAudit",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/MatchingAudit.tsx"
+  },
+  {
+   "title": "… · minute flow QC — pass rates, the flow ratio and the two spot flows",
+   "types": [
+    "Heatmap",
+    "Line chart",
+    "Table"
+   ],
+   "id": "aq-min-flow",
+   "component": "MinuteFlowQC",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/MinuteCharts.tsx"
+  },
+  {
+   "title": "… · rolling medians against the pipeline's smoothing — which window matches, and does it change the day?",
+   "types": [
+    "Heatmap",
+    "Line chart",
+    "Table"
+   ],
+   "id": "aq-min-smooth",
+   "component": "MinuteSmoothing",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/MinuteCharts.tsx"
+  },
+  {
+   "title": "… · the day by smoothing method — hourly medians and IQR width",
+   "types": [
+    "Line chart"
+   ],
+   "id": "aq-min-smooth-diurnal",
+   "component": "MinuteSmoothing",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/MinuteCharts.tsx"
+  },
+  {
+   "title": "… · tape-advance steps — does BCc jump when the tape moves?",
+   "types": [
+    "Line chart",
+    "Table"
+   ],
+   "id": "aq-min-tape",
+   "component": "MinuteTape",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/MinuteCharts.tsx"
+  },
+  {
+   "title": "… · the instrument K against the closure K*, minute by minute",
+   "types": [
+    "Line chart"
+   ],
+   "id": "aq-min-kstar",
+   "component": "MinuteKstar",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/MinuteCharts.tsx"
+  },
+  {
+   "title": "… · the clean mask — how many minutes pass, and does the AAE care?",
+   "types": [
+    "Line chart",
+    "Interval plot",
+    "Table"
+   ],
+   "id": "aq-min-clean",
+   "component": "MinuteClean",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/MinuteCharts.tsx"
+  },
+  {
+   "title": "… · order of operations — the daily mean of minute AAEs is not the AAE of the daily mean",
+   "types": [
+    "Table"
+   ],
+   "id": "aq-min-aae-order",
+   "component": "MinuteAaeOrder",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/MinuteCharts.tsx"
+  },
+  {
+   "title": "Missingness benchmark — which 20 % of a day is missing matters more than how much",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aq-min-missing",
+   "component": "MinuteMissing",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/MinuteCharts.tsx"
+  },
+  {
+   "title": "Which day is the filter's day? — the 9am day against the calendar day, the ±1-day mean and the sampling window",
+   "types": [
+    "Scatter plot",
+    "Interval plot"
+   ],
+   "id": "aq-min-windows",
+   "component": "MinuteWindows",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/MinuteCharts.tsx"
+  },
+  {
+   "title": "ONA / CMA / DEMA · …",
+   "types": [
+    "Other figures"
+   ],
+   "id": "processing-scope",
+   "component": "ProcessingComparison",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/ProcessingComparison.tsx"
+  },
+  {
+   "title": "Input coverage and BCc ranges (µg/m³)",
+   "types": [
+    "Table"
+   ],
+   "id": "processing-coverage",
+   "component": "ProcessingComparison",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/ProcessingComparison.tsx"
+  },
+  {
+   "title": "Same minutes, four processing methods",
+   "types": [
+    "Line chart"
+   ],
+   "id": "processing-trace",
+   "component": "ProcessingComparison",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/ProcessingComparison.tsx"
+  },
+  {
+   "title": "Adaptive averaging windows",
+   "types": [
+    "Other figures"
+   ],
+   "id": "processing-windows",
+   "component": "ProcessingComparison",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/ProcessingComparison.tsx"
+  },
+  {
+   "title": "Signal preservation and lag",
+   "types": [
+    "Line chart"
+   ],
+   "id": "processing-lag",
+   "component": "ProcessingComparison",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/ProcessingComparison.tsx"
+  },
+  {
+   "title": "Processing differences on the same finite minutes",
+   "types": [
+    "Table"
+   ],
+   "id": "processing-summary",
+   "component": "ProcessingComparison",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/ProcessingComparison.tsx"
+  },
+  {
+   "title": "Daily means on common minutes",
+   "types": [
+    "Line chart"
+   ],
+   "id": "processing-daily",
+   "component": "ProcessingComparison",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/ProcessingComparison.tsx"
+  },
+  {
+   "title": "Daily method agreement",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "processing-agreement",
+   "component": "ProcessingComparison",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/ProcessingComparison.tsx"
+  },
+  {
+   "title": "Daily method agreement",
+   "types": [
+    "Other figures"
+   ],
+   "id": "processing-daily",
+   "component": "ProcessingComparison",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/ProcessingComparison.tsx"
+  },
+  {
+   "title": "How far smoothing moves each filter — |smoothed − raw| / raw of IR BCc, per site",
+   "types": [
+    "Histogram"
+   ],
+   "id": "aq-smooth-hist",
+   "component": "SmoothRaw",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/SmoothRaw.tsx"
+  },
+  {
+   "title": "The fit as filters are set aside by their smoothing — r² and slope against …",
+   "types": [
+    "Line chart"
+   ],
+   "id": "aq-smooth-sweep",
+   "component": "SmoothRaw",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/SmoothRaw.tsx"
+  },
+  {
+   "title": "… · the comparison at one threshold — set-aside filters as grey crosses",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "aq-smooth-cross",
+   "component": "SmoothRaw",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/SmoothRaw.tsx"
+  },
+  {
+   "title": "… · raw and smoothed BCc, day by day",
+   "types": [
+    "Time series",
+    "Table"
+   ],
+   "id": "aq-smooth-timeline",
+   "component": "SmoothTimeline",
+   "tab": "aethalometer",
+   "page": "quality",
+   "file": "sections/instruments/quality/SmoothRaw.tsx"
+  },
+  {
+   "title": "AAE distribution by site — … from absorption, with the fossil / mixed / biomass regions",
+   "types": [
+    "Line chart"
+   ],
+   "id": "aeth-sources-aae-distribution",
+   "component": "AaeDistribution",
+   "tab": "aethalometer",
+   "page": "sources",
+   "file": "sections/instruments/sources/AaeDistribution.tsx"
+  },
+  {
+   "title": "AAE through the record — each daily bin's AAE … from absorption, with a 7-bin rolling mean",
+   "types": [
+    "Line chart",
+    "Time series"
+   ],
+   "id": "aeth-sources-aae-timeline",
+   "component": "AaeTimeline",
+   "tab": "aethalometer",
+   "page": "sources",
+   "file": "sections/instruments/sources/AaeTimeline.tsx"
+  },
+  {
+   "title": "Fossil / mixed / biomass by season — share of … in each AAE class",
+   "types": [
+    "Bar chart"
+   ],
+   "id": "aeth-sources-class-shares",
+   "component": "ClassShares",
+   "tab": "aethalometer",
+   "page": "sources",
+   "file": "sections/instruments/sources/ClassShares.tsx"
+  },
+  {
+   "title": "What the cross-section does to the classes — share of daily bins per class against the …/… cross-section ratio",
+   "types": [
+    "Line chart"
+   ],
+   "id": "aeth-sources-cross-section",
+   "component": "CrossSectionSweep",
+   "tab": "aethalometer",
+   "page": "sources",
+   "file": "sections/instruments/sources/CrossSectionSweep.tsx"
+  },
+  {
+   "title": "The instrument's own AAE against the gallery's — the MA350's AAE (x) and AAE … from … (y), per daily bin",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "aeth-sources-firmware",
+   "component": "InstrumentCheck",
+   "tab": "aethalometer",
+   "page": "sources",
+   "file": "sections/instruments/sources/InstrumentCheck.tsx"
+  },
+  {
+   "title": "Method agreement by source — …, all filters and one panel per …",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "aeth-sources-method-by-source",
+   "component": "MethodBySource",
+   "tab": "aethalometer",
+   "page": "sources",
+   "file": "sections/instruments/sources/MethodBySource.tsx"
+  },
+  {
+   "title": "AAE class against the PMF dominant … — … filters with a PMF day and an aethalometer AAE",
+   "types": [
+    "Interval plot"
+   ],
+   "id": "aeth-sources-pmf-vs-aae",
+   "component": "PmfVsAae",
+   "tab": "aethalometer",
+   "page": "sources",
+   "file": "sections/instruments/sources/PmfAgreement.tsx"
+  },
+  {
+   "title": "Two rules for the dominant source — by normalised GF fraction (rows) and by K_F contribution in µg/m³ (columns), every PMF day",
+   "types": [
+    "Other figures"
+   ],
+   "id": "aeth-sources-dominance-rules",
+   "component": "DominanceRules",
+   "tab": "aethalometer",
+   "page": "sources",
+   "file": "sections/instruments/sources/PmfAgreement.tsx"
+  },
+  {
+   "title": "AAE against the PMF burning share — …: wood + charcoal share of the day's PMF (x) and the filter's AAE … (y)",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "aeth-sources-aae-burning",
+   "component": "AaeVsBurning",
+   "tab": "aethalometer",
+   "page": "sources",
+   "file": "sections/instruments/sources/PmfAgreement.tsx"
+  },
+  {
+   "title": "How the fit changes with the threshold — …, refitted on each side of a threshold on …",
+   "types": [
+    "Line chart"
+   ],
+   "id": "aeth-sources-threshold-sweep",
+   "component": "ThresholdSweep",
+   "tab": "aethalometer",
+   "page": "sources",
+   "file": "sections/instruments/sources/ThresholdSweep.tsx"
+  },
+  {
+   "title": "Method difference against dominance — … − … per filter, against …",
+   "types": [
+    "Scatter plot"
+   ],
+   "id": "aeth-sources-residual",
+   "component": "ResidualVsDominance",
+   "tab": "aethalometer",
+   "page": "sources",
+   "file": "sections/instruments/sources/ThresholdSweep.tsx"
   },
   {
    "title": "Published study benchmarks",

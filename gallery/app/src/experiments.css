@@ -1,0 +1,82 @@
+.experiment-browser {
+  display: grid;
+  grid-template-columns: minmax(245px, 31%) minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 42px);
+  align-items: start;
+  font-size: calc(14px * var(--text-scale));
+}
+.experiment-index { display: grid; gap: 10px; min-width: 0; }
+.investigation-views select { display: none; }
+.investigation-views select, .experiment-index input, .experiment-index select {
+  border: 1px solid var(--ink-border);
+  background: var(--ink-panel);
+  color: var(--ink-text);
+  border-radius: 5px;
+  padding: 8px;
+  min-height: 42px;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+.experiment-index select { display: none; }
+.experiment-questions { max-height: 65vh; overflow: auto; scrollbar-gutter: stable; }
+.experiment-questions h4, .experiment-kicker {
+  color: var(--ink-axis);
+  font-size: .86em;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.experiment-questions h4 { margin: 12px 8px 4px; }
+.experiment-questions button {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: .95em;
+  text-align: left;
+  cursor: pointer;
+  color: var(--ink-text);
+  border: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--ink-border);
+  padding: 10px 8px;
+  line-height: 1.4;
+}
+.experiment-questions button[aria-pressed=true] { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.experiment-questions button:hover { text-decoration: underline; }
+.experiment-questions button:focus-visible { outline-offset: -3px; }
+.experiment-detail { max-width: 74ch; padding: 5px 0 14px; }
+.experiment-detail h3 { font-size: 1.68em; letter-spacing: -.02em; margin: 7px 0 22px; line-height: 1.22; }
+.experiment-detail h4 { margin: 1.15em 0 .25em; font-size: 1em; }
+.experiment-detail p { line-height: 1.6; margin: 0; }
+.experiment-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 182px), 1fr)); gap: 8px; margin: 18px 0; padding: 0; list-style: none; }
+.experiment-steps .btn { display: flex; align-items: center; gap: 9px; text-align: left; min-height: 46px; height: 100%; width: 100%; white-space: normal; line-height: 1.35; font-size: .95em; padding: 9px; }
+.experiment-steps span { color: var(--accent); }
+.experiment-steps span:last-child { margin-left: auto; }
+.experiment-links { display: flex; gap: 0 16px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--ink-border); padding: 3px 0; margin-bottom: 12px; font-size: calc(13px * var(--text-scale)); }
+.experiment-links .area-card-link { min-height: 38px; padding: 3px 0; font-size: inherit; width: auto; }
+.experiment-links > strong { padding: 6px 0; }
+.experiment-answer { flex-basis: 100%; max-width: 92ch; line-height: 1.45; }
+.experiment-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; gap: 10px; }
+.experiment-pair > * { min-width: 0; }
+.experiment-note { font-size: calc(13px * var(--text-scale)); line-height: 1.5; margin: 9px 0; color: var(--ink-axis); }
+.experiment-note strong { color: var(--ink-text); }
+.experiment-records summary { cursor: pointer; color: var(--accent); padding: 12px 0; }
+.experiment-records select { font: inherit; color: inherit; background: var(--ink-panel); border: 1px solid var(--ink-border); padding: 8px; margin-bottom: 6px; }
+.experiment-records td { white-space: nowrap; }
+.experiment-records th:first-child, .experiment-records td:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--ink-panel);
+}
+.experiment-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+@media (max-width: 780px) {
+  .experiment-browser { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .investigation-views { width: 100%; }
+  .investigation-views > :not(select), .experiment-questions { display: none; }
+  .investigation-views select { display: block; }
+  .experiment-index select { display: block; }
+  .experiment-detail h3 { font-size: 1.35em; margin-bottom: 10px; }
+  .experiment-links .area-card-link { min-height: 44px; }
+  .experiment-links [data-neighbor=false] { display: none; }
+}

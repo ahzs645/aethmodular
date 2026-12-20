@@ -1,5 +1,47 @@
 # Gallery review: repeated figures and distinct tests
 
+## Investigations, navigation and chart reuse
+
+This pass starts from `aefe233a`. The public directory has 49 pages in six areas. Meetings accounts for 19 topics on 11 dates. Each topic retains its link and its place in the sequence. Grouping topics by date in both the directory and the page drawer keeps the distinctions visible. Use the Investigations menu to change area, **Browse pages** to change page, and the page contents to jump to a section where available.
+
+The dock shows **Samples** for the population, **Plot** for shared display settings and **Page** for controls specific to the current analysis. Calibration and Target keep their descriptive labels. A page with fixed data can explain its sample set without offering filters that would have no effect. A chart's own options stay with the chart.
+
+The [experiment guide inventory](gallery-experiments.md) tracks the 19 research questions, the figures they use, and which comparisons depend on historical summaries.
+
+The search index now covers 694 chart entries in 179 files, including all five Data availability views and seven Aethalometer pages. Regenerate it with `npm run index:charts` in `gallery/app`. A search entry, a rendered chart, a saved table and a scientific test each count a different thing.
+
+| Evidence | Finding | Maintenance decision |
+| --- | --- | --- |
+| 12 declarative meetings | 212 figures use nine kinds in [Figure](../gallery/app/src/components/Figure.tsx), including 85 tables and 26 heatmaps. | Add display behavior to the shared renderer. Keep the question, labels, data and short caveat with each definition. |
+| 193 tables in 12 default meeting exports | 187 distinct payloads. The six identical pairs in the earlier review below still account for all exact repeats. | Preserve the frozen exports and bidirectional links. The same rows sometimes support different calculations. |
+| Oct 28 all-filters option | Its 20 tables include seven unchanged from the default run. Including this option brings the total to 213 tables and 200 distinct payloads. | Keep both snapshots available through the same meeting. The other 13 tables change or add evidence. |
+| Held-out site comparison | The flag study had its own interval plot, label offsets and pointer handling. | [IntervalStrip](../gallery/app/src/components/IntervalStrip.tsx) now draws both estimates and moves the kept and missed counts below the row on small screens. |
+| HIPS and research results | Both used the same table layout. | They now use [DataTable](../gallery/app/src/components/DataTable.tsx). Keep interactive selection tables separate where row actions differ. |
+| Pollution rose and polar plot | Both grouped wind observations by site or season. | [windGroups](../gallery/app/src/charts/weather/roseParts.tsx) prepares both views. The rose and polar statistics remain separate. |
+| Reading guidance | Long captions crowded the charts even with Explain off. | Use `noteSummary` in a figure or `<Note summary={…}>` in a chart. Keep critical warnings, units and exclusions visible. The dialog, expanded explanation and exported caption retain the full text. |
+
+### Reading guidance and phone checks
+
+The frame has one **How to read** action. Compact dashboard tiles keep it in their menu. A [chart guide](../gallery/app/src/components/ChartGuide.tsx) combines the current subtitle, tip, meeting commentary and detailed captions. For saved figures that need a reading instruction, [Figure](../gallery/app/src/components/Figure.tsx) uses the selected variant’s field labels, groups, units and reference. Keep conclusions specific to the study in the source page. A concise caption can stay visible with `noteSummary` or `<Note summary={…}>`.
+
+The browser review covers 68 public routes and 34 additional private routes. At 375 px, all 45 previously flagged charts fit their cards. Eight fit without horizontal scrolling and 37 retained a scrollable plot, diagram or table. In 22 of those frames a scale, site name or row identifier stays fixed while panning. A focusable scroll area and a cue next to the guide appear when content exceeds the available width. The complete plot uses its original coordinates during export.
+
+| View | Change |
+| --- | --- |
+| Calibration | Choice labels wrap in specification curves. The choice and value axes stay aligned with the strips. Cross-site configuration labels wrap in the common heatmap. |
+| Composition and functional groups | The stacked bars share a fixed vertical axis with grid lines behind the moving bars. A site’s seasonal bars remain together. |
+| Site comparisons and sampling | [SiteSummary](../gallery/app/src/components/SiteSummary.tsx) draws both instrument summaries. Sample-day timelines keep the three instrument names beside each site. |
+| HIPS and meetings | The Warren yearly comparison uses [HeatMatrix](../gallery/app/src/components/HeatMatrix.tsx). Meeting matrices split at column boundaries when the formatted values need more space. The five prediction columns fit together at 375 px and use two groups at 320 px. |
+| Protocol review | [MetricBarRows](../gallery/app/src/components/BarRows.tsx) keeps the three SPARTAN scales, missing values and above-reference indicators. [RangeBandMarks](../gallery/app/src/components/RangeRows.tsx) draws both TOR reference populations and the site ticks. The paired filter points retain their original editing and selection logic. |
+
+The filter explorer and instrument timelines count different events. Retain the distinction between sampled filters, daily bins, missing months and measurement coverage when sharing their components. Network layouts and scientific diagrams still have dedicated geometry.
+
+### Private data availability
+
+The local rebuild produced `baseline_lab.json` and `seasonal_carbon.json`. The lab now checks the export manifest before showing optional model panels and download links. The raw scans, metadata, lot map and matched baseline data needed to rebuild the seasonal model and lot checks were unavailable locally. The two optional files are `seasonal_ml.json` and `seasonal_checks.json`. The portable review supplies the available diagnostics. It cannot replace native spectra for model training. Follow the [gallery data pipeline](gallery-data-pipeline.md) for private exports.
+
+## Earlier inventory
+
 The chart search, meeting figures and research timeline count different things. This review uses the gallery source and saved meeting bundles at revision `6d224f4e` as its starting point.
 
 | Inventory | What repeated | What was distinct |

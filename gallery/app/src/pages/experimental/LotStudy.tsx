@@ -229,12 +229,13 @@ function Backgrounds({ d }: { d: LotData }) {
     ctrl251_r70: '+ 9 lot-251 SPARTAN blanks, rank fixed at 70',
   }
   return (
-    <ChartFrame id="xl-backgrounds" source={source('Backgrounds')} title="The backgrounds compared" exportable={false}>
+    <ChartFrame id="xl-backgrounds"
+      subtitle="Each bank is a different set of blank spectra used to estimate background. Compare the number of blanks and the retained rank before comparing corrections." source={source('Backgrounds')} title="The backgrounds compared" exportable={false}>
       <table className="census-table">
         <thead><tr><th>Bank</th><th>Blanks</th><th>Rank</th><th>What it is</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.bank}><td>{r.bank}</td><td>{r.n_blanks}</td><td>{r.rank}</td><td>{what[r.bank] ?? ''}</td></tr>)}</tbody>
       </table>
-      <Note>Plus nine leave-one-blank-out banks per rank rule (95 blanks each; one-SE ranks {Object.entries(d.settings.lobo_ranks).map(([k, v]) => `${k} ${v}`).join(', ')}). The gallery's network VIBES traces for the {d.settings.applied.n} lot-241/241a analyses ({Object.entries(d.settings.applied.by_type).map(([k, v]) => `${v} ${k}`).join(', ')}) now come from the rank-70 bank; a lot-241/241a field blank uses the bank that leaves it out.</Note>
+      <Note summary="Each bank uses a particular set of blanks and a rank rule.">Plus nine leave-one-blank-out banks per rank rule (95 blanks each; one-SE ranks {Object.entries(d.settings.lobo_ranks).map(([k, v]) => `${k} ${v}`).join(', ')}). The gallery's network VIBES traces for the {d.settings.applied.n} lot-241/241a analyses ({Object.entries(d.settings.applied.by_type).map(([k, v]) => `${v} ${k}`).join(', ')}) now come from the rank-70 bank; a lot-241/241a field blank uses the bank that leaves it out.</Note>
     </ChartFrame>
   )
 }

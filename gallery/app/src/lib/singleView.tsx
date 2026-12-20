@@ -87,8 +87,8 @@ function sectionsOf(root: Element, frames: HTMLElement[]) {
 
 /** The chart requested by search is looked for only on its tab and declared sub-page. */
 const onPage = (t: ChartTarget, page: string) => {
-  const [tab, meeting, , sectionPage] = page.split('/')
-  return tab === t.tab && (!t.meeting || meeting === t.meeting) && (!t.page || sectionPage === t.page)
+  const [tab, key] = page.split('/')
+  return tab === t.tab && (!t.meeting || key === t.meeting) && (!t.page || key === t.page)
 }
 /** how long a chart the search asked for is waited for (and held in view while the page above it loads) */
 const SEEK_MS = 8000

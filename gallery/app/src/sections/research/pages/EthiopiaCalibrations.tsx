@@ -131,7 +131,7 @@ export function EthiopiaCalibrations({ rows: galleryRows }: SectionPageProps) {
               title: `June 06's inverse set CAL-3: the ${below} filters the full fit under-predicts`,
               subtitle: `June 06 [12]: CAL-3 trains only on the filters below the 1:1 line (predicted < measured), the samples a missing-char hypothesis would point to. 06 drew it on its CAL-0 baseline at k = 21 (469 filters); this export's full fit is spartan_ec 08's at k = 20, which puts ${below} below the line, so the set here is 06's to within a few filters. CAL-2, its other inverse set, trains on the 3σ removals (the other colouring). TOR EC per filter; no MAC.` } }] }]}
           xLabel="Measured TOR EC (µg per filter)" yLabel="Predicted EC, full 906-filter fit at k = 20 (µg)" fit={false} maxSide={480}
-          title="All 906 calibration filters, before cleaning — the removed ones are mostly heavily loaded and far off the line"
+          title={`Which filters changed the fit? ${calAll.length} before cleaning · ${rows(data, 'removed').length} removed · ${calAll.length - rows(data, 'removed').length} kept`}
           subtitle="Recomputed from the Drive's 906-filter EC set (pls_transfer.load_current_pls_model) with notebook 08's rule; the export is refused unless the nine rounds and the 61 removed filters (measured, predicted, site, round) equal 08's printed rounds and tracked list. Hover a point for its AnalysisId and round."
           provenance={provenance(data, ['calibration_all', 'removed'])} />
       : <Figure kind="crossplot" id="ethiopia-removed" data={rows(data, 'removed')} x="measured" y="predicted" color="reason" idColumn="FilterId" tipColumns={['Site', 'date', 'round', 'reason']}

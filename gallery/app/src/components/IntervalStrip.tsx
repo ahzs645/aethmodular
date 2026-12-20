@@ -73,7 +73,9 @@ export function IntervalStrip({ blocks, panels, labelWidth = 220, rowHeight = 20
   // the label column never takes more than ~42% of a narrow card (a phone), so the strip keeps room for
   // its marks; labels that no longer fit are cut with an ellipsis and keep their full text on hover
   const gutter = width ? Math.min(labelWidth, Math.max(110, Math.round(width * 0.42))) : labelWidth
-  const m = { top: panels.some((p) => p.heading || p.marker) ? 24 : 10, right: 20 + noteWidth, bottom: 44, left: gutter }
+  // Reserve a second line for row annotations when a phone cannot fit them beside the plot.
+  const below = panels.length === 1 && width > 0 && noteWidth > 0 && width - gutter - noteWidth - 20 < 160
+  const m = { top: panels.some((p) => p.heading || p.marker) ? 24 : 10, right: 20 + (below ? 0 : noteWidth), bottom: 44, left: gutter }
   // panels that cannot sit side by side at their minimum width stack, one strip each, instead of
   // pushing the page into a horizontal scroll
   const fits = !width || m.left + m.right + panels.length * minPanelWidth + panelGap * (panels.length - 1) <= width
@@ -97,11 +99,12 @@ export function IntervalStrip({ blocks, panels, labelWidth = 220, rowHeight = 20
   })
   // block layout: a title line (when the block has a title), its rows, then a gap; titles get their own
   // line so they never collide with long right-aligned row labels
+  const stride = rowHeight + (below ? 14 : 0)
   const HEADER = 16
   let cursor = 0
   const layout = blocks.map((b) => {
     const top = cursor, rowsTop = top + (b.title ? HEADER : 0)
-    cursor = rowsTop + b.rows.length * rowHeight + blockGap
+    cursor = rowsTop + b.rows.length * stride + blockGap
     return { b, top, rowsTop }
   })
   const ih = Math.max(rowHeight, cursor - blockGap)
@@ -124,7 +127,7 @@ export function IntervalStrip({ blocks, panels, labelWidth = 220, rowHeight = 20
       <svg width={w} height={ih + m.top + m.bottom} fontFamily={FONT.family}>
         <g transform={`translate(${m.left},${m.top})`}>
           {layout.map(({ b, top, rowsTop }, bi) => <g key={b.key}>
-            {bi % 2 === 0 && blocks.length > 1 && <rect x={-m.left + 4} y={top - 3} width={w - 8} height={rowsTop - top + b.rows.length * rowHeight + 4} fill={INK.page} />}
+            {bi % 2 === 0 && blocks.length > 1 && <rect x={-m.left + 4} y={top - 3} width={w - 8} height={rowsTop - top + b.rows.length * stride + 4} fill={INK.page} />}
             {b.title && <text x={-m.left + 8} y={top + 11} fontSize={11.5} fontWeight={700} fill={b.color ?? INK.text}>
               {clipText(b.title, w - 16, { size: 11.5, weight: 700 })}{b.title.length > 0 && <title>{b.title}</title>}</text>}
           </g>)}
@@ -141,17 +144,17 @@ export function IntervalStrip({ blocks, panels, labelWidth = 220, rowHeight = 20
             </g>
           })}
           {layout.map(({ b, rowsTop }) => b.rows.map((r, j) => {
-            const cy = rowsTop + j * rowHeight + rowHeight / 2
+            const cy = rowsTop + j * stride + rowHeight / 2
             return <g key={`${b.key}|${r.key}`} {...(r.tip && tip.bind(r.tip))}
               onClick={r.onClick} style={r.onClick ? { cursor: 'pointer' } : undefined}>
               {/* the whole row answers the pointer, so its note follows along the line and not only over the marks */}
-              {r.tip && <rect x={-m.left + 4} y={cy - rowHeight / 2} width={w - 8} height={rowHeight} fill="transparent" />}
-              {r.selected && <rect x={-m.left + 4} y={cy - rowHeight / 2} width={w - 8} height={rowHeight} fill={INK.accent} fillOpacity={0.08} />}
+              {r.tip && <rect x={-m.left + 4} y={cy - rowHeight / 2} width={w - 8} height={stride} fill="transparent" />}
+              {r.selected && <rect x={-m.left + 4} y={cy - rowHeight / 2} width={w - 8} height={stride} fill={INK.accent} fillOpacity={0.08} />}
               <text x={-10} y={cy} dy="0.32em" textAnchor="end" fontSize={11} fill={r.labelColor ?? INK.text} fontWeight={r.selected || r.strong ? 600 : 400}>
                 {clipText(r.label, m.left - 14, { weight: r.selected || r.strong ? 600 : 400 })}{!r.tip && <title>{r.label}</title>}</text>
               {panels.map((p, k) => <g key={k} transform={`translate(${k * (pw + panelGap)},0)`}>{(r.marks[k] ?? []).map((mk, i) => mark(mk, scales[k], cy, i, p.stems, r.selected))}</g>)}
-              {r.note && <text x={w - m.left - m.right + 8} y={cy} dy="0.32em" fontSize={10.5} fontFamily={FONT.mono} fill={INK.muted}>{r.note}</text>}
-              <rect x={-m.left + 4} y={cy - rowHeight / 2} width={w - 8} height={rowHeight} fill="transparent" />
+              {r.note && <text x={below ? 0 : w - m.left - m.right + 8} y={below ? cy + rowHeight / 2 + 5 : cy} dy="0.32em" fontSize={10.5} fontFamily={FONT.mono} fill={INK.muted}>{r.note}</text>}
+              <rect x={-m.left + 4} y={cy - rowHeight / 2} width={w - 8} height={stride} fill="transparent" />
             </g>
           }))}
         </g>

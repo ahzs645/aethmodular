@@ -234,7 +234,7 @@ function Overlap({ data }: { data: SatoshiData }) {
         <tbody>{props.map((p) => <tr key={p.part}><td style={{ color: PART_COLOR[p.part], fontWeight: 600 }}>{p.part}</td><td>{p.n}</td><td>{p.n_sites}</td><td>{f2(p.tor_ec_median)} ({f2(p.tor_ec_p90)})</td><td>{f2(p.loading_median_ug)}</td><td>{f2(p.oc_ec_median)}</td><td>{f2(p.mac_ratio_median)}</td><td>{pct(p.lot251_fraction)}</td><td>{p.top_sites}</td></tr>)}</tbody>
       </table>
       <OverlapScatter data={data} mask={mask} group={group} />
-      <ExplainOnly><Note>The agreed 1 Oct region changes the VIBES analogs themselves: it keeps {changed.map((c, i) => <span key={c.group}>{i ? ', ' : ''}{c.shared} ({shortSeason(c.group)})</span>)} of the 500 VIBES analogs selected as presented. Ranks of the shared filters barely agree between baselines (Spearman ρ {f2(d3.min(rows, (r) => r.shared_rank_spearman))} to {f2(d3.max(rows, (r) => r.shared_rank_spearman))}).</Note></ExplainOnly>
+      <Note explain>The agreed 1 Oct region changes the VIBES analogs themselves: it keeps {changed.map((c, i) => <span key={c.group}>{i ? ', ' : ''}{c.shared} ({shortSeason(c.group)})</span>)} of the 500 VIBES analogs selected as presented. Ranks of the shared filters barely agree between baselines (Spearman ρ {f2(d3.min(rows, (r) => r.shared_rank_spearman))} to {f2(d3.max(rows, (r) => r.shared_rank_spearman))}).</Note>
       <FixedSetNote subject="the bar chart (not the scatter, which follows the setting)" what="the run's 500-filter analog sets, as each baseline selected them" />
     </ChartFrame>
   )
@@ -263,7 +263,7 @@ function OverlapScatter({ data, mask, group }: { data: SatoshiData; mask: Mask; 
   return (
     <div style={{ marginTop: 12 }}>
       <ScatterPlot points={points} xScale="log" yScale="log" xDomain={[0.01, 5]} yDomain={[0.3, 40]} nice={false} outside="pin"
-        maxSide={440} minSide={240} margin={{ top: 12, right: 16, bottom: 46, left: 60 }} labelX={-44} density="standard" xTicks={5} yTicks={5}
+        maxSide={440} minSide={196} margin={{ top: 12, right: 16, bottom: 46, left: 60 }} labelX={-44} density="standard" xTicks={5} yTicks={5}
         xFormat={logTick} yFormat={logTick} xLabel="TOR EC (µg/m³, log)" yLabel="TOR OC/EC" note="mark" />
     </div>
   )
@@ -314,7 +314,7 @@ function Swap({ data }: { data: SatoshiData }) {
           <td>{effCell(g, 'training set', 'calibrated on spline')}</td><td>{effCell(g, 'training set', 'calibrated on VIBES')}</td>
           <td>{effCell(g, 'baseline', 'selected on spline')}</td><td>{effCell(g, 'baseline', 'selected on VIBES')}</td></tr>)}</tbody>
       </table>
-      <Note>Change in the Addis Deming {metric}, median [10th, 90th percentile]. The baseline effect is paired: same cohort and same split, two baselines. The training-set effect compares different cohorts, so its interval is over all pairs of splits and is wider by construction. The diagonal arms reproduce the Follow up meeting view's seasonal calibrations exactly (k, slope and intercept checked to 1e-6).</Note>
+      <Note summary={<>Change in Addis Deming {metric}, median [10th, 90th percentile]. Training sets use unpaired splits.</>}>Change in the Addis Deming {metric}, median [10th, 90th percentile]. The baseline effect is paired: same cohort and same split, two baselines. The training-set effect compares different cohorts, so its interval is over all pairs of splits and is wider by construction. The diagonal arms reproduce the Follow up meeting view's seasonal calibrations exactly (k, slope and intercept checked to 1e-6).</Note>
     </ChartFrame>
   )
 }
@@ -349,7 +349,7 @@ function Vip({ data }: { data: SatoshiData }) {
         <thead><tr><th>Band (cm⁻¹)</th><th>Channels</th><th>Mean VIP, standard</th><th>Mean VIP, analog</th><th>Share of VIP², standard</th><th>Share of VIP², analog</th></tr></thead>
         <tbody>{bs.map((b) => { const a = ba.find((x) => x.band === b.band); return <tr key={b.band}><td>{b.band}</td><td>{b.n_channels}</td><td>{f2(b.vip_mean)}</td><td>{f2(a?.vip_mean)}</td><td>{pct(b.vip2_share)}</td><td style={{ fontWeight: a && a.vip2_share > b.vip2_share * 1.5 ? 700 : 400 }}>{pct(a?.vip2_share)}</td></tr> })}</tbody>
       </table>
-      {sim && <ExplainOnly><Note>Agreement between the two profiles: Spearman ρ {f2(sim.spearman_vs_standard)}; {pct(sim.top200_overlap)} of the 200 highest-VIP channels are shared; {sim.vip_ge1_both} channels have VIP ≥ 1 in both ({sim.vip_ge1_standard} standard, {sim.vip_ge1_analog} analog). VIP depends on the number of PLS factors, so compare shapes, not heights. Shares of VIP² also scale with the number of channels in a band; use the mean-VIP columns to compare bands of different width.</Note></ExplainOnly>}
+      {sim && <Note explain>Agreement between the two profiles: Spearman ρ {f2(sim.spearman_vs_standard)}; {pct(sim.top200_overlap)} of the 200 highest-VIP channels are shared; {sim.vip_ge1_both} channels have VIP ≥ 1 in both ({sim.vip_ge1_standard} standard, {sim.vip_ge1_analog} analog). VIP depends on the number of PLS factors, so compare shapes, not heights. Shares of VIP² also scale with the number of channels in a band; use the mean-VIP columns to compare bands of different width.</Note>}
     </ChartFrame>
   )
 }
@@ -418,7 +418,7 @@ function Ladder({ data }: { data: SatoshiData }) {
         <thead><tr><th>Calibration</th><th>HIPS-implied EC loading, Addis median (µg)</th><th>Calibration-set loading median / 95th (µg)</th><th>Addis above calibration 95th percentile</th><th>Addis beyond score leverage T² 95th</th><th>Addis beyond spectral residual Q 95th</th><th>IMPROVE test sites beyond T² / Q 95th</th></tr></thead>
         <tbody>{[{ label: `${shortSeason(group)} analog model`, r: ex }, { label: 'Standard model', r: exStd }].map(({ label, r }) => r && <tr key={label}><td>{label}</td><td>{f2(r.addis_loading_median_ug)}</td><td>{f2(r.train_loading_median_ug)} / {f2(r.train_loading_p95_ug)}</td><td>{pct(r.loading_beyond_train_p95)}</td><td>{pct(r.t2_beyond_p95)}</td><td>{pct(r.q_beyond_p95)}</td><td>{pct(r.improve_test_t2_beyond_p95)} / {pct(r.improve_test_q_beyond_p95)}</td></tr>)}</tbody>
       </table>
-      <ExplainOnly><Note>HIPS-implied loading is Fabs / MAC 10 × sampled volume: the EC mass on the filter if MAC were 10. PLS predicts mass on the filter, so this is the range the model must extrapolate over. T² and Q thresholds are the calibration set's own 95th percentiles; the IMPROVE test-site column shows how often genuinely new IMPROVE filters exceed them, as a benchmark.</Note></ExplainOnly>
+      <Note explain>HIPS-implied loading is Fabs / MAC 10 × sampled volume: the EC mass on the filter if MAC were 10. PLS predicts mass on the filter, so this is the range the model must extrapolate over. T² and Q thresholds are the calibration set's own 95th percentiles; the IMPROVE test-site column shows how often genuinely new IMPROVE filters exceed them, as a benchmark.</Note>
       <FixedSetNote subject="the ladder with its tables (not the crossplots, which follow the setting)" what="the run's saved fits of its analog and calibration sets" />
     </ChartFrame>
   )
@@ -481,7 +481,7 @@ function LadderCrossplots({ data, analogId, baseline, mask, group }: { data: Sat
         <Cross key="analog" title={`${shortSeason(group)} analog model (${SHORT[baseline]})`} pts={va} color={data.season_colors[group]} dom={da.xdom} ydom={da.ydom} source={`Satoshi 2 Oct · ${analogId}`} />
         <Cross key="standard" title={`Standard model, same analogs (${SHORT[baseline]})`} pts={vs} color={standardColor()} dom={ds.xdom} ydom={ds.ydom} source={`Satoshi 2 Oct · standard|${baseline} · analogs of ${group}`} />
       </PanelGrid></div>
-      <ExplainOnly><Note>Filled points are out-of-fold cross-validation predictions; open points are IMPROVE test sites. {ownPanels ? 'Each panel has its own axes' : 'Both panels share axes'}; the top 0.5 % of values is outside the frame. {missing > 0 ? `${missing} analogs are lot 248 and so outside the lot-251 standard model; they are not in the right panel. ` : ''}Similarity region: {MASK_SHORT[mask]}.</Note></ExplainOnly>
+      <Note explain>Filled points are out-of-fold cross-validation predictions; open points are IMPROVE test sites. {ownPanels ? 'Each panel has its own axes' : 'Both panels share axes'}; the top 0.5 % of values is outside the frame. {missing > 0 ? `${missing} analogs are lot 248 and so outside the lot-251 standard model; they are not in the right panel. ` : ''}Similarity region: {MASK_SHORT[mask]}.</Note>
     </>
   )
 }
@@ -528,7 +528,7 @@ function Envelope({ data }: { data: SatoshiData }) {
   const xsAll = pool.map((i) => ep.tor_ec_ugm3[i] as number)
   const hi = robustDomain(xsAll, 0, 0.995).domain[1] * 1.1
   const m = { top: 22, right: 14, bottom: 44, left: 56 }
-  const side = Math.max(220, Math.min((width - 40) / 2 - m.left - m.right, 380))
+  const side = Math.max(180, Math.min(width - m.left - m.right, Math.max(220, (width - 40) / 2 - m.left - m.right), 380))
   // one domain for both axes (the shared crossplot is square), a little below zero for negative predictions;
   // other axes get their own robust ranges
   const dom: [number, number] = square ? [Math.min(0, -0.1 * hi), hi] : robust(pool.map(vx))
@@ -582,7 +582,7 @@ function Envelope({ data }: { data: SatoshiData }) {
         <thead><tr><th>Analogs of ({SHORT[baseline]})</th><th>Lot-251 analogs</th><th>Median residual percentile</th><th>Below 10th</th><th>Below 25th</th><th>Above 75th</th><th>Median FTIR / TOR</th><th>Median TOR EC (µg/m³)</th></tr></thead>
         <tbody>{env.map((e) => <tr key={e.group}><td style={{ color: data.season_colors[e.group], fontWeight: 600 }}>{e.group}</td><td>{e.n}</td><td>{Math.round(e.pct_median)}</td><td>{pct(e.below_p10)}</td><td>{pct(e.below_p25)}</td><td>{pct(e.above_p75)}</td><td>{f2(e.ratio_median)}</td><td>{f2(e.tor_ec_median)}</td></tr>)}</tbody>
       </table>
-      <ExplainOnly><Note>A typical filter has median percentile 50, and 10 % / 25 % / 25 % in the three tail columns. Debus et al. (2022, AMT 15, 2685; Fig. 4) calibrated on 2015 IMPROVE filters with second-derivative spectra and separate biomass-burning models. This pool spans {data.summary.improve_dates?.[0]} to {data.summary.improve_dates?.[1]} (lots 248 and 251), so it cannot show whether analog-like samples were present in 2015; the year mix of each analog set is below.</Note></ExplainOnly>
+      <Note explain>A typical filter has median percentile 50, and 10 % / 25 % / 25 % in the three tail columns. Debus et al. (2022, AMT 15, 2685; Fig. 4) calibrated on 2015 IMPROVE filters with second-derivative spectra and separate biomass-burning models. This pool spans {data.summary.improve_dates?.[0]} to {data.summary.improve_dates?.[1]} (lots 248 and 251), so it cannot show whether analog-like samples were present in 2015; the year mix of each analog set is below.</Note>
       <table className="census-table" style={{ marginTop: 6 }}>
         <thead><tr><th>Sampling year</th>{yearList.map((yv) => <th key={yv}>{yv}</th>)}</tr></thead>
         <tbody>{yearSets.map((set) => { const rows = yearsOf(set); const tot = d3.sum(rows, (r) => r.n) || 1; return <tr key={set}><td>{set === 'IMPROVE pool' ? 'IMPROVE pool' : `Analogs of ${set.split('|')[2]}`}</td>{yearList.map((yv) => <td key={yv}>{pct((rows.find((r) => r.year === yv)?.n ?? 0) / tot)}</td>)}</tr> })}</tbody>
@@ -776,7 +776,8 @@ function BlankModels({ d }: { d: Oct1Data }) {
   }
   const ov = (g: string) => d.overlap.filter((o) => o.group === g)
   return (
-    <ChartFrame id="satoshi-blank-models" source="gallery/app/src/pages/SatoshiFollowupPage.tsx › BlankModels"
+    <ChartFrame id="satoshi-blank-models"
+      subtitle="Read across a model row to compare performance at the IMPROVE test sites and the Addis groups. Compare rows within the same group to isolate the change of model." source="gallery/app/src/pages/SatoshiFollowupPage.tsx › BlankModels"
       title="The standard all-IMPROVE model and the protocol-split analog calibrations on each blank bank" exportable={false}>
       <table className="census-table">
         <thead><tr><th>Standard model (lot 251)</th><th>k</th><th>IMPROVE test sites</th>{d.groups.map((g) => <th key={g}>Addis: {g}</th>)}<th>VIP² in 1050–1425</th></tr></thead>
@@ -790,7 +791,7 @@ function BlankModels({ d }: { d: Oct1Data }) {
         <thead><tr><th>Analogs shared (of 500)</th>{d.groups.map((g) => <th key={g}>{g}</th>)}</tr></thead>
         <tbody>{[...new Set(d.overlap.map((o) => `${o.a}|${o.b}`))].map((pair) => { const [a, b] = pair.split('|'); return <tr key={pair}><td>{BANK_SHORT[a]} vs {BANK_SHORT[b]}</td>{d.groups.map((g) => <td key={g}>{ov(g).find((o) => o.a === a && o.b === b)?.shared ?? '—'}</td>)}</tr> })}</tbody>
       </table>
-      <ExplainOnly><Note>Standard model: all-IMPROVE lot 251, frozen site-disjoint split, k by site-grouped cross-validation. Addis: FTIR EC vs Fabs / MAC 10, Deming with the meeting's error ratio. Analog rows: protocol split, so they match the ladder on the 2 Oct sections above for the spline and 87-blank VIBES rows.</Note></ExplainOnly>
+      <Note explain>Standard model: all-IMPROVE lot 251, frozen site-disjoint split, k by site-grouped cross-validation. Addis: FTIR EC vs Fabs / MAC 10, Deming with the meeting's error ratio. Analog rows: protocol split, so they match the ladder on the 2 Oct sections above for the spline and 87-blank VIBES rows.</Note>
     </ChartFrame>
   )
 }

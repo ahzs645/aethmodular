@@ -198,8 +198,8 @@ function Picture({ ceil, models }: Props) {
       ...(models.key === 'custom' ? [{ key: 'own', name: models.model.label, z: screenDeposit(models.alpha, models.h, PLACES, 9), read: models.model.response(x), color: COLORS.custom }] : []),
     ]
   }, [x, ceil.ceiling, models])
-  const left = 4, right = 170, rowH = 104, barTop = 22, barMax = 70
-  const W = Math.max(320, width || 700), iw = W - left - right
+  const left = 4, right = width < 360 ? 126 : 170, rowH = 104, barTop = 22, barMax = 70
+  const W = Math.max(270, width || 700), iw = W - left - right
   const zMax = 3.2
   return (
     <ChartFrame id="wp-picture" title="Why a dark filter reads low — the same soot spread unevenly lets light through the thin places, so HIPS sees less of it"
@@ -263,7 +263,7 @@ function Curves({ data, w, ceil, models, drain }: Props) {
     <ChartFrame id="wp-curves" equations={<CurveEquations data={data} ceil={ceil} local />} title="Ours is the same kind of curve as Warren's, bent further, with every month in, than IMPROVE's own screen can bend it — early on it is the more extreme, past τ 1 it is the gentler"
       subtitle={`Left: the optical depth HIPS reports against the true one, for each model; the shaded band is our ceiling's 90 % interval. Right: how far the IMPROVE group medians (TOR EC, filters of the standard ${fmt(3.53, 2)} cm² area) sit from each model once its absorption per EC is fitted. The thickness variance is one number for the early bend of any of them: reported τ ≈ true − variance × true² ÷ 2.`}
       provenance={<><code>{WARREN_FILE}</code> (<code>gallery/data/export_hips_warren.py</code>); {PAPER}.</>}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'center' }}>
+      <div className="plot-pair">
         <div style={{ flex: '1 1 300px', minWidth: 0, maxWidth: HALF + 80 }}><ScatterPlot title="Reported against true" points={[]} xLabel="True optical depth (even deposit)" yLabel="Optical depth HIPS reports" xDomain={[0, 3]} yDomain={[0, 2]} nice={false} maxSide={HALF} note={false} under={lines} /></div>
         <div style={{ flex: '1 1 300px', minWidth: 0, maxWidth: HALF + 80 }}><ScatterPlot title="IMPROVE medians, from each fitted model" points={residuals} xLabel="TOR EC on the filter (µg)" yLabel="Measured over fitted (%)" xScale="log" xDomain={[1, 60]} yDomain={[-16, 12]} nice={false}
           maxSide={HALF} outside="pin" note={false} refY={[0]} under={resLines} /></div>
@@ -336,7 +336,7 @@ function DrainDiscs({ drain, ceil }: { drain: Drain; ceil: Ceil }) {
     <ChartFrame id="wp-drain" title={`The direct test at Phoenix — with a drain disc the dark filters read × ${fmt(drain.dark.ratio, 2)} the routine ones; α = ${WHITE_ALPHA} expects × ${fmt(inverse((x) => twoZone(x, WHITE_ALPHA))(1.4) / 1.4, 1)} at τ 1.4`}
       subtitle={`Two IMPROVE samplers side by side. For part of the record one had a porous disc between filter and screen, meant to give an even deposit (White et al. 2025, section 5); window inferred as ${drain.window[0]} to ${drain.window[1]}. Left: collocated over routine Fabs (so a difference in flow drops out) against the routine filter's optical depth. Right: the same ratio for dark winter pairs (both about τ 1 or more), winter by winter, with the interquartile range, beside PM2.5 mass and TOR EC. If the disc's deposit is even, a correct model passes through the coloured dots.`}
       provenance={<>Private: <code>research/hips_drain_disc/pairs.json</code>, not in the public build or the repository. FED Fabs; filters tagged in UC Davis comments. {drain.note}</>}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'center' }}>
+      <div className="plot-pair">
         <div style={{ flex: '1 1 300px', minWidth: 0, maxWidth: HALF + 80 }}><ScatterPlot title="Every pair" points={points} xLabel="Optical depth, routine filter" yLabel="Fabs, collocated ÷ routine" xDomain={[0, 2]} yDomain={[0.6, 2.8]} nice={false} maxSide={HALF} outside="pin" note={false} refY={[1]}
           under={({ x, y, iw, ih }) => <g pointerEvents="none"><clipPath id="wp-drain-clip"><rect width={iw} height={ih} /></clipPath><g clipPath="url(#wp-drain-clip)">
             {curves.map((c) => <path key={c.key} d={pathOf(c.pts.map(([a, b]) => [x(a), y(b)]))} fill="none" stroke={c.color} strokeWidth={2} strokeDasharray={c.dash} />)}</g></g>} /></div>
@@ -456,7 +456,7 @@ function Mesh({ data, models, site }: Props & { site: SiteSet }) {
   const span = Math.max(1, Math.ceil(Math.abs(raw?.intercept ?? 6)))
   const scale = d3.scaleSequential(d3.interpolateRgbBasis(colours.stops)).domain([-span, span]).clamp(true)
   const m = { top: 12, right: 16, bottom: 46, left: 62 }
-  const side = Math.max(220, Math.min(SIDE, (width || SIDE) - m.left - m.right))
+  const side = Math.max(190, Math.min(SIDE, (width || SIDE) - m.left - m.right))
   const x = d3.scaleLinear().domain([HS[0] - 0.0125, HS[HS.length - 1] + 0.0125]).range([0, side])
   const step = Math.log(ALPHAS[1] / ALPHAS[0])
   const y = d3.scaleLog().domain([ALPHAS[0] * Math.exp(-step / 2), ALPHAS[ALPHAS.length - 1] * Math.exp(step / 2)]).range([side, 0])
@@ -523,7 +523,7 @@ function Split({ data, w }: Props) {
             [{ mid: null, lo: Math.min(26, r.macLo), hi: Math.min(26, r.macHi), color: INK.muted, faint: true }, { mid: r.none?.mac, color: COLORS.alpha10, shape: 'hollow' as const, r: 6 }, { mid: r.same?.mac, color: COLORS.curve }]],
           tip: [`Screen part α ${r.alpha}, rest τ∞ ${fmt(r.c, 2)}, ΔAIC ${fmt(r.aic - best, 1)}`, `with IMPROVE's screen: ${line(r.same)}, MAC ${macText(r.same)}`, `with no pattern on SPARTAN: ${line(r.none)}, MAC ${macText(r.none)}`] })) }]} />
       <Key items={[{ label: "SPARTAN has IMPROVE's pattern", color: COLORS.curve, kind: 'dot' }, { label: 'SPARTAN has no pattern', color: COLORS.alpha10, kind: 'hollow' }, { label: 'same α, 20 to 90 % holes', color: INK.muted, kind: 'line' }]} />
-      <Note>With IMPROVE's pattern the split matters little (intercept {signed(Math.min(...rows.map((r) => r.same!.intercept)), 1)} to {signed(Math.max(...rows.map((r) => r.same!.intercept)), 1)}, MAC {fmt(Math.min(...rows.map((r) => r.same!.mac)), 0)} to {fmt(Math.max(...rows.map((r) => r.same!.mac)), 0)}). With none, Addis runs from {line(a.none)} (MAC {macText(a.none)}) to {line(z.none)} (MAC {macText(z.none)}).
+      <Note summary="Compare the sensitivity to each choice of split.">With IMPROVE's pattern the split matters little (intercept {signed(Math.min(...rows.map((r) => r.same!.intercept)), 1)} to {signed(Math.max(...rows.map((r) => r.same!.intercept)), 1)}, MAC {fmt(Math.min(...rows.map((r) => r.same!.mac)), 0)} to {fmt(Math.max(...rows.map((r) => r.same!.mac)), 0)}). With none, Addis runs from {line(a.none)} (MAC {macText(a.none)}) to {line(z.none)} (MAC {macText(z.none)}).
         Photographs of SPARTAN deposits and the hole fraction settle which end we are at.</Note>
     </ChartFrame>
   )

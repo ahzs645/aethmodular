@@ -1,7 +1,7 @@
 // Classify the renderer inside each chart, not incidental nouns in its caption.
 // Multiple encodings may share a frame. A new renderer stays browsable in Other.
 const rules = [
-  ['Heatmap', /weathercorrelations|heatmap|heatmatrix|heatcell|sitemonthmatrix|heatgrid|heat2d|tilematrix/i],
+  ['Heatmap', /weathercorrelations|heatmap|heatmatrix|comparisonmatrix|heatcell|sitemonthmatrix|heatgrid|heat2d|tilematrix/i],
   ['Correlation matrix', /correlogram|correlationmatrix/i],
   ['Scatter plot', /scatter|crossplot|splitfit|parityplot|splitcheck|washoutpanel|stationpanel|moisturepoints|siteoncurve|networkoncurve|sitemultiples|pilotposition|whereitsits/i],
   ['Hexbin', /hexbin/i],

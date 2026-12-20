@@ -132,7 +132,7 @@ export function StackedPanels<X extends StackX>({ x: xSpec, panels, margin = {},
   const top = margin.top ?? 8, bottom = margin.bottom ?? (xAxis && xAxis.label ? 46 : 30), right = margin.right ?? 20
   const geo = stackGeometry(panels, { fit, base: panelHeight, gap, top, bottom, min: minPanelHeight })
   const left = typeof margin.left === 'function' ? margin.left(geo.heights) : margin.left ?? 68
-  const innerW = Math.max(240, width - left - right)
+  const innerW = Math.max(164, width - left - right)
 
   // the same scales until the data or the size change, so memoised marks inside (ScatterLayer dots) survive
   const xSig = `${xSpec.type}|${xSpec.domain.map((v) => +v || String(v)).join('|')}|${'nice' in xSpec ? xSpec.nice : ''}|${'padding' in xSpec ? xSpec.padding : ''}|${'utc' in xSpec ? xSpec.utc : ''}`

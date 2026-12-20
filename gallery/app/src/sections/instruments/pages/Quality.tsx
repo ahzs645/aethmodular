@@ -17,6 +17,7 @@ import { DualSpotTimeline, JacrosChain, WindowEffect } from '../quality/DualSpot
 import { INSTRUMENTS, instrumentName, JACROS, useAllDays, useQualityIndex, type Day } from '../quality/data'
 import { minuteCode, useMinuteFlow, useMinuteIndex, useMinuteSites } from '../quality/minute'
 import { FlowRatioSite, FlowRatioSites, MinuteFlowClasses, MinuteFlowDiffs, MinuteFlowFractions, MinuteFlowHourly, MinuteRDistribution, useFlowRecords } from '../quality/FlowQcCharts'
+import { MatchingAudit } from '../quality/MatchingAudit'
 import { MinuteAaeOrder, MinuteClean, MinuteFlowQC, MinuteKstar, MinuteMissing, MinuteSmoothing, MinuteTape, MinuteWindows } from '../quality/MinuteCharts'
 
 /** a stable empty record set while the daily bins load */
@@ -82,6 +83,7 @@ export function Quality({ rows, meta, picked }: SectionPageProps) {
       <PageToc>
         {topic === 'coverage' && <>
           <CoverageStrip all={all} meta={meta} index={q} />
+          <MatchingAudit rows={rows} all={all} />
           <WindowEffect all={all} rows={rows} meta={meta} />
           <MinuteWindows sites={minute} names={minuteNames} meta={meta} rows={rows} />
           <MinuteMissing sites={minute} names={minuteNames} />

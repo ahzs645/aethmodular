@@ -90,7 +90,7 @@ export function CrossSiteHeatmap({ calib, selected, onSelect }: { calib: CalibFi
         <Empty>No cross-site rows in the export.</Empty>
       ) : (
         // the cells (not cells + row labels) sit in the middle of the panel when there is room
-        <HeatMatrix rows={rowItems} columns={colItems} center cellWidth={[70, 140]} cellHeight={26} gap={2} radius={2} maxLabelWidth={250}
+        <HeatMatrix rows={rowItems} columns={colItems} center keyboard wrapRows cellWidth={[70, 140]} cellHeight={26} gap={2} radius={2} maxLabelWidth={250}
           colLabels="horizontal" colLabelSize={11.5} colLabelWeight={600} labelSize={10.5} color={color} format={(v) => fmt(v, 2)}
           onRow={(i) => onSelect(rows[i])}
           cell={(i, j) => {

@@ -11,6 +11,7 @@ import { upgradeExperimentalLink } from './experiments'
 import './lib/colorTheme'
 import './lib/themeCss'
 import './styles.css'
+import './experiments.css'
 
 // an iframe embed shows the charts only (no header, no filter panel)
 if (isEmbed()) document.documentElement.dataset.embed = '1'

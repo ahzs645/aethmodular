@@ -115,8 +115,8 @@ function Routes({ w, ceil, csn, data }: { w: Warren; ceil: Ceil; csn: Csn; data:
           <span style={{ fontSize: 12.5, color: 'var(--ink-muted)' }}>{r.says}</span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(250px, 100%), 1fr))', gap: 12, fontSize: 13, lineHeight: 1.45 }}>
-          <div style={{ borderLeft: `3px solid ${C.alpha10}`, paddingLeft: 10 }}>{r.them}</div>
-          <div style={{ borderLeft: `3px solid ${C.curve}`, paddingLeft: 10 }}>{r.us}</div>
+          <div style={{ paddingLeft: 10 }}>{r.them}</div>
+          <div style={{ paddingLeft: 10 }}>{r.us}</div>
         </div>
       </div>)}
       <Note>They meet at the equation, and at <ToChart id="wp-csn">Warren's test</ToChart>: our curve fitted to their kind of pairs, with no TOR in the numbers, gives a ceiling of {ci(all.fits.curve, 1)}, or {ci(all.fits.curve1, 0)} if the networks may not differ by a constant, against 2.26 [1.82, 2.70] from TOR.</Note>
@@ -244,7 +244,7 @@ function WarrensTest({ csn, ceil, data }: { csn: Csn; ceil: Ceil; data: Linearis
       ]} />
       <p style={{ margin: '14px 4px 4px', fontSize: 13, fontWeight: 600 }}>The same test as the paper runs it: mean Fabs (Mm⁻¹), and IMPROVE over CSN</p>
       <DataTable rows={csn.means} rowKey={(m) => `${m.key}/${m.dark}`} columns={columns} />
-      <Note>From τ 0.5 to 1.1 the days follow our curve, a little above it, and the α = {WHITE_ALPHA} line is too low. At the darkest median (τ {fmt(set.groups[set.groups.length - 1].tau, 1)}) they need × {fmt((set.groups[set.groups.length - 1].x / set.groups[set.groups.length - 1].tau) * s, 1)}:
+      <Note summary="The paired observations cover a limited range of optical depth.">From τ 0.5 to 1.1 the days follow our curve, a little above it, and the α = {WHITE_ALPHA} line is too low. At the darkest median (τ {fmt(set.groups[set.groups.length - 1].tau, 1)}) they need × {fmt((set.groups[set.groups.length - 1].x / set.groups[set.groups.length - 1].tau) * s, 1)}:
         α = {WHITE_ALPHA} gives × {fmt(factorOf(models[models.length - 1].m, set.groups[set.groups.length - 1].tau), 1)} and our curve × {fmt(factorOf(models[0].m, set.groups[set.groups.length - 1].tau), 1)}, so ours over-corrects the very darkest filters. A dark city can stop short of that group.</Note>
       <Note>Published: {fmt(csn.published.csn, 2)} for CSN and {fmt(csn.published.improve_alpha10, 2)} for IMPROVE with α = {WHITE_ALPHA}, on 2019–2022. EPA's public file starts in August 2020. Our curve has no finite mean when a filter sits at its ceiling, so it
         cannot run the mean test on all days; without the darkest few it overshoots CSN, because IMPROVE's light filters already read about {fmt(100 * (all.fits.curve.p[0] - 1), 0)} % above CSN's. That constant is why the test is fitted both ways.</Note>

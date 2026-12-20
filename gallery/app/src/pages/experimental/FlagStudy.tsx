@@ -15,7 +15,9 @@ import { useColourScheme } from '@/lib/colourSchemes'
 import { useSearchParam } from '@/lib/url'
 import { SitePicker, usePageSite } from '@/lib/siteFocus'
 import { ADDIS_ALL, FONT, IMPROVE_GREY, INK, inkOn, themed } from '@/lib/theme'
-import { clipText } from '@/lib/fitLabel'
+import { IntervalStrip } from '@/components/IntervalStrip'
+import { MetricBarRows } from '@/components/BarRows'
+import { labelGutter } from '@/lib/fitLabel'
 import { dotFill, dotRim } from '@/lib/highlight'
 import { useTheme } from '@/lib/colorTheme'
 import { f2, f3, pct, signed } from '@/lib/format'
@@ -179,7 +181,7 @@ function BlindSpotMap({ d }: { d: FlagData }) {
   // the square fits the card (a phone included), beside the 'heavier than any IMPROVE filter' strip; in the
   // single-chart view or a tile it also fits the height it is given (lib/chartFit), or the page scrolls
   const fit = useFitHeight()
-  const size = Math.max(200, Math.min(width - m.left - m.right - beyondW, fit === null ? 620 : fit - m.top - m.bottom))
+  const size = Math.max(164, Math.min(width - m.left - m.right - beyondW, fit === null ? 620 : fit - m.top - m.bottom))
   const x = d3.scaleLinear().domain([0, 100]).range([0, size])
   const y = d3.scaleLinear().domain([0, 100]).range([size, 0])
   const metricKey = cellMetric === 'Failure rate' ? 'impacted share' : 'caught share'
@@ -450,40 +452,29 @@ function WhoGetsThrough({ d }: { d: FlagData }) {
 
 // ------------------------------------------------------------------ 6. per held-out site
 function SiteKeepChart({ d }: { d: FlagData }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const { width } = useDimensions(ref)
-  const tip = useTooltip(ref)
   const [which, setWhich] = useSearchParam<'Most flagged' | 'Most missed' | 'All sites'>('xflag-sites.show', 'Most flagged', ['Most flagged', 'Most missed', 'All sites'])
   const sorted = [...d.site_keep].sort(which === 'Most missed' ? (a, b) => b['missed failures'] - a['missed failures'] : (a, b) => a['kept share'] - b['kept share'])
   const rows = which === 'All sites' ? sorted : sorted.slice(0, 25)
-  const rowH = 15, m = { top: 8, right: 120, bottom: 44, left: 70 }
-  const iw = Math.max(260, width - m.left - m.right), ih = rows.length * rowH
-  const x = d3.scaleLinear().domain([0, d3.max(rows, (r) => Math.max(r['RMSE all'], r['RMSE kept'] ?? 0)) ?? 1]).nice().range([0, iw])
+  const marks = rows.map(r => {
+    const all = r['RMSE all'], kept = r['RMSE kept']
+    return {
+      key: r.site, label: r.site, labelColor: r.urban ? INK.negative : INK.text,
+      note: `${pct(r['kept share'])} kept · ${r['missed failures']} missed`,
+      tip: [`${r.site}${r.urban ? ' (urban)' : ''}`, `${r.filters} filters, ${pct(r['impacted share'])} impacted`, `kept ${pct(r['kept share'])}`,
+        `RMSE ${f2(all)} → ${f2(kept)} µg`, `${r['missed failures']} missed failures`],
+      marks: [[{ mid: null, lo: all, hi: kept, color: INK.axis, faint: true },
+        { mid: all, color: IMPROVE_GREY, r: 3.5 }, { mid: kept, color: INK.good, r: 3.5 }]],
+    }
+  })
+  const max = d3.max(rows, r => Math.max(r['RMSE all'], r['RMSE kept'] ?? 0)) ?? 1
+  const domain = d3.scaleLinear().domain([0, max]).nice().domain() as [number, number]
   return (
     <ChartFrame id="xflag-sites" source={source('SiteKeepChart')} provenance={runNote(d)}
       title="Per held-out site — how much each site loses to the flag, and what it buys"
-      subtitle={`Each IMPROVE site (held out when its filters were predicted): RMSE against TOR over all its filters (grey) and over the filters the flag keeps (coloured), with the share kept on the right. A flag that empties a few sites can look good overall while telling those sites nothing.`}
+      subtitle={`Each IMPROVE site (held out when its filters were predicted): RMSE against TOR over all its filters (grey) and over the filters the flag keeps (coloured), with the share kept for each site. A flag that empties a few sites can look good overall while telling those sites nothing.`}
       controls={<Segmented label="Sites" value={which} options={['Most flagged', 'Most missed', 'All sites'] as const} onChange={setWhich} />}>
-      <div ref={ref} style={{ position: 'relative' }}>
-        <svg width={iw + m.left + m.right} height={ih + m.top + m.bottom} fontFamily={FONT.family}>
-          <g transform={`translate(${m.left},${m.top})`}>
-            <XAxis scale={x} y={ih} label="RMSE against TOR (µg per filter)" labelDy={36} tickCount={6} />
-            {rows.map((r, i) => {
-              const cy = i * rowH + rowH / 2, kept = r['RMSE kept']
-              return <g key={r.site} {...tip.bind([`${r.site}${r.urban ? ' (urban)' : ''}`, `${r.filters} filters, ${pct(r['impacted share'])} impacted`, `kept ${pct(r['kept share'])}`,
-                `RMSE ${f2(r['RMSE all'])} → ${f2(kept)} µg`, `${r['missed failures']} missed failures`])}>
-                <rect x={-m.left} y={cy - rowH / 2} width={iw + m.left + m.right} height={rowH} fill={i % 2 ? 'transparent' : INK.zebra} />
-                <text x={-6} y={cy} dy="0.32em" textAnchor="end" fontSize={10} fill={r.urban ? INK.negative : INK.text}>{r.site}</text>
-                {kept != null && <line x1={x(r['RMSE all'])} x2={x(kept)} y1={cy} y2={cy} stroke={INK.axis} strokeWidth={1} />}
-                <circle cx={x(r['RMSE all'])} cy={cy} r={3.5} fill={IMPROVE_GREY} />
-                {kept != null && <circle cx={x(kept)} cy={cy} r={3.5} fill={INK.good} />}
-                <text x={iw + 8} y={cy} dy="0.32em" fontSize={10} fill={INK.muted}>{pct(r['kept share'])} kept · {r['missed failures']} missed</text>
-              </g>
-            })}
-          </g>
-        </svg>
-        {tip.node}
-      </div>
+      <IntervalStrip blocks={[{ key: 'sites', rows: marks }]} panels={[{ label: 'RMSE against TOR (µg per filter)', domain }]}
+        labelWidth={70} rowHeight={18} noteWidth={labelGutter(marks.map(r => r.note), { size: 10.5, family: FONT.mono })} />
       <Legend items={[{ label: 'all filters', color: IMPROVE_GREY }, { label: 'filters the flag keeps', color: INK.good }, { label: 'urban site (name in red)', color: INK.negative, shape: 'square' }]} />
       <FixedSetNote what="the workbook's saved results on its held-out IMPROVE filters" />
     </ChartFrame>
@@ -492,9 +483,6 @@ function SiteKeepChart({ d }: { d: FlagData }) {
 
 // ------------------------------------------------------------------ 7. SPARTAN sites
 function SpartanSites({ d }: { d: FlagData }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const { width } = useDimensions(ref)
-  const tip = useTooltip(ref)
   const [sortBy, setSortBy] = useSearchParam<'Flagged' | 'Loading' | 'Distance'>('xflag-spartan.sort', 'Flagged', ['Flagged', 'Loading', 'Distance'])
   // the SPARTAN filters that count (Filters → excluded)
   const { counted, nOut } = useSpartan(d)
@@ -505,45 +493,21 @@ function SpartanSites({ d }: { d: FlagData }) {
   })).filter((s) => s.n >= 10), [counted])
   const key = sortBy === 'Flagged' ? 'flagged' : sortBy === 'Loading' ? 'load' : 'dist'
   const rows = [...sites].sort((a, b) => ((b[key] as number) ?? -1) - ((a[key] as number) ?? -1))
-  const rowH = 17, m = { top: 26, right: 16, bottom: 10, left: 170 }
-  const colW = Math.max(110, (Math.max(520, width) - m.left - m.right) / 3)
-  const cols: { key: 'flagged' | 'load' | 'dist'; label: string; dom: [number, number]; fmt: (v: number) => string; extra?: (s: typeof rows[number]) => number }[] = [
-    { key: 'flagged', label: `flagged (risk ≥ the IMPROVE ${pct(d.settings.FLAG_RATE)} cut)`, dom: [0, Math.max(0.2, d3.max(rows, (r) => r.flagged) ?? 1)], fmt: pct },
-    { key: 'load', label: 'median loading pct (bar beyond: heavier than any IMPROVE)', dom: [0, 100], fmt: (v) => String(Math.round(v)), extra: (s) => s.beyond },
-    { key: 'dist', label: 'median distance pct', dom: [0, 100], fmt: (v) => String(Math.round(v)) },
-  ]
   return (
     <ChartFrame id="xflag-spartan" source={source('SpartanSites')} provenance={runNote(d)}
       title="SPARTAN sites through the same flag — which ones it would mark"
       subtitle={`The best SPARTAN-usable flag ("${d.settings.BEST}"), refitted on all of IMPROVE, applied to every SPARTAN PM2.5 filter (sites with at least 10). Flagged share uses the risk cut that flags ${pct(d.settings.FLAG_RATE)} of IMPROVE; loading and distance are percentiles in IMPROVE, as on the map. There is no TOR here: a high share means "looks like IMPROVE's failures", not "is wrong".`}
       controls={<Segmented label="Sort by" value={sortBy} options={['Flagged', 'Loading', 'Distance'] as const} onChange={setSortBy} />}>
-      <div ref={ref} style={{ position: 'relative' }}>
-        <svg width={m.left + 3 * colW + m.right} height={m.top + rows.length * rowH + m.bottom} fontFamily={FONT.family}>
-          {cols.map((c, ci) => <text key={c.key} x={m.left + ci * colW} y={14} fontSize={10} fill={INK.muted}>{c.label}</text>)}
-          <g transform={`translate(0,${m.top})`}>
-            {rows.map((s, i) => {
-              const cy = i * rowH + rowH / 2, addis = s.code === 'ETAD'
-              return <g key={s.code} {...tip.bind([`${s.site} (${s.code.replace('*', '')})`, `${s.n} filters · ${pct(s.flagged)} flagged · median risk ${f2(s.risk)}`,
-                `median loading pct ${f2(s.load)} · ${pct(s.beyond)} heavier than any IMPROVE filter`, `median distance pct ${f2(s.dist)}`])}>
-                <rect x={0} y={cy - rowH / 2} width={m.left + 3 * colW} height={rowH} fill={i % 2 ? 'transparent' : INK.zebra} />
-                <text x={m.left - 8} y={cy} dy="0.32em" textAnchor="end" fontSize={10.5} fontWeight={addis ? 700 : 400} fill={addis ? ADDIS_ALL : INK.text}>{clipText(s.site, m.left - 12, { size: 10.5, weight: addis ? 700 : 400 })}</text>
-                {cols.map((c, ci) => {
-                  const v = s[c.key] as number | null, sc = d3.scaleLinear().domain(c.dom).range([0, colW - 46])
-                  const ex = c.extra?.(s) ?? 0
-                  return <g key={c.key} transform={`translate(${m.left + ci * colW},0)`}>
-                    <rect x={0} y={cy - 4} width={colW - 46} height={8} fill={INK.empty} />
-                    {v != null && <rect x={0} y={cy - 4} width={sc(Math.min(c.dom[1], v))} height={8} fill={addis ? ADDIS_ALL : c.key === 'flagged' ? INK.negative : '#7c3aed'} fillOpacity={0.75} />}
-                    {ex > 0 && <rect x={colW - 46} y={cy - 4} width={Math.max(2, ex * 30)} height={8} fill={INK.text} fillOpacity={0.55} />}
-                    <text x={colW - 46 + (ex > 0 ? Math.max(2, ex * 30) + 3 : 3)} y={cy} dy="0.32em" fontSize={9.5} fill={INK.muted}>{v == null ? '—' : c.fmt(v)}</text>
-                  </g>
-                })}
-              </g>
-            })}
-          </g>
-        </svg>
-        {tip.node}
-      </div>
-      <Note>A dash under loading means the site has no weighed PM2.5 for most filters: the flag still scores those filters, it just cannot use their mass.</Note>
+      <MetricBarRows rows={rows} columns={[
+        { label: 'Flagged', max: Math.max(0.2, d3.max(rows, r => r.flagged) ?? 1), value: s => s.flagged, color: INK.negative, format: pct },
+        { label: 'Loading pct', max: 100, value: s => s.load, color: '#7c3aed', format: v => String(Math.round(v)), beyond: s => s.beyond },
+        { label: 'Distance pct', max: 100, value: s => s.dist, color: '#7c3aed', format: v => String(Math.round(v)) },
+      ]} describe={s => ({
+        key: s.code, label: s.site, labelColor: s.code === 'ETAD' ? ADDIS_ALL : undefined,
+        tip: [`${s.site} (${s.code.replace('*', '')})`, `${s.n} filters · ${pct(s.flagged)} flagged · median risk ${f2(s.risk)}`,
+          `median loading pct ${f2(s.load)} · ${pct(s.beyond)} heavier than any IMPROVE filter`, `median distance pct ${f2(s.dist)}`],
+      })} />
+      <Note summary="Loading and distance are IMPROVE percentiles. Grey extensions show the share above the maximum loading.">The flag uses the IMPROVE {pct(d.settings.FLAG_RATE)} risk cut. A dash under loading means the site has no weighed PM2.5 for most filters: the flag still scores those filters, it just cannot use their mass.</Note>
       <ExcludedNote count={nOut} />
     </ChartFrame>
   )

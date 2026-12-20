@@ -1,3 +1,5 @@
+import { ExperimentLinks } from '@/components/ExperimentBrowser'
+import { ChartGuide, GuideDetail, GuideSlot } from '@/components/ChartGuide'
 import { Dialog } from '@/components/Dialog'
 import { estimatorText, useEstimator } from '@/lib/regressionPrefs'
 import { createPortal } from 'react-dom'
@@ -154,7 +156,8 @@ export function ChartFrame({
     '--text-scale': readable ? 1.15 : 1,
     '--chart-text-scale': readable ? 1.12 : 1,
   } as CSSProperties
-  const displayAttrs = { 'data-chart-key': chartKey, 'data-chart-title': short, 'data-controls-default': ownSide, 'data-stats-place': stats, 'data-chart-theme': theme, 'data-chart-explain': info ? '1' : '0', style: appearance }
+  const tileExporting = !!exportRender && exportRender.panel === ref.current
+  const displayAttrs = { 'data-chart-exporting': tileExporting || undefined, 'data-chart-key': chartKey, 'data-chart-title': short, 'data-controls-default': ownSide, 'data-stats-place': stats, 'data-chart-theme': theme, 'data-chart-explain': info ? '1' : '0', style: appearance }
   // focus mode: this chart alone, centred over the page with its options; `focus=<key>` in the URL, so a copied link
   // reopens it exactly as it is (every other setting already lives in the URL)
   const focusKey = anchor ?? slug(short)
@@ -169,14 +172,21 @@ export function ChartFrame({
   const [noteBox, setNoteBox] = useState<HTMLElement | null>(null)
   const [statsBox, setStatsBox] = useState<HTMLElement | null>(null)
   const [sideBox, setSideBox] = useState<HTMLElement | null>(null)
-  const tileExporting = !!exportRender && exportRender.panel === ref.current
   const fitMode = extras?.fitStats?.mode ?? 'corner'
   const tileNotes = compact && !tileExporting ? noteBox : null
   const tileStats = !compact || tileExporting ? null : fitMode === 'corner' ? statsBox : fitMode === 'beside' ? sideBox : null
+  const [guideSlot, setGuideSlot] = useState<HTMLDivElement | null>(null)
+  const guide = <ChartGuide needsCaption={!(rest || subtitle || tip || about || (info && provenance))} name={short} setSlot={setGuideSlot}>
+    {rest && <p>{rest}</p>}
+    {subtitle && <p>{subtitle}</p>}
+    {tip && <div className="guide-detail">{tip}</div>}
+    {about && <div className="guide-detail">{about}</div>}
+    {info && provenance && <p className="provenance">{provenance}</p>}
+  </ChartGuide>
+  const plot = <GuideSlot.Provider value={guideSlot}>{children}</GuideSlot.Provider>
   if (compact) return (<HoverCardContext.Provider value={card}><FrameSlotProvider value={hoist.value}>
     <section className="panel compact" ref={ref} id={anchor} {...cardAttrs} {...displayAttrs}>
-      {/* "About this chart" in the ⋯ menu follows Explain like every other explanation: off by default */}
-      <TileMenu name={short} extras={extras!} about={info && hasInfo ? <>{rest && <p>{rest}</p>}{about && <div className="frame-about">{about}</div>}{subtitle && <p className="subtitle">{subtitle}</p>}{provenance && <p className="provenance">{provenance}</p>}</> : null}
+      <TileMenu name={short} extras={extras!} guide={guide}
         tip={tip} onNoteBox={setNoteBox} onStatsBox={setStatsBox} controls={side === 'top' ? allControls : null} export={exportable ? <ExportButton panelRef={ref} title={short} /> : null} onCopyRef={copyRef} copied={refCopied} />
       {info && hasInfo && <div className="compact-explanation"><strong>{short}</strong>{about}{subtitle && <p className="subtitle">{subtitle}</p>}{provenance && <p className="provenance">{provenance}</p>}</div>}
       {evidence && <p className="chart-evidence" data-export="text">{evidence}</p>}
@@ -184,7 +194,7 @@ export function ChartFrame({
         {side !== 'top' && allControls && <div className="frame-controls">{allControls}</div>}
         {/* the same elements in every fit mode, so switching does not remount the chart; the column is empty unless beside */}
         <div className={`tile-chart-row${fitMode === 'beside' ? ' fit-beside' : ''}`}>
-          <div className="frame-chart"><AsideSlotCtx.Provider value={tileNotes}><TileStatsCtx.Provider value={tileStats}>{children}</TileStatsCtx.Provider></AsideSlotCtx.Provider></div>
+          <div className="frame-chart"><AsideSlotCtx.Provider value={tileNotes}><TileStatsCtx.Provider value={tileStats}>{plot}</TileStatsCtx.Provider></AsideSlotCtx.Provider></div>
           <div ref={setSideBox} className="tile-fit-side" data-export="skip" />
         </div>
       </div>
@@ -203,6 +213,10 @@ export function ChartFrame({
             {info && rest && <span className="title-rest"> — {rest}</span>}
             {tip && <InfoTip>{tip}</InfoTip>}
           </h2>}
+        {draw && (!pageOnly || hasInfo || tip) && <div className="guide-row" data-export="skip">
+          {guide}
+          <span className="pan-hint"><span aria-hidden="true">↔ </span>Scroll horizontally</span>
+        </div>}
         {inView && info && rest && <p className="title-rest">{rest}</p>}
         {info && about && <div className="frame-about">{about}</div>}
         {info && subtitle && <p className="subtitle">{subtitle}</p>}
@@ -235,6 +249,7 @@ export function ChartFrame({
     {focused && <div className="focus-scrim" onClick={() => setFocused(false)} />}
     <section className={`panel${focused ? ' focused' : ''}`} ref={ref} id={anchor} {...(pageOnly ? {} : { 'data-frame': '', 'data-frame-title': short, 'data-frame-key': focusKey })} {...cardAttrs} {...displayAttrs}>{/* data-frame: a chart the single-chart view steps through (lib/singleView) */}
       {!headInColumn && head}
+      {!pageOnly && !exportRender && !focused && <ExperimentLinks id={id ?? focusKey} />}
       {evidence && <p className="chart-evidence" data-export="text">{evidence}</p>}
       {/* the fit statistics in single-chart view: at the head of an options column, else above the options row */}
       {inView && (!controls || side === 'top') && <SingleViewStats />}
@@ -242,7 +257,7 @@ export function ChartFrame({
           own wrapper under a chart that is not remounted, and its size observer would keep the old width */}
       <div className={`frame-body controls-${controls ? side : 'top'}`}>
         {controls && <div className="frame-controls">{headInColumn && head}{inView && side !== 'top' && <SingleViewStats />}{controls}</div>}
-        <div className="frame-chart"><AsideSlotCtx.Provider value={asideSlot}><StatsInPlotCtx.Provider value={stats === 'plot'}><EmbedDrawnContext.Provider value={draw}>{draw && children}</EmbedDrawnContext.Provider></StatsInPlotCtx.Provider></AsideSlotCtx.Provider></div>
+        <div className="frame-chart"><AsideSlotCtx.Provider value={asideSlot}><StatsInPlotCtx.Provider value={stats === 'plot'}><EmbedDrawnContext.Provider value={draw}>{draw && plot}</EmbedDrawnContext.Provider></StatsInPlotCtx.Provider></AsideSlotCtx.Provider></div>
       </div>
     </section>
   </FrameSlotProvider></HoverCardContext.Provider>)
@@ -428,11 +443,11 @@ function RefMenu({ onCopyRef, refCopied, link }: { onCopyRef: () => void; refCop
 
 /**
  * A tile's ⋯ button and its menu: the chart's name and fields, the tile's actions, export,
- * "About this chart", then the chart's options. A click in another tile or Esc closes it;
+ * "How to read", then the chart's options. A click in another tile or Esc closes it;
  * clicks in a picker's or the export dialog's own popup (drawn outside the tile) do not.
  */
-function TileMenu({ name, extras, about, tip, onNoteBox, onStatsBox, controls, export: exportNode, onCopyRef, copied }: {
-  name: string; extras: FrameExtras; about: ReactNode; tip?: ReactNode
+function TileMenu({ name, extras, guide, tip, onNoteBox, onStatsBox, controls, export: exportNode, onCopyRef, copied }: {
+  name: string; extras: FrameExtras; guide: ReactNode; tip?: ReactNode
   onNoteBox: (el: HTMLElement | null) => void; onStatsBox: (el: HTMLElement | null) => void
   controls: ReactNode; export: ReactNode; onCopyRef: () => void; copied: boolean
 }) {
@@ -499,11 +514,20 @@ function TileMenu({ name, extras, about, tip, onNoteBox, onStatsBox, controls, e
             optionLabel={(m) => ({ corner: 'ⓘ', beside: 'Beside', plot: 'In plot' }[m as TileFitMode])}
             title="ⓘ: behind the button in the corner · Beside: a column next to the plot · In plot: the box above the axes" />
         </span>}
-        {about && <details className="tile-about"><summary>About this chart</summary>{about}</details>}
+        {guide}
         {controls && <div className="frame-controls">{controls}</div>}
       </div>}
     </div>
   )
+}
+
+/** Keep warnings and units beside the plot. Explain and file exports retain the full caption. */
+export function ReadingNote({ summary, children }: { summary: ReactNode; children: ReactNode }) {
+  return <div className="reading-note">
+    {summary != null && <div className="reading-brief" data-export="skip"><span>{summary}</span></div>}
+    <div className="reading-full" data-export="text">{children}</div>
+    <GuideDetail>{children}</GuideDetail>
+  </div>
 }
 
 /**
@@ -511,8 +535,9 @@ function TileMenu({ name, extras, about, tip, onNoteBox, onStatsBox, controls, e
  * A data caveat (values not drawn, rows pinned to an edge) is always shown; `explain` marks a note for the reader
  * (method, provenance, how to read it), shown only with Explain on (the header toggle or the chart's own).
  */
-export function Note({ explain, children }: { explain?: boolean; children: ReactNode }) {
-  return <ChartAside><p className={explain ? 'chart-note legend-note' : 'chart-note'}>{children}</p></ChartAside>
+export function Note({ explain, summary, children }: { explain?: boolean; summary?: ReactNode; children: ReactNode }) {
+  if (summary !== undefined) return <ReadingNote summary={summary}>{children}</ReadingNote>
+  return <>{explain && <GuideDetail>{children}</GuideDetail>}<ChartAside><p className={explain ? 'chart-note legend-note' : 'chart-note'}>{children}</p></ChartAside></>
 }
 
 export function Empty({ children }: { children: ReactNode }) {

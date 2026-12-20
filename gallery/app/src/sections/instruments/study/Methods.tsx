@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ChartFrame, Empty, Select } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ReadingNote, Select } from '@/components/ChartFrame'
 import { Figure } from '@/components/Figure'
 import { Key } from '@/components/Key'
 import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
@@ -104,7 +104,9 @@ export function AddisStudyLoadingSensitivity() {
   }) ?? [], [review, candidate, palette.stops.join('|')])
   const key = useMemo(() => series.map((s) => ({ label: s.label, color: s.color, kind: 'line' as const })), [series])
   if (!data) return <StudyLoading id={LOADING_ID} title={LOADING_TITLE} error={error} />
-  return <ChartFrame id={LOADING_ID} title={LOADING_TITLE} provenance="EC_BC.pptx · slides 2–5 · analytical constant-k response"
+  return <ChartFrame id={LOADING_ID} title={LOADING_TITLE}
+    subtitle="Choose an ATN1 value and compare the height of each candidate curve. A multiplier of 1 leaves BC unchanged. Larger multipliers apply a stronger correction at that loading."
+    provenance="EC_BC.pptx · slides 2–5 · analytical constant-k response"
     evidence={<><b>Analytical illustration.</b> BCc / BC1 = 1 / (1 − k × ATN1). The three k values are separately reported candidates.
       {' '}This display does not refit k or modify any Jacros concentration. Nonpositive denominators are unavailable.</>}
     controls={<><Select label="Candidate" value={candidate} options={options} onChange={setCandidate}
@@ -114,13 +116,13 @@ export function AddisStudyLoadingSensitivity() {
         xLabel="ATN1 (instrument units)" yLabel="Analytical BCc / BC1" reference={1} include={[1]}
         yFormat={(value) => `${fmt(value, 1)}×`} height={Math.max(220, fit ?? 280)} />
       <Key items={key} />
-      <div className="legend-definition" data-export="text">
+      <ReadingNote summary={null}>
         <p>{review.loading_sensitivity.scope}</p>
         <ul>{review.loading_candidates.filter((c) => candidate === 'all' || candidate === c.id).map((c) => <li key={c.id}>
           <b>{c.label}: k = {c.k}.</b> {c.objective} {c.source_note}
         </li>)}</ul>
         <p>The existing minute-level spot-closure checks test internal algebra. A correction still needs flow/QC review and evaluation on separate time periods before it can support an accuracy claim.</p>
-      </div>
+      </ReadingNote>
     </>}
   </ChartFrame>
 }

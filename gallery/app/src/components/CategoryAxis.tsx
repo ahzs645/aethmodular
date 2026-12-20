@@ -3,13 +3,13 @@ import { FONT, INK } from '@/lib/theme'
 import { fitsWidth } from '@/lib/fitLabel'
 
 /** Wrap a label into lines no wider than `room` px, measured at the size and weight it is drawn at (11 px by default); long hyphenated words break after a hyphen. */
-export function wrapCategory(label: string, room = 92, size = 11, weight = 400): string[] {
-  const words = label.split(/\s+/).flatMap(word => !fitsWidth(word, room, size, weight) && word.includes('-') ? word.match(/[^-]+-?/g) ?? [word] : [word])
+export function wrapCategory(label: string, room = 92, size = 11, weight = 400, family = FONT.family): string[] {
+  const words = label.split(/\s+/).flatMap(word => !fitsWidth(word, room, size, weight, family) && word.includes('-') ? word.match(/[^-]+-?/g) ?? [word] : [word])
   const lines: string[] = []
   for (const word of words) {
     const last = lines.length - 1
     const join = last >= 0 && lines[last].endsWith('-') ? '' : ' '
-    if (last >= 0 && fitsWidth(lines[last] + join + word, room, size, weight)) lines[last] += join + word
+    if (last >= 0 && fitsWidth(lines[last] + join + word, room, size, weight, family)) lines[last] += join + word
     else lines.push(word)
   }
   return lines

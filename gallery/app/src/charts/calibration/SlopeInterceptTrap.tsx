@@ -6,7 +6,7 @@ import { RefBand, RefLine } from '@/components/RefLines'
 import { EstimatorName } from '@/lib/regressionPrefs'
 import * as d3 from 'd3'
 import { hexbin as d3Hexbin } from 'd3-hexbin'
-import { ChartFrame, Empty, Select } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Select, Segmented } from '@/components/ChartFrame'
 import { testSetOption, useChartOptions } from '@/lib/chartOptions'
 import { fitInner, useFitHeight } from '@/lib/chartFit'
 import { Legend, useLegend } from '@/components/Legend'
@@ -50,6 +50,7 @@ const METRICS: Record<string, { get: (r: CalibRow) => number | null; kind: Kind;
   'Intercept · fixed set': { get: (r) => r.db, kind: 'intercept', unit: 'µg/m³' },
   'Slope · all pairs': { get: (r) => r.adm, kind: 'slope' },
   'Intercept · all pairs': { get: (r) => r.adb, kind: 'intercept', unit: 'µg/m³' },
+  'Target RMS gap (µg/m³)': { get: (r) => r.rmse, kind: 'other' },
   'Test set R²': { get: (r) => r.r2, kind: 'other' },
   'IMPROVE cross-validation R²': { get: (r) => r.ho, kind: 'other' },
   'PLS factors': { get: (r) => r.k, kind: 'other' },
@@ -67,6 +68,7 @@ export function SlopeInterceptTrap({ calib, selected, onSelect }: { calib: Calib
   const tip = useTooltip(wrapRef)
   const ax = useSearchParam<string>('trapx', 'Slope · fixed set', METRIC_KEYS)
   const ay = useSearchParam<string>('trapy', 'Intercept · fixed set', METRIC_KEYS)
+  const comparison = ax[0] === 'IMPROVE cross-validation R²' && ay[0] === 'Target RMS gap (µg/m³)'
   const mx = METRICS[ax[0]], my = METRICS[ay[0]]
 
   const { hidden, dim, props: legendProps } = useLegend()
@@ -97,6 +99,11 @@ export function SlopeInterceptTrap({ calib, selected, onSelect }: { calib: Calib
   const targets = useMemo(() => [...new Set(calib.grid.map((r) => r.tg))].sort(), [calib.grid])
   const modes = useMemo(() => Object.keys(calib.modes).filter((m) => calib.grid.some((r) => r.mo === m)), [calib])
   const o = useChartOptions('slope-trap', [
+    { key: 'axes', node: () => <Segmented label="Axes" value={comparison ? 'Transfer' : ax[0] === METRIC_KEYS[0] && ay[0] === METRIC_KEYS[1] ? 'Fit' : ''}
+      options={['Fit', 'Transfer']} onChange={v => {
+        ax[1](v === 'Transfer' ? 'IMPROVE cross-validation R²' : 'Slope · fixed set')
+        ay[1](v === 'Transfer' ? 'Target RMS gap (µg/m³)' : 'Intercept · fixed set')
+      }} /> },
     testSetOption({ targets, names: calib.targets }),
     { key: 'mode', label: 'Cross-validation protocol', style: 'select', default: 'site_heldout', choices: modes.map((m) => ({ value: m, label: label(CV_PROTOCOL, m) })) },
     { key: 'view', choices: VIEWS, default: 'Points' },
@@ -119,6 +126,7 @@ export function SlopeInterceptTrap({ calib, selected, onSelect }: { calib: Calib
       ),
     [calib, target, mode, hidden, onlyPassing, mx, my, passMap, dots]
   )
+  const picked = comparison && rows.find(row => sameConfig(row, selected))
   const cohorts = useMemo(() => [...new Set(calib.grid.filter((r) => r.tg === target && r.mo === mode).map((r) => r.co))], [calib.grid, target, mode])
 
   // a crossplot is square: slope and intercept read against each other, not against the page width
@@ -161,12 +169,16 @@ export function SlopeInterceptTrap({ calib, selected, onSelect }: { calib: Calib
   return (
     <ChartFrame
       id="slope-trap"
-      title="Slope vs intercept — the full-scale slope trap"
+      title={!comparison ? 'Slope vs intercept — the full-scale slope trap' : 'Does source performance carry over to the target site?'}
       subtitle={`Every fitted configuration at its rule number of PLS factors, test-set Deming at MAC ${calib.mac_value}; by default slope against intercept (click an axis title for another metric). A flat line always has a small intercept, so ranking by intercept alone rewards slope-0.4 fits; the shaded column is the slope box the explorer enforces first, and dimmed points fail it or the IMPROVE cross-validation R² floor. Click a point to load it into the PLS-factor sweep. Density hex bins the same points to show where the grid is crowded. The selected guardrail templates and custom rules are shared with Specification curve and evaluated on the displayed fixed-set fit. The shaded slope range remains a reference to the saved explorer settings.`}
       provenance="FIVE_SITE_GRID_2026-08-23.md “scoring lesson first” · ftir_17"
       controls={o.controls()}
     >
-      <ChartAside><p className="chart-note">Guardrails shared with Specification curve: {ruleDescription}. The shaded band is the saved slope range.</p></ChartAside>
+      {comparison && <p className="experiment-note">Farther right means stronger IMPROVE performance against TOR. Lower means closer agreement with the optical proxy at {calib.targets[target]?.site ?? target}. Choose a point to inspect its configuration.</p>}
+      {picked && <p className="experiment-note" aria-live="polite">
+        <strong>{shortConfig(picked)}</strong> · {picked.k} components · TOR CV R² {fmt(picked.ho, 3)} · HIPS RMS gap {fmt(picked.rmse, 3)} µg/m³{picked.n_heldout != null && <> · {picked.n_heldout} held-out IMPROVE filters</>}{picked.n != null && <> · {picked.n} target filters</>}
+      </p>}
+      <ChartAside><p className="chart-note">Guardrails shared with Specification curve: {ruleDescription}. {mx.kind === 'slope' || my.kind === 'slope' ? 'The shaded band is the saved slope range.' : ''}</p></ChartAside>
       {evaluated.error && <p role="alert">{evaluated.error}</p>}
       {editing && <Suspense fallback={null}><GuardrailEditor title="Slope vs intercept" src={src} scope={calib.grid.flatMap((r, i) => r.tg === target && r.mo === mode && r.lot === 'all' && r.el === 'all' ? [i] : [])} initial={userRule ?? TEMPLATES.find(t => t.key === dots)?.rule ?? TEMPLATES.find(t => t.key === 'cv-slope')!.rule} onPreview={setDraft} onApply={r => { setRuleToken(encodeGuardrail(r)); setDots('rule') }} onClose={() => { setEditing(false); setDraft(null) }} /></Suspense>}
       <div ref={wrapRef} className="chart-wrap">
@@ -174,12 +186,12 @@ export function SlopeInterceptTrap({ calib, selected, onSelect }: { calib: Calib
           <Empty>No rows for {calib.targets[target]?.label ?? target} · {label(CV_PROTOCOL, mode)}.</Empty>
         ) : (
           <AxisChoices noun="metrics" x={ax} y={ay} options={METRIC_KEYS.map((k) => ({ key: k, group: METRICS[k].kind === 'other' ? 'Quality and size' : 'Test set Deming fit', unit: METRICS[k].unit }))}>
-          <svg width={width} height={height} className="animated">
+          <svg width={Math.max(width, innerW + MARGIN.left + MARGIN.right)} height={height} className="animated">
             <g transform={`translate(${left},${MARGIN.top})`}>
               {mx.kind === 'slope' && <RefBand orient="v" at={[x(calib.slope_box[0]), x(calib.slope_box[1])]} size={innerW} length={innerH} />}
               {my.kind === 'slope' && <RefBand orient="h" at={[y(calib.slope_box[0]), y(calib.slope_box[1])]} size={innerH} length={innerW} />}
-              <YAxis scale={y} x={0} label={`${my.kind !== 'other' ? 'Test set ' : ''}${ay[0]}${my.kind !== 'other' ? ` (${calib.targets[target]?.site ?? target}${my.unit ? `, ${my.unit}` : ''})` : ''}`} gridWidth={innerW} pick="y" />
-              <XAxis scale={x} y={innerH} label={`${mx.kind !== 'other' ? 'Test set ' : ''}${ax[0]}${mx.kind !== 'other' ? ` (${calib.targets[target]?.site ?? target}${mx.unit ? `, ${mx.unit}` : ''})` : ''}`} pick="x" />
+              <YAxis scale={y} x={0} label={comparison ? 'HIPS RMS gap (µg/m³)' : `${my.kind !== 'other' ? 'Test set ' : ''}${ay[0]}${my.kind !== 'other' ? ` (${calib.targets[target]?.site ?? target}${my.unit ? `, ${my.unit}` : ''})` : ''}`} gridWidth={innerW} pick="y" />
+              <XAxis scale={x} y={innerH} label={comparison ? 'IMPROVE TOR · CV R²' : `${mx.kind !== 'other' ? 'Test set ' : ''}${ax[0]}${mx.kind !== 'other' ? ` (${calib.targets[target]?.site ?? target}${mx.unit ? `, ${mx.unit}` : ''})` : ''}`} pick="x" />
               <AxisSwap x={-42} y={innerH + 29} />
               {my.kind === 'intercept' && <line x1={0} x2={innerW} y1={y(0)} y2={y(0)} stroke={INK.axis} />}
               {mx.kind === 'intercept' && <line x1={x(0)} x2={x(0)} y1={0} y2={innerH} stroke={INK.axis} />}
@@ -214,6 +226,7 @@ export function SlopeInterceptTrap({ calib, selected, onSelect }: { calib: Calib
                     {...tip.bind(() => [
                       shortConfig(cfg),
                       `${METRIC.k}: ${r.k}`,
+                      ...(comparison ? ['HIPS RMS gap ' + fmt(r.rmse, 3) + ' µg/m³'] : []),
                       ...configTipLines(r, { both: true, cvExtra: ` · score ${fmt(score(r), 2)}` }),
                       ok ? 'passes the selected guardrails' : 'fails the guardrails',
                     ])}
@@ -239,16 +252,17 @@ export function SlopeInterceptTrap({ calib, selected, onSelect }: { calib: Calib
         {off > 0 && <ChartAside><p className="chart-note">{off} extreme configurations are pinned to the edge of the canvas.</p></ChartAside>}
         {best.length > 0 && (
           <table className="placement">
-            <thead><tr><th>#</th><th>configuration</th><th title={METRIC.k}>PLS factors</th><th>Test set <EstimatorName /></th><th>Test set R²</th><th title={METRIC.cvR2}>IMPROVE cross-validation R²</th><th>score</th></tr></thead>
+            <thead><tr><th>#</th><th>configuration</th><th title={METRIC.k}>PLS factors</th><th>Test set <EstimatorName /></th><th>Test set R²</th><th title={METRIC.cvR2}>IMPROVE cross-validation R²</th>{comparison && <th>HIPS RMS gap (µg/m³)</th>}<th>score</th></tr></thead>
             <tbody>
               {best.map((r, i) => (
                 <tr key={i} className="link" onClick={() => onSelect({ co: r.co, cut: r.cut, sel: r.sel, sp: r.sp })}>
                   <td className="f">{i + 1}</td>
-                  <td className="f">{shortConfig({ co: r.co, cut: r.cut, sel: r.sel, sp: r.sp })}</td>
+                  <td className="f"><button type="button" className="area-card-link" aria-pressed={sameConfig(r, selected)}>{shortConfig(r)}</button></td>
                   <td className="v">{r.k}</td>
                   <td className="v">{fitLine(r.dm, r.db, 3)}</td>
                   <td className="v">{fmt(r.r2, 3)}</td>
                   <td className="v">{fmt(r.ho, 3)}</td>
+                  {comparison && <td className="v">{fmt(r.rmse, 3)}</td>}
                   <td className="v">{fmt(score(r), 2)}</td>
                 </tr>
               ))}

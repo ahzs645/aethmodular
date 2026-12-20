@@ -3,7 +3,6 @@ import * as d3 from 'd3'
 import { ChartFrame, Empty, Note, Select } from '@/components/ChartFrame'
 import { LoadState } from '@/components/ExportState'
 import { FieldSelect } from '@/components/FieldSelect'
-import { AreaHeader } from '@/components/AreaHeader'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
 import { Key } from '@/components/Key'
@@ -36,10 +35,9 @@ export const AVAILABILITY_VIEW_PARAM = 'availability.view'
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 
 export function DataAvailabilityPage() {
-  const [view, setView] = useSearchParam<string>(AVAILABILITY_VIEW_PARAM, VIEWS[0], VIEWS)
+  const [view] = useSearchParam<string>(AVAILABILITY_VIEW_PARAM, VIEWS[0], VIEWS)
   const { data, error } = useExport<NotebookAvailability>('availability.json', d => d.schema_version === 1 ? null : 'Unsupported availability data version')
   return <>
-    <AreaHeader area="Data availability" pages={AVAILABILITY_VIEWS} value={view} onPage={setView} />
     {view === 'Filter explorer' ? <FilterAvailabilityExplorer /> : error || !data ? <LoadState what="notebook coverage analyses" error={error} /> : view === 'Study overlap' ? <StudyAvailability data={data} /> : view === 'Prior comparison' ? <PriorCoverage data={data} /> : view === 'AERONET photometer' ? <AeronetAvailability data={data.aeronet} /> : <NetworkAvailability data={data} />}
     {data && <AvailabilitySources data={data} />}
   </>
@@ -110,12 +108,12 @@ function SamplingSpans({ sites, selected, onSelect, cutoff }: { sites: Inventory
   const ref = useRef<HTMLDivElement>(null), { width } = useDimensions(ref)
   const wrap = useRef<HTMLDivElement>(null), tip = useTooltip(wrap)
   const dated = sites.filter(s => Number.isFinite(Date.parse(s.date_min)) && Number.isFinite(Date.parse(s.date_max)))
-  const labelW = 180, w = Math.max(600, width), height = dated.length * 23 + 38
+  const labelW = Math.min(180, width * 0.4), w = width, height = dated.length * 23 + 38
   const extent = d3.extent(dated.flatMap(s => [new Date(s.date_min), new Date(s.date_max)])) as [Date, Date]
   const x = d3.scaleTime().domain(dated.length ? extent : [new Date('2000-01-01'), new Date()]).range([labelW, w - 24])
   return <div ref={wrap}>
     <div ref={ref} className="chart-scroll availability-spans" tabIndex={0} role="region" aria-label="Sampling spans by site"><svg width={w} height={height} fontFamily={FONT.family} role="img" aria-label="First to last exported sample by site">
-      <XAxis scale={x} y={height - 24} gridHeight={height - 24} tickCount={6} format={d3.timeFormat('%Y')} />
+      <XAxis scale={x} y={height - 24} gridHeight={height - 24} tickCount={w < 500 ? 3 : 6} format={d3.timeFormat('%Y')} />
       {dated.map((s, i) => <g key={s.code} role="button" tabIndex={0} aria-label={`Inspect ${s.name}`} onClick={() => { tip.hide(); onSelect(s.code) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(s.code) } }} style={{ cursor: 'pointer' }}
         {...tip.bind([`${s.name} · ${s.code}`, `${s.date_min} → ${s.date_max}`, `${s.n_filters.toLocaleString()} exported filters`, 'a span is not continuous sampling', 'click to inspect'])}>
         <text x={labelW - 10} y={i * 23 + 17} textAnchor="end" fill={INK.text} fontSize={11}>{clipText(s.name, labelW - 14)}</text><rect x={x(new Date(s.date_min))} y={i * 23 + 7} width={Math.max(3, x(new Date(s.date_max)) - x(new Date(s.date_min)))} height={12} rx={3} fill={s.code === selected ? INK.accent : s.date_max < cutoff ? AVAIL_COLOR.stale : AVAIL_COLOR.recent} /></g>)}
@@ -127,15 +125,15 @@ function SamplingSpans({ sites, selected, onSelect, cutoff }: { sites: Inventory
 function MonthlyCounts({ months, field }: { months: { period: string; samples: number; measured: number }[]; field: string }) {
   const ref = useRef<HTMLDivElement>(null), { width } = useDimensions(ref)
   const wrap = useRef<HTMLDivElement>(null), tip = useTooltip(wrap)
-  const left = 54, w = Math.max(width, months.length * 9 + left + 10), h = 230
-  const x = d3.scaleBand().domain(months.map(m => m.period)).range([left, w - 10]).padding(.12)
+  const left = 54, w = Math.max(width, months.length * 4 + left + 24), h = 230
+  const x = d3.scaleBand().domain(months.map(m => m.period)).range([left, w - 24]).padding(.12)
   const y = d3.scaleLinear().domain([0, Math.max(1, d3.max(months, m => m.samples) ?? 1)]).range([190, 15]).nice()
   return <div ref={wrap}>
     <div ref={ref} className="chart-scroll" tabIndex={0} role="region" aria-label="Monthly sample counts, scroll for all months"><svg width={w} height={h} fontFamily={FONT.family}>
       <YAxis scale={y} x={left} label="Filters per month" tickCount={4} format={d3.format('d')} gridWidth={w - 10 - left} />
       {months.map((m, i) => <g key={m.period} {...tip.bind([m.period, `${m.samples} physical filters`, `${m.measured} with ${field}`])}>
         <rect x={x(m.period)} y={y(m.samples)} width={x.bandwidth()} height={190 - y(m.samples)} fill={AVAIL_COLOR.all} /><rect x={x(m.period)} y={y(m.measured)} width={x.bandwidth()} height={190 - y(m.measured)} fill={INK.accent} />
-        {(i === 0 || m.period.endsWith('-01')) && <text x={x(m.period)} y={209} fontSize={10} fill={INK.muted}>{m.period.slice(0, 4)}</text>}</g>)}
+        {(i === 0 || i * x.step() > 28 && m.period.endsWith('-01')) && <text x={x(m.period)} y={209} fontSize={10} fill={INK.muted}>{m.period.slice(0, 4)}</text>}</g>)}
     </svg></div>
     <Key items={[{ label: `with ${field}`, color: INK.accent, kind: 'square' }, { label: 'all filters', color: AVAIL_COLOR.all, kind: 'square' }]} />
     {tip.node}

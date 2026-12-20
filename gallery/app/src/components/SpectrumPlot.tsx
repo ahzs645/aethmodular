@@ -104,7 +104,7 @@ export function SpectrumPlot({
   background?: (s: Scales) => ReactNode
   /** extra marks over the data (the escape hatch) */
   children?: (s: Scales) => ReactNode
-  /** default 300, or none when `width` is fixed (a facet or an inset) */
+  /** default 260, or none when `width` is fixed (a facet or an inset) */
   minWidth?: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -117,7 +117,7 @@ export function SpectrumPlot({
   const hl: SpectrumHighlight = highlight ?? { hoverId: localHover, pinnedId: localPin, setHover: setLocalHover, setPinned: setLocalPin }
 
   const m = { top: 10, right: 14, bottom: 46, left: 62 }
-  const w = Math.max(minWidth ?? (fixedWidth != null ? 0 : 300), fixedWidth ?? measured)
+  const w = Math.max(minWidth ?? (fixedWidth != null ? 0 : 260), fixedWidth ?? measured)
   const iw = w - m.left - m.right, ih = height - m.top - m.bottom
 
   const [hiWn, loWn] = useMemo<[number, number]>(() => {

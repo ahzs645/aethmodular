@@ -1,13 +1,11 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { useMac } from '@/lib/mac'
 import * as d3 from 'd3'
 import { ChartFrame, Empty } from '@/components/ChartFrame'
 import { IntervalStrip, type IntervalRow } from '@/components/IntervalStrip'
-import { useDimensions } from '@/hooks/useGalleryData'
-import { useTooltip } from '@/hooks/useTooltip'
 import { fmt } from '@/lib/stats'
 import { boxStats } from '@/lib/stats'
-import { FONT, INK } from '@/lib/theme'
+import { SiteSummary } from '@/components/SiteSummary'
 import { AERONET_SUMMARY, hasAod, scaleHeight, type AeronetStations } from '@/lib/aeronet'
 import { seasonOnly } from '@/lib/seasons'
 import type { FilterRow, MetaFile } from '@/lib/types'
@@ -23,9 +21,6 @@ export function AeronetSiteTable({ rows, meta, stations, current, onSite }: {
   rows: FilterRow[]; meta: MetaFile; stations: AeronetStations | null; current: string | null
   onSite?: (code: string) => void
 }) {
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const { width } = useDimensions(wrapRef)
-  const tip = useTooltip(wrapRef)
   // the rows' public BC is at the reader's MAC: surfaceFabs needs it to get back to Fabs
   const { mac } = useMac()
   const table = useMemo(() => d3.groups(rows, (r) => r.site).map(([site, rs]) => {
@@ -41,41 +36,20 @@ export function AeronetSiteTable({ rows, meta, stations, current, onSite }: {
   }).filter((t) => t.nAod > 0).sort((a, b) => a.site.localeCompare(b.site)), [rows, stations, mac])
 
   const cols = ['station', 'km', 'filters', 'AOD', 'inversion', ...AERONET_SUMMARY.map((q) => q.label), 'H (m)']
-  const labelW = 190, stationW = 150, numW = Math.max(62, Math.min(90, (width - labelW - stationW) / (cols.length - 1)))
-  const rowH = 24, head = 30
-  const w = labelW + stationW + (cols.length - 1) * numW, h = head + table.length * rowH + 4
-  const colX = (j: number) => (j === 0 ? labelW : labelW + stationW + (j - 1) * numW)
-
   return (
     <ChartFrame id="aeronet-sites" title="Sites compared — the column over each site's filters"
       subtitle="Per picked site: the AERONET station used (the one within 50 km whose daily AOD covers the most filter days), the filters in view, how many have an AOD and an inversion inside their sampling window, and the median over those filters. H is the absorption scale height, AAOD 675 / surface Fabs. Click a site to look at it alone."
       provenance="research/ftir_ec_phase3/AERONET_SPARTAN_2026-08-22.md (four sites), extended to every SPARTAN site with a station">
-      <div ref={wrapRef} className="chart-wrap" style={{ overflowX: 'auto' }}>
-        {table.length === 0 ? <Empty>No picked site has AERONET retrievals inside its filters' windows.</Empty> : (
-          <svg width={w} height={h} fontFamily={FONT.family}>
-            {cols.map((c, j) => <text key={c} x={colX(j) + 4} y={head - 10} fontSize={10.5} fill={INK.muted}>{c}</text>)}
-            {table.map((t, i) => {
-              const on = t.code === current
-              const others = t.st?.candidates.filter((c) => c.station !== t.st?.station) ?? []
-              return (
-                <g key={t.site} transform={`translate(0,${head + i * rowH})`} style={{ cursor: onSite ? 'pointer' : undefined }} onClick={() => onSite?.(t.code)}
-                  {...tip.bind(() => [t.site, t.st ? `${t.st.station}, ${fmt(t.st.km, 1)} km` : 'station unknown',
-                    ...others.map((c) => `also within 50 km: ${c.station} (${fmt(c.km, 1)} km, ${c.window_days_with_aod} window days with AOD)`),
-                    onSite ? 'click to look at this site alone' : ''].filter(Boolean))}>
-                  <rect width={w} height={rowH - 2} fill={on ? INK.tint : 'transparent'} />
-                  <circle cx={10} cy={rowH / 2 - 1} r={5} fill={siteColor(meta, t.site)} />
-                  <text x={22} y={rowH / 2} dy="0.1em" fontSize={12} fontWeight={on ? 650 : 400} fill={INK.text}>{t.site}</text>
-                  <text x={colX(0) + 4} y={rowH / 2} dy="0.1em" fontSize={11} fill={INK.text}>{t.st?.station.replace(/_/g, ' ') ?? '—'}</text>
-                  {[fmt(t.st?.km ?? null, 1), String(t.n), String(t.nAod), String(t.nInv), ...t.cells.map((v, k) => fmt(v, AERONET_SUMMARY[k].digits)), fmt(t.h, 0)].map((v, k) => (
-                    <text key={k} x={colX(k + 1) + 4} y={rowH / 2} dy="0.1em" fontSize={11} fontFamily={FONT.mono} fill={INK.muted}>{v}</text>
-                  ))}
-                </g>
-              )
-            })}
-          </svg>
-        )}
-        {tip.node}
-      </div>
+      {!table.length ? <Empty>No picked site has AERONET retrievals inside its filters' windows.</Empty> :
+        <SiteSummary columns={cols} textColumn={0} rows={table.map(t => ({
+          key: t.site, site: t.site, selected: t.code === current, color: siteColor(meta, t.site),
+          onPick: onSite && (() => onSite(t.code)),
+          cells: [t.st?.station.replace(/_/g, ' ') ?? '—', fmt(t.st?.km ?? null, 1), String(t.n), String(t.nAod), String(t.nInv),
+            ...t.cells.map((v, k) => fmt(v, AERONET_SUMMARY[k].digits)), fmt(t.h, 0)],
+          tip: [t.site, t.st ? `${t.st.station}, ${fmt(t.st.km, 1)} km` : 'station unknown',
+            ...(t.st?.candidates ?? []).filter(c => c.station !== t.st?.station).map(c => `also within 50 km: ${c.station} (${fmt(c.km, 1)} km, ${c.window_days_with_aod} window days with AOD)`),
+            onSite ? 'click to look at this site alone' : ''].filter(Boolean),
+        }))} />}
     </ChartFrame>
   )
 }

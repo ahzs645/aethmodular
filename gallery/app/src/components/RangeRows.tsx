@@ -67,6 +67,21 @@ const fin = (v: number | null | undefined): v is number => v != null && Number.i
 /** one drawn point or strip dot: its row, series, value, filter and place in the row's plot */
 interface RowMark { s: RangeSeries; v: number; j: number; id: string | null; key: string | null; at: [number, number] }
 
+/** A population interval and median, also used in rows with multiple populations. */
+export function RangeBandMarks({ band, x, cy, color, height = 16, outer = color, alpha = [0.25, 0.6],
+  median = d3.color(color)?.darker(1.4).formatHex() ?? INK.text, ticks = [] }: {
+  band: RangeBand; x: (v: number) => number; cy: number; color: string; height?: number; outer?: string
+  alpha?: [number, number]; median?: string; ticks?: number[]
+}) {
+  const half = height / 2
+  return <>
+    {fin(band.lo) && fin(band.hi) && <rect x={x(band.lo)} y={cy - half} width={Math.max(1, x(band.hi) - x(band.lo))} height={height} fill={outer} fillOpacity={alpha[0]} />}
+    {fin(band.q1) && fin(band.q3) && <rect x={x(band.q1)} y={cy - half} width={Math.max(1, x(band.q3) - x(band.q1))} height={height} fill={color} fillOpacity={alpha[1]} />}
+    {fin(band.mid) && <line x1={x(band.mid)} x2={x(band.mid)} y1={cy - half - 2} y2={cy + half + 2} stroke={median} strokeWidth={2} />}
+    {ticks.map((v, i) => <line key={i} x1={x(v)} x2={x(v)} y1={cy + half + 2} y2={cy + half + 7} stroke={median} strokeWidth={0.8} />)}
+  </>
+}
+
 export function RangeRows({ rows, series, bandNames = ['5–95 %', '25–75 %'], pointTip, recordSource }: {
   rows: RangeRow[]
   series: RangeSeries[]
@@ -90,7 +105,7 @@ export function RangeRows({ rows, series, bandNames = ['5–95 %', '25–75 %'],
   const verdictW = useMemo(() => Math.min(230, Math.max(0, ...rows.map((r) => r.verdict ? 14 + Math.max(textWidth(r.verdict.text, 10.5, 600), textWidth(r.verdict.detail ?? '', 9.5)) : 0))), [rows])
   // narrow: the verdict goes under its row's axis instead of beside it
   const stacked = verdictW > 0 && width - labelW - verdictW < 300
-  const pw = Math.max(160, width - labelW - (stacked ? 0 : verdictW) - 16)
+  const pw = Math.max(136, width - labelW - (stacked ? 0 : verdictW) - 16)
   const extra = stacked ? 2 * VERDICT_GAP : 0
   const rowH = fit === null ? ROW_H + extra : Math.max(ROW_H - 6 + extra, Math.min(96, (fit - 44) / Math.max(1, rows.length)))
 
@@ -115,9 +130,7 @@ export function RangeRows({ rows, series, bandNames = ['5–95 %', '25–75 %'],
             {r.unit && <text x={labelW - 10} y={cy + 13} dy="0.32em" textAnchor="end" fontSize={9.5} fill={INK.muted}>{r.unit}</text>}
             <g transform={`translate(${labelW},0)`}>
               {band && bandSeries && <g opacity={op(bandSeries)}>
-                {fin(band.lo) && fin(band.hi) && <rect x={x(band.lo)} y={cy - 8} width={Math.max(1, x(band.hi) - x(band.lo))} height={16} fill={bandSeries.color} fillOpacity={0.25} />}
-                {fin(band.q1) && fin(band.q3) && <rect x={x(band.q1)} y={cy - 8} width={Math.max(1, x(band.q3) - x(band.q1))} height={16} fill={bandSeries.color} fillOpacity={0.6} />}
-                {fin(band.mid) && <line x1={x(band.mid)} x2={x(band.mid)} y1={cy - 10} y2={cy + 10} stroke={d3.color(bandSeries.color)?.darker(1.4).formatHex() ?? INK.text} strokeWidth={2} />}
+                <RangeBandMarks band={band} x={x} cy={cy} color={bandSeries.color} />
               </g>}
               {shown.filter((s) => s.kind === 'tick').map((s) => {
                 const v = r.ticks?.[s.key]

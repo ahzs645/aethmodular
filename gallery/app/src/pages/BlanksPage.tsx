@@ -245,8 +245,8 @@ function PcaMap({ d }: { d: BlanksData }) {
   const ix = pcs.indexOf(px), iy = pcs.indexOf(py)
   const sx = d.shared_pca.scores[ix], sy = d.shared_pca.scores[iy]
   const n = nBlanks(d)
-  const side = Math.min(560, Math.max(260, width * 0.55))
   const m = { top: 12, right: 12, bottom: 44, left: 60 }
+  const side = Math.max(180, Math.min(width - m.left - m.right, 560, Math.max(260, width * 0.55)))
   const dates = inv(d, 'date').map((v) => (v ? +new Date(v) : NaN))
   const dateScale = d3.scaleSequential(d3.interpolateRgbBasis(dateColours.stops)).domain(d3.extent(dates.filter(Number.isFinite)) as [number, number])
   const color = (i: number) => colorBy === 'lot / source' ? GROUP_COLOR[inv(d, 'group')[i]] : colorBy === 'sampling date' ? (Number.isFinite(dates[i]) ? dateScale(dates[i]) : INK.neutral) : ROLE_COLOR[roleIn(d, bank, i)]

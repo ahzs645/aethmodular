@@ -18,9 +18,11 @@ import { NO_WEATHER, isDatedCalendar, seasonOfDate } from '@/lib/seasons'
 import { DEFAULT_RAIN_RULE, RAIN_SEASONS, parseRainRule, rainRuleParam, type RainRule } from '@/lib/rainSeasons'
 import { useRainCalendars } from '@/hooks/useRainCalendars'
 import { AVAILABILITY_VIEWS, AVAILABILITY_VIEW_PARAM, DataAvailabilityPage } from '@/pages/DataAvailabilityPage'
-import { InvestigationsPage, type InvestigationArea } from '@/pages/InvestigationsPage'
+import { ExperimentProvider } from '@/components/ExperimentBrowser'
+import { EXPERIMENTS } from '@/lib/experiments'
+import { InvestigationsPage } from '@/pages/InvestigationsPage'
 import { combineInvestigationHistories } from '@/lib/investigationHistory'
-import { AreaHeader, HUB_TAB, type AreaPage } from '@/components/AreaHeader'
+import { AreaHeader, HUB_TAB, type AreaPage, type InvestigationArea } from '@/components/AreaHeader'
 import { SiteBubbleMap, SpartanCompositionMap } from '@/charts/map/lazy'
 import { SPEC_MEETINGS, meetingLabel } from '@/meetings'
 import { TOPIC_TABS, areaOfExperiment, defaultExperiment, experimentsOf, isTopicTab, type TopicTab } from '@/experiments'
@@ -35,7 +37,7 @@ import { HeaderMore } from '@/components/HeaderMore'
 import { LINK_PROBLEM_EVENT, clearLinkProblem, currentView, isEmbed, isEmbedChart, linkProblem, viewHref } from '@/lib/views'
 import { useExport } from '@/lib/data'
 import { customSeasonMeta, customSeasonsParam, parseCustomSeasons } from '@/components/SeasonEditor'
-import { HIPS_EXPLAIN, HipsControl, MacControl, Row, SideDock, SubsetBar, type HipsViewState, type SubsetActions, type SubsetCaps, type SubsetState } from '@/components/SubsetBar'
+import { HIPS_EXPLAIN, HipsControl, MacControl, Row, SubsetBar, type HipsViewState, type SubsetActions, type SubsetCaps, type SubsetState } from '@/components/SubsetBar'
 import { HIPS_MODEL_KEYS, parseHipsAlpha, parseHipsCut, parseHipsModel, parseHipsScope, scopeSites, siteExposure, siteReading, type HipsModelKey, type HipsScope } from '@/lib/hipsLinearise'
 import { ExportSitesProvider } from '@/lib/exportSites'
 import { SampleDrawer } from '@/components/SampleDrawer'
@@ -52,7 +54,7 @@ import { useDynamicCalendars } from '@/hooks/useDynamicCalendars'
 import { MAX_IMPROVE_SITES, MONTH_QUARTERS, NETWORK_DEFAULTS, hasImprove, hasSpartan, isNetwork, mergeGroups, networkColor, useNetworkData, type Network } from '@/lib/networks'
 import { siteAka, siteCountry, type SiteItem } from '@/components/SitePicker'
 import { keepUnderSsr, parseSsrHide, ssrCounts, type SsrHide } from '@/lib/ssrFilters'
-import { Segmented } from '@/components/Controls'
+import { ExplainOnly, Segmented } from '@/components/ChartFrame'
 import { markNonPm25, nonPm25Reason } from '@/lib/nonPm25'
 import { FILTER_SETS, FILTER_SET_LABEL, OUTSIDE_PUBLISHED, filterSetParam, outsidePublished, parseFilterSet, type FilterSet } from '@/lib/filterSet'
 import { FilterEditsProvider, HandEditsBadge, type FilterGroup } from '@/lib/filterEdits'
@@ -60,7 +62,7 @@ import { exclModeParam, exclusionReason, exportIn, parseExclMode, type ExclMode 
 import { MarkedRowsProvider } from '@/lib/markedRows'
 import { GroupDrawer } from '@/components/GroupDrawer'
 import { HIDDEN_DUPLICATES } from '@/fieldLineage'
-import { PageSidebarProvider, PageSidebarSlot, SidebarControls, usePageSidebarNote, usePageTab } from '@/lib/pageSidebar'
+import { PageSidebarProvider, SampleControls, SamplesTabSlot, usePageSidebarNote, usePageTab } from '@/lib/pageSidebar'
 import { HIPS_LOADING_GROUP, HIPS_LOADING_UNITS, HIPS_TAU, RATIO_GROUP, RATIO_PRESETS, VOLUME, withHipsLoading, parseRatios, ratioKey, ratiosParam, viewRows, viewUnits, type Basis, type RatioDef } from '@/lib/viewFields'
 import { RatiosProvider } from '@/components/RatioDialog'
 import { GroupingsProvider } from '@/components/GroupingDialog'
@@ -85,7 +87,8 @@ import instruments from '@/sections/instruments'
 import research from '@/sections/research'
 import ml from '@/sections/ml'
 import { defaultPage } from '@/sections/types'
-import { useHeaderHeight, useSidePanelOpen, useSidePanelView } from '@/hooks/useSidePanel'
+import { useHeaderHeight } from '@/hooks/useSidePanel'
+import { SideDock } from '@/components/SideDock'
 import { EQUIVALENTS } from '@/lib/fieldEquivalents'
 import { ChartBuilderPage } from '@/pages/ChartBuilderPage'
 import { useChartBuilderEnabled } from '@/lib/chartBuilderPrefs'
@@ -182,19 +185,24 @@ const UNLISTED_TABS = new Set<string>([...HIDDEN_TABS, ...(import.meta.env.VITE_
 const isTab = (v: string | null): v is TabKey => !!v && shared(v) && TABS.some((t) => t.key === v)
 /** whether a link can open a tab in this build (`satoshi` is an old name for a meeting page) */
 const isOpenable = (t: string) => isTab(t) || t === 'satoshi'
+const studies = [...EXPERIMENTS, ...SECTIONS.flatMap(s => s.experiments ?? [])]
+  .map(s => ({ ...s, steps: s.steps.filter(step => isOpenable(step.tab)) }))
+  .filter(s => s.steps.length)
 const LANDING_TAB = (SHARE_TABS.find((t) => TABS.some((x) => x.key === t)) ?? 'correlation') as TabKey
 
 // the hand-built meeting pages and every declared one (src/meetings/*.meeting.ts), newest first, each named by its date
-const MEETINGS: { key: string; label: string; title?: string }[] = [
-  { key: 'followup', date: '2026-09-17', title: 'The 17 Sep meeting’s follow-ups: the analog bias check and the figures behind it' },
-  { key: 'satoshi', date: '2026-10-02', title: 'Satoshi’s 2 Oct questions: analog overlap, the swap test, VIP, the fit ladder and the envelope' },
+const MEETINGS: AreaPage[] = [
+  { key: 'followup', date: '2026-09-17', short: 'Analog bias and follow-up', title: 'The 17 Sep meeting’s follow-ups: the analog bias check and the figures behind it' },
+  { key: 'satoshi', date: '2026-10-02', short: 'Satoshi’s questions', title: 'Satoshi’s 2 Oct questions: analog overlap, the swap test, VIP, the fit ladder and the envelope' },
   { key: 'hips-linearise', date: '2026-11-10', short: 'Linearising HIPS', title: 'Linearising HIPS at Addis: the IMPROVE bend, the inversion, the correction on every filter and the intercept it removes, at any ceiling' },
   { key: 'hips-parts', date: '2026-11-16', short: 'HIPS on dark filters', title: 'HIPS on dark filters, part by part: where IMPROVE shows it, what linearising does to a filter, Addis, and how it is made for every SPARTAN site' },
   { key: 'hips-checks', date: '2026-11-24', short: 'HIPS bend checks', title: 'HIPS bend checks from the 19 Nov meeting: every IMPROVE filter and the curve fitted to single filters, the curve in Fabs against EC, and Addis and Delhi below an optical-depth cut with the MAC for slope 1' },
   { key: 'hips-warren', date: '2026-11-24', short: 'Warren’s deposit model', title: 'Warren White’s deposit model and ours: whether ours is an extreme version of his, what each does to Addis and the network, and how much SPARTAN’s unknown support screen matters' },
   { key: 'hips-story', date: '2026-11-19', short: 'HIPS across SPARTAN', title: 'Linearising HIPS across SPARTAN: the effect, the fix, where it is expected and seen, and the same filters before and after when it is applied per filter or per site' },
   ...SPEC_MEETINGS.map((m) => ({ key: m.id, date: m.date, short: m.short, title: m.title })),
-].sort((a, b) => b.date.localeCompare(a.date)).map(({ date, ...m }) => ({ ...m, label: meetingLabel(date, 'short' in m ? m.short : undefined) }))
+].sort((a, b) => b.date.localeCompare(a.date)).map(({ date, short, ...m }) => ({
+  ...m, group: meetingLabel(date), topic: short ?? m.title, label: meetingLabel(date, short ?? m.title),
+}))
 type MeetingKey = string
 /** the header's page menu (components/NavMenu): tabs in groups, the meeting pages under Meetings */
 const tabItem = (key: string): NavItem[] => TABS.filter((t) => t.key === key && shared(t.key))
@@ -212,18 +220,12 @@ const CENSUS_PAGES: AreaPage[] = [{ key: 'census', label: 'Notebook chart census
 const tabTitle = (t: string) => { const x = TABS.find((y) => y.key === t); return x && 'title' in x ? x.title : '' }
 const AREA_NAMES: Record<string, { label: string; about: string }> = {
   census: { label: 'Census', about: 'The notebook estate’s figures classified by chart type and mapped onto the react-graph-gallery taxonomy: what the gallery already has, and what it adds' },
-  meeting: { label: 'Meetings', about: 'A page for each meeting: the figures shown, the questions asked and their follow-ups' },
+  meeting: { label: 'Meetings', about: 'Figures, questions and follow-ups by date and topic.' },
 }
 const AREAS: InvestigationArea[] = AREA_TABS.flatMap((t) => areaPages(t).length ? [{
   tab: t, label: AREA_NAMES[t]?.label ?? SECTION_TABS.get(t)?.label ?? TABS.find((x) => x.key === t)?.label ?? t,
   about: AREA_NAMES[t]?.about ?? SECTION_TABS.get(t)?.title ?? tabTitle(t), pages: areaPages(t),
 }] : [])
-/** a page of an area in the menu: Meetings picks its page as `meeting`, every other area as `sub` */
-const areaItem = (a: InvestigationArea, p: AreaPage, heading?: string): NavItem => ({
-  key: `${a.tab}-${p.key}`, label: heading ? p.label : a.label, title: heading ? p.title : a.about, tab: a.tab, heading,
-  // a one-page area (Census) has no sub-page to match
-  ...(a.tab === 'meeting' ? { meeting: p.key } : a.pages.length > 1 ? { sub: p.key } : {}),
-})
 const NAV_GROUPS: NavGroup[] = [
   { label: 'Charts', items: ['correlation', 'distribution', 'evolution', 'ranking', 'partOfWhole', 'pmf', 'flow', 'builder', 'custom'].flatMap(tabItem) },
   { label: 'Sites', items: ['map', 'weather', 'aeronet'].flatMap(tabItem) },
@@ -239,15 +241,13 @@ const HUB_AREAS: InvestigationArea[] = AREAS.flatMap(a => {
     about: 'Published study context and the saved Jacros BC record: coverage, season calendars, hourly patterns and festival traces.' }] : []
 })
 const HUB_ITEM: NavItem[] = tabItem(HUB_TAB).map((i) => ({ ...i, label: 'All investigations', home: true }))
-/**
- * The Investigations group, which depends on where the reader is: inside an area, the cards and that
- * area's own pages (under its name); anywhere else, the cards and the areas, each opening on its first page.
- */
+// The area picker stays the same on every page. Only a direct visit adds an unlisted area.
 const investigationsGroup = (tab: string): NavGroup => {
-  const open = AREAS.find((a) => a.tab === tab)
-  return { label: 'Investigations', items: open
-    ? [...HUB_ITEM, ...open.pages.map((p) => areaItem(open, p, open.label))]
-    : [...HUB_ITEM, ...HUB_AREAS.map((a) => areaItem(a, a.pages[0]))] }
+  const areas = HUB_AREAS.some(a => a.tab === tab) ? HUB_AREAS
+    : [...HUB_AREAS, ...AREAS.filter(a => a.tab === tab)]
+  return { label: 'Investigations', areas: true, items: [...HUB_ITEM, ...areas.map(a => ({
+    key: a.tab, tab: a.tab, label: a.label, title: a.about, page: a.pages[0].key,
+  }))] }
 }
 /** the menu for the open tab: unlisted tabs (UNLISTED_TABS) only while one of them is open */
 const navGroups = (tab: string, builderEnabled: boolean) => [...NAV_GROUPS, investigationsGroup(tab)]
@@ -260,6 +260,7 @@ const OTHER_SITE = '__other_site'
 
 /** what the ⌘K search offers: the tabs this build shows (lib/headerNav) */
 const NAV_TABS = TABS.filter((t) => shared(t.key) && !UNLISTED_TABS.has(t.key)).map((t) => ({ key: t.key as string, label: t.label as string, title: 'title' in t ? t.title as string : undefined,
+  pages: AREAS.find(a => a.tab === t.key)?.pages,
   // the Dashboard opens from its own header button (DashboardButton), and the search lists it with the charts
   group: t.key === 'dashboard' ? 'Charts' : NAV_GROUPS.find((g) => g.items.some((i) => i.tab === t.key))?.label ?? 'Investigations' }))
 // Keep existing #tab=satoshi links working under the shared Meeting tab.
@@ -1365,12 +1366,20 @@ export default function App() {
   const eff = (f: string) => (f === 'EC (FTIR)' && ftirBaseline !== 'none' ? FTIR_VARIANT[ftirBaseline] : f)
   const xEff = eff(xField), yEff = eff(yField), fieldEff = eff(field)
 
+  const area = AREAS.find(a => a.tab === tab)
+  const pageKey = tab === 'meeting' ? meeting : tab === 'availability' ? availView
+    : isTopicTab(tab) ? experimentFor(tab, experiment) : sectionPage
+  const current = area?.pages.find(p => p.key === pageKey) ?? area?.pages[0]
+  const visit = (target: string, page?: string) => {
+    openTab(target, undefined, page)
+    window.scrollTo(0, 0)
+  }
   const nav = (
     <nav className="nav" aria-label="Pages">
-      <NavMenu groups={navGroups(tab, builderEnabled)} tab={tab} meeting={meeting} onPick={(i) => openTab(i.tab, i.meeting, i.sub)}
-        sub={SECTION_TABS.has(tab) ? sectionPage || defaultPage(SECTION_TABS.get(tab)!.pages) : tab === 'availability' ? availView : experimentFor(tab, experiment)} />
+      <NavMenu groups={navGroups(tab, builderEnabled)} tab={tab} onPick={i => visit(i.tab, i.tab === tab && area ? current?.key : i.page)} />
     </nav>
   )
+  const areaNav = area && current && <AreaHeader key={tab} area={area} current={current} onPage={key => visit(tab, key)} />
 
   // the Dashboard's header draws the common filters from the same state and actions (components/dashboard/DashHeader)
   let dashFilters: DashFilters | null = null
@@ -1653,9 +1662,10 @@ export default function App() {
     <SpartanDataProvider value={{ active: hasSpartan(net), codes: netView?.chosen.filter(s => !netView.improveCodes.has(s.code)).map(s => s.code) ?? [],
       loading: netData.loading, error: netData.error, sites: netData.data?.publicStatus ?? [] }}>
     <HeaderNavProvider tabs={navTabs} meetings={MEETINGS} open={openTab}>
+    <ExperimentProvider studies={studies}>
     <RegressionProvider methods={estimators} setMethods={setEstimators} showCI={showCI} setShowCI={setShowCI}>
     <PrefsProvider>
-    <SingleViewProvider on={singleOn} setOn={setSingleOn} available={tab !== 'dashboard' && tab !== 'builder'} page={`${tab}/${meeting}/${experimentFor(tab, experiment)}/${sectionPage}`}>
+    <SingleViewProvider on={singleOn} setOn={setSingleOn} available={tab !== 'dashboard' && tab !== 'builder'} page={`${tab}/${current?.key ?? ''}`}>
     {/* Panel axes for every multi-panel crossplot (lib/panelAxes): the sidebar's setting, offered on each chart too */}
     <PanelAxesProvider value={axes.panels ?? 'Shared'} onChange={(panels) => setAxes((a) => ({ ...a, panels }))}>
     <ExportSitesProvider seasons={meta.seasons} sites={[...new Map([...rawMeta.sites, ...meta.sites].map(s => [s.code, s])).values()]}>
@@ -1715,7 +1725,7 @@ export default function App() {
       {isEmbed() && !isEmbedChart() && <a className="embed-open" href="#" target="_blank" rel="noopener" onClick={(e) => { e.currentTarget.href = viewHref(currentView()) }}>Open in the gallery ↗</a>}
       {(NETWORK_TABS as readonly string[]).includes(tab) && <BrushBar onKeep={keepFilters} onDrop={dropFilters} />}
       <GallerySamplesProvider value={samplesContext}>
-      <Shell nav={nav} dash={tab === 'dashboard'} onDash={toggleDash} editsBadge={!subset}>
+      <Shell nav={nav} areaNav={areaNav} dash={tab === 'dashboard'} onDash={toggleDash} editsBadge={!subset}>
         {/* tabs without the Filters panel: a sidebar for the page's own controls, with the fits where the page fits */}
         {subset ?? ((tab === 'baseline' || tab === 'blanks' || tab === 'meeting' || isTopicTab(tab) || tab === 'similarity' || tab === 'ml')
           && <PageSidebar fits={tab === 'baseline' || meeting === 'followup' && tab === 'meeting'}
@@ -1723,7 +1733,7 @@ export default function App() {
               value: filterSet, onChange: setFilterSet,
               note: tab === 'meeting' && presentation === 'presented' ? 'As presented keeps each figure\'s exported filters; switch the meeting figures to Exploring to apply this.' : undefined,
             }}
-            label={tab === 'similarity' ? 'Target' : tab === 'meeting' && ['hips-linearise', 'hips-parts', 'hips-story', 'hips-checks', 'hips-warren'].includes(meeting) ? 'Page' : 'Samples'}
+            label={tab === 'similarity' ? 'Target' : undefined}
             // the tabs whose charts read HIPS BC get the MAC on a Plot tab, as the Samples-panel tabs do
             mac={tab === 'ml' || isTopicTab(tab) || tab === 'meeting' ? {
               value: viewOpts.mac, exportMac, onMac: setMac,
@@ -1733,17 +1743,17 @@ export default function App() {
         {netData.error && (NETWORK_TABS as readonly string[]).includes(tab) && <div className="network-data-error" role="alert"><strong>The selected network data could not be loaded.</strong> {netData.error}
           <button className="btn" type="button" onClick={() => setNetwork('focus')}>Open bundled focus sites</button></div>}
         <LinkProblem />
+        {current?.title && <ExplainOnly><p className="area-description">{current.title}</p></ExplainOnly>}
         {tab === 'custom' && <SectionPage sec={sec} setSec={setSec} isTab={isOpenable} />}
-        {tab === HUB_TAB && <InvestigationsPage areas={HUB_AREAS} history={INVESTIGATION_HISTORY} questionRecords={research.questionRecords} canOpen={isOpenable} onOpen={(t, p) => openTab(t, undefined, p ?? AREAS.find((a) => a.tab === t)?.pages[0]?.key)} />}
+        {tab === HUB_TAB && <InvestigationsPage studyCount={studies.length} areas={HUB_AREAS} history={INVESTIGATION_HISTORY} questionRecords={research.questionRecords} canOpen={isOpenable} onOpen={(t, p) => visit(t, p ?? AREAS.find((a) => a.tab === t)?.pages[0]?.key)} />}
         {tab === 'availability' && <DataAvailabilityPage />}
         {tab === 'builder' && <ChartBuilderPage rows={rows} meta={meta} enabled={builderEnabled} />}
-        {tab === 'census' && <><AreaHeader area="Census" pages={CENSUS_PAGES} value="census" onPage={() => {}} /><CensusPage census={census} /></>}
+        {tab === 'census' && <CensusPage census={census} />}
         {tab === 'similarity' && <SimilarityPage />}
         {tab === 'meeting' && <PresentationProvider mode={presentation} set={setPresentation}>
-          <AreaHeader area="Meetings" pages={MEETINGS} value={meeting} onPage={setMeeting} />
-          <SidebarControls title="Meeting figures">
+          <SampleControls><Row label="Meeting figures">
             <PresentationSwitch ignored={dropIds.size + (keepIds ? 1 : 0)} viewChanged={viewOpts.mac !== exportMac || basis !== 'conc'} />
-          </SidebarControls>
+          </Row></SampleControls>
           {meeting === 'followup' ? <MeetingFollowupPage galleryRows={filters.rows} galleryMeta={data.meta} viewRows={presentRows} viewMeta={presentMeta} />
             : meeting === 'satoshi' ? <SatoshiFollowupPage />
             : meeting === 'hips-linearise' ? <HipsLinearisePage />
@@ -1754,7 +1764,7 @@ export default function App() {
             : <MeetingSpecPage key={meeting} spec={SPEC_MEETINGS.find((m) => m.id === meeting) ?? SPEC_MEETINGS[0]} />}
         </PresentationProvider>}
         {tab === 'blanks' && <BlanksPage />}
-        {isTopicTab(tab) && <ExperimentalPage area={tab} label={TABS.find((t) => t.key === tab)!.label} experiment={experimentFor(tab, experiment)} onPick={setExperiment} />}
+        {isTopicTab(tab) && <ExperimentalPage experiment={experimentFor(tab, experiment)} onPick={key => visit(tab, key)} />}
         {tab === 'baseline' && (calibrationLoading ? <p>Loading calibration data…</p> : <BaselineComparisonPage mac={viewOpts.mac} demingLambda={demingLambda(viewOpts.mac, data.calibration?.deming_lambda_mac10 ?? LAMBDA_10)} />)}
         {tab === 'calibration' && (calibrationLoading ? <p>Loading calibration data…</p> : <CalibrationPage calib={data.calibration} runs={data.calibrationRuns} hips={{ ceiling: hipsCeiling, model: hipsModel, alpha: hipsAlpha, scope: hipsScope, cut: hipsCut }} meta={drawerMeta} galleryRows={paintedSourceRows} sourceRows={rawSourceRows} galleryMeta={meta} knownIds={knownIds} seasonSel={seasonSel} pmfSel={pmfKeep} pmfLabelOfDate={pmfLabelOfDate} />)}
         {tab === 'dashboard' && <DashboardPage dash={dash} setDash={setDash} filters={dashFilters} onScope={setDashScope} onPickSite={pickDashSite} display={<DisplayToggles />}
@@ -1837,6 +1847,7 @@ export default function App() {
     </SingleViewProvider>
     </PrefsProvider>
     </RegressionProvider>
+    </ExperimentProvider>
     </HeaderNavProvider>
     </SpartanDataProvider>
   )
@@ -1845,7 +1856,7 @@ export default function App() {
 /** `editsBadge`: show the hand edits in the header, for tabs without the Filters panel that lists them */
 /** `dash`: the Dashboard, full width, its options in the header (pages/DashboardPage portals them into #dash-bar) */
 /** `onDash`: the header's Dashboard button, which opens it and, clicked again, returns to the page before */
-function Shell({ children, nav, editsBadge = false, dash = false, onDash }: { children: React.ReactNode; nav?: React.ReactNode; editsBadge?: boolean; dash?: boolean; onDash?: () => void }) {
+function Shell({ children, nav, areaNav, editsBadge = false, dash = false, onDash }: { children: React.ReactNode; nav?: React.ReactNode; areaNav?: React.ReactNode; editsBadge?: boolean; dash?: boolean; onDash?: () => void }) {
   // every tab shares one width (styles.css .container), so the header and the cards line up and nothing
   // shifts between tabs; the long research tabs keep room for their table-of-contents column
   const container = dash ? 'container dash' : 'container'
@@ -1863,6 +1874,7 @@ function Shell({ children, nav, editsBadge = false, dash = false, onDash }: { ch
             {dash && <div id="dash-bar" className="dash-bar-slot" />}
             <HeaderTools dash={dash} onDash={onDash} />
           </div>
+          {areaNav}
         </div>
       </header>
       <div className={container} data-single-root><SingleFit>{children}</SingleFit></div>
@@ -1924,7 +1936,7 @@ function TocToggle() {
  * `label` names it for what it holds (the Similarity tab's is its Target); the page's tab note (SidebarControls `tabNote`)
  * sits under the name on the edge tab.
  */
-function PageSidebar({ fits, label = 'Samples', mac, filterSet }: {
+function PageSidebar({ fits, label, mac, filterSet }: {
   fits: boolean; label?: string
   /** Samples → filter set (lib/filterSet), the same switch the Samples panel has; the page's own exports decide what it can change */
   filterSet?: { value: FilterSet; onChange: (v: FilterSet) => void; note?: string }
@@ -1934,47 +1946,29 @@ function PageSidebar({ fits, label = 'Samples', mac, filterSet }: {
     /** HIPS as measured or linearised (lib/viewFields); a page reads it with lib/plotUse useHipsView */
     hipsCeiling?: number | null; onHips?: (ceiling: number | null) => void; hipsScope?: HipsScope; onHipsScope?: (scope: HipsScope) => void }
 }) {
-  const [open, setOpen] = useSidePanelOpen()
-  const [chosenView, setView] = useSidePanelView()
-  const top = useHeaderHeight()
   const note = usePageSidebarNote()
   const { explain } = usePrefs()
   // the MAC and HIPS rows only where the open page reads them (lib/plotUse), and a Plot tab only with something on it
   const used = usePlotUsed()
   const macRow = !!mac && used.mac
   const hipsRow = !!mac?.onHips && used.hips
-  const plot = !!mac && (macRow || hipsRow || fits)
-  // the page half only while the open page has controls for it; without a Plot tab it is the whole sidebar, as before
   const pageTab = usePageTab()
-  const hasPage = !plot || !!pageTab || !!filterSet
-  const view: 'page' | 'plot' = !plot ? 'page' : !hasPage || chosenView === 'plot' ? 'plot' : 'page'
-  const toggle = (v: 'page' | 'plot') => { if (open && view === v) setOpen(false); else { setView(v === 'plot' ? 'plot' : 'page'); setOpen(true) } }
-  const name = view === 'plot' ? 'Plot' : label === 'Page' ? 'Page options' : label
-  // a page with neither its own controls nor a Plot setting it reads gets no sidebar (the slot comes back when it registers some)
-  if (mac && !plot && !pageTab && !filterSet) return null
-  const noun = name.toLowerCase()
-  const edge = (v: 'page' | 'plot', text: string, tip: string, count?: string | null) =>
-    <button key={v} className={`subset-tab${plot && open && view === v ? ' active' : ''}`} type="button" role={plot ? 'tab' : undefined} aria-selected={plot ? view === v : undefined}
-      aria-expanded={open && view === v} onClick={() => toggle(v)} title={`${open && view === v ? 'Hide' : 'Show'} the ${tip}`}>
-      <span className="subset-tab-label">{text}</span>
-      {count && <span className="subset-tab-count">{count}</span>}
-    </button>
-  return <>
-    <SideDock open={open} top={top} onClose={() => setOpen(false)} tab={!plot ? edge('page', label, `${label.toLowerCase()}${note ? ` (${note})` : ''}`, note)
-      : <div className="side-dock-tabs" role="tablist" aria-label="Side panel" aria-orientation="vertical">
-        {hasPage && edge('page', label, `${label.toLowerCase()}${note ? ` (${note})` : ''}`, note)}
-        {edge('plot', 'Plot', `plot options: ${[fits && 'fits', macRow && 'the MAC', hipsRow && 'the HIPS view'].filter(Boolean).join(', ')}`, hipsRow && mac!.hipsCeiling != null ? 'HIPS lin.' : null)}
-      </div>}>
-      <aside className="panel subset subset-panel" aria-label={name}>
-        <header className="subset-head"><strong>{view === 'plot' ? 'Plot options' : name}</strong><span style={{ marginLeft: 'auto' }}><button type="button" className="btn quiet x-btn" onClick={() => setOpen(false)} aria-label={`Close ${noun}`} title="Close"><XIcon /></button></span></header>
-        {/* kept mounted on either half so the page's controls keep their state */}
-        {filterSet && view === 'page' && <Row label="filter set">
+  return (
+    <SideDock tabs={{
+      filters: !!filterSet && { label: 'Samples', hint: 'Choose the filter set for this page' },
+      plot: (macRow || hipsRow || fits) && {
+        label: 'Plot', hint: 'Show plot options', note: hipsRow && mac?.hipsCeiling != null && 'HIPS lin.',
+      },
+      page: !!pageTab && { label: label ?? pageTab, hint: 'Show options for this page', note },
+    }}>
+      {view => <>
+        {view === 'filters' && <SamplesTabSlot />}
+        {filterSet && view === 'filters' && <Row label="filter set">
           <Segmented value={filterSet.value} options={FILTER_SETS} optionLabel={(m) => FILTER_SET_LABEL[m]} onChange={filterSet.onChange}
             title="The focus sites' filters: every one the gallery has (the default), or only the original study table's (Addis 189), the set the published comparisons used. A page drawn from a fixed export can only show the filters that export has." />
           {filterSet.note && <span className="method-note" style={{ display: 'block' }}>{filterSet.note}</span>}
         </Row>}
-        <div hidden={view !== 'page'}><PageSidebarSlot /></div>
-        {fits && view === (plot ? 'plot' : 'page') && <RegressionControls />}
+        {fits && view === 'plot' && <RegressionControls />}
         {macRow && view === 'plot' && <Row label="MAC">
           <MacControl mac={mac!.value} exportMac={mac!.exportMac} onMac={mac!.onMac} />
           {mac!.note && <span className="method-note" style={{ display: 'block' }}>{mac!.note}</span>}
@@ -1985,9 +1979,9 @@ function PageSidebar({ fits, label = 'Samples', mac, filterSet }: {
           {mac!.hipsCeiling != null && <span className="method-note" style={{ display: 'block' }}>Only this page's charts that draw HIPS from filters with a sampled volume follow it; each says so in its subtitle.</span>}
           {explain && <span className="row-note">{HIPS_EXPLAIN}</span>}
         </Row>}
-      </aside>
+      </>}
     </SideDock>
-  </>
+  )
 }
 
 /** Why the link the page opened on could not be followed: without this the reader only sees the wrong page. */

@@ -192,7 +192,7 @@ function Power({ d }: { d: CurveData }) {
       subtitle={`Simulated: dark filters drawn from the Addis optical depths (24 h), each paired with a light one seeing the same air for 1/${ratio} of the time; ${(100 * d.power.error_per_filter).toFixed(0)} % reading error per filter (IMPROVE’s collocated HIPS precision); the ceiling fitted from the pairs alone and turned into the Addis MAC. Bars are 90 % of 300 runs. Ten pairs already separate MAC 10 from 18.`}
       controls={<Segmented label="Run-length ratio" value={ratio} options={ratios} optionLabel={(r) => `${r}×`} onChange={setRatio} />}>
       <SweepPlot series={series} xScale="point" xLabel="light/dark pairs" yLabel="Addis MAC from the pairs (m²/g)" yDomain={[0, 50]} height={260} />
-      <Note>Design rules from the tests above: vary run time, not flow (face velocity sets the deposit pattern); spread the light run through the same days, as Delhi’s 6 h runs already are; cover Addis’s τ 0.6 to 1.5 and both charcoal and non-charcoal seasons; log both flows and add field blanks.</Note>
+      <Note summary="Compare sampling durations within each season.">Design rules from the tests above: vary run time, not flow (face velocity sets the deposit pattern); spread the light run through the same days, as Delhi’s 6 h runs already are; cover Addis’s τ 0.6 to 1.5 and both charcoal and non-charcoal seasons; log both flows and add field blanks.</Note>
     </ChartFrame>
   )
 }

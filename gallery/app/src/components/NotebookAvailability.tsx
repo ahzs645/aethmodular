@@ -123,7 +123,7 @@ export function StudyAvailability({ data }: { data: NotebookAvailability }) {
   const summaries = sites.map(s => ({ site: s, ...studyOverlap(s, rule) }))
   const ref = useRef<HTMLDivElement>(null), { width } = useDimensions(ref)
   const allDays = data.study.flatMap(s => [...s.ftir.days, ...s.hips.days, ...(s.aeth?.record_days ?? [])]).sort()
-  const w = Math.max(760, width), labelW = 165, h = 36 + sites.length * 118
+  const w = Math.max(760, width), labelW = width < 480 ? 100 : 165, h = 36 + sites.length * 118
   const x = d3.scaleUtc().domain([new Date(allDays[0]), new Date(allDays[allDays.length - 1])]).range([labelW, w - 22])
   const jpl = data.study.find(s => s.code === 'USPA')
   const jplDays = jpl ? [...jpl.ftir.days, ...jpl.hips.days].sort() : []
@@ -140,21 +140,27 @@ export function StudyAvailability({ data }: { data: NotebookAvailability }) {
       <div className="chart-scroll" ref={ref} tabIndex={0} role="region" aria-label="Sample-day strips, scroll horizontally for dates"><svg width={w} height={h} fontFamily={FONT.family} role="img" aria-label="FTIR, HIPS and aethalometer sample-day availability">
         {x.ticks(d3.utcMonth.every(6)!).map(t => <g key={+t}><line x1={x(t)} x2={x(t)} y1={24} y2={h} stroke={INK.grid} /><text x={x(t)} y={14} fontSize={10} textAnchor="middle" fill={INK.muted}>{d3.utcFormat('%b %Y')(t)}</text></g>)}
         {summaries.map(({ site: s, aeth }, i) => <g key={s.code} transform={`translate(0,${32 + i * 118})`}>
-          <text x={8} y={12} fontSize={12} fill={s.color} fontWeight={600}>{s.name} · {s.code}</text>
           {([{ ...streams[0], days: s.ftir.days }, { ...streams[1], days: s.hips.days }, { ...streams[2], days: aeth }]).map((stream, k) => <g key={stream.label}>
-            <text x={labelW - 9} y={34 + k * 24} textAnchor="end" fontSize={11} fill={INK.muted}>{stream.label}</text>
             {stream.days === null ? <text x={labelW + 5} y={34 + k * 24} fontSize={11} fill={INK.muted}>Completeness unavailable in this source</text> : stream.days.map(day => <line key={day} x1={x(new Date(day))} x2={x(new Date(day))} y1={23 + k * 24} y2={37 + k * 24} stroke={stream.color} strokeWidth={1.5}
               {...tip.bind(() => [day, `${s.name} · ${stream.label}`])} />)}
           </g>)}
         </g>)}
+        <g className={w > width ? 'pinned-labels' : undefined}>
+          <rect width={labelW} height={h} fill={INK.panel} />
+          {summaries.map(({ site: s }, i) => <g key={s.code} transform={`translate(0,${32 + i * 118})`}>
+            <text x={4} y={12} fontSize={12} fill={s.color} fontWeight={600}>{width < 480 ? s.name : `${s.name} · ${s.code}`}</text>
+            {streams.map((stream, k) => <text key={stream.label} x={labelW - 9} y={34 + k * 24} textAnchor="end" fontSize={11} fill={INK.muted}>{stream.label}</text>)}
+          </g>)}
+        </g>
       </svg></div>
       <Key items={streams.map(t => ({ ...t, kind: 'bar' as const }))} />
       {tip.node}
       </div>
       <div className="chart-scroll" tabIndex={0} role="region" aria-label="Day and physical filter overlap counts"><table className="census-table availability-table"><thead><tr><th>Site</th><th>FTIR days</th><th>HIPS days</th><th>Aeth days</th><th>FTIR + HIPS days</th><th>All three days</th><th>Same filter · FTIR + HIPS</th><th>Same filter + aeth day</th></tr></thead><tbody>{summaries.map(r => <tr key={r.site.code}><th scope="row">{r.site.name}</th><td>{r.site.ftir.days.length}</td><td>{r.site.hips.days.length}</td><td>{fmt(r.aeth?.length)}</td><td>{r.both.length}</td><td>{fmt(r.triple?.length)}</td><td>{r.matched}</td><td>{fmt(r.matchedWithAeth)}</td></tr>)}</tbody></table></div>
-      <Note>Same-day intersections compare calendar dates exactly, with no ±1-day matching. “Same filter” separately matches canonical base filter IDs across FTIR and HIPS; replicates count once. A shared date alone does not prove a shared physical filter. Dashes mean unavailable, while 0 means a measured zero overlap.</Note>
+      <Note summary="A shared date can cover different filters. A dash means unavailable, and 0 means no overlap.">Same-day intersections compare calendar dates exactly, with no ±1-day matching. “Same filter” separately matches canonical base filter IDs across FTIR and HIPS; replicates count once. A shared date alone does not prove a shared physical filter. Dashes mean unavailable, while 0 means a measured zero overlap.</Note>
     </ChartFrame>
-    <ChartFrame id="availability-study-audit" title="Coverage checks and notebook differences" exportable={false}>
+    <ChartFrame id="availability-study-audit"
+      subtitle="Compare the notebook and gallery counts for each study. Read the sampling window and inclusion rules before treating a difference as missing data." title="Coverage checks and notebook differences" exportable={false}>
       <p className="availability-context">JPL sample-date check: the last finite FTIR/HIPS sample is {jplLast ?? 'unavailable'}{jplLast ? jplLast <= '2023-12-31' ? '; none occur after December 2023 in this study input.' : '; this input now contains samples after December 2023.' : '.'} Later analysis dates do not extend sampling coverage.</p>
       <div className="chart-scroll" tabIndex={0} role="region" aria-label="Reported versus finite measurement days"><table className="census-table availability-table"><thead><tr><th>Site</th><th>FTIR reported / finite days</th><th>HIPS reported / finite days</th><th>Last FTIR analysis</th><th>Last HIPS analysis</th><th>Aeth finite / stored days</th><th>Mean minute completeness</th></tr></thead><tbody>{sites.map(s => <tr key={s.code}><th scope="row">{s.name}</th><td>{s.ftir.reported_days} / {s.ftir.days.length}</td><td>{s.hips.reported_days} / {s.hips.days.length}</td><td>{s.ftir.analysis_last ?? '—'}</td><td>{s.hips.analysis_last ?? '—'}</td><td>{s.aeth ? `${s.aeth.days.length} / ${s.aeth.record_days.length}` : '—'}</td><td>{s.aeth?.mean_completeness == null ? 'Unavailable' : `${fmt(s.aeth.mean_completeness)}%`}</td></tr>)}</tbody></table></div>
       <ul className="availability-reading">
@@ -209,7 +215,7 @@ export function AeronetAvailability({ data }: { data: AeronetData | undefined })
       <div className="chart-scroll" tabIndex={0} role="region" aria-label="AERONET station and coverage table"><table className="census-table availability-table"><thead><tr><th>Site</th><th>AERONET station</th><th>Distance · km</th><th>Filters</th><th>With AOD in window</th><th>With inversion</th><th>Filter span</th><th>Photometer days · AOD</th><th>Photometer days · inversion</th><th>Photometer span</th></tr></thead><tbody>
         {sites.map(s => <tr key={s.code}><th scope="row"><strong>{s.code}</strong> <small>{s.name}</small></th><td title={s.candidates > 1 ? `${s.candidates} stations within 50 km were ranked` : undefined}>{s.station.replace(/_/g, ' ')}{s.candidates > 1 ? <small> best of {s.candidates}</small> : null}</td><td>{fmt(s.km)}</td><td>{fmt(s.filters)}</td><td>{fmt(s.filters_aod)} <small>{pctOf(s.filters_aod, s.filters)}</small></td><td>{fmt(s.filters_inv)} <small>{pctOf(s.filters_inv, s.filters)}</small></td><td title={`${s.filter_first} to ${s.filter_last}`} style={{ whiteSpace: 'nowrap' }}>{span(s.filter_first, s.filter_last)}</td><td>{fmt(s.aod_days)}</td><td>{fmt(s.inv_days)}</td><td title={`${s.daily_first} to ${s.daily_last}`} style={{ whiteSpace: 'nowrap' }}>{span(s.daily_first, s.daily_last)}</td></tr>)}
       </tbody></table></div>
-      <Note>A filter counts as covered when at least one retrieval falls inside its local sampling window; the AERONET tab averages those retrievals. Distances are from the SPARTAN site to the station; Bishoftu (ETBI) shares the Addis Ababa station, 34 km away.</Note>
+      <Note summary="Coverage requires a retrieval during sampling. Bishoftu uses the Addis station 34 km away.">A filter counts as covered when at least one retrieval falls inside its local sampling window; the AERONET tab averages those retrievals. Distances are from the SPARTAN site to the station; Bishoftu (ETBI) shares the Addis Ababa station, 34 km away.</Note>
     </ChartFrame>
   </>
 }

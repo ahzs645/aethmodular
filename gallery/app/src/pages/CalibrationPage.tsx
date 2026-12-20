@@ -7,6 +7,7 @@ import { SpecCurve } from '@/charts/calibration/SpecCurve'
 import { CutoffSweep } from '@/charts/calibration/CutoffSweep'
 import { KSweep } from '@/charts/calibration/KSweep'
 import { SlopeInterceptTrap } from '@/charts/calibration/SlopeInterceptTrap'
+import { ModelStability } from '@/charts/calibration/Stability'
 import { CrossSiteHeatmap } from '@/charts/calibration/CrossSiteHeatmap'
 import { SpectraDumbbell } from '@/charts/calibration/SpectraDumbbell'
 import { RunCrossplot } from '@/charts/calibration/RunCrossplot'
@@ -270,6 +271,7 @@ export function CalibrationPage({ calib, runs: savedRuns, meta, knownIds, season
           <EstimatorViews>{method => <SlopeInterceptTrap calib={searchViews[method]!} selected={selected} onSelect={selectConfig} />}</EstimatorViews>
           <EstimatorViews>{method => <SpectraDumbbell calib={calibrationViews[method]!} selected={selected} onSelect={selectConfig} />}</EstimatorViews>
           <EstimatorViews>{method => <CrossSiteHeatmap calib={calibrationViews[method]!} selected={selected} onSelect={selectConfig} />}</EstimatorViews>
+          <ModelStability />
         </>
       )}
 

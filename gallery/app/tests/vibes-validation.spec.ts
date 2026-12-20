@@ -20,7 +20,7 @@ test('native continuum results share sidebar signal/window controls and survive 
   }
   await expect(page.locator(panel('vibes-validation-recovery')).getByText('Line: median across independent parent blanks · band: interquartile range')).toBeVisible()
   await expect(page.locator(panel('vibes-validation-traces')).getByText(/One declared example/)).toBeVisible()
-  await page.getByRole('button', { name: 'Samples', exact: false }).first().click()
+  await page.getByRole('tab', { name: 'Page', exact: true }).click()
   await sidebar.getByRole('radio', { name: 'Broad hump', exact: true }).click()
   expect(new URL(page.url()).searchParams.get('vibes-validation.signal')).toBe('Broad hump')
   await sidebar.getByRole('radio', { name: 'Full measured grid', exact: true }).click()

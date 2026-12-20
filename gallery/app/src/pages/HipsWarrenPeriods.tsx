@@ -1,24 +1,20 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import * as d3 from 'd3'
-import { XAxis } from '@/components/Axes'
 import { ChartFrame, Note } from '@/components/ChartFrame'
-import { ColorLegend } from '@/components/ColorLegend'
 import { Segmented } from '@/components/Controls'
 import { LoadState } from '@/components/ExportState'
-import { HeatCell } from '@/components/HeatCell'
+import { HeatMatrix } from '@/components/HeatMatrix'
 import { IntervalStrip } from '@/components/IntervalStrip'
 import { Key } from '@/components/Key'
 import { Marker } from '@/components/RefLines'
 import { ScatterPlot, type ScatterPoint, type ScatterScales } from '@/components/ScatterPlot'
-import { useDimensions } from '@/hooks/useGalleryData'
-import { useTooltip } from '@/hooks/useTooltip'
 import { useColourScheme } from '@/lib/colourSchemes'
 import { useExport } from '@/lib/data'
 import { fmt } from '@/lib/format'
 import { saturate } from '@/lib/hipsLinearise'
 import { curveModel, fitModel, inverse, twoZone, WHITE_ALPHA } from '@/lib/hipsPattern'
 import { RESEARCH_SERIES } from '@/lib/palettes'
-import { FONT, INK } from '@/lib/theme'
+import { INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
 import { pathOf, range, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
 import { DataTable, MEASURED, Readouts } from '@/pages/hipsLineariseParts'
@@ -103,7 +99,7 @@ function GroupsByPeriod({ p, season, setSeason }: { p: Periods; season: Season; 
     <ChartFrame id="wp-groups" title="How the groups are made, and what each period puts in them — the two periods agree in November to June and part in July to October"
       subtitle={`Every filter goes into one of ${p.edges.length - 1} groups by the TOR EC on the previous filter at its site (left: edges in µg, the same for every period), so a filter's own TOR error cannot choose its group. Each group then gives one dot (right): the median TOR EC and the median HIPS optical depth of the filters in it. The curve goes through the dots; dashed is the straight line it starts on, so the gap between them is the bend.`}
       controls={<SeasonPick value={season} onChange={setSeason} />} provenance={PROV}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'center' }}>
+      <div className="plot-pair">
         <div style={PLOT}><ScatterPlot title="Filters in each group" points={counts} xLabel="Previous filter's TOR EC (µg): the group's edges" yLabel="Filters (log scale)" yScale="log" xDomain={[0, p.edges.length - 1]} yDomain={[100, 60000]} nice={false}
           xTicks={17} xFormat={(v: number) => (v % 2 === 0 && v < p.edges.length - 1 ? String(p.edges[v]) : '')} yFormat={(v: number) => ([100, 1000, 10000].includes(v) ? v.toLocaleString() : '')} maxSide={HALF} outside="pin" note={false} under={stems} /></div>
         <div style={PLOT}><ScatterPlot title={`Group medians, ${season === 'all' ? 'all months' : SEASON_LABEL[season]}`} points={medians} xLabel="TOR EC on the filter (µg), group median" yLabel="HIPS optical depth τ, group median" xDomain={[0, top]} yDomain={[0, 1.5]} nice={false}
@@ -122,45 +118,31 @@ function GroupsByPeriod({ p, season, setSeason }: { p: Periods; season: Season; 
 
 // ------------------------------------------------------------------ 2. every group, every year
 function GroupYears({ p, season, setSeason }: { p: Periods; season: Season; setSeason: (s: Season) => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const { width } = useDimensions(ref)
-  const tip = useTooltip(ref)
   const colours = useColourScheme('wp-years', 'sequential')
   const rows = p.years.filter((y) => y.season === season)
   const nG = p.edges.length - 1
-  const m = { top: 12, right: 12, bottom: 48, left: 74 }
-  const iw = Math.max(260, Math.min(920, width || 800) - m.left - m.right), ch = 24, ih = ch * nG
-  const cw = iw / rows.length
   const scale = d3.scaleSequential(d3.interpolateRgbBasis(colours.stops)).domain([5, 16]).clamp(true)
-  const x = d3.scaleLinear().domain([rows[0].year - 0.5, rows[rows.length - 1].year + 0.5]).range([0, iw])
   const dark = p.years.filter((y) => y.season === 'fire').flatMap((y) => y.groups.filter((g) => g[0] >= 13).map((g) => ({ year: y.year, v: perEc(g[3], g[2], p.area_cm2) })))
   const low = d3.least(dark.filter((d) => d.year >= 2008), (d) => d.v)
   const first = p.years.filter((y) => y.season === 'rest').flatMap((y) => y.groups.filter((g) => g[0] >= 13).map((g) => perEc(g[3], g[2], p.area_cm2)))
   return (
     <ChartFrame id="wp-years" title={`Every group in every year, with no fit — the darkest groups of July to October fall furthest, down to ${low ? fmt(low.v, 1) : '—'} m²/g in ${low?.year ?? '—'}`}
-      subtitle={`Colour: HIPS absorption per TOR EC in each group (median τ × 100 × ${p.area_cm2} ÷ median µg). If HIPS were proportional to EC, each column would be one colour from bottom to top; darker groups (top) reading lower is the bend. A column changing colour as a whole is a change of level that year, in HIPS or in TOR, not a bend. Groups under ${p.year_min_n} filters are empty.`}
+      subtitle={`Rows group filters by the previous filter’s TOR EC. Colour shows HIPS absorption per TOR EC in each group (median τ × 100 × ${p.area_cm2} ÷ median µg). If HIPS were proportional to EC, each column would be one colour from bottom to top; darker groups (top) reading lower is the bend. A column changing colour as a whole is a change of level that year, in HIPS or in TOR, not a bend. Groups under ${p.year_min_n} filters are empty.`}
       controls={<SeasonPick value={season} onChange={setSeason} />} provenance={PROV}>
-      <div ref={ref} style={{ position: 'relative' }}>
-        <svg width={iw + m.left + m.right} height={ih + m.top + m.bottom} fontFamily={FONT.family} style={{ display: 'block', margin: '0 auto' }}>
-          <g transform={`translate(${m.left},${m.top})`}>
-            {rows.flatMap((r, i) => {
-              const by = new Map(r.groups.map((g) => [g[0], g]))
-              return d3.range(nG).map((g) => {
-                const c = by.get(g), v = c ? perEc(c[3], c[2], p.area_cm2) : null
-                return <g key={`${r.year}/${g}`} {...(c ? tip.bind([`${r.year}, ${SEASON_LABEL[season]}`, `previous filter ${edgeText(p.edges, g)} µg`, `${c[1].toLocaleString()} filters`, `median TOR EC ${fmt(c[2], 1)} µg, τ ${fmt(c[3], 3)}`, `${fmt(v!, 1)} m²/g`]) : {})}>
-                  <HeatCell x={i * cw} y={ih - (g + 1) * ch} width={cw - 1} height={ch - 1} fill={v == null ? null : scale(v)} label={v != null && cw > 30 ? fmt(v, 0) : null} />
-                </g>
-              })
-            })}
-            <XAxis scale={x} y={ih} tickCount={cw > 30 ? rows.length : 6} label="Year" labelDy={38} format={(v) => String(v)} />
-            {d3.range(nG).map((g) => <text key={g} x={-8} y={ih - (g + 0.5) * ch} dy="0.35em" textAnchor="end" fontSize={11} fontFamily={FONT.mono} fill={INK.muted}>{edgeText(p.edges, g)}</text>)}
-            <text transform={`translate(${-62},${ih / 2}) rotate(-90)`} textAnchor="middle" fontSize={12} fontWeight={600} fill={INK.text}>Group: previous filter’s TOR EC (µg)</text>
-          </g>
-        </svg>
-        {tip.node}
-      </div>
-      <div className="legend" style={{ justifyContent: 'center' }}><ColorLegend scale={scale} scheme={colours.scheme} label="HIPS absorption per TOR EC (m²/g)" width={220} format={(v) => fmt(v, 0)} /></div>
-      <Note>In November to June the groups past 36 µg read {fmt(d3.min(first)!, 1)} to {fmt(d3.max(first)!, 1)} m²/g. The whole-column step between 2006 and 2008 and the paler columns from 2021 in July to October change whole columns, so they are level changes, not bends. Whether HIPS or TOR moved is not known.</Note>
+      <HeatMatrix ariaLabel="HIPS absorption per TOR EC by year and previous filter loading"
+        rows={d3.range(nG).reverse().map(g => ({ key: String(g), label: edgeText(p.edges, g), mono: true }))}
+        columns={rows.map(r => String(r.year))} rowHeader="TOR EC (µg)" colHeader="Year"
+        cellHeight={24} cellWidth={[32, 52]} center keyboard color={scale} format={v => fmt(v, 0)}
+        cell={(i, j) => {
+          const r = rows[j], g = nG - 1 - i
+          const c = r.groups.find(group => group[0] === g)
+          if (!c) return null
+          const value = perEc(c[3], c[2], p.area_cm2)
+          return { value, tip: [`${r.year}, ${SEASON_LABEL[season]}`, `previous filter ${edgeText(p.edges, g)} µg`,
+            `${c[1].toLocaleString()} filters`, `median TOR EC ${fmt(c[2], 1)} µg, τ ${fmt(c[3], 3)}`, `${fmt(value, 1)} m²/g`] }
+        }}
+        legend={{ scale, scheme: colours.scheme, label: 'HIPS absorption per TOR EC (m²/g)', width: 220, format: v => fmt(v, 0) }} />
+      <Note summary="Rows follow the previous filter’s TOR EC. Empty cells have too few filters.">In November to June the groups past 36 µg read {fmt(d3.min(first)!, 1)} to {fmt(d3.max(first)!, 1)} m²/g. The whole-column step between 2006 and 2008 and the paler columns from 2021 in July to October change whole columns, so they are level changes, not bends. Whether HIPS or TOR moved is not known.</Note>
     </ChartFrame>
   )
 }
@@ -183,7 +165,7 @@ function BendOverTime({ p, ceil }: { p: Periods; ceil: Ceil }) {
       subtitle={`The strength of the bend, 1/τ∞, in ${p.window}-year windows, at the window's middle year: 0 is a straight line, and higher means HIPS reads lower on dark filters. Shaded: 90 % intervals from resampling whole sites. Neighbouring windows share years, so they are not separate results. Single years are too noisy to fit, so the year map above shows them without one.`} provenance={PROV}>
       <ScatterPlot points={points} xLabel={`Middle of the ${p.window}-year window`} yLabel="Strength of the bend, 1/τ∞" xDomain={[2009.5, 2023.5]} yDomain={[0, 1.05]} nice={false} height={340} xFormat={(v: number) => String(v)} outside="pin" note={false} under={under} />
       <Key items={SEASONS.map((s) => ({ label: SEASON_LABEL[s], color: SEASON_COLOR[s], kind: s === 'all' ? 'dash' as const : 'line' as const }))} />
-      {f && r && <Note>The rise is not only seasonal: in 2019–2023 the fit is {ceilings(f)} in July to October and {ceilings(r)} in November to June. The last windows also reach less far: their darkest groups are near τ 0.4 to 0.5 in July to October, so the curve leans on a short range.</Note>}
+      {f && r && <Note summary="Shorter loading ranges make the latest estimates less certain.">The rise is not only seasonal: in 2019–2023 the fit is {ceilings(f)} in July to October and {ceilings(r)} in November to June. The last windows also reach less far: their darkest groups are near τ 0.4 to 0.5 in July to October, so the curve leans on a short range.</Note>}
     </ChartFrame>
   )
 }

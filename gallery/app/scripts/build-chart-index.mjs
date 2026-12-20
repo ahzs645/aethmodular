@@ -35,7 +35,6 @@ const FILE_TABS = [
   [/^pages\/BlanksPage/, () => 'blanks'],
   [/^pages\/CensusPage/, () => 'census'],
   [/^meetings\/(.+)\.meeting\.ts$/, (m) => `meeting:${meetingId(m.input)}`],
-  [/^sections\/instruments\/study\//, () => 'section:aethalometer:addis-study'],
 ]
 
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -118,27 +117,50 @@ function experimentRoutes() {
   return routes
 }
 
+/** Follow the page registry, including the one instrument study that is lazy-loaded outside its section. */
+function instrumentRoutes() {
+  const routes = new Map()
+  for (const [, key, component] of read('sections/instruments/pages.ts').matchAll(/key: '([^']+)', label: .*?Page: (\w+)/g)) {
+    const file = component === 'LoadingK' ? 'pages/experimental/AethLoadingStudy.tsx' : `sections/instruments/pages/${component}.tsx`
+    routes.set(file, `section:aethalometer:${key}`)
+  }
+  return routes
+}
+
+/** The availability views share files. Route each chart by its containing view component. */
+function availabilityRoutes() {
+  const src = read('pages/DataAvailabilityPage.tsx')
+  const routes = new Map([['NetworkAvailability', 'Network coverage']])
+  for (const [, key, component] of src.matchAll(/view === '([^']+)' \? <(\w+)/g)) routes.set(component, key)
+  return routes
+}
+
 function chartsIn(r) {
   const src = read(r)
   const out = []
   // PageChoices contributes controls to several pages, with no chart of its own.
   if (r === 'lib/pageChoices.tsx') return out
-  if (r.endsWith('.tsx') && (r.startsWith('charts/') || /<(?:ChartFrame|Figure|SavedFigure)\b/.test(src))) {
+  const engines = r.startsWith('charts/') || r.startsWith('sections/instruments/pages/')
+  if (r.endsWith('.tsx') && (engines || /<(?:ChartFrame|Figure|SavedFigure)\b/.test(src))) {
     const source = ts.createSourceFile(r, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
-    const tags = new Set(['ChartFrame', 'Figure', 'SavedFigure', ...(r.startsWith('charts/') ? ENGINES : [])])
+    const tags = new Set(['ChartFrame', 'Figure', 'SavedFigure', ...(engines ? ENGINES : [])])
     function visit(node) {
       if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && tags.has(node.tagName.getText(source))) {
         const props = node.attributes.properties.filter(ts.isJsxAttribute)
         const attr = name => props.find(p => p.name.getText(source) === name)?.initializer
         const before = src.slice(0, node.getStart(source))
         const titleValue = attr('title')
-        const title = titleValue && titleOf(titleValue.getText(source), before)
+        // A conditional's comparison string (e.g. by === 'site') is not a chart title.
+        const expr = titleValue && ts.isJsxExpression(titleValue) && titleValue.expression
+        const branch = expr && ts.isConditionalExpression(expr) && [expr.whenTrue, expr.whenFalse].find(ts.isStringLiteral)
+        const title = branch ? branch.text : titleValue && titleOf(titleValue.getText(source), before)
         if (title) {
           const idValue = attr('id')
-          const id = idValue && (ts.isStringLiteral(idValue) ? idValue.text : titleOf(idValue.getText(source), before))
+          // findChart also accepts the common prefix of a chart with a mode suffix.
+          const id = idValue && (ts.isStringLiteral(idValue) ? idValue.text : titleOf(idValue.getText(source), before)?.replace(/-…$/, ''))
           const component = [...before.matchAll(/function\s+([A-Z]\w*)\s*[(<]/g)].pop()?.[1]
           // Skip missing-export placeholders and the unpublished Phoenix study.
-          if (id?.endsWith('-missing') || id==='wp-drain') return
+          if ((id?.endsWith('-missing') && id !== 'aq-min-missing') || id === 'wp-drain') return
           const frame = ts.isJsxOpeningElement(node) ? node.parent : node
           const tags = [...frame.getText(source).matchAll(/<([A-Za-z][\w]*)\b/g)].map(m=>m[1])
           const kind = attr('kind')
@@ -178,8 +200,9 @@ export function buildIndex() {
       if (hit) importers.set(hit, [...(importers.get(hit) ?? []), f])
     }
   }
-  const experiments = experimentRoutes()
-  const direct = (f) => { if (experiments.has(f)) return experiments.get(f)
+  const pages = new Map([...experimentRoutes(), ...instrumentRoutes()])
+  const availability = availabilityRoutes()
+  const direct = (f) => { if (pages.has(f)) return pages.get(f)
     for (const [re, fn] of FILE_TABS) { const m = f.match(re); if (m) return fn(m) } return null }
   // a shared component takes the place(s) of the nearest files that import it
   const placesOf = (f, seen = new Set()) => {
@@ -195,7 +218,9 @@ export function buildIndex() {
     if (!found.length) continue
     const places = placesOf(f)
     for (const c of found) for (const p of places.length ? places : ['']) {
-      const [tab, meeting, page] = p.startsWith('section:') ? [p.split(':')[1], undefined, p.split(':')[2]]
+      const view = (f === 'components/NotebookAvailability.tsx' || f === 'pages/DataAvailabilityPage.tsx') && availability.get(c.component)
+      const [tab, meeting, page] = view ? ['availability', undefined, view]
+        : p.startsWith('section:') ? [p.split(':')[1], undefined, p.split(':')[2]]
         : p.startsWith('meeting:') ? ['meeting', p.slice(8), undefined] : [p, undefined, undefined]
       if (!tab) continue
       if (!charts.some(chart => chart.tab === tab && chart.meeting === meeting && chart.page === page && chart.id === c.id && chart.title === c.title && chart.file === f)) {

@@ -8,5 +8,5 @@ import { AETH_PAGES } from './pages'
  * tab, with the aethalometer fields already on the rows (lib.ts).
  */
 export function AethalometerPage(props: SectionPageProps) {
-  return <SectionShell name="Aethalometer" pages={AETH_PAGES} props={props} />
+  return <SectionShell pages={AETH_PAGES} props={props} />
 }

@@ -5,13 +5,14 @@ import type { MeetingSpec } from './types'
 // at each step. Every table comes from gallery/data/export_meeting_20261110_process.py, which reads the two committed
 // result files. Titles carry the message: section text shows only with Explain on.
 const IMPROVE_ONLY = 'IMPROVE only, against thermal (TOR) EC, with whole sites held out. This is the calibration set: it does not show how FTIR behaves on Addis aerosol.'
+const improveNote = { noteAlways: true, noteSummary: 'Held-out IMPROVE sites only. Addis composition remains untested.', note: IMPROVE_ONLY }
 const ADDIS = 'No Addis filter has thermal EC. HIPS is optical (MAC 10), and no aethalometer data are used.'
 
 export default {
   id: 'process-20261110',
   label: 'Nov 10, 2026',
   date: '2026-11-10',
-  short: 'the calibration, step by step',
+  short: 'Calibration step by step',
   title: 'The calibration, step by step: what we chose, why, what changed, and what comes out',
   command: 'uv run python gallery/data/export_meeting_20261110_process.py',
   intro: '@intro',
@@ -62,8 +63,7 @@ export default {
           xLabel: 'PLS components', yLabel: 'Cross-validation RMSE (µg per filter)', xMarkers: [{ at: 18, label: 'used' }],
           title: 'Whole sites held out against interleaved folds: the error by number of components',
           subtitle: 'Raw spectra, every IMPROVE filter. Interleaved folds leave each test filter with neighbours from its own site in training.',
-          noteAlways: true,
-          note: IMPROVE_ONLY,
+          ...improveNote,
         },
         {
           kind: 'sweep', id: 'p1110-gain-k', table: 'gain_k', x: 'k', y: 'gain', series: 'variant', reference: 1,
@@ -111,8 +111,7 @@ export default {
             { value: 'heavy_level', label: 'Heavy filters: FTIR ÷ TOR', reference: 1 },
             { value: 'light_median_abs_error', label: 'Light filters: median error (µg)' }],
           labelWidth: 220,
-          noteAlways: true,
-          note: IMPROVE_ONLY,
+          ...improveNote,
         },
         {
           kind: 'table', id: 'p1110-variants-table', table: 'variants', title: 'Every variant, with the blank reading and the cost',
@@ -132,10 +131,10 @@ export default {
           kind: 'crossplot', id: 'p1110-addis', table: 'addis_points', x: 'x', y: 'ftir_ec', color: 'season', facet: 'comparator',
           choose: [{ column: 'calibration', label: 'FTIR EC', default: 'Raw spectra, recalibrated on IMPROVE' }],
           fit: true, errorRatio: 2.96, sameScale: false, idColumn: 'filter', maxSide: 400,
-          title: 'Addis, filter by filter: published, as trained, and recalibrated, against HIPS as measured and linearised',
+          title: 'How does the Addis fit change after linearising HIPS?',
           subtitle: 'Pick the FTIR EC version. Left: HIPS Fabs / 10 as reported. Right: after inverting the HIPS response fitted on IMPROVE thermal EC. Deming fits; seasons Bega Oct–Jan, Belg Feb–May, Kiremt Jun–Sep.',
           xLabel: 'HIPS optical BC (µg/m³, MAC 10)', yLabel: 'FTIR EC (µg/m³)',
-          noteAlways: true,
+          noteAlways: true, noteSummary: 'The slope falls for all three calibrations. Addis has no thermal EC reference.',
           note: ADDIS,
         },
         {
@@ -159,8 +158,7 @@ export default {
             { value: 'light_median_abs_error', label: 'Light filters: median error (µg)' },
             { value: 'overall_median_abs_error', label: 'All filters: median error (µg)' }],
           labelWidth: 180,
-          noteAlways: true,
-          note: IMPROVE_ONLY,
+          ...improveNote,
         },
         {
           kind: 'sweep', id: 'p1110-baseline-k', table: 'baseline_k', x: 'k', y: 'gain', series: 'preprocessing', reference: 1,

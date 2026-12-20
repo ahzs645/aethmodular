@@ -17,7 +17,7 @@ import { seasonsForSite } from '@/siteSeasons'
 import { useChartLabel, useFitHeight } from '@/lib/chartFit'
 import { fitInCircle, fitInRect, fitsWidth } from '@/lib/fitLabel'
 import { pct as pctOf } from '@/lib/format'
-import { YAxis } from '@/components/Axes'
+import { YAxis, YGrid } from '@/components/Axes'
 import { useHighlightActions } from '@/lib/highlight'
 import { PanelAxesControl, usePanelAxes } from '@/lib/panelAxes'
 import { collapsePanelAxes } from '@/lib/axes'
@@ -599,13 +599,15 @@ function StackedBars({ bars, grouped, pct, families, famMarks, solid, val, dim, 
 }) {
   const chartLabel = useChartLabel()
   const margin = { top: 16, right: 20, bottom: grouped ? 100 : 64, left: 60 }
-  const plotWidth = Math.max(width, (bars.length + new Set(bars.map(b => b.site)).size - 1) * 112 + margin.left + margin.right)
+  // A single site's seasonal bars can share a narrow card. Other groups need room for the readouts.
+  const siteOrder = [...new Set(bars.map(b => b.site))]
+  const slotWidth = grouped && !dominance && siteOrder.length === 1 ? 62 : 112
+  const plotWidth = Math.max(width, (bars.length + (grouped ? siteOrder.length - 1 : 0)) * slotWidth + margin.left + margin.right)
   const innerW = plotWidth - margin.left - margin.right
   const fit = useFitHeight()
   const innerH = fit === null ? 320 : Math.max(100, fit - margin.top - margin.bottom)
   // a spacer slot between site clusters so the seasons of one site read as a group
   const slots: string[] = []
-  const siteOrder = [...new Set(bars.map((b) => b.site))]
   siteOrder.forEach((site, i) => {
     if (grouped && i > 0) slots.push(`__gap${i}`)
     for (const b of bars) if (b.site === site) slots.push(b.key)
@@ -617,11 +619,12 @@ function StackedBars({ bars, grouped, pct, families, famMarks, solid, val, dim, 
   const maxTotal = d3.max(bars, (b) => d3.sum(kidsOf(b), val)) ?? 1
   const y = d3.scaleLinear().domain([0, pct ? 1 : maxTotal || 1]).range([innerH, 0]).nice()
   const yLabel = pct ? `share of visible ${itemNoun} total (%)` : `${statistic} concentration (${units})`
+  const tick = (t: number) => pct ? `${Math.round(t * 100)}%` : fmt(t, 1)
   const famText = (v: number, total: number) => (pct ? `${Math.round((v / total) * 100)}%` : fmt(v, 1))
   return (
-    <div className="chart-scroll" tabIndex={0} role="region" aria-label="Stacked bars, scroll horizontally for all seasons"><svg width={plotWidth} height={innerH + margin.top + margin.bottom} className="animated">
+    <div className="chart-scroll" role="region" aria-label="Stacked bars"><svg width={plotWidth} height={innerH + margin.top + margin.bottom} className="animated">
       <g transform={`translate(${margin.left},${margin.top})`}>
-        <YAxis scale={y} x={0} tickCount={5} gridWidth={innerW} label={yLabel} format={(t) => (pct ? `${Math.round(t * 100)}%` : fmt(t, 1))} />
+        <YGrid scale={y} tickCount={5} width={innerW} format={tick} />
         {bars.map((bar) => {
           const kids = kidsOf(bar)
           const total = d3.sum(kids, val)
@@ -698,6 +701,10 @@ function StackedBars({ bars, grouped, pct, families, famMarks, solid, val, dim, 
             </g>
           )
         })}
+        <g className={plotWidth > width ? 'pinned-labels' : undefined}>
+          <rect x={-margin.left} y={-margin.top} width={margin.left} height={innerH + margin.top + margin.bottom} fill={INK.panel} />
+          <YAxis scale={y} x={0} tickCount={5} label={yLabel} format={tick} />
+        </g>
       </g>
     </svg></div>
   )

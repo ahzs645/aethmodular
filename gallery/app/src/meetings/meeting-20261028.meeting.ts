@@ -10,6 +10,7 @@ export default {
   id: 'meeting-20261028',
   label: 'Oct 28, 2026',
   date: '2026-10-28',
+  short: 'Dry and Belg calibration errors',
   title: 'Why Dry and Belg fail, and why the look-alikes err differently: the AAAR to-do list',
   command: 'cd research/ftir_hips_chem && ~/anaconda3/bin/python workflows/run_meeting_20261028.py && ../../.venv/bin/python ../../gallery/data/export_meeting_20261028.py',
   allFilters: {
@@ -34,7 +35,7 @@ export default {
           title: 'Carbon ratios with different references: IMPROVE and Addis',
           subtitle: 'IMPROVE: TOR OC / TOR EC, filters with at least 1 µg EC. Addis: SPARTAN’s public OC (ChemSpec, FTIR-derived, the release the poster used: 175 Addis filters have it, under either filter set) / HIPS-derived optical BC (MAC 10). These denominators are different measurement products.',
           xLabel: 'TOR OC / TOR EC (IMPROVE); FTIR OC / optical BC (Addis)',
-          noteAlways: true,
+          noteAlways: true, noteSummary: 'IMPROVE uses thermal EC. Addis uses optical BC at MAC 10 m²/g.',
           note: 'Different reference products: IMPROVE uses thermal TOR OC/TOR EC; Addis uses FTIR OC/HIPS-derived optical BC at MAC 10 m²/g. This is a composition comparison, not independent Addis EC validation.',
         },
         {
@@ -59,7 +60,7 @@ export default {
           title: 'FTIR residual from seasonal HIPS fit against residual C–H signal',
           subtitle: 'y: FTIR EC minus its seasonal Deming fitted line against HIPS-derived optical BC. x: C–H band area (2800–3000 cm⁻¹, per m³) minus its HIPS fitted value. Both are residuals; neither is an independently measured EC error.',
           xLabel: 'C–H residual from HIPS fit (10⁻³ absorbance per m³)', yLabel: 'FTIR residual from seasonal HIPS fit (µg/m³)',
-          noteAlways: true,
+          noteAlways: true, noteSummary: 'Residuals use the seasonal Deming fit against optical BC.',
           note: 'The y value is FTIR EC minus its seasonal Deming fitted line against HIPS-derived optical BC (MAC 10). It is not a simple FTIR-minus-HIPS difference or an error against independent thermal EC.',
         },
         {

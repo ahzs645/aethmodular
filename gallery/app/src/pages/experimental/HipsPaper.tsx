@@ -125,7 +125,8 @@ function Air({ study }: { study: Study }) {
   ]
   if (mesh) series.splice(1,0,{ id:'clumped', label:'Clumped', color:violet, dash:'4 3', marks:false,
     points:grid(end,120).map(x => point(x,'Clumped','Clumped')) })
-  return <ChartFrame id="hp-air" title="01   ·   Why can a darker filter read low?" source={source('Air')}
+  return <ChartFrame id="hp-air"
+    subtitle="Compare filters sampling the same air for different lengths of time. A longer run deposits more particles. Watch how the optical reading per unit of air changes as the deposit darkens." title="01   ·   Why can a darker filter read low?" source={source('Air')}
     evidence={flow ? screen+' · 6 h and 24 h at '+fmt(flow,2)+' L/min · '+exposed+' cm² exposed · '+fmt(flow/exposed,2)+' L/min/cm²' : 'Two samples of the same air · simulated transmission · 3.53 cm² exposed area'}
     controls={<>
       <Segmented label="Conditions" options={['Equal conditions','Actual network']} value={conditions} onChange={setConditions} />
@@ -221,7 +222,8 @@ function Bend({ study }: { study: Study }) {
     points:grid(end).map(x=>({x, y:meshAt(x), tip:[settings, fmt(x,2) + ' µg TOR carbon', 'Mesh scenario τ = ' + fmt(meshAt(x),3)]})) })
   series.push({ id: 'observed', label: '17 group medians', line: false, color: INK.text, r: 4,
     points: data.medians.map(d => ({ x:d.m, y:d.tau, tip:[num(d.n) + ' filter pairs','Median EC mass ' + fmt(d.m,2) + ' µg','Median τ ' + fmt(d.tau,3), ...(compare ? ['Mesh at this mass τ = ' + fmt(meshAt(d.m),3)] : [])] })) })
-  return <ChartFrame id="hp-bend" title="02   ·   Does the response have a ceiling?" source={source('Bend')}
+  return <ChartFrame id="hp-bend"
+    subtitle="Follow the grouped optical readings as thermal EC increases. A straight response rises at the same rate throughout. A flattening curve indicates less response per additional unit of EC." title="02   ·   Does the response have a ceiling?" source={source('Bend')}
     evidence="Figure 1A · IMPROVE 2005–2025 · 347,936 pairs at 210 sites · grouped by previous thermal EC mass"
     controls={<>
       <Toggle label="Mesh scenario" checked={compare} onChange={v=>setOverlay(v ? 'on' : 'off')} />
@@ -334,7 +336,8 @@ function FlameSoot({ study }: { study: Study }) {
     ['Check proportionality separately', T`\ln\tau=c+b\ln(E/E_0)`, 'A slope of one would mean proportional response. The interval resamples pairs and omits systematic calibration uncertainty.', 'E₀ = 1 µg/cm². The unitless log slope is ' + fmt(fit.slope,3) + ' (95% pair bootstrap ' + fmt(fit.lo95,3) + '–' + fmt(fit.hi95,3) + ', ' + num(fit.replicates) + ' draws).'],
   ]
 
-  return <ChartFrame id="hp-soot" title="03   ·   Can HIPS read above 2.26?" source={source('FlameSoot')}
+  return <ChartFrame id="hp-soot"
+    subtitle="Compare the paired flame-soot readings with the proposed ceiling of 2.26. A reading above that value tests whether one ceiling can apply across deposits." title="03   ·   Can HIPS read above 2.26?" source={source('FlameSoot')}
     evidence="Figure 3B · flame-soot calibration · 12 paired loadings · UBC and UC Davis"
     controls={<>
       <Field label="Pair by EC" value={rank} onChange={setRank} range={[1,pairs.length,1]} />
@@ -386,7 +389,8 @@ function Flag() {
   const keys = ['prev',chosen] as const
   const dots: SweepSeries[] = keys.map((k,i) => ({id:'at-'+k, label:orders[k], color:series[i].color, line:false, r:5,
     points:[{x:tau,y:lossAt(k,tau),tip:[orders[k], 'τ ' + fmt(tau,2), 'Loss ' + pct(lossAt(k,tau)!)]}]}))
-  return <ChartFrame id="hp-flag" title="04   ·   How much signal is lost at 0.45?" source={source('Flag')}
+  return <ChartFrame id="hp-flag"
+    subtitle="Select an optical depth and read the estimated loss relative to a lightly loaded filter. The 0.45 flag identifies readings for review. It does not imply a sudden change at that point." title="04   ·   How much signal is lost at 0.45?" source={source('Flag')}
     evidence="Figure 1B · relative to light filters · select a point or drag the optical depth"
     controls={<>
       <Select label="Compare with" value={chosen} options={Object.keys(orders).filter(k => k !== 'prev')} optionLabel={k => orders[k as Order]} onChange={v => setChosen(v as Order)} />
@@ -420,7 +424,8 @@ function Time() {
   const r = data.periods.filter(d => d.group === group)
   const c = data.contrast
   const matched = data.seasonal.filter(d => d.start === parseInt(season))
-  return <ChartFrame id="hp-time" title="05   ·   Did the response change over time?" source={source('Time')}
+  return <ChartFrame id="hp-time"
+    subtitle="Compare periods within the same season first. A shift in the overall level and a change in the bend at high loading have different implications for correction." title="05   ·   Did the response change over time?" source={source('Time')}
     evidence="Sections S1 and S3 · the period comparison and the seasonal comparison answer different questions"
     controls={<>
       <Choice label="Period comparison" options={['all areas','standard','same sites']} selected={group} change={setGroup}
@@ -464,7 +469,8 @@ function Check() {
   const [view,set] = useSearchParam<string>('paper.instrument','Addis Ababa',['Addis Ababa','Delhi','UV–Vis'])
   const uv = view === 'UV–Vis'
   const rows = uv ? data.uv : data.monitors.filter(r => r.site === (view === 'Delhi' ? 'INDH' : 'ETAD'))
-  return <ChartFrame id="hp-check" title="06   ·   Do other instruments see the bend?" source={source('Check')}
+  return <ChartFrame id="hp-check"
+    subtitle="Compare the fitted trends across reference instruments. Read the axis units and the fit method for the selected comparison before comparing slopes." title="06   ·   Do other instruments see the bend?" source={source('Check')}
     evidence={(uv ? 'Table S3 · Addis Ababa · ordinary least squares on log mass and depth' : 'Table 3 · Deming regression with equal log-error variances') + ' · ' + rows[0].n + ' matched windows · 90% intervals'}
     controls={<Segmented label="Comparison" value={view} onChange={set} options={['Addis Ababa','Delhi','UV–Vis']} />}
     equations={<EquationSteps context={view + ' · same matched samples within this view'} steps={[
@@ -497,7 +503,8 @@ function Rules() {
     points:[...grid(1.6,160), CUT + .000001].sort((a,b) => a-b).map(x => ({x,y:factors(x)[k],
       tip:[label(k),x === CUT + .000001 ? 'Just above 0.45' : 'τ = ' + fmt(x,2), 'Multiplier ×' + fmt(factors(x)[k],3)]})),
   }))
-  return <ChartFrame id="hp-rules" source={source('Rules')} title="07   ·   What happens if we correct the reading?"
+  return <ChartFrame id="hp-rules"
+    subtitle="Change the correction rule and compare the same filters before and after correction. Look for changes in the site ranking and the size of the adjustment." source={source('Rules')} title="07   ·   What happens if we correct the reading?"
     evidence={'Figure 4 · ' + score.sites + ' sites · ' + num(score.n) + ' common filters · fixed p = 2.2596 and flag at 0.45'}
     controls={<>
       <Choice label="Rule" options={['full','step','excess']} name={label} selected={rule} change={setRule} />
@@ -531,7 +538,8 @@ function Rules() {
 function Test() {
   const [ref,setRef] = useSearchParam<string>('paper.predict','hyper',['hyper','gamma','FTIR'])
   const row = data.transfer.find(r => r.model === ref)!
-  return <ChartFrame id="hp-test" title="08   ·   Can the model predict later filters?" source={source('Test')}
+  return <ChartFrame id="hp-test"
+    subtitle="The model was fitted on earlier sampling windows. Compare predictions with measurements in the later windows to judge how well it transfers to new dates." title="08   ·   Can the model predict later filters?" source={source('Test')}
     evidence="Addis Ababa · train on 103 windows before 2024 · test on 65 windows in January–August 2024"
     controls={<Choice label="Compare with reported HIPS" name={label} options={['hyper','gamma','FTIR']} selected={ref} change={setRef} />}
     equations={<EquationSteps context={'Section 6.2 · ' + label(ref) + ' versus reported HIPS'} steps={[
@@ -563,7 +571,8 @@ function Trial() {
       points:s.counts.map((n,i) => ({x:(10+i)/20,y:n*100/site.n,tip:[site.name + ' · ' + fmt((10+i)/20,2) + ' m³', n + ' of ' + site.n + ' above 0.45',pct(100*n/site.n)]}))},
     {id:'selected',label:'Trial volume',color:berry,line:false,r:5,points:[{x:volume,y:100*result.above/site.n,tip:[fmt(volume,2) + ' m³',result.above + ' of ' + site.n + ' above 0.45']}]},
   ]
-  return <ChartFrame id="hp-trial" title="09   ·   Design a paired-volume experiment" source={source('Trial')}
+  return <ChartFrame id="hp-trial"
+    subtitle="Change the sampling volumes and compare the projected readings for the same air. These are simulated scenarios based on historical filters. The flag counts help plan a paired test." title="09   ·   Design a paired-volume experiment" source={source('Trial')}
     evidence="Table S4 · model scenarios applied to historical filters with directly reported absorption · fixed review flag of 0.45"
     controls={<>
       <Select label="Site" value={code} onChange={setCode} options={data.trial.map(r => r.code)} optionLabel={id => data.trial.find(r => r.code === id)!.name} />

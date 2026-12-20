@@ -6,15 +6,23 @@
  * notebooks' numbers and refit nothing. A public build swaps this module for ../omitted.ts.
  */
 import { SectionShell } from '../SectionShell'
+import { at } from '@/lib/experiments'
 import type { Section, SectionPageProps } from '../types'
 import { ML_PAGES } from './pages'
 
 function MlPage(props: SectionPageProps) {
-  return <SectionShell name="Machine learning" pages={ML_PAGES} props={props} />
+  return <SectionShell pages={ML_PAGES} props={props} />
 }
 
 const ml: Section = {
   key: 'ml',
+  experiments: [{
+    key: 'splits', topic: 'Calibration', question: 'Does component choice depend on the split?',
+    test: 'Repeat the June cross-validation with shuffled folds, then compare predictions on the five Adama filters.',
+    finding: 'The best component count in a single run ranged from 14 to 28. The average minimum was broad.',
+    limit: 'The June summaries preserve ranges. They cannot reconstruct the individual split curves.',
+    steps: [at('ml', 'june')('june-k-stability', 'Component range'), at('ml', 'june')('june-approaches', 'Ensemble comparison'), at('ml', 'june')('june-adama', 'Adama transfer'), at('meeting', 'followup')('component-frequency', 'September site splits')],
+  }],
   label: 'Machine learning',
   tabs: [{
     key: 'ml',

@@ -13,11 +13,10 @@ import { useColourScheme } from '@/lib/colourSchemes'
 import { fmt } from '@/lib/stats'
 import { FONT, INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
-import { concentrationEdges, pollutionRose, type FilterWind } from '@/lib/windRose'
+import { concentrationEdges, pollutionRose } from '@/lib/windRose'
 import type { WeatherSource } from '@/lib/weather'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { RosePanel, roseRadius, roseSize, useWindHours } from './roseParts'
-import { colourGroups } from '@/lib/siteColours'
+import { RosePanel, roseRadius, roseSize, useWindHours, windGroups } from './roseParts'
 
 const SPLITS = ['Site', 'Season'] as const
 const STATS = ['Mean', 'Median', 'Percentile', 'Frequency'] as const
@@ -72,18 +71,7 @@ export function PollutionRose({ rows, meta, field, source, site, splits = SPLITS
   const unit = prettyUnit(meta.field_units?.[f])
 
   // each group's filters with the measurement and their window's wind
-  const groups = useMemo(() => {
-    if (!wind) return []
-    const usable = rows.filter((r) => typeof r[f] === 'number' && Number.isFinite(r[f] as number))
-    const one = site ? usable.filter((r) => r.site === site.name) : usable
-    const keyed: [string, string, FilterRow[]][] = split === 'Site'
-      ? colourGroups(usable, 'site', meta)
-      : colourGroups(one, 'season', meta)
-    return keyed.map(([name, color, rs]) => {
-      const filters: FilterWind[] = rs.flatMap((r) => { const w = wind.of(r.id); return w ? [{ id: r.id, value: r[f] as number, ...w }] : [] })
-      return { name, color, filters }
-    }).filter((g) => g.filters.length > 0).sort((a, b) => b.filters.length - a.filters.length)
-  }, [wind, rows, f, split, site, meta])
+  const groups = useMemo(() => wind ? windGroups(wind, rows, f, split, site?.name, meta) : [], [wind, rows, f, split, site, meta])
   const shown = useMemo(() => groups.slice(0, MAX_PANELS), [groups])
   // one set of concentration classes for every panel, so a colour means one range everywhere
   const edges = useMemo(() => concentrationEdges(shown.flatMap((g) => g.filters.map((x) => x.value))), [shown])

@@ -18,3 +18,10 @@ export function StepButton({ dir, label, title, disabled, onClick }: {
     </svg>
   </button>
 }
+
+/** The area navigator and main menu both name the destination, including disabled endpoints. */
+export function PageStep<T extends { label: string }>({ dir, to, onPick }: { dir: 'prev' | 'next'; to?: T; onPick: (item: T) => void }) {
+  const word = dir === 'prev' ? 'Previous' : 'Next'
+  return <StepButton dir={dir} label={to ? `${word} page: ${to.label}` : `No ${word.toLowerCase()} page`}
+    disabled={!to} onClick={() => to && onPick(to)} />
+}

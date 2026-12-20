@@ -63,7 +63,8 @@ function Performance({ scores, source }: { scores: Score[]; source: string }) {
   const w = Math.max(320, width), left = Math.min(210, w * .4), iw = w-left-90, ih = scores.length*46
   const x = d3.scaleLinear().domain([0, d3.max(scores, s => s.RMSE)! * 1.1]).range([0, iw])
   const y = d3.scaleBand().domain(scores.map(s => s.method)).range([0, ih]).padding(.25)
-  return <ChartFrame id="completed-vibes-rmse" title="Held-out EC error · lower is better" provenance={source}>
+  return <ChartFrame id="completed-vibes-rmse"
+      subtitle="Compare prediction errors on the same held-out filters. A smaller horizontal value means predictions were closer to the measured TOR EC. Check the cohort before comparing models." title="Held-out EC error · lower is better" provenance={source}>
     <div ref={ref} className="chart-wrap"><svg width={w} height={ih+75} role="img" aria-label="Completed VIBES held-out EC RMSE" fontFamily={FONT.family}>
       <g transform={`translate(${left},15)`}>{scores.map(s => <g key={s.method}>
         <text x={-10} y={y(s.method)!+y.bandwidth()/2} textAnchor="end" dy=".35em" fontSize={11}>{NAMES[s.method]}</text>
@@ -87,7 +88,7 @@ function Intervals({ rows }: { rows: Interval[] }) {
       {rows.map((r, i) => <g key={r.method} transform={`translate(0,${22+i*44})`} {...tip.bind([NAMES[r.method], `ΔRMSE ${f(r.delta_rmse)} µg/filter`, `95% interval ${f(r.ci_low)} to ${f(r.ci_high)}`, `${r.n_sites} held-out sites; 2,000 paired resamples`])}>
         <text x={-10} textAnchor="end" dy=".35em" fontSize={11}>{NAMES[r.method]}</text><line x1={x(r.ci_low)} x2={x(r.ci_high)} stroke={COLORS[r.method]} strokeWidth={2} /><circle cx={x(r.delta_rmse)} r={5} fill={COLORS[r.method]} />
       </g>)}<XAxis scale={x} y={ih} label="RMSE difference (µg/filter); negative favours VIBES" /></g></svg>{tip.node}</div>
-    <Note>Intervals resample {rows[0].n_sites} held-out sites and remain conditional on these fitted models. An interval crossing zero does not establish a gain. Cohorts have different held-out populations and cannot be ranked by their errors alone.</Note>
+    <Note summary="An interval crossing zero leaves the gain uncertain. Cohorts have different test populations.">Intervals resample {rows[0].n_sites} held-out sites and remain conditional on these fitted models. An interval crossing zero does not establish a gain. Cohorts have different held-out populations and cannot be ranked by their errors alone.</Note>
   </ChartFrame>
 }
 
@@ -99,7 +100,8 @@ function AggregateSpectra({ data }: { data: Evidence }) {
   const visible = series.filter(s => legend.show(SPECTRUM_NAMES[s.method]))
   const lo = range === 'Full' ? 500 : 1425
   const ext = d3.extent(visible.flatMap(s => s.q.flatMap(q => q.filter((_, i) => s.wn[i]>=lo))))
-  return <ChartFrame id="completed-vibes-spectra" title="Completed correction · paired spectral overlay" controls={<>
+  return <ChartFrame id="completed-vibes-spectra"
+      subtitle="Compare the median traces at the same wavenumber. The bands cover the middle half of the filters. The shared range allows direct comparison across methods." title="Completed correction · paired spectral overlay" controls={<>
     <Segmented label="Spectral population" value={population} options={['target','calibration']} optionLabel={v=>v==='target'?'Addis test-set spectra':'IMPROVE source spectra'} onChange={setPopulation} />
     <Segmented label="Spectral range" value={range} options={['Full', 'Shared']} onChange={setRange} /></>}>
     <div className="chart-wrap">{!visible.length ? <Empty>Select a baseline in the legend to display spectra.</Empty> :
@@ -108,7 +110,7 @@ function AggregateSpectra({ data }: { data: Evidence }) {
         series={visible.map(s => ({ id: s.method, label: SPECTRUM_NAMES[s.method], group: SPECTRUM_NAMES[s.method], wn: s.wn, y: s.q[1], color: COLORS[s.method] }))}
         bands={visible.map(s => ({ id: s.method, group: SPECTRUM_NAMES[s.method], wn: s.wn, lo: s.q[0], hi: s.q[2], color: COLORS[s.method], opacity: .12 }))} />}
       <Legend items={series.map(s=>({label:SPECTRUM_NAMES[s.method],color:COLORS[s.method],shape:'line' as const}))} {...legend.props}/></div>
-    <Note>Same {series[0].n.toLocaleString()} physical filters for each method; median and IQR of 8-channel display means. Spline spectra end near 1425 cm⁻¹. These broad features do not identify a chemical species, and the export ends at 500 rather than 400 cm⁻¹.</Note>
+    <Note summary="The methods use the same filters. Spline spectra end near 1425 cm⁻¹.">Same {series[0].n.toLocaleString()} physical filters for each method; median and IQR of 8-channel display means. Spline spectra end near 1425 cm⁻¹. These broad features do not identify a chemical species, and the export ends at 500 rather than 400 cm⁻¹.</Note>
   </ChartFrame>
 }
 
@@ -117,25 +119,27 @@ function BlankMedians({ data }: { data: Evidence }) {
   const methods = ['AIRSpec','capped_shared','VIBES','capped_full','uncapped_full']
   const w=Math.max(320,width),left=Math.min(210,w*.4),iw=w-left-80,ih=methods.length*38
   const x=d3.scaleLog().domain([1e-6,1e-3]).range([0,iw])
-  return <ChartFrame id="completed-vibes-blanks" title="Held-out blanks · residual medians">
+  return <ChartFrame id="completed-vibes-blanks"
+      subtitle="Each marker summarises residual signal on held-out blanks. The axis is logarithmic, so equal distances show equal ratios. Smaller residuals alone cannot establish signal preservation." title="Held-out blanks · residual medians">
     <div ref={ref} className="chart-wrap"><svg width={w} height={ih+78} role="img" aria-label="Median residual RMS on 135 held-out blanks"><g transform={`translate(${left},20)`} fontFamily={FONT.family}>
       {methods.map((m,i)=><g key={m} transform={`translate(0,${19+i*38})`}><text x={-10} textAnchor="end" dy=".35em" fontSize={11}>{NAMES[m]}</text><circle cx={x(data.blank_median_rms[m])} r={5} fill={COLORS[m]}/><text x={x(data.blank_median_rms[m])+9} dy=".35em" fontSize={10}>{data.blank_median_rms[m].toExponential(2)}</text></g>)}
       <XAxis scale={x as any} y={ih} label="Median residual RMS absorbance (log scale)" format={v=>Math.abs(Math.log10(Number(v))-Math.round(Math.log10(Number(v))))<1e-8?Number(v).toExponential(0):''} />
     </g></svg></div>
-    <Note>All 135 held-out blanks remain included, including the two recovered fits. Shared-window comparisons use identical channels. Smaller blank residuals alone do not establish better EC prediction.</Note>
+    <Note summary="All 135 blanks are included. Residuals alone cannot establish signal preservation.">All 135 held-out blanks remain included, including the two recovered fits. Shared-window comparisons use identical channels. Smaller blank residuals alone do not establish better EC prediction.</Note>
   </ChartFrame>
 }
 
 function InjectionRecovery({ data }: { data: Evidence }) {
   const legend=useLegend()
   const methods=['AIRSpec','capped_shared','VIBES'],shown=methods.filter(m=>legend.show(NAMES[m]))
-  return <ChartFrame id="completed-vibes-injections" title="Known-signal preservation · synthetic additions">
+  return <ChartFrame id="completed-vibes-injections"
+      subtitle="Compare the recovered signal at the same addition strength. A method that removes part of the known signal can have small blank residuals and still perform poorly here." title="Known-signal preservation · synthetic additions">
     <div className="chart-wrap">{!shown.length?<Empty>Select a method in the legend.</Empty>:
       <SweepPlot height={268} xDomain={[0,.16]} yDomain={[.75,1.03]} reference={1} dim={g=>legend.dim(g)}
         xLabel="Synthetic addition amplitude (absorbance)" yLabel="Recovered / added spectral area"
         series={shown.map(m=>({ id: m, label: NAMES[m], group: NAMES[m], color: COLORS[m], width: 1.5, marks: true, interval: 'none' as const,
           points: data.injections.filter(r=>r.method===m).map(r=>({ x: r.amplitude, y: r.signal_area_recovery })) }))} />}
       <Legend items={methods.map(m=>({label:NAMES[m],color:COLORS[m],shape:'line' as const}))} {...legend.props}/></div>
-    <Note>Medians across nine Addis blank parents at each of three synthetic amplitudes (27 additions), evaluated on the shared window. This is a numerical stress test, not chemical standards or independent EC validation.</Note>
+    <Note summary="Synthetic test with 27 additions on the shared window.">Medians across nine Addis blank parents at each of three synthetic amplitudes (27 additions), evaluated on the shared window. This is a numerical stress test, not chemical standards or independent EC validation.</Note>
   </ChartFrame>
 }

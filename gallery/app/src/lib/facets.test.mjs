@@ -8,6 +8,13 @@ test('facetGrid fits as many equal columns as the minimum cell allows', () => {
   assert.equal(facetGrid(200, 3, { minCell: 300 }).cols, 1)
 })
 
+test('single-column layouts fit a phone even when the preferred minimum is wider', () => {
+  const panels = [{ min: 400 }, { min: 340 }]
+  assert.deepEqual(panelRow(270, panels).widths, [270, 270])
+  assert.deepEqual(panelWrap(270, panels).widths, [270, 270])
+  assert.equal(facetGrid(270, 4, { minCell: 360 }).cell, 270)
+})
+
 test('panelWrap keeps one row while every min fits, as panelRow does', () => {
   const p = [{ min: 300 }, { min: 300 }]
   assert.deepEqual(panelWrap(800, p, 18).widths, panelRow(800, p, 18).widths)

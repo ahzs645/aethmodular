@@ -227,7 +227,7 @@ function Mapping({ d }: { d: AlphaTau }) {
             </tr>))}</tbody>
         </table>
       </div>
-      <Note>Read across: α 10 and τ∞ about 2.9 correct a filter within 5 % of each other anywhere below τ 1.5; α 3 and τ∞ about 9 within 0.5 %. A fully pixelated screen has no answer past τ {fmt(d.settings.limit_tau, 3)}, so it is matched below that only.</Note>
+      <Note summary="Compare corrections at the same optical depth.">Read across: α 10 and τ∞ about 2.9 correct a filter within 5 % of each other anywhere below τ 1.5; α 3 and τ∞ about 9 within 0.5 %. A fully pixelated screen has no answer past τ {fmt(d.settings.limit_tau, 3)}, so it is matched below that only.</Note>
     </ChartFrame>
   )
 }
@@ -299,7 +299,7 @@ function Families({ d }: { d: AlphaTau }) {
         {slider('α', alpha, A_RANGE, 0.1, (v) => setA(v.toFixed(3)), link)}
         <Toggle label="α follows τ∞" checked={link} onChange={(v) => setLink(v ? '1' : '0')} title="Set α to the best match for τ∞ (over τ 0 to 1.5)" />
       </>}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'center' }}>
+      <div className="plot-pair">
         <div style={{ flex: '1 1 300px', minWidth: 0, maxWidth: SIDE + 80 }}>
           <ScatterPlot title={ds.label} points={points} xLabel={ds.x_label} yLabel="HIPS optical depth τ (IMPROVE)" xDomain={[0, xmax]} yDomain={[0, tmax]} nice={false} maxSide={SIDE} note={false} under={lines} />
         </div>
@@ -331,7 +331,7 @@ function Consequences({ d }: { d: AlphaTau }) {
             </tr>))}</tbody>
         </table>
       </div>
-      <Note>The Addis MAC is not one result: it follows the size of the correction, here from {fmt(Math.min(...a.rows.filter((r) => r.kind !== 'none' && r.past === 0 && r.mac < 30).map((r) => r.mac)), 1)} to {fmt(Math.max(...a.rows.filter((r) => r.kind !== 'none' && r.past === 0 && r.mac < 30).map((r) => r.mac)), 1)} for the corrections that answer every filter and stay under 30. α 10 and τ∞ 3.26 give the same factor on the median Addis filter, but the screen corrects the middle of the range less and the darkest filters more, so it leaves a smaller slope and an intercept nearer 0. These use IMPROVE’s screen and sampler; SPARTAN’s are not known.</Note>
+      <Note summary="The Addis MAC depends on the chosen correction.">The Addis MAC is not one result: it follows the size of the correction, here from {fmt(Math.min(...a.rows.filter((r) => r.kind !== 'none' && r.past === 0 && r.mac < 30).map((r) => r.mac)), 1)} to {fmt(Math.max(...a.rows.filter((r) => r.kind !== 'none' && r.past === 0 && r.mac < 30).map((r) => r.mac)), 1)} for the corrections that answer every filter and stay under 30. α 10 and τ∞ 3.26 give the same factor on the median Addis filter, but the screen corrects the middle of the range less and the darkest filters more, so it leaves a smaller slope and an intercept nearer 0. These use IMPROVE’s screen and sampler; SPARTAN’s are not known.</Note>
     </ChartFrame>
   )
 }

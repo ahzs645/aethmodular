@@ -45,6 +45,17 @@ export function finitePairs(xs: readonly Num[], ys: readonly Num[]): { x: number
   return { x, y }
 }
 
+/** Agreement about the identity line. Unlike regression RMSE this does not fit a line first. */
+export function agreement(points: readonly { x: number; y: number }[]) {
+  const pairs = points.filter(p => isFiniteNumber(p.x) && isFiniteNumber(p.y))
+  const r = pearson(pairs.map(p => p.x), pairs.map(p => p.y))
+  return {
+    n: pairs.length,
+    rms: pairs.length ? Math.sqrt(mean(pairs.map(p => (p.y - p.x) ** 2))) : null,
+    r2: r == null ? null : r * r,
+  }
+}
+
 /** arithmetic mean of the finite values; NaN when there are none */
 export function mean(values: readonly Num[]): number {
   let s = 0, n = 0

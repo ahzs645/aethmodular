@@ -178,7 +178,7 @@ export function BendInFabs({ data, ceil }: { data: Linearise; ceil: Ceil }) {
       controls={<SitePicker as="select" {...sitePick.picker} optionLabel={(v) => { const s = sites.find((x) => x.code === v); return s ? `${s.name} (${s.n})` : v }}
         title="The gallery's page site (psite): the other one-site charts on this page follow it" />}>
       {!density ? <LoadState what="every IMPROVE filter" error={error} command={IMPROVE_DENSITY_COMMAND} /> : <>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'center' }}>
+        <div className="plot-pair">
           <div><ScatterPlot title={`IMPROVE, ${density.samples.toLocaleString()} filters`} points={improvePoints} xLabel="TOR EC (µg/m³)" yLabel="HIPS Fabs (Mm⁻¹)"
             xDomain={[0, 4]} yDomain={[0, 40]} nice={false} maxSide={SIDE * 0.8} outside="clip" note={false} under={lines(vImprove, 4)} /></div>
           <div>{sitePoints.length ? <ScatterPlot title={`${siteName.split(',')[0]}, ${sitePoints.length} filters`} points={sitePoints} xLabel="FTIR EC (µg/m³)" yLabel="HIPS Fabs (Mm⁻¹)"

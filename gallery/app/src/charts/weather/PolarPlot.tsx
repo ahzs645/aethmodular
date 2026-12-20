@@ -12,11 +12,10 @@ import { useColourScheme } from '@/lib/colourSchemes'
 import { fmt } from '@/lib/stats'
 import { INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
-import { polarGrid, type FilterWind } from '@/lib/windRose'
+import { polarGrid } from '@/lib/windRose'
 import type { WeatherSource } from '@/lib/weather'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { RosePanel, roseRadius, roseSize, useWindHours } from './roseParts'
-import { colourGroups } from '@/lib/siteColours'
+import { RosePanel, roseRadius, roseSize, useWindHours, windGroups } from './roseParts'
 
 const SPLITS = ['Site', 'Season'] as const
 const MAX_PANELS = 16
@@ -69,17 +68,11 @@ export function PolarPlot({ rows, meta, field, source, site, splits = SPLITS, pi
 
   const panels = useMemo(() => {
     if (!wind || !fine) return []
-    const usable = rows.filter((r) => typeof r[f] === 'number' && Number.isFinite(r[f] as number))
-    const one = site ? usable.filter((r) => r.site === site.name) : usable
-    const keyed: [string, string, FilterRow[]][] = split === 'Site'
-      ? colourGroups(usable, 'site', meta)
-      : colourGroups(one, 'season', meta)
-    return keyed.map(([name, color, rs]) => {
-      const filters: FilterWind[] = rs.flatMap((r) => { const w = wind.of(r.id); return w ? [{ id: r.id, value: r[f] as number, ...w }] : [] })
+    return windGroups(wind, rows, f, split, site?.name, meta).map(({ name, color, filters }) => {
       const calmH = d3.sum(filters, (x) => x.calm)
       return { name, color, filters, cells: polarGrid(filters, nSectors, nSpeed, { smooth, minHours, minFilters: MIN_FILTERS }),
         calm: calmH, calmValue: calmH >= minHours ? d3.sum(filters, (x) => x.calm * x.value) / calmH : null }
-    }).filter((g) => g.filters.length > 0).sort((a, b) => b.filters.length - a.filters.length)
+    })
   }, [wind, fine, rows, f, split, site, meta, nSectors, nSpeed, smooth, minHours])
   const shown = useMemo(() => panels.slice(0, MAX_PANELS), [panels])
 

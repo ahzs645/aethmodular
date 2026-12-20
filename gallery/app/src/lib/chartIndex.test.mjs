@@ -21,6 +21,22 @@ test('the ⌘K chart index matches the source (run npm run index:charts after ad
   }
 })
 
+test('chart search follows all public instrument pages and availability views', () => {
+  const { charts } = JSON.parse(fs.readFileSync(new URL('../chartIndex.json', import.meta.url), 'utf8'))
+  for (const [tab, file, registry] of [
+    ['aethalometer', '../sections/instruments/pages.ts', 'AETH_PAGES'],
+    ['availability', '../pages/DataAvailabilityPage.tsx', 'AVAILABILITY_VIEWS'],
+  ]) {
+    const source = fs.readFileSync(new URL(file, import.meta.url), 'utf8').split('export const ' + registry)[1].split('\n]')[0]
+    const pages = [...source.matchAll(/key: '([^']+)', label:/g)].map(m => m[1])
+    assert.deepEqual(new Set(charts.filter(c => c.tab === tab).map(c => c.page)), new Set(pages))
+  }
+  assert.ok(charts.filter(c => c.tab === 'availability').length >= 11)
+  assert.equal(charts.find(c => c.id === 'aq-min-missing')?.page, 'quality')
+  assert.equal(charts.find(c => c.id === 'aeth-overview-peaks')?.page, 'overview')
+  assert.ok(!charts.some(c => c.file.startsWith('components/dashboard/') && c.tab === 'aethalometer'))
+})
+
 test('identical search destinations collapse and the optical and spectral pilots stay distinct', () => {
   const { charts } = JSON.parse(fs.readFileSync(new URL('../chartIndex.json', import.meta.url), 'utf8'))
   const keys = charts.map(c => JSON.stringify([c.tab, c.meeting, c.id, c.title]))

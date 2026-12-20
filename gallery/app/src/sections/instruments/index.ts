@@ -2,6 +2,7 @@
  * The Instruments section (src/sections/sections.json: public since 18 Nov 2026, so a public build lists its
  * tab and its per-filter fields join every tab's pickers). One tab so far, the aethalometer, with its sub-pages.
  */
+import { experiments } from './experiments'
 import type { Section } from '../types'
 import { AethalometerPage } from './AethalometerPage'
 import { AETH_PAGES } from './pages'
@@ -11,6 +12,7 @@ import './study/dashboard'
 
 const instruments: Section = {
   key: 'instruments',
+  experiments,
   label: 'Instruments',
   history: ADDIS_STUDY_HISTORY,
   tabs: [{

@@ -460,6 +460,7 @@ export function Bend({ data, ceil, improveDefault = 'groups', derivation = false
             optionLabel={(key) => points.find((p) => p.key === key)?.details[0] ?? 'None'} />
         </>}
       </>}>
+      {canonical && <p className="experiment-note">The response bends gradually. The τ = 0.45 cutoff is a decision rule for applying a correction.</p>}
       {plotPoints.length > 0 && <>
         <AxisChoices options={BEND_AXES} x={[xKey, (v) => setX(v as BendX)]} y={[yKey, (v) => setY(v as BendY)]} noun="quantities">
         <ScatterPlot points={plotPoints} xLabel={bendLabel(xKey, network)} yLabel={bendLabel(yKey, network)} pick swap="hl-bend"
@@ -519,7 +520,7 @@ export function Bend({ data, ceil, improveDefault = 'groups', derivation = false
       {everyFilter && !density && <LoadState what="every IMPROVE filter" error={densityError} command={IMPROVE_DENSITY_COMMAND} />}
       <CurveEquation a={a} ceiling={c} tau={t} unsaturated={primary.unsaturated_fabs_over_ec}
         derivation={derivation ? { open: derivationOpen, onToggle: () => setDerivationOpen(!derivationOpen) } : undefined} />
-      <Note>Set the ceiling under Page options. The noise factor is the slope of the inverse, 1 / (1 − τ/τ∞)². At 70 % of the ceiling it is about 11.{!showImprove && ' The curves and the construction are IMPROVE\'s, fitted on thermal (TOR) EC; SPARTAN is drawn against FTIR EC, so a gap between its filters and the curves is partly the difference between the two ECs.'}</Note></>}
+      <Note summary={<>At 70% of the ceiling, noise is amplified about 11 times.{!showImprove && ' The curve uses TOR EC and the SPARTAN points use FTIR EC.'}</>}>Set the ceiling under Page options. The noise factor is the slope of the inverse, 1 / (1 − τ/τ∞)². At 70 % of the ceiling it is about 11.{!showImprove && ' The curves and the construction are IMPROVE\'s, fitted on thermal (TOR) EC; SPARTAN is drawn against FTIR EC, so a gap between its filters and the curves is partly the difference between the two ECs.'}</Note></>}
     </ChartFrame>
   )
 }

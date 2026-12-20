@@ -95,7 +95,7 @@ export function BaselineComparisonPage({ mac, demingLambda }: { mac: number; dem
     </>}>
       <p style={{ fontSize: 13 }}><strong>{rows.length.toLocaleString()} paired test filters</strong> shown out of {all.length.toLocaleString()}, across {new Set(rows.map(r => r.Site)).size} sites. {subset ? 'Exploratory display subset. The saved model and cohort remain unchanged.' : 'Complete frozen test cohort.'}</p>
       <div style={{ overflowX: 'auto' }}><PairedMetrics data={data} rows={rows} cohort={cohort} /></div>
-      <Note>Errors and bias: µg/filter. Bias = prediction − TOR reference. Predictive R² = 1 − SSE/SST. Training-only 5-fold site-grouped CV, first major minimum. Test sites do not overlap training sites.</Note>
+      <Note summary="Errors are in µg/filter. Bias = prediction − TOR reference.">Errors and bias: µg/filter. Bias = prediction − TOR reference. Predictive R² = 1 − SSE/SST. Training-only 5-fold site-grouped CV, first major minimum. Test sites do not overlap training sites.</Note>
       <FixedSetNote what="the frozen paired IMPROVE test filters of this benchmark" />
     </ChartFrame>
     <PairedPlots data={data} rows={rows} cohort={cohort} onInspect={setSample} />
@@ -104,9 +104,9 @@ export function BaselineComparisonPage({ mac, demingLambda }: { mac: number; dem
     <BaselineResearchDiagnostics data={data} rows={rows} cohort={cohort} sample={spectrum.sample_id} />
     <BaselineExternalPilot mac={mac} demingLambda={demingLambda} />
     <ChartFrame title="Earlier spectral cuts changed analog membership" exportable={false}>
-      <ExplainOnly><Note>Historical AIRSpec analog-selection experiment, 10 September. All Addis target group, 500 selected unique filters. This is a separate experiment from the paired AIRSpec/VIBES benchmark above.</Note></ExplainOnly>
+      <Note explain>Historical AIRSpec analog-selection experiment, 10 September. All Addis target group, 500 selected unique filters. This is a separate experiment from the paired AIRSpec/VIBES benchmark above.</Note>
       <div style={{ overflowX: 'auto' }}><table className="census-table"><thead><tr><th>Selection mask</th><th>Matching channels</th><th>Replaced vs no mask / 500</th><th>PLS channels</th></tr></thead><tbody>{masks.map(m => <tr key={m.mask}><td>{maskName(m.mask)}</td><td>{m.n_channels}</td><td>{m.changed_vs_full}</td><td>2002</td></tr>)}</tbody></table></div>
-      <ExplainOnly><Note>The primary mask excluded 1800–2500 inclusive. Upper-cut variants retained values ≤3600 or ≤3500. The 1850-start sensitivity variants are retained in the downloadable data. This historical table has no paired masked EC outcome; the executed notebook panel above reports new site-restricted analog selections on a common test population.</Note></ExplainOnly>
+      <Note explain>The primary mask excluded 1800–2500 inclusive. Upper-cut variants retained values ≤3600 or ≤3500. The 1850-start sensitivity variants are retained in the downloadable data. This historical table has no paired masked EC outcome; the executed notebook panel above reports new site-restricted analog selections on a common test population.</Note>
       <FixedSetNote what="the 10 September analog-selection experiment's 500 filters" />
     </ChartFrame>
     <ExplainOnly><ChartFrame title="Sample eligibility and provenance" exportable={false}>
@@ -209,7 +209,7 @@ function LoadingPlot({ groups }: { groups: BaselineGroup[] }) {
 function SpectraPlot({ spectrum:s, data, onSample, masks, archivedBenchmark=true }: { spectrum: BaselineSpectrum; data: BaselineData; onSample:(x:string)=>void; masks:HistoricalMask[]; archivedBenchmark?:boolean }) {
   const COLOR = useBaselineColors()
   const lg=useLegend()
-  const [view,setView]=useComparisonParam<string>('bview', 'Corrected spectra', archivedBenchmark?['Corrected spectra','Raw and baselines','VIBES − AIRSpec']:['Corrected spectra']);const [mask,setMask]=useComparisonParam<string>('bmask', archivedBenchmark?'no_co2_max3600':'full', ['full','no_co2','no_co2_max3600','no_co2_max3500'])
+  const [view,setView]=useComparisonParam<string>('bview', 'Corrected spectra', archivedBenchmark?['Corrected spectra','Raw and baselines','VIBES − AIRSpec','Spline fit']:['Corrected spectra','Spline fit']);const [mask,setMask]=useComparisonParam<string>('bmask', archivedBenchmark?'no_co2_max3600':'full', ['full','no_co2','no_co2_max3600','no_co2_max3500'])
   const [regions,setRegions]=useComparisonParam<string>('bregions', 'Shade excluded regions', ['Shade excluded regions','Hide excluded regions'])
   const [range,setRange]=useComparisonParam<string>('brange', archivedBenchmark?'Shared (4000–1425)':'Full (4000–500)', ['Shared (4000–1425)','Full (4000–500)'])
   const [layout,setLayout]=useComparisonParam<string>('bspectrumlayout', 'Overlay', ['Overlay','One method at a time','Stacked'])
@@ -227,7 +227,15 @@ function SpectraPlot({ spectrum:s, data, onSample, masks, archivedBenchmark=true
   const archived=difference?[{label:'VIBES − spline',values:s.vibes.map((v,i)=>v-s.airspec[i]),color:COLOR.VIBES}]:view==='Corrected spectra'?[{label:'Spline baseline',values:s.airspec,color:COLOR.AIRSpec},{label:'VIBES',values:s.vibes,color:COLOR.VIBES}]:[{label:'Raw',values:s.raw,color:INK.muted},{label:'Spline baseline curve',values:s.raw.map((v,i)=>v-s.airspec[i]),color:COLOR.AIRSpec},{label:'VIBES baseline',values:s.raw.map((v,i)=>v-s.vibes[i]),color:COLOR.VIBES}]
   const currentAir=fullSpectrum?.series.AIRSpec
   const currentSeries=[...(currentAir?[{label:'Spline baseline',values:Array.from(currentAir.y),wn:currentAir.wn,color:COLOR.AIRSpec}]:[]),...(fullTrace?[{label:'Full-range VIBES',values:Array.from(fullTrace.y),wn:fullTrace.wn,color:BASELINE_COLOR['VIBES-full-r70']}]:[])]
-  const series=archivedBenchmark?[...archived.map(r=>({...r,label:r.label==='VIBES'?'Archived VIBES':r.label,wn:data.wn})),...(fullRange&&fullTrace&&view==='Corrected spectra'?[{label:'Full-range VIBES',values:Array.from(fullTrace.y),wn:fullTrace.wn,color:BASELINE_COLOR['VIBES-full-r70']}]:[])]:currentSeries
+  // The raw and signed spline-corrected values in this export share an exact grid.
+  // Never subtract the display-binned VIBES trace from the raw channels.
+  const inspect = view === 'Spline fit'
+  const splineFit = [
+    { label: 'Raw', values: s.raw, wn: data.wn, color: INK.muted },
+    { label: 'Fitted background', values: s.raw.map((v,i) => v-s.airspec[i]), wn: data.wn, color: INK.accent },
+    { label: 'Signed correction', values: s.airspec, wn: data.wn, color: INK.good },
+  ]
+  const series=inspect?splineFit:archivedBenchmark?[...archived.map(r=>({...r,label:r.label==='VIBES'?'Archived VIBES':r.label,wn:data.wn})),...(fullRange&&fullTrace&&view==='Corrected spectra'?[{label:'Full-range VIBES',values:Array.from(fullTrace.y),wn:fullTrace.wn,color:BASELINE_COLOR['VIBES-full-r70']}]:[])]:currentSeries
   const active=series.some(r=>r.label===method)?method:series[0]?.label??'Spline baseline'
   const drawn=series.filter(r=>lg.show(r.label)&&(layout!=='One method at a time'||r.label===active))
   // Keep a shared vertical scale when switching or stacking methods.
@@ -238,10 +246,11 @@ function SpectraPlot({ spectrum:s, data, onSample, masks, archivedBenchmark=true
   const yDomain:[number,number]=[ext[0]-pad,ext[1]+pad]
   const line=(r:typeof series[number],x:d3.ScaleLinear<number,number>,y:d3.ScaleLinear<number,number>)=>d3.line<number>().defined((v,i)=>visible(r.wn[i])&&Number.isFinite(v)).x((_,i)=>x(r.wn[i])).y(v=>y(v))(r.values)??''
   const shade=(lo:number,hi:number,x:d3.ScaleLinear<number,number>,ih:number)=><g key={lo}>{hidden?<><line x1={x(lo)} x2={x(lo)} y2={ih} stroke={INK.axis} strokeDasharray="3 3"/><line x1={x(hi)} x2={x(hi)} y2={ih} stroke={INK.axis} strokeDasharray="3 3"/><text x={(x(lo)+x(hi))/2} y={15} textAnchor="middle" fontFamily={FONT.family} fontSize={11} fill={INK.muted}>Hidden</text></>:<rect x={x(hi)} width={x(lo)-x(hi)} height={ih} fill="#c49442" fillOpacity={0.18}/>}</g>
-  return <ChartFrame id="baseline-spectrum" title={archivedBenchmark?'One physical filter, both corrections':'One physical filter, spline and full-range VIBES'} controls={<>
-    <Segmented label="VIBES run" value={vibesRank} options={['70','30']} optionLabel={v=>v==='70'?'Completed · rank 70':'Archived · preliminary rank 30'} onChange={v=>setVibesRank(v as '30'|'70')}/>
+  return <ChartFrame id="baseline-spectrum"
+      subtitle="Follow each trace at the same wavenumber. Where the corrections differ, check the raw signal and the selected spectral mask. Blank regions outside a method’s range have no measurement." title={archivedBenchmark?'One physical filter, both corrections':'One physical filter, spline and full-range VIBES'} controls={<>
+    {!inspect && <Segmented label="VIBES run" value={vibesRank} options={['70','30']} optionLabel={v=>v==='70'?'Completed · rank 70':'Archived · preliminary rank 30'} onChange={v=>setVibesRank(v as '30'|'70')}/> }
     <Select label="Inspection case" value={s.sample_id} options={data.spectra.map(r=>r.sample_id)} optionLabel={id=>{const r=data.spectra.find(x=>x.sample_id===id)!; return `${r.site} / ${r.sample_id}${archivedBenchmark?` (${r.direction})`:''}`}} onChange={onSample}/>
-    {archivedBenchmark&&<Segmented label="Spectrum view" value={view} options={['Corrected spectra','Raw and baselines','VIBES − AIRSpec']} optionLabel={v=>v==='VIBES − AIRSpec'?'VIBES − spline':v} onChange={setView}/>}
+    <Segmented label="Spectrum view" value={view} options={archivedBenchmark ? ['Corrected spectra','Raw and baselines','VIBES − AIRSpec','Spline fit'] : ['Corrected spectra','Spline fit']} optionLabel={v=>v==='VIBES − AIRSpec'?'VIBES − spline':v} onChange={setView}/>
     <Segmented label="Spectrum range" value={range} options={['Shared (4000–1425)','Full (4000–500)']} onChange={setRange}/>
     {/* one curve (the VIBES − AIRSpec difference) has no layout to choose */}
     {series.length>1&&<Segmented label="Spectrum layout" value={layout} options={['Overlay','One method at a time','Stacked']} onChange={setLayout}/>}
@@ -251,9 +260,10 @@ function SpectraPlot({ spectrum:s, data, onSample, masks, archivedBenchmark=true
     {mask!=='full'&&<Segmented label="Excluded regions" value={regions} options={['Shade excluded regions','Hide excluded regions']} optionLabel={v=>v.replace(' excluded regions','')} onChange={setRegions}/>}
   </>}>
     <Note><strong>Display only:</strong> {hidden?'Excluded curves are hidden, with gaps preserving wavenumber spacing. The vertical axis uses visible values.':'Amber marks regions excluded from earlier analog matching; all available spectral points are shown.'} Saved predictions, correction and model-fitting grids remain unchanged.</Note>
-    {archivedBenchmark&&fullRange&&<Note>The archived raw spectrum and paired corrections end near 1425 cm⁻¹. {view==='Corrected spectra'?<>Orange shows the selected full-range VIBES correction (4000–500 cm⁻¹; 8-channel display means{fullTrace?`; ${traceVersionLabel(fullTrace)}`:''}). The prediction values below still refer to the archived fits.{!fullTrace&&' Full-range trace is loading or unavailable for this filter.'}</>:<>Choose Corrected spectra to display the current full-range VIBES trace. Raw/baseline and difference values below 1425 cm⁻¹ are unavailable.</>}</Note>}
-    {!archivedBenchmark&&<Note>VIBES is corrected on 4000–500 cm⁻¹{fullTrace?` (${traceVersionLabel(fullTrace)})`:''}; the spline ends near 1425 cm⁻¹. Traces are 8-channel display means. Selecting the shared window crops the display of the full-range fit.{!fullTrace&&' Full-range VIBES is loading or unavailable; no archived trace is substituted.'}</Note>}
-    {difference&&<Note>Pointwise corrected absorbance: VIBES − spline baseline. Zero means the corrections agree at that channel; a difference does not establish which is chemically correct.</Note>}
+    {inspect && <p className="experiment-note">One filter · raw absorbance minus the fitted background gives the signed correction. The archived spline ends near 1425 cm⁻¹.</p>}
+    {!inspect&&archivedBenchmark&&fullRange&&<Note>The archived raw spectrum and paired corrections end near 1425 cm⁻¹. {view==='Corrected spectra'?<>Orange shows the selected full-range VIBES correction (4000–500 cm⁻¹; 8-channel display means{fullTrace?`; ${traceVersionLabel(fullTrace)}`:''}). The prediction values below still refer to the archived fits.{!fullTrace&&' Full-range trace is loading or unavailable for this filter.'}</>:<>Choose Corrected spectra to display the current full-range VIBES trace. Raw/baseline and difference values below 1425 cm⁻¹ are unavailable.</>}</Note>}
+    {!inspect&&!archivedBenchmark&&<Note>VIBES is corrected on 4000–500 cm⁻¹{fullTrace?` (${traceVersionLabel(fullTrace)})`:''}; the spline ends near 1425 cm⁻¹. Traces are 8-channel display means. Selecting the shared window crops the display of the full-range fit.{!fullTrace&&' Full-range VIBES is loading or unavailable; no archived trace is substituted.'}</Note>}
+    {difference&&<Note summary="Zero means the corrections agree at that wavenumber.">Pointwise corrected absorbance: VIBES − spline baseline. Zero means the corrections agree at that channel; a difference does not establish which is chemically correct.</Note>}
     <div className="chart-wrap"><StackedPanels x={{type:'linear',domain:xDomain}} ariaLabel={`Single-filter ${view.toLowerCase()}, ${range}, ${layout}`}
       margin={{top:20,right:28,left:72,bottom:72}} gap={28} panelHeight={270} xAxis={{label:'Wavenumber (cm⁻¹)',tickCount:7}}
       panels={(layout==='Stacked'&&drawn.length?drawn.map(r=>[r]):[drawn]).map((panel,k):StackPanel<d3.ScaleLinear<number,number>>=>({key:layout==='Stacked'?panel[0]?.label??String(k):'comparison',
@@ -264,7 +274,7 @@ function SpectraPlot({ spectrum:s, data, onSample, masks, archivedBenchmark=true
       overlay={({tops,heights})=>{const end=tops[tops.length-1]+heights[heights.length-1];return <g transform="translate(-72,0)"><text x={24} y={end+62} fontFamily={FONT.family} fontSize={10} fill={INK.muted}>{`${range} · VIBES ${vibesRank==='70'?'completed rank 70':'preliminary rank 30'} · ${maskName(mask)} · display only`}</text></g>}}/>
       <Legend items={series.map(r=>({label:r.label,color:r.color,shape:'line' as const}))} {...lg.props}/></div>
     <Note>{s.site}, {s.sample_id}, {s.date}. TOR {f(s.truth)} µg/filter.{archivedBenchmark&&<> AIRSpec {f(s.AIRSpec_prediction)}, archived VIBES {f(s.VIBES_prediction)} µg/filter. Predictions refer to the archived full-pool benchmark.</>}</Note>
-    <Note>These 12 cases were selected post hoc as three worse and three better cases at BRIS1 and CACR1 in the archived benchmark. They are individual spectra, not representative averages or a ranking of current full-range performance.</Note>
+    <Note summary="These 12 cases were selected after evaluation.">These 12 cases were selected post hoc as three worse and three better cases at BRIS1 and CACR1 in the archived benchmark. They are individual spectra, not representative averages or a ranking of current full-range performance.</Note>
   </ChartFrame>
 }
 /** Where a paired view keeps its subset in the link: the archived page and the completed rank-70 views each their own. */
@@ -319,7 +329,8 @@ function PairedViews({ file, rank, keys }: { file: string; rank: number; keys: P
       <Select label="Training-defined loading band" value={band} options={LOADING_BANDS} onChange={setBand} />
       <Select label="Decomposition inspection case" value={selected.sample_id} options={data.spectra.map(r=>r.sample_id)} onChange={setSample} />
     </SidebarControls>
-    <ChartFrame id="rank70-paired" title="Completed rank 70 · paired EC diagnostics" exportable={false}>
+    <ChartFrame id="rank70-paired"
+      subtitle="Compare both predictions on the same physical filters. Both models use the shared 4000–1425 cm⁻¹ channels. Negative VIBES minus spline error differences favour VIBES." title="Completed rank 70 · paired EC diagnostics" exportable={false}>
       <ExplainOnly><p>VIBES correction: 4000–500 cm⁻¹, rank {rank}. Both EC models use the shared 4000–1425 channels.</p></ExplainOnly>
       <p className="chart-note" style={{ marginTop: 0 }}>{cohortName(cohort)} · {rows.length.toLocaleString()} of {all.length.toLocaleString()} paired test filters shown</p>
       <PairedMetrics data={data} rows={rows} cohort={cohort} rank={rank} />

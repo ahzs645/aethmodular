@@ -133,6 +133,15 @@ export function XAxis({
   )
 }
 
+/** Draw the grid behind the marks when the actual YAxis lives in a fixed
+ * gutter in front of them. Use the same fitted ticks as the foreground. */
+export function YGrid({ scale, width, tickCount = 6, format }: {
+  scale: AnyScale; width: number; tickCount?: number; format?: (v: any) => string
+}) {
+  return <g stroke={INK.grid}>{fittedTicks(scale, tickCount, format, 0, true).map(({ pos }, i) =>
+    <line key={i} x2={width} y1={pos} y2={pos} />)}</g>
+}
+
 export function YAxis({
   scale,
   x,

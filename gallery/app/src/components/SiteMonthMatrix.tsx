@@ -31,6 +31,6 @@ export function SiteMonthMatrix({ months, cell, monthLabels, ...rest }: SiteMont
   })), [cols, labels, yearMonths])
   const keys = useMemo(() => cols.map((c) => c.key), [cols])
   const byMonth = useMemo(() => (i: number, j: number) => cell(i, keys[j], j), [cell, keys])
-  return <HeatMatrix colLabels={labels === 'none' || (yearMonths && labels === 'years') ? 'none' : 'fit'} colLabelSize={10.5}
+  return <HeatMatrix pinRowLabels colLabels={labels === 'none' || (yearMonths && labels === 'years') ? 'none' : 'fit'} colLabelSize={10.5}
     colGroupRules={yearMonths} cellWidth={yearMonths ? [3, 42] : [18, 56]} {...rest} columns={columns} cell={byMonth} />
 }

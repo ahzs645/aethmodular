@@ -26,7 +26,7 @@ VIEWS = [
     ('partOfWhole', 'composition.bars=by+season', 'composition'),
     ('pmf', 'sourcestack.shape=Daily+bars', 'sourcestack'),
     ('map', 'mapscope=All+IMPROVE+sites', 'map'),
-    ('availability', '', 'data-availability'),
+    ('availability', '', 'availability-products'),
     ('availability', 'availability.view=Study+overlap', 'availability-study'),
     ('availability', 'availability.view=Study+overlap&availability.completeness=At+least+80%25', 'availability-study'),
     ('availability', 'availability.view=Filter+explorer', 'availability-filter-inventory'),

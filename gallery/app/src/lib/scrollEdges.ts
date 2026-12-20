@@ -4,12 +4,29 @@
  * themselves; any element inside a `.panel` whose content is wider than its box is picked up,
  * whether it scrolls through `.chart-scroll`, an inline `overflow-x`, or a phone table.
  */
-const SCROLLERS = '.panel .chart-scroll, .panel .chart-wrap, .panel table, .panel [style*="overflow-x"], .panel [style*="overflow: auto"]'
+const SCROLLERS = '.panel .formula-dag, .panel .chart-scroll, .panel .chart-wrap, .panel table, .panel [style*="overflow-x"], .panel [style*="overflow: auto"]'
 
 function mark(el: HTMLElement) {
   const over = el.scrollWidth - el.clientWidth
   const style = getComputedStyle(el)
-  if (over <= 2 || !/(auto|scroll)/.test(style.overflowX)) { if (el.dataset.more) delete el.dataset.more; return }
+  const wide = over > 2 && /(auto|scroll)/.test(style.overflowX)
+  // Keep SVG gutters fixed without rerendering the plot while the user pans.
+  if (el.querySelector('.pinned-labels')) {
+    const offset = (wide ? el.scrollLeft : 0) + 'px'
+    if (el.style.getPropertyValue('--plot-scroll') !== offset) el.style.setProperty('--plot-scroll', offset)
+  }
+  if (!wide) {
+    delete el.dataset.more
+    if (el.dataset.panFocus) {
+      el.removeAttribute('tabindex')
+      delete el.dataset.panFocus
+    }
+    return
+  }
+  if (!el.hasAttribute('tabindex')) {
+    el.tabIndex = 0
+    el.dataset.panFocus = '1'
+  }
   const left = el.scrollLeft > 2, right = el.scrollLeft < over - 2
   const more = left && right ? 'both' : left ? 'left' : right ? 'right' : ''
   if (more) el.dataset.more = more

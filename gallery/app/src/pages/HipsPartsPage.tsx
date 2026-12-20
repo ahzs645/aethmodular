@@ -260,7 +260,7 @@ function VolumeReplay({ data, ceil }: { data: Linearise; ceil: Ceil }) {
         ...[3.6, 1.8].map((v) => { const k = left(v); return { label: `At ${fmt(v, 1)} m³`, value: `${fmt(100 * at(v), 0)} %`, sub: `× ${fmt(k.factor, 2)} (${fmt(k.lo, 2)}–${fmt(k.hi, 2)}), noise × ${fmt(k.noise, 1)}` } }),
         { label: 'A fifth or less needs', value: Number.isFinite(fifth) ? `${fmt(fifth, 1)} m³` : 'any volume', color: MEASURED, sub: 'on the median filter' },
       ]} />
-      <Note>The cost of sampling less air: less mass on the filter for every other analysis (weighing, XRF, ions, FTIR), and a step in the reported record where the volume changes, which the linearised series should not show. It only helps new filters. Delhi's volume was cut from about 7 to 3.6 to 1.8 m³; its filters at two volumes are consistent with the curve (the 11 Nov network page), on filters from different years.</Note>
+      <Note summary="Lower volume also reduces mass for other analyses and affects only new filters.">The cost of sampling less air: less mass on the filter for every other analysis (weighing, XRF, ions, FTIR), and a step in the reported record where the volume changes, which the linearised series should not show. It only helps new filters. Delhi's volume was cut from about 7 to 3.6 to 1.8 m³; its filters at two volumes are consistent with the curve (the 11 Nov network page), on filters from different years.</Note>
     </ChartFrame>
   )
 }

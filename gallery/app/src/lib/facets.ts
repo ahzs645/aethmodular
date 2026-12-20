@@ -4,13 +4,13 @@
  * "Sizing"), instead of each chart picking 4, 2 or 1 columns by hand.
  */
 export function facetGrid(width: number, n: number, { minCell = 260, maxCols = 4, gap = 16, maxCell = Infinity } = {}) {
-  if (n <= 0) return { cols: 1, cell: Math.min(maxCell, Math.max(minCell, width)), gap }
+  if (n <= 0) return { cols: 1, cell: Math.min(maxCell, width || minCell), gap }
   const fit = Math.max(1, Math.floor((width + gap) / (minCell + gap)))
   const cols = Math.max(1, Math.min(n, maxCols, fit))
-  return { cols, cell: Math.min(maxCell, Math.max(minCell, Math.floor((width - gap * (cols - 1)) / cols))), gap }
+  return { cols, cell: Math.min(maxCell, Math.floor((width - gap * (cols - 1)) / cols) || minCell), gap }
 }
 
-/** One panel of a composite figure (components/Panels): its narrowest, preferred and widest width, and its share of spare room. */
+/** One panel of a composite figure (components/Panels): its minimum for sharing a row, preferred and widest width, and its share of spare room. */
 export interface PanelSize { min?: number; basis?: number; max?: number; grow?: number }
 
 /**
@@ -27,7 +27,7 @@ export function panelRow(width: number, panels: PanelSize[], gap = 24): { stacke
   })
   const room = width - gap * Math.max(0, spec.length - 1)
   if (spec.length <= 1 || spec.reduce((s, p) => s + p.min, 0) > room)
-    return { stacked: spec.length > 1, widths: spec.map((p) => Math.floor(Math.max(p.min, Math.min(p.max, width)))) }
+    return { stacked: spec.length > 1, widths: spec.map((p) => Math.floor(Math.min(p.max, width || p.min))) }
   const w = spec.map((p) => p.basis)
   let spare = room - w.reduce((s, v) => s + v, 0)
   if (spare < 0) {
@@ -73,7 +73,7 @@ export function panelWrap(width: number, panels: PanelSize[], gap = 24, maxCols 
   if (!row.stacked && n <= maxCols) return { stacked: false, cols: Math.max(1, n), rows: 1, widths: row.widths }
   const need = Math.max(...panels.map((p) => p.min ?? 240))
   const cols = Math.max(1, Math.min(n, maxCols, Math.floor((width + gap) / (need + gap))))
-  if (cols <= 1) return { stacked: n > 1, cols: 1, rows: n, widths: panels.map((p) => Math.floor(Math.max(p.min ?? 240, Math.min(p.max ?? Infinity, width)))) }
+  if (cols <= 1) return { stacked: n > 1, cols: 1, rows: n, widths: panels.map((p) => Math.floor(Math.min(p.max ?? Infinity, width || p.min || 240))) }
   const cell = Math.floor((width - gap * (cols - 1)) / cols)
   return { stacked: false, cols, rows: Math.ceil(n / cols), widths: panels.map((p) => Math.floor(Math.min(p.max ?? Infinity, cell))) }
 }

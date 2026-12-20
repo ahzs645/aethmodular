@@ -137,7 +137,7 @@ export function CeilingDecided({ data, ceil, choice }: { data: Linearise; ceil: 
       subtitle={`Left: the group medians of TOR EC on the filter and HIPS optical depth under the grouping in Page options (IMPROVE grouping), the curve fitted through them (purple) and the published one (dashed orange, its 90 % interval shaded). Right: the fit's RMS residual at each ceiling, with a refitted at each; the ceiling is its lowest point, and a flat bottom means the medians pin it loosely. Medians are read from ${file ? `${Math.round((file.values.loading.ratio - 1) * 100)} %` : 'narrow'} bins, so a published grouping lands within about 0.01 of the workflow's fit.`}
       provenance={<><code>{FILE}</code> (<code>gallery/data/export_hips_improve_groupings.py</code>); refitted in the browser (<code>lib/hipsGroupings.ts</code>).</>}>
       {!file || !live ? <LoadState what="the IMPROVE groupings" error={error} command={GROUPINGS_COMMAND} /> : <>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'center' }}>
+        <div className="plot-pair">
           <div><ScatterPlot title={`${live.groups.length} groups, ${live.used.toLocaleString()} filters`} points={points} xLabel="TOR EC on the filter (µg), group median" yLabel="HIPS optical depth τ, group median"
             xDomain={[0, top]} yDomain={[0, 3.4]} nice={false} maxSide={SIDE * 0.85} outside="pin" note={false} under={under} /></div>
           <div><ScatterPlot title="The fit's error at each ceiling" points={profilePoints} xScale="log" xLabel="Ceiling τ∞ (log scale)" yLabel={`RMS residual (${choice.residual === 'log' ? 'log τ' : 'τ'})`}

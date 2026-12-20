@@ -109,13 +109,13 @@ export function CeilingMethods({ data }: { data: Linearise }) {
 
 function ErrorNote({ c }: { c: Checks }) {
   const e = c.errors
-  return <p className="chart-note">Errors for the single-filter fits come from IMPROVE's collocated samplers at Phoenix ({e.sites.join(' and ')}, {e.pairs.toLocaleString()} days,
+  return <Note summary="Single-filter uncertainties come from paired measurements in Phoenix.">Errors for the single-filter fits come from IMPROVE's collocated samplers at Phoenix ({e.sites.join(' and ')}, {e.pairs.toLocaleString()} days,
     {' '}{e.first.slice(0, 4)}–{e.last.slice(0, 4)}): TOR EC {fmt(100 * e.ECf.relative, 1)} % plus {fmt(e.ECf.floor, 3)} µg/m³ per filter, HIPS Fabs {fmt(100 * e.fAbs.relative, 1)} % plus {fmt(e.fAbs.floor, 3)} Mm⁻¹
     {' '}(IMPROVE reports {fmt(100 * e.ECf.median_reported_relative, 0)} % and {fmt(100 * e.fAbs.median_reported_relative, 0)} %; scored against the reports the pair differences
     have a spread of {fmt(e.ECf.z_robust_sd, 2)} and {fmt(e.fAbs.z_robust_sd, 2)}, so the reports run a little high). On light filters ({e.light.from_ug}–{e.light.to_ug} µg) absorption per EC
     spreads {fmt(100 * e.light.log_spread, 0)} % from filter to filter, of which measurement explains {fmt(100 * e.light.measurement_part, 0)} %: the rest, {fmt(100 * e.light.real_spread, 0)} %, is real,
     and it is as large as the errors. That is why the single-filter fits swing with what is assumed about errors, and why the grouping, which needs no
-    error model, is the published method.</p>
+    error model, is the published method.</Note>
 }
 
 // ------------------------------------------------------------------ 2. what each ceiling does to Addis
@@ -153,7 +153,7 @@ export function AddisAtCeiling({ data, ceil }: { data: Linearise; ceil: Ceil }) 
       subtitle={`Addis published FTIR EC (y) on HIPS BC linearised at each ceiling (x of the fit), Deming with the closure's λ ${data.lambda}, refitted here at every τ∞ from 1.5 to ${X_TOP}: the intercept left (left), and the MAC at which the slope is 1 (right; MAC ÷ slope, the λ convention under which a MAC change is exact). Dots: the ceilings from the chart above. As measured the fit is ${measured ? `${fmt(measured.slope, 2)}x − ${fmt(-measured.intercept, 2)}` : '2.31x − 6.17'}.`}
       provenance={<>{FILE}; Addis filters from <code>hips_linearise/linearise.json</code>.</>}>
       {!c ? <LoadState what="the ceiling checks" error={error} command={CHECKS_COMMAND} /> : <>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'center' }}>
+        <div className="plot-pair">
           <div><ScatterPlot title="Intercept left (µg/m³)" points={marks('intercept')} xLabel="Ceiling τ∞" yLabel="Addis intercept (µg/m³)" xDomain={[1.5, X_TOP]}
             yInclude={[-2, 5]} maxSide={SIDE * 0.8} outside="pin" note={false} under={line('intercept')} /></div>
           <div><ScatterPlot title="MAC for slope 1 (m²/g)" points={marks('mac')} xLabel="Ceiling τ∞" yLabel="MAC for slope 1 (m²/g)" yScale="log" xDomain={[1.5, X_TOP]}

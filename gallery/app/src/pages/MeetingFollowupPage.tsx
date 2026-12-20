@@ -1,6 +1,9 @@
 import { monthBlocks } from '@/lib/regressionCI'
 import { demingLambda } from '@/lib/macMath'
-import { regression } from '@/lib/stats'
+import { BarRows } from '@/components/BarRows'
+import { AnalogStability } from '@/components/AnalogStability'
+import { ComparisonMatrix } from '@/components/ComparisonMatrix'
+import { agreement, regression } from '@/lib/stats'
 import { EstimatorViews, FIT_STYLE, useEstimator, useRegressions, fitsFor } from '@/lib/regressionPrefs'
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as d3 from 'd3'
@@ -203,6 +206,9 @@ function MeetingView({ data, galleryRows, galleryMeta, viewRows, viewMeta, versi
         render: (v, set) => <BaselinePicker value={v} onChange={set} /> }]}>
       <SidebarControls title="For every chart on this page"><PageChoiceControls /></SidebarControls>
       <EstimatorViews>{method => <StartingPoint data={projectMeeting(data, method)} />}</EstimatorViews>
+      <SeasonTransfer data={data} />
+      <AnalogStability />
+      <ComponentFrequency data={data} />
       <EstimatorViews fixed="deming">{() => <RepeatStrip data={data} />}</EstimatorViews>
       <EstimatorViews>{method => <ThreePlots data={projectMeeting(data, method)} />}</EstimatorViews>
       <BaselineCompare data={data} />
@@ -345,7 +351,8 @@ function CohortCoverage({ data, galleryRows }: { data: MeetingData; galleryRows:
   }
   const galleryPairs = gallery.filter(r => typeof r['HIPS BC'] === 'number' && Number.isFinite(r['HIPS BC']) &&
     typeof r['EC (FTIR)'] === 'number' && Number.isFinite(r['EC (FTIR)'])).length
-  return <ChartFrame title="Addis filter coverage" exportable={false}>
+  return <ChartFrame title="Addis filter coverage"
+      subtitle="Compare total filters with filters that have both FTIR and HIPS. Check the sampling windows before comparing counts across sources." exportable={false}>
     <table className="placement">
       <thead><tr><th>Data source</th><th>Filters</th><th>FTIR–HIPS pairs</th><th>Sampling window</th></tr></thead>
       <tbody>
@@ -552,7 +559,7 @@ function BaselineCompare({ data }: { data: MeetingData }) {
   const completeLine = lines.find(l => l.name === 'VIBES baseline (4000–500, completed rank 70)')
   const fullLine = completeLine ?? lines.find((l) => l.name === PREPROCESSING['VIBES-full'])
   const fullCaption = completeLine ? 'Completed · background rank 70' : full.value?.meta.rank_cap == null ? undefined : `Preliminary · background rank cap ${full.value.meta.rank_cap}`
-  const w = Math.max(320, width || 700)
+  const w = Math.max(260, width || 700)
   const sharedWidth = stacked || !fullLine ? w : Math.max(320, Math.min((w - 14) * 0.6, 760))
   const fullWidth = stacked ? w : Math.max(300, Math.min((w - 14) * 0.4, 520))
   return (
@@ -575,30 +582,77 @@ function BaselineCompare({ data }: { data: MeetingData }) {
         <Key items={visibleSeries.map((s2) => ({ label: s2.name, color: s2.color, kind: 'line' as const }))} />
         {lowerBound === 500 && !hidden.has('AIRSpec') && <Note>The spline baseline ends near 1425 cm⁻¹; no spline values are extrapolated below its available range.</Note>}
       </div>
-      <ExplainOnly><Note>Traces are 8-channel (~10 cm⁻¹) means from the gallery's spectral export, for display only. {sid}</Note></ExplainOnly>
+      <Note explain>Traces are 8-channel (~10 cm⁻¹) means from the gallery's spectral export, for display only. {sid}</Note>
     </ChartFrame>
   )
 }
 
 const SPEC_MODES = ['individual filters', 'median + IQR'] as const
-/** pooled Addis in the spectra (seasons keep their own colours) and the IMPROVE median line */
+/** Keep calibration choice and evaluation season independent. The export scores each
+ * frozen fit on every Addis filter, even those outside its selection season. */
+function SeasonTransfer({ data }: { data: MeetingData }) {
+  const { value: method } = usePageChoice('baseline', useBaselineOptions())
+  const [metric, setMetric] = useSearchParam<string>('transfer.metric', 'RMS gap', ['RMS gap', 'R²'])
+  const { groups, seasons } = data
+  const keys = groups.flatMap((_, i) => seasons.map((_, j) => i + '-' + j))
+  const [pair, setPair] = useSearchParam<string>('transfer.pair', keys[seasons.length] ?? keys[0], keys)
+  const [i, j] = pair.split('-').map(Number)
+  const training = groups[i], test = seasons[j]
+  const mac = useMac()
+  const counts = useCountedFilter()
+  const points = useAddisPoints(data)
+  const scores = groups.map(group => seasons.map(season => {
+    const fitId = 'seasonal|' + method + '|locked|' + group
+    const rows = points(fitId, season).map(p => {
+      const x = p.x * FABS10_MAC / mac.mac
+      return { ...p, x, tip: [p.tip[0], p.tip[1], 'HIPS ' + f2(x) + ' · FTIR ' + f2(p.y) + ' µg/m³'] }
+    })
+    return { ...agreement(rows.filter(p => counts(p.id))), rows }
+  }))
+  const gap = metric === 'RMS gap'
+  const selected = scores[i][j]
+  const name = (g: string) => isAllAddis(g) ? 'All Addis' : shortSeason(g)
+  const describe = (row: number, col: number) => name(groups[row]) + ' selection → ' + name(seasons[col]) + ' test'
+  const label = gap ? 'RMS gap (µg/m³) · lower is closer' : 'Squared correlation · higher is stronger'
+  return <ChartFrame id="season-transfer" title="Can a calibration travel between seasons?"
+    source="MeetingFollowupPage.tsx › SeasonTransfer" provenance={data.generated_from}
+    subtitle="Each row uses the 500 IMPROVE analogs selected for that Addis season. Each column tests the saved fit against Addis HIPS on the indicated filters. The gap measures distance to the 1:1 line. Squared Pearson correlation measures association and can be high even when the levels disagree. Spectral bands show the middle half of the two populations."
+    controls={<Segmented label="Compare" value={metric} options={['RMS gap', 'R²']} onChange={setMetric} />}>
+    <p className="experiment-note">Choose a cell to compare predictions and spectra. {methodName(method)} · {mac.label} · HIPS is an optical proxy.</p>
+    <ComparisonMatrix name="season-transfer" rows={groups.map(name)} columns={seasons.map(name)}
+      rowLabel="Picked for" columnLabel="Test season in Addis" active={[i, j]} onPick={(r, c) => setPair(r + '-' + c)}
+      max={gap ? Math.ceil(d3.max(scores.flat(), s => s.rms ?? 0) ?? 0) : 1} legend={label}
+      cell={(r, c) => {
+        const s = scores[r][c]
+        return { value: gap ? s.rms : s.r2, sublabel: 'n = ' + s.n,
+          tip: [describe(r, c), 'RMS gap ' + f2(s.rms) + ' µg/m³', 'R² ' + f2(s.r2) + ' · ' + s.n + ' filters'] }
+      }} />
+    <p className="experiment-note" aria-live="polite"><strong>{describe(i, j)}</strong> · {selected.n} filters · RMS gap {f2(selected.rms)} µg/m³ · R² {f2(selected.r2)}</p>
+    {selected.n ? <div className="experiment-pair">
+      <Crossplot title={name(test) + ' predictions'} points={selected.rows} errorRatio={demingLambda(mac.mac, data.summary.lambda)}
+        xLabel={ecAxis('hips', 'µg/m³', mac.label)} yLabel={ecAxis('ftir', 'µg/m³')} />
+      <SpectraPanel data={data} method={method} group={training} target={test} />
+    </div> : <Empty>No counted prediction pairs for this combination.</Empty>}
+  </ChartFrame>
+}
 
 /**
  * The season's IMPROVE analogs and Addis filters as spectra: every filter, or the
  * median and IQR. The pinned (clicked) filter, and whichever filter is hovered on
  * any chart, is drawn on top in black, so a crossplot point can be read as a spectrum.
  */
-function SpectraPanel({ data, method, group }: { data: MeetingData; method: string; group: string }) {
+function SpectraPanel({ data, method, group, target }: { data: MeetingData; method: string; group: string; target?: string }) {
+  const evaluation = target ?? group
   const hl = useHighlight()
   // the Addis spectra follow Filters → excluded (lib/markedRows; As presented, every one counts)
   const isCounted = useCountedFilter()
-  const [mode, setMode] = useSearchParam<string>('mspec', 'individual filters', SPEC_MODES)
+  const [mode, setMode] = useSearchParam<string>(target ? 'transfer.spectra' : 'mspec', target ? 'median + IQR' : 'individual filters', SPEC_MODES)
   // any count up to the 500 stored analogs; the presets are the usual ones
-  const [topRaw, setTopN] = useSearchParam<string>('mspecn', '100')
-  const topN = clampCount(topRaw, 500, 100)
+  const [topRaw, setTopN] = useSearchParam<string>(target ? 'transfer.n' : 'mspecn', target ? '500' : '100')
+  const topN = target ? '500' : clampCount(topRaw, 500, 100)
   const tr = useTraces(method)
   // one Addis colour per season; the pooled 'All Addis' summary is yellow so it never reads as the grey analogs
-  const col = isAllAddis(group) ? ADDIS_ALL : data.season_colors[group]
+  const col = isAllAddis(evaluation) ? ADDIS_ALL : data.season_colors[evaluation]
 
   // the season's analogs in selection order (rank 1 first), and its Addis filters
   const { improveIds, addisRows, etadOf, addisOut } = useMemo(() => {
@@ -614,13 +668,13 @@ function SpectraPanel({ data, method, group }: { data: MeetingData; method: stri
       const ext = String(d.ExternalFilterId?.[i] ?? '')
       const sid = `etad:${d.MediaId[i]}`
       if (ext) etadOf.set(baseFilterId(ext), sid)
-      if (d.fit_id[i] === fid && inSeasonGroup(String(d.season[i]), group)) {
+      if (d.fit_id[i] === fid && inSeasonGroup(String(d.season[i]), evaluation)) {
         if (!isCounted(addisId(d, i))) { addisOut++; continue }
         addisRows.push({ sid, key: ext ? baseFilterId(ext) : sid, label: `${ext || sid} · ${String(d.date[i]).slice(0, 10)}`, season: String(d.season[i]) })
       }
     }
     return { improveIds, addisRows, etadOf, addisOut }
-  }, [data, method, group, isCounted])
+  }, [data, method, group, evaluation, isCounted])
 
   const toSid = (key: string | null) => (key == null ? null : key.startsWith('improve:') ? key : etadOf.get(key) ?? null)
 
@@ -640,7 +694,7 @@ function SpectraPanel({ data, method, group }: { data: MeetingData; method: stri
   // the export's Addis quantiles cover every Addis filter of the season; with any left out (Filters → excluded) they
   // are taken from the traces of the ones that count, as the analogs' are for fewer than 500
   const qAdd = addisOut && addT.length ? channelQuantiles(addT.map((t) => t.v), [0.1, 0.25, 0.5, 0.75, 0.9])
-    : data.spectra[`${method}|${group}|addis`] as number[][] | undefined
+    : data.spectra[`${method}|${evaluation}|addis`] as number[][] | undefined
   const qwn: number[] = addisOut && addT.length ? Array.from(wn) : data.spectra[`wn|${method}`] ?? data.spectra.wn
   const individual = mode === 'individual filters'
   const series: SpectrumSeries[] = individual
@@ -658,7 +712,7 @@ function SpectraPanel({ data, method, group }: { data: MeetingData; method: stri
     <div style={{ marginTop: 10 }}>
       <div className="frame-controls" style={{ padding: 0 }}>
         <Segmented label="Spectra" value={mode as any} options={SPEC_MODES} optionLabel={(v: string) => v === 'median + IQR' ? 'Median + IQR' : 'Individual filters'} onChange={setMode as any} />
-        <CountPicker label="Most similar" value={topN} max={500} onChange={setTopN} noun="analogs" />
+        {!target && <CountPicker label="Most similar" value={topN} max={500} onChange={setTopN} noun="analogs" />}
       </div>
       {/* grey: dropped from analog selection; hatched: also dropped by the region agreed 1 Oct (similarity only; PLS still sees them) */}
       <SpectrumPlot series={series} bands={bands} window={[d3.max(wn) ?? 4000, lo]} height={286} includeZero
@@ -668,8 +722,8 @@ function SpectraPanel({ data, method, group }: { data: MeetingData; method: stri
       <Key items={[
         { label: individual ? `IMPROVE analogs, ranks 1–${impT.length}` : `IMPROVE analogs, ranks 1–${topN === '500' ? 500 : impT.length}: median, IQR`, color: IMPROVE_GREY, kind: individual ? 'line' : 'bar' },
         ...(individual
-          ? (isAllAddis(group) ? data.seasons : [group]).map((g) => ({ label: `Addis ${g} filters`, color: data.season_colors[g], kind: 'line' as const }))
-          : [{ label: `Addis ${seasonPhrase(group)}: median, IQR`, color: col, kind: 'bar' as const }]),
+          ? (isAllAddis(evaluation) ? data.seasons : [evaluation]).map((g) => ({ label: `Addis ${g} filters`, color: data.season_colors[g], kind: 'line' as const }))
+          : [{ label: `Addis ${seasonPhrase(evaluation)}: median, IQR`, color: col, kind: 'bar' as const }]),
         { label: `pinned filter${pinnedSid ? ` (${hl.pinnedId})` : ': none, click a point or trace'}`, color: INK.text, kind: 'line' },
         { label: 'hovered filter', color: INK.text, kind: 'dash' },
         { label: 'excluded from analog selection only (CO₂, >3600 cm⁻¹)', color: SPECTRAL_REGION.co2.fill, kind: 'bar' },
@@ -681,6 +735,34 @@ function SpectraPanel({ data, method, group }: { data: MeetingData; method: stri
 }
 
 const REPEAT_METRICS = ['slope', 'intercept'] as const
+
+function ComponentFrequency({ data }: { data: MeetingData }) {
+  const { value: method } = usePageChoice('baseline', useBaselineOptions())
+  const [group, setGroup] = useSearchParam<string>('frequency.group', data.groups[0], data.groups)
+  const r = data.repeats
+  const color = data.season_colors[group] ?? INK.accent
+  const draws = r.k.flatMap((k, i) => typeof k === 'number' && r.method[i] === method && r.group[i] === group
+    ? [{ k, repeat: r.repeat[i], target: r.addis_R2[i], source: r.TOR_test_R2[i] }] : [])
+  const frequencies = d3.rollups(draws, v => v.length, d => d.k).sort(([a, n], [b, m]) => m - n || a - b)
+  const top = frequencies.slice(0, 6).map(([k, value]) => ({ key: String(k), label: 'k = ' + k, value, color }))
+  if (frequencies.length > 6) top.push({ key: 'other', label: 'Other k', value: d3.sum(frequencies.slice(6), d => d[1]), color: INK.muted })
+  const points = draws.flatMap(d => typeof d.target === 'number' ? [{
+    x: d.k, y: d.target, color, r: 4, opacity: 0.55, key: String(d.repeat),
+    tip: ['Split ' + d.repeat + ' · k = ' + d.k, 'Addis R² ' + fmt(d.target, 3), 'Held-out TOR R² ' + f2(d.source)],
+  }] : [])
+  return <ChartFrame id="component-frequency" title="Does the most frequent choice transfer well?"
+    source="MeetingFollowupPage.tsx › ComponentFrequency" provenance={data.generated_from}
+    subtitle="Each saved split held out about one fifth of the IMPROVE analogs by site. The remaining sites determined the number of PLS components, k. Bars show the six most frequent choices and pool the rest. Each dot gives one split’s squared correlation with the optical estimate on the same Addis group. This September experiment uses a different split rule from the June study."
+    controls={<SeasonPicker value={group} groups={data.groups} onChange={setGroup} />}>
+    {draws.length ? <>
+      <p className="experiment-note">{methodName(method)} · {draws.length} saved site splits · {frequencies.length} different choices of k. The same Addis filters are used across splits.</p>
+      <div className="experiment-pair">
+        <BarRows rows={top} axis={{ label: 'Splits', ticks: 4, format: v => fmt(v, 0) }} rowHeight={35} format={v => fmt(v, 0)} />
+        {points.length ? <ScatterPlot points={points} xLabel="PLS components (k)" yLabel="Addis R²" maxSide={330} /> : <Empty>No saved target scores.</Empty>}
+      </div>
+    </> : <Empty>No saved choices for this group.</Empty>}
+  </ChartFrame>
+}
 
 function RepeatStrip({ data }: { data: MeetingData }) {
   const methods = useBaselineOptions()
@@ -816,7 +898,7 @@ function ThreePlots({ data: saved }: { data: MeetingData }) {
   const torHips = atMac(improve('tor', 'fabs')), ftirTor = improve('ftir', 'tor'), ftirHips = atMac(improve('ftir', 'fabs'))
   const addis = atMac(addisPts(fitId, season, undefined, perFilter))
   return (
-    <ChartFrame source="gallery/app/src/pages/MeetingFollowupPage.tsx › ThreePlots" title="Three crossplots per season — TOR EC vs HIPS, FTIR vs TOR and FTIR vs HIPS on held-out IMPROVE filters, beside the Addis test set from the same calibration and the spectra"
+    <ChartFrame id="three-crossplots-per-season" source="gallery/app/src/pages/MeetingFollowupPage.tsx › ThreePlots" title="Three crossplots per season — TOR EC vs HIPS, FTIR vs TOR and FTIR vs HIPS on held-out IMPROVE filters, beside the Addis test set from the same calibration and the spectra"
       subtitle="Only IMPROVE filters from sites held out of the calibration set are drawn (cross-validation). 'Seasonal calibration' is one model per season from its 500 analogs; the all-IMPROVE models are Ann's reading of the current model (lot 251, or the frozen full-pool model for the selected analysis version). For the all-IMPROVE models, the IMPROVE panels can show either the season's analogs or every held-out IMPROVE filter."
       controls={<>
         <ModelSeg label="Calibration" value={fam} options={FAMS} onChange={setFam} />
@@ -862,7 +944,7 @@ function ThreePlots({ data: saved }: { data: MeetingData }) {
       </div>
       </PanelGroup>
       </>}
-      {seasonal && choice.rule && <ExplainOnly><Note>Analogs: {choice.rule.note}. Each count and rule is its own PLS fit under the same protocol as the saved calibrations (site-grouped split, k by the protocol's rule), so the top 87 are not the top 500's points filtered down{choice.view ? '. The season table and the spectra below stay on the saved top 500' : ''}. One split at one size is fragile: neighbouring counts can land on a different k.</Note></ExplainOnly>}
+      {seasonal && choice.rule && <Note explain>Analogs: {choice.rule.note}. Each count and rule is its own PLS fit under the same protocol as the saved calibrations (site-grouped split, k by the protocol's rule), so the top 87 are not the top 500's points filtered down{choice.view ? '. The season table and the spectra below stay on the saved top 500' : ''}. One split at one size is fragile: neighbouring counts can land on a different k.</Note>}
       <Key items={[
         ...(colorBy === 'grey' ? [{ label: pooled ? 'every held-out IMPROVE filter' : `IMPROVE analogs of ${isAllAddis(season) ? 'all Addis' : shortSeason(season)}, cross-validation sites`, color: IMPROVE_GREY }] : []),
         ...(isAllAddis(season)
@@ -874,13 +956,13 @@ function ThreePlots({ data: saved }: { data: MeetingData }) {
         {colorBy === 'OP fraction' && <ColorLegend scale={opScale} scheme={opColours.scheme} label="IMPROVE: OP fraction = OPTR / (EC + OPTR)" width={200} />}
         {colorBy === 'OC/EC' && <ColorLegend scale={ocScale} scheme={ocColours.scheme} label="IMPROVE: TOR OC/EC" width={200} format={(v) => fmt(v, 0)} />}
       </Key>
-      {perFilter && <ExplainOnly><Note>Mass per filter = concentration × sampled air volume, filter by filter. IMPROVE samples about 33 m³ per filter, SPARTAN at Addis about 7 m³, so Addis is far less extreme in mass than in concentration: its median HIPS loading is about 9× the IMPROVE median (41× in µg/m³), though still above IMPROVE's 99th percentile. Fit lines are refitted on the converted points with the same error ratio.</Note></ExplainOnly>}
+      {perFilter && <Note explain>Mass per filter = concentration × sampled air volume, filter by filter. IMPROVE samples about 33 m³ per filter, SPARTAN at Addis about 7 m³, so Addis is far less extreme in mass than in concentration: its median HIPS loading is about 9× the IMPROVE median (41× in µg/m³), though still above IMPROVE's 99th percentile. Fit lines are refitted on the converted points with the same error ratio.</Note>}
       <SpectraPanel data={saved} method={method} group={season} />
       <ExplainOnly>
         <AcrossSeasons data={saved} fitPrefix={seasonal ? `seasonal|${method}|locked` : fitId} seasonal={seasonal} />
       </ExplainOnly>
-      {colorBy !== 'grey' && <ExplainOnly><Note>{colorBy === 'OP fraction' ? `OP fraction = OPTR / (EC + OPTR), ${opColours.name}${opColours.reverse ? ' reversed' : ''} 0.1 → 0.8.` : `TOR OC/EC, log ${ocColours.name}${ocColours.reverse ? ' reversed' : ''} 1.5 → 12.`} Grey: missing.</Note></ExplainOnly>}
-      {!choice.view && q('tor_vs_fabs') && <ExplainOnly><Note>TOR EC vs Fabs/10 slope {coef(q('tor_vs_fabs')?.deming_slope)} implies MAC ≈ {f2(q('tor_vs_fabs')?.implied_mac_deming)} m²/g (Deming); median Fabs/EC ratio {f2(q('tor_vs_fabs')?.mac_ratio_median)}, at the {f2(q('tor_vs_fabs')?.mac_percentile_median)}th percentile of the IMPROVE pool.</Note></ExplainOnly>}
+      {colorBy !== 'grey' && <Note explain>{colorBy === 'OP fraction' ? `OP fraction = OPTR / (EC + OPTR), ${opColours.name}${opColours.reverse ? ' reversed' : ''} 0.1 → 0.8.` : `TOR OC/EC, log ${ocColours.name}${ocColours.reverse ? ' reversed' : ''} 1.5 → 12.`} Grey: missing.</Note>}
+      {!choice.view && q('tor_vs_fabs') && <Note explain>TOR EC vs Fabs/10 slope {coef(q('tor_vs_fabs')?.deming_slope)} implies MAC ≈ {f2(q('tor_vs_fabs')?.implied_mac_deming)} m²/g (Deming); median Fabs/EC ratio {f2(q('tor_vs_fabs')?.mac_ratio_median)}, at the {f2(q('tor_vs_fabs')?.mac_percentile_median)}th percentile of the IMPROVE pool.</Note>}
     </ChartFrame>
   )
 }
@@ -900,7 +982,7 @@ function MacEnvelope({ data }: { data: MeetingData }) {
     <ChartFrame source="gallery/app/src/pages/MeetingFollowupPage.tsx › MacEnvelope" title="MAC envelope — where the analogs sit in the IMPROVE TOR-vs-HIPS envelope (Fabs / TOR EC)"
       subtitle="Ann: does TOR EC vs Fabs give a MAC near 10 for the analogs, or do these samples sit at the low-EC end of the envelope?"
       >
-      <SweepPlot height={320} minWidth={560} xScale="log" xDomain={[edges[0], edges[edges.length - 1]]} yDomain={[0, ymax * 1.1]}
+      <SweepPlot height={320} xScale="log" xDomain={[edges[0], edges[edges.length - 1]]} yDomain={[0, ymax * 1.1]}
         xLabel="Fabs / TOR EC (m²/g)" yLabel="Share of filters" yFormat={f2} xMarkers={[{ at: 10, label: 'MAC 10' }]}
         series={series.map((s) => ({ id: s.key, label: s.label, color: s.color, curve: 'monotone' as const, marks: false, interval: 'none' as const, width: s.key === 'pool' ? 3 : 2,
           points: dens(hst[s.key] ?? []).map((v, i) => ({ x: Math.sqrt(edges[i] * edges[i + 1]), y: v })) }))}>
@@ -908,7 +990,7 @@ function MacEnvelope({ data }: { data: MeetingData }) {
         {({ x, ih }) => series.map((s) => s.med != null && <line key={s.key} x1={(x as d3.ScaleLogarithmic<number, number>)(s.med)} x2={(x as d3.ScaleLogarithmic<number, number>)(s.med)} y1={ih} y2={ih - 12} stroke={s.color} strokeWidth={3} />)}
       </SweepPlot>
       <Key items={series.map((s) => ({ label: `${s.label} · median ${f2(s.med)}`, color: s.color, kind: 'line' as const }))} />
-      <ExplainOnly><Note>Filters with TOR EC ≤ 0.02 µg/m³ are excluded (ratio unstable). A higher ratio means TOR EC is low for its absorption. Ticks on the axis mark each population's median.</Note></ExplainOnly>
+      <Note explain>Filters with TOR EC ≤ 0.02 µg/m³ are excluded (ratio unstable). A higher ratio means TOR EC is low for its absorption. Ticks on the axis mark each population's median.</Note>
     </ChartFrame>
   )
 }
@@ -1031,7 +1113,7 @@ function StartingPoint({ data }: { data: MeetingData }) {
         <SeasonCrossplot data={data} fitId={fitId} title="Addis, current SPARTAN calibration" />
         <ExplainOnly><SeasonTable data={data} rows={[{ label: 'Current SPARTAN calibration', fitId }]} /></ExplainOnly>
       </Grid>
-      <ExplainOnly><Note>Deming with λ* {f2(data.summary.lambda)}. {showCI && 'Ranges are 95% month-block bootstrap intervals where available.'} Only the Addis filters with a deployed SPARTAN value are drawn, so n is smaller than elsewhere on this page.</Note></ExplainOnly>
+      <Note explain>Deming with λ* {f2(data.summary.lambda)}. {showCI && 'Ranges are 95% month-block bootstrap intervals where available.'} Only the Addis filters with a deployed SPARTAN value are drawn, so n is smaller than elsewhere on this page.</Note>
     </ChartFrame>
   )
 }
@@ -1053,7 +1135,7 @@ function Seasonality({ data }: { data: MeetingData }) {
         <SeasonCrossplot data={data} fitId={fitId} title="Addis, all-IMPROVE model, coloured by season" />
         <ExplainOnly><SeasonTable data={data} rows={[{ label: 'All-IMPROVE model', fitId }, { label: 'Own-season calibration', fitId: `stitched|${method}|season calibrations` }]} /></ExplainOnly>
       </Grid>
-      <ExplainOnly><Note>{fitName} line: all Addis; season-coloured lines: {fitName} fit within each season (λ* {f2(data.summary.lambda)}). {showCI && 'Bands are pointwise 95% month-block bootstrap intervals where available.'}</Note></ExplainOnly>
+      <Note explain>{fitName} line: all Addis; season-coloured lines: {fitName} fit within each season (λ* {f2(data.summary.lambda)}). {showCI && 'Bands are pointwise 95% month-block bootstrap intervals where available.'}</Note>
     </ChartFrame>
   )
 }
@@ -1166,7 +1248,7 @@ function SlopeInterceptMap({ data }: { data: MeetingData }) {
       </>}>
       <div>
         <ScatterPlot points={marks} xClip={[0.005, 0.995]} xInclude={[0, 1.5]} yClip={[0.005, 0.995]} yInclude={[-1, 1]} refX={[1]} refY={[0]}
-          maxSide={560} minSide={300} margin={m} labelX={-46} xTicks={6} yTicks={6} note={false}
+          maxSide={560} minSide={180} margin={m} labelX={-46} note={false}
           xLabel="Test set Deming slope" yLabel="Test set Deming intercept (µg/m³)"
           under={({ x, y }) => {
             const [x0, x1] = x.domain(), [y0, y1] = y.domain()
@@ -1190,7 +1272,7 @@ function SlopeInterceptMap({ data }: { data: MeetingData }) {
           { label: 'target box: slope 0.8–1.2, |intercept| < 1', color: INK.good, kind: 'faded' as const },
         ]} />
       </div>
-      <ExplainOnly><Note>Points beyond the axes are pinned to the edge. A season calibration read out on its own season spans a narrow Fabs range, so its slope and intercept are not comparable one-to-one with the all-Addis readouts; the stitched star is the like-for-like comparison.</Note></ExplainOnly>
+      <Note explain>Points beyond the axes are pinned to the edge. A season calibration read out on its own season spans a narrow Fabs range, so its slope and intercept are not comparable one-to-one with the all-Addis readouts; the stitched star is the like-for-like comparison.</Note>
       <FixedSetNote subject="the cloud of grid and split points (not the ■ and ✕, which follow the setting)" what="the run's saved readouts on all its Addis filters" />
     </ChartFrame>
   )
@@ -1242,7 +1324,7 @@ function Combined({ data }: { data: MeetingData }) {
           { label: 'agreement (slope 1, intercept 0)', color: INK.axis, kind: 'line' as const },
         ]} />
       </div>
-      <ExplainOnly><Note>{showCI ? 'Bars: saved 95% month-block bootstrap intervals; missing intervals are not drawn.' : 'Fit uncertainty hidden; enable it in the sidebar to show saved intervals.'} VIP/Euclidean analogs exist only in spline-baselined space (the explorer's corrected-space ranking). Combined set: union of the three seasonal top-500 lists.</Note></ExplainOnly>
+      <Note explain>{showCI ? 'Bars: saved 95% month-block bootstrap intervals; missing intervals are not drawn.' : 'Fit uncertainty hidden; enable it in the sidebar to show saved intervals.'} VIP/Euclidean analogs exist only in spline-baselined space (the explorer's corrected-space ranking). Combined set: union of the three seasonal top-500 lists.</Note>
     </ChartFrame>
   )
 }
@@ -1312,7 +1394,7 @@ function GridStep({ data }: { data: MeetingData }) {
           label: metric === 'intercept' ? `Test set (Addis) Deming intercept (µg/m³, ${READOUT_LABEL[readout] ?? readout})` : metric === 'slope' ? `Test set (Addis) Deming slope (${READOUT_LABEL[readout] ?? readout})` : 'IMPROVE cross-validation R² (calibration set)',
           note: metric === 'intercept' ? 'white = 0' : metric === 'slope' ? 'white = 1' : undefined }} />
       {(data.grid_summary ?? []).map((gs) => <ExplainOnly key={gs.method}><Note>{methodName(gs.method)}, site-grouped cross-validation: {gs.passing} fits pass IMPROVE cross-validation R² ≥ 0.85; their all-Addis test set slopes span {coef(gs.slope_min)}–{coef(gs.slope_max)} and intercepts {coefSigned(gs.intercept_min)} to {coefSigned(gs.intercept_max)}; {gs.balanced} reach slope 0.8–1.2 with |intercept| &lt; 1.</Note></ExplainOnly>)}
-      <ExplainOnly><Note>Colour scale: {metric === 'intercept' ? 'blue = negative intercept, red = positive, white = 0 (µg/m³, clamped at ±2.5)' : metric === 'slope' ? 'blue = slope below 1, white = 1, red = above (clamped 0–2)' : 'white 0.5 → dark blue 1.0'}. Single-cohort categories (entire pool, smoke 906) sit in one column.</Note></ExplainOnly>
+      <Note explain>Colour scale: {metric === 'intercept' ? 'blue = negative intercept, red = positive, white = 0 (µg/m³, clamped at ±2.5)' : metric === 'slope' ? 'blue = slope below 1, white = 1, red = above (clamped 0–2)' : 'white 0.5 → dark blue 1.0'}. Single-cohort categories (entire pool, smoke 906) sit in one column.</Note>
     </ChartFrame>
   )
 }

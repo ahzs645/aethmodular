@@ -1,7 +1,9 @@
+import { colourGroups } from '@/lib/siteColours'
+import type { FilterRow, MetaFile } from '@/lib/types'
 import { useMemo, type ReactNode } from 'react'
 import { useExport } from '@/lib/data'
 import { FONT, INK } from '@/lib/theme'
-import { cellsFromRose8, cellsFromSparse, ringLabelBearing, type WindCell } from '@/lib/windRose'
+import { cellsFromRose8, cellsFromSparse, ringLabelBearing, type WindCell, type FilterWind } from '@/lib/windRose'
 import type { RoseFile, WeatherSource } from '@/lib/weather'
 
 /**
@@ -104,4 +106,17 @@ export function useWindHours(source: WeatherSource): { wind: WindHours | null; f
     return { sectors: coarse.data.sectors, speedEdges: null, calm: coarse.data.calm, of: (id) => (table[id] ? cellsFromRose8(table[id]) : null) }
   }, [fine.data, fine.loading, coarse.data, source])
   return { wind, fine: !!fine.data, loading: fine.loading || (!fine.data && coarse.loading) }
+}
+
+/** Match a filter's measurement to wind in its sampling window, in the same order on both charts. */
+export function windGroups(wind: WindHours, rows: FilterRow[], field: string, split: 'Site' | 'Season', site: string | undefined, meta: MetaFile) {
+  const usable = rows.filter(r => Number.isFinite(r[field]) && (split === 'Site' || !site || r.site === site))
+  const groups = colourGroups(usable, split === 'Site' ? 'site' : 'season', meta)
+  return groups.map(([name, color, rs]) => {
+    const filters: FilterWind[] = rs.flatMap(r => {
+      const hours = wind.of(r.id)
+      return hours ? [{ id: r.id, value: r[field] as number, ...hours }] : []
+    })
+    return { name, color, filters }
+  }).filter(g => g.filters.length > 0).sort((a, b) => b.filters.length - a.filters.length)
 }

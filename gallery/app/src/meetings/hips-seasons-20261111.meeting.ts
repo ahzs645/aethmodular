@@ -1,3 +1,4 @@
+import { hipsSummary } from './hipsNotes'
 import type { MeetingSpec } from './types'
 
 // "HIPS and seasons": should the HIPS correction be applied per site, per season or per filter, and do the season
@@ -7,6 +8,7 @@ import type { MeetingSpec } from './types'
 const CURVE = 'The ceiling is IMPROVE\'s, 2.26 [1.82, 2.70], measured against thermal EC. SPARTAN has no thermal EC to check it on its own filters.'
 const REFERENCE = 'The checks use FTIR EC, which is FTIR-derived and not thermal EC, so they cannot separate HIPS from FTIR EC. No aethalometer data are used.'
 const CLIMATE = 'Climate: ERA5 monthly normals for 1991–2020 (Copernicus Climate Change Service, via Open-Meteo, CC BY 4.0). A reanalysis on a grid; least reliable for rain in mountains and on coasts. Calendars are fixed month bins from agencies and papers (docs/site-seasonality-network.md).'
+const climateNote = { noteAlways: true, noteSummary: 'ERA5 normals, 1991–2020. Mountain and coastal rain estimates are less reliable.', note: CLIMATE }
 
 export default {
   id: 'hips-seasons-20261111',
@@ -28,7 +30,7 @@ export default {
           xLabel: 'how far the group\'s factor is from the filter\'s own (median filter)',
           title: 'One factor for a group against each filter\'s own: finer groups help, but a season is still wrong by about as much as the ceiling is uncertain',
           subtitle: 'Each filter\'s correction factor is compared with the factor of its group\'s median filter. The last bar is the uncertainty of the per-filter factor itself, from the ceiling\'s interval.',
-          noteAlways: true, note: CURVE,
+          noteAlways: true, noteSummary: hipsSummary.curve, note: CURVE,
         },
         {
           kind: 'table', id: 'hs-levels-table', table: 'levels', title: 'The same, with the worst tenth of filters and the share missed by more than a tenth',
@@ -46,7 +48,7 @@ export default {
           columns: [{ key: 'site', label: 'Site' }, { key: 'median_tau', label: 'Optical depth', format: 'f2' }, { key: 'One per site', label: 'One per site', format: 'pct' },
             { key: 'One per site and season', label: 'per site and season', format: 'pct' }, { key: 'One per site and month', label: 'per site and month', format: 'pct' },
             { key: 'The ceiling\'s own uncertainty, per filter', label: 'Ceiling\'s uncertainty', format: 'pct' }],
-          subtitle: 'Median filter at each site.',
+          subtitle: 'Each row summarises the median filter at a site. Compare the percentage differences for the grouped factors with the uncertainty in the per-filter ceiling.',
         },
       ],
     },
@@ -60,7 +62,7 @@ export default {
           title: 'The check pooled and within seasons: Addis fails pooled but holds within seasons',
           subtitle: 'b in linearised HIPS ∝ (FTIR EC)^b with weighed PM2.5 as the instrument; it should include 1. "Within seasons" takes out each season\'s own level first. Bars: 95 % bootstrap. Heaviest sites first.',
           panels: [{ value: 'value', label: 'Response exponent after correcting', reference: 1, lo: 'lo', hi: 'hi' }], labelWidth: 220,
-          noteAlways: true, note: REFERENCE,
+          noteAlways: true, noteSummary: hipsSummary.reference, note: REFERENCE,
         },
         {
           kind: 'table', id: 'hs-within-table', table: 'within', title: 'Each site\'s reading, and how far HIPS per unit FTIR EC differs between its seasons',
@@ -69,7 +71,7 @@ export default {
             { key: 'season_spread_reported', label: 'Highest ÷ lowest season, reported', format: 'f2' }, { key: 'season_spread_linearised', label: 'linearised', format: 'f2' },
             { key: 'highest_season', label: 'Highest' }, { key: 'lowest_season', label: 'Lowest' }, { key: 'seasons_failing', label: 'Seasons that fail' }, { key: 'reading', label: 'Reading' }],
           subtitle: 'Highest ÷ lowest: the ratio of the season medians of Fabs ÷ FTIR EC. Seasons with at least 15 tested filters.',
-          noteAlways: true, note: REFERENCE,
+          noteAlways: true, noteSummary: hipsSummary.reference, note: REFERENCE,
         },
         {
           kind: 'table', id: 'hs-site-seasons', table: 'site_seasons', choose: [{ column: 'site', label: 'Site', default: 'Addis Ababa, Ethiopia' }],
@@ -79,7 +81,7 @@ export default {
             { key: 'fabs_per_ec', label: 'Fabs ÷ FTIR EC, reported', format: 'f2' }, { key: 'fabs_per_ec_linearised', label: 'linearised', format: 'f2' },
             { key: 'exponent_after', label: 'Exponent after', format: 'f2' }, { key: 'after_lo', label: 'low', format: 'f2' }, { key: 'after_hi', label: 'high', format: 'f2' }, { key: 'verdict', label: 'Verdict' }],
           subtitle: 'Choose a site. A season needs 30 filters with FTIR EC and PM2.5 for its own verdict.',
-          noteAlways: true, note: CURVE + ' ' + REFERENCE,
+          noteAlways: true, noteSummary: hipsSummary.both, note: CURVE + ' ' + REFERENCE,
         },
       ],
     },
@@ -94,21 +96,21 @@ export default {
           columns: [{ key: 'site', label: 'Site' }, { key: 'bins', label: 'Seasons in use' }, { key: 'confidence', label: 'Source' }, { key: 'rain', label: 'Rain', format: 'f2' },
             { key: 'temperature', label: 'Temperature', format: 'f2' }, { key: 'together', label: 'Together', format: 'f2' }, { key: 'best_possible', label: 'Best possible', format: 'f2' },
             { key: 'headroom', label: 'Gap', format: 'f2' }, { key: 'checked', label: 'Wet and dry names' }, { key: 'temperature_checked', label: 'Cold and warm names' }, { key: 'would_move', label: 'Months the best split would move' }],
-          noteAlways: true, note: CLIMATE,
+          ...climateNote,
         },
         {
           kind: 'table', id: 'hs-alternatives', table: 'alternatives', title: 'Sites with two calendars on file: December in winter fits better at the Indian sites; Addis\'s calendar in use is the best',
           columns: [{ key: 'site', label: 'Site' }, { key: 'calendar', label: 'Calendar' }, { key: 'in_use', label: 'In use' }, { key: 'bins', label: 'Seasons' },
             { key: 'rain', label: 'Rain', format: 'f2' }, { key: 'temperature', label: 'Temperature', format: 'f2' }, { key: 'together', label: 'Together', format: 'f2' },
             { key: 'best_possible', label: 'Best possible', format: 'f2' }],
-          noteAlways: true, note: CLIMATE,
+          ...climateNote,
         },
         {
           kind: 'sweep', id: 'hs-climate', table: 'climate', x: 'month', y: 'value', xLabel: 'calendar month', yLabel: 'monthly normal',
           choose: [{ column: 'site', label: 'Site', default: 'Addis Ababa, Ethiopia' }, { column: 'variable', label: 'Show', default: 'Rain (mm/day)' }],
           title: 'The climate the calendars are scored against: one site\'s year',
           subtitle: 'Monthly normal, 1991–2020. Choose a site, and rain or temperature.',
-          noteAlways: true, note: CLIMATE,
+          ...climateNote,
         },
         {
           kind: 'table', id: 'hs-consistency', table: 'consistency', title: 'The calendars in the Python code and in the gallery are the same',
@@ -126,7 +128,7 @@ export default {
           columns: [{ key: 'site', label: 'Site' }, { key: 'hips_cycle_range', label: 'Best to worst month', format: 'pct' }, { key: 'hips_cycle_between_seasons', label: 'Carried by the seasons', format: 'pct' },
             { key: 'hips_follows_rain', label: 'Follows rain', format: 'f2' }, { key: 'hips_follows_temperature', label: 'Follows temperature', format: 'f2' }, { key: 'bins', label: 'Seasons in use' }],
           subtitle: 'Follows: rank correlation across calendar months between the median expected under-read and the 1991–2020 normal. Negative with rain: darker filters in drier months.',
-          noteAlways: true, note: CURVE + ' ' + CLIMATE,
+          noteAlways: true, noteSummary: 'IMPROVE ceiling 2.26. ERA5 rain estimates are less reliable in mountains and on coasts.', note: CURVE + ' ' + CLIMATE,
         },
       ],
     },
@@ -137,7 +139,7 @@ export default {
         {
           kind: 'table', id: 'hs-actions', table: 'actions', title: 'Correct per filter, check per season, keep the calendars and score them',
           columns: [{ key: 'action', label: 'Action' }, { key: 'status', label: 'Status' }, { key: 'why', label: 'Why' }],
-          noteAlways: true, note: CURVE + ' ' + REFERENCE,
+          noteAlways: true, noteSummary: hipsSummary.both, note: CURVE + ' ' + REFERENCE,
         },
       ],
     },

@@ -7,7 +7,8 @@ import { setChartBuilderEnabled } from '@/lib/chartBuilderPrefs'
 const GraphicWalkerWorkspace = lazy(() => import('@/components/chartBuilder/GraphicWalkerWorkspace'))
 
 export function ChartBuilderPage({ rows, meta, enabled }: { rows: FilterRow[]; meta: MetaFile; enabled: boolean }) {
-  return <ChartFrame title="Chart builder" exportable={false} id="chart-builder">
+  return <ChartFrame title="Chart builder" exportable={false} id="chart-builder"
+      subtitle="Choose a measure for each axis and use colour to group by site or season. Check the aggregation setting to distinguish individual filters from group summaries.">
     <div className="chart-builder-intro">
       <p>{enabled && <><strong>{rows.length.toLocaleString()} filters</strong> · </>}Drag measures onto the axes; add site or season to create facets.</p>
       <details className="chart-builder-help"><summary>How to build and keep a chart</summary>

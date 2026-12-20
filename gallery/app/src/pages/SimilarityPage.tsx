@@ -310,7 +310,7 @@ function GroupRanking({ meta, ranked, target, selfR, compare, onCompare, onTarge
                 marks: [[{ mid: r.r, color: groupColor(meta, r.g, INK.accent), r: 4.5 }]] }
             }) }]} />
         )}
-        <ExplainOnly><Note>{ranked.length} groups pass these filters, of which the top {rows.length} are shown. † marks an outer test site. Small groups score noisily, so raise "Min filters" before reading much into the top rows.</Note></ExplainOnly>
+        <Note explain>{ranked.length} groups pass these filters, of which the top {rows.length} are shown. † marks an outer test site. Small groups score noisily, so raise "Min filters" before reading much into the top rows.</Note>
         {compare != null && (
           <p style={{ fontSize: 13, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
             Overlaying <strong style={{ color: groupColor(meta, compare, INK.accent) }}>{groupLabel(meta, compare)}</strong> below.
@@ -396,7 +396,7 @@ function TopComposition({ meta, rows, available, targetLabel }: { meta: Similari
     >
       {total === 0 ? <LoadState /> : <BarRows rows={bars} rowHeight={18} barHeight={14} axis={false} maxLabelWidth={150} />}
       <Legend {...lg.props} items={[...seasonsSeen.entries()].map(([label, color]) => ({ label, color, shape: 'square' as const }))} />
-      {total > 0 && <ExplainOnly><Note>{total} filters from {bySite.length} sites{rest ? `, of which ${bySite.length - 20} smaller contributors (${rest} filters) are not drawn` : ''}. The top 5 sites supply {Math.round(top5 * 100)}%, and the effective number of sites (1/Σp²) is {fmt(effective, 1)}: a lower number means the list is more concentrated. † marks an outer test site.</Note></ExplainOnly>}
+      {total > 0 && <Note explain>{total} filters from {bySite.length} sites{rest ? `, of which ${bySite.length - 20} smaller contributors (${rest} filters) are not drawn` : ''}. The top 5 sites supply {Math.round(top5 * 100)}%, and the effective number of sites (1/Σp²) is {fmt(effective, 1)}: a lower number means the list is more concentrated. † marks an outer test site.</Note>}
       {available < meta.top_k && <Note>Outer test sites are hidden, so {available} of the {meta.top_k} stored most-similar filters remain.</Note>}
     </ChartFrame>
   )

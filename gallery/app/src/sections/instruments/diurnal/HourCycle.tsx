@@ -89,7 +89,7 @@ export function HourPlot({ series, yLabel, offset, shade = [], height = 260, wid
   const [h0, h1] = hours ?? hourDomain(series, shade)
   return <SweepPlot series={series} xScale="linear" xDomain={[h0, h1]} xLabel={`Hour of day (local standard time, ${utcLabel(offset)})`} yLabel={yLabel}
     xFormat={(v) => hourLabel(+v)} yFormat={(v) => fmt(v, digits)} height={height} width={width} title={title} include={include} yMarkers={yMarkers}
-    minWidth={width != null ? undefined : 300}
+    minWidth={width != null ? undefined : 260}
     background={({ x, ih }) => hourSpans(shade).map(([a, b]) => {
       const sx = x as (v: number) => number, x0 = sx(Math.max(h0, a - 0.5)), x1 = sx(Math.min(h1, b + 0.5))
       return <rect key={a} x={x0} width={x1 - x0} y={0} height={ih} fill={INK.shadeWarm} fillOpacity={0.85} />

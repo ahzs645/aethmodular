@@ -1,3 +1,4 @@
+import { hipsSummary } from './hipsNotes'
 import type { MeetingSpec } from './types'
 
 // "HIPS across the network": the 10 Nov linearisation applied to every SPARTAN filter. Which sites, months and filters
@@ -27,7 +28,7 @@ export default {
           xLabel: 'share of the absorption HIPS does not report (median filter)',
           title: 'Addis Ababa loses the most, 42 %; Delhi 21 %; thirteen sites under a tenth',
           subtitle: 'Each site\'s median filter: HIPS optical depth ÷ ceiling. Colour is the band the median falls in.',
-          noteAlways: true, note: CURVE,
+          noteAlways: true, noteSummary: hipsSummary.curve, note: CURVE,
         },
         {
           kind: 'table', id: 'h1111-sites-table', table: 'sites', title: 'Every site: the air, the volume, the optical depth and the share of filters past each mark',
@@ -52,7 +53,7 @@ export default {
           xLabel: 'sampled volume, site median (m³)', yLabel: 'absorption in the air, linearised (Mm⁻¹)',
           title: 'Addis, Delhi and Jaipur have the heaviest air; only Addis draws the full 7.2 m³ through the filter',
           subtitle: 'One point per site. Up is heavier air, right is more air through the filter; the two multiply into the filter\'s optical depth.',
-          noteAlways: true, note: CURVE,
+          noteAlways: true, noteSummary: hipsSummary.curve, note: CURVE,
         },
         {
           kind: 'table', id: 'h1111-replay', table: 'replay', title: 'The same air at each of SPARTAN\'s three volumes: Addis would lose 27 % at 3.6 m³ and 15 % at 1.8 m³',
@@ -66,7 +67,7 @@ export default {
           xLabel: 'sampling date (22 = 2022)', yLabel: 'expected under-read',
           title: 'Every filter through time, coloured by sampled volume: Delhi\'s volume was cut twice, Addis\'s never',
           subtitle: 'One point per filter at the chosen site. Lines at a fifth and three tenths. Try Addis Ababa (one volume throughout), Jaipur and Dhaka.',
-          noteAlways: true, note: 'Delhi\'s 2022–23 filters at 7 m³ read low on HIPS and on FTIR EC alike, so they do not separate the two instruments. ' + CURVE,
+          noteAlways: true, noteSummary: 'Both instruments read low on the 2022–23 Delhi filters.', note: 'Delhi\'s 2022–23 filters at 7 m³ read low on HIPS and on FTIR EC alike, so they do not separate the two instruments. ' + CURVE,
         },
         {
           kind: 'table', id: 'h1111-matched', table: 'matched', title: 'Delhi, same months at two volumes: more absorption per unit PM2.5 at the lower volume, as the curve predicts',
@@ -95,13 +96,13 @@ export default {
           format: 'pct', valueLabel: 'expected under-read (median filter of the month)', cell: [46, 22],
           title: 'Expected under-read by site and calendar month: Addis is above a third all year',
           subtitle: 'Median filter of each calendar month, all years together; months with fewer than four filters are blank. Sites in order of their overall median.',
-          noteAlways: true, note: 'Months mix years and, at Delhi, Jaipur, Dhaka and Bujumbura, different sampled volumes. ' + CURVE,
+          noteAlways: true, noteSummary: 'Months combine years and, at four sites, different sampling volumes.', note: 'Months mix years and, at Delhi, Jaipur, Dhaka and Bujumbura, different sampled volumes. ' + CURVE,
         },
         {
           kind: 'table', id: 'h1111-swing', table: 'swing', title: 'How far each site swings between its best and worst month',
           columns: [{ key: 'site', label: 'Site' }, { key: 'best_month', label: 'Best month' }, { key: 'lowest', label: 'Under-read', format: 'pct' },
             { key: 'worst_month', label: 'Worst month' }, { key: 'highest', label: 'Under-read', format: 'pct' }, { key: 'swing', label: 'Swing', format: 'pct' }],
-          subtitle: 'Sites with at least six months on file.',
+          subtitle: 'Each site has at least six months on file. Compare the under-read in its best and worst months. The swing is the difference between them.',
         },
       ],
     },
@@ -122,7 +123,7 @@ export default {
             { key: 'filters', label: 'Filters', format: 'int' }, { key: 'share_of_network', label: 'Share', format: 'pct' }, { key: 'factor', label: 'Factor', format: 'f2' },
             { key: 'plus_minus', label: '±', format: 'pct' }, { key: 'by_period', label: 'by period', format: 'pct' },
             { key: 'beyond_improve', label: 'Darker than IMPROVE\'s range', format: 'pct' }, { key: 'mostly', label: 'Mostly' }],
-          noteAlways: true, note: CURVE,
+          noteAlways: true, noteSummary: hipsSummary.curve, note: CURVE,
         },
         {
           kind: 'heatmap', id: 'h1111-bands-site', table: 'bands_by_site', row: 'site', column: 'band', value: 'share', ramp: 'sequential', domain: [0, 1], format: 'pct',
@@ -149,7 +150,7 @@ export default {
           subtitle: 'b in HIPS ∝ (FTIR EC)^b, with weighed PM2.5 as the instrument; 1 is proportional. Predicted: reported against linearised HIPS, same instrument, so volume changes are allowed for. Bars: 95 % bootstrap over filters (observed), the ceiling\'s interval (predicted). Heaviest sites first.',
           panels: [{ value: 'value', label: 'Response exponent', reference: 1, lo: 'lo', hi: 'hi' }],
           labelWidth: 220,
-          noteAlways: true, note: 'An exponent against FTIR EC cannot separate a bend in HIPS from one in FTIR EC, and PM2.5 is a weak instrument where EC is a small or unsteady share of it (dust and sulfate sites). ' + OPTICAL,
+          noteAlways: true, noteSummary: 'FTIR EC alone cannot identify which instrument bends. PM₂.₅ can be a weak instrument.', note: 'An exponent against FTIR EC cannot separate a bend in HIPS from one in FTIR EC, and PM2.5 is a weak instrument where EC is a small or unsteady share of it (dust and sulfate sites). ' + OPTICAL,
         },
         {
           kind: 'scatter', id: 'h1111-agreement', table: 'told', x: 'predicted', y: 'observed', color: 'reading', idColumn: 'site', tipColumns: ['site', 'n', 'median_tau', 'lo', 'hi'],
@@ -178,7 +179,7 @@ export default {
         {
           kind: 'table', id: 'h1111-options', table: 'options', title: 'Six ways to handle it, and where each stands on the evidence above',
           columns: [{ key: 'option', label: 'Option' }, { key: 'what', label: 'What it means' }, { key: 'for', label: 'For' }, { key: 'against', label: 'Against' }, { key: 'verdict', label: 'Where it stands' }],
-          noteAlways: true, note: CURVE + ' ' + OPTICAL,
+          noteAlways: true, noteSummary: 'IMPROVE ceiling 2.26. SPARTAN lacks thermal EC for validation.', note: CURVE + ' ' + OPTICAL,
         },
       ],
     },

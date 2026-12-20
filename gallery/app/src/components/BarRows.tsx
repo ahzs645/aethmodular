@@ -5,7 +5,7 @@ import { Marker, RefLine } from '@/components/RefLines'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip, type TipBody } from '@/hooks/useTooltip'
 import { useTheme } from '@/lib/colorTheme'
-import { textWidth } from '@/lib/fitLabel'
+import { labelGutter, textWidth } from '@/lib/fitLabel'
 import { fmt } from '@/lib/format'
 import { rowTops } from '@/lib/heatMatrix'
 import { FONT, INK, inkOn } from '@/lib/theme'
@@ -45,6 +45,7 @@ export interface BarRow {
 
 export interface BarRowsProps {
   rows: BarRow[]
+  heading?: string
   /** the value axis; default from zero to the largest value (and the smallest, when negative), rounded */
   domain?: [number, number]
   /** or only its top */
@@ -124,10 +125,10 @@ export function BarRows(p: BarRowsProps) {
   }, [rows, p.domain, p.max, p.marker])
   // room past the axis end for half its last tick label (centred on the end), when no value labels take it
   const endW = p.axis === false ? 0 : textWidth((p.axis?.format ?? fmtV)(domain[1]), 11) / 2 + 2
-  const pw = Math.max(negativeW ? 96 : 120, width - labelW - Math.max(tailW, endW) - 8)
+  const pw = Math.max(84, width - labelW - Math.max(tailW, endW) - 8)
   const x = useMemo(() => { const s = d3.scaleLinear().domain(domain).range([0, pw]); return p.domain ? s : s.nice() }, [domain, pw, p.domain])
 
-  const headH = p.groupLabels ? 22 : 0
+  const headH = p.groupLabels || p.heading ? 22 : 0
   const { tops, height: rowsH } = rowTops(rows.map((r) => r.group), rowH, p.groupLabels ? headH : p.groupGap ?? 8)
   const groupStarts = rows.flatMap((r, i) => i === 0 || r.group !== rows[i - 1].group ? [i] : [])
   const axisH = p.axis === false ? 4 : p.axis?.label ? 38 : 22
@@ -145,6 +146,7 @@ export function BarRows(p: BarRowsProps) {
   return (
     <div ref={ref} className="chart-wrap">
       <svg width={labelW + pw + tailW} height={h} fontFamily={FONT.family}>
+        {p.heading && <text x={labelW} y={14} fontSize={11} fontWeight={600} fill={INK.text}>{p.heading}</text>}
         {p.groupLabels && groupStarts.map(i => rows[i].group &&
           <text key={rows[i].key} x={0} y={tops[i] + headH - 8} fontSize={11} fontWeight={700} fill={INK.text}>{rows[i].group}</text>)}
         <g transform={`translate(0,${headH})`}>
@@ -196,4 +198,38 @@ export function BarRows(p: BarRowsProps) {
       {tip.node}
     </div>
   )
+}
+
+/** Aligned comparisons of positive measures with different scales. At phone
+ * widths group the measures under each site, retaining their independent scales
+ * and printed units. Optional extensions show a fraction beyond the reference. */
+export function MetricBarRows<T>({ rows, columns, describe }: {
+  rows: T[]
+  columns: { label: string; max: number; value: (row: T) => number | null; format: (v: number) => string
+    color: string; beyond?: (row: T) => number }[]
+  describe: (row: T) => Pick<BarRow, 'key' | 'label' | 'tip' | 'labelColor'>
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const { width } = useDimensions(ref)
+  const labels = rows.map(describe)
+  const gutter = labelGutter(labels.map(r => r.label), { size: 11, weight: 650, max: 162, pad: 8 })
+  const stacked = width < gutter + 200 * columns.length
+  const cell = (r: T, i: number, c: typeof columns[number]): BarRow => {
+    const v = c.value(r), f = v === null ? 0 : Math.min(1, Math.max(0, v / c.max))
+    const row = labels[i], extension = c.beyond?.(r) ?? 0
+    return { ...row, key: row.key + '/' + c.label, label: stacked ? c.label : row.label,
+      group: stacked ? row.label : undefined, valueLabel: v == null ? '—' : c.format(v),
+      labelWeight: row.labelColor ? 650 : 400, segments: [
+        { key: 'value', value: f, color: row.labelColor ?? c.color, opacity: 0.75 },
+        { key: 'track', value: 1 - f, color: INK.empty },
+        { key: 'beyond', value: extension > 0 ? Math.max(0.016, extension * 0.2) : 0, color: INK.text, opacity: 0.55 },
+      ] }
+  }
+  const common: Omit<BarRowsProps, 'rows'> = { axis: false, domain: [0, 1.2], rowHeight: 20, barHeight: 8, labelSize: 11 }
+  return <div ref={ref} style={{ display: 'grid', gridTemplateColumns: stacked ? 'minmax(0,1fr)' :
+    `minmax(0, ${(width - gutter) / columns.length + gutter}px) repeat(${columns.length - 1}, minmax(0,1fr))` }}>
+    {stacked ? <BarRows {...common} groupLabels rows={rows.flatMap((r, i) => columns.map(c => cell(r, i, c)))} />
+      : columns.map((c, j) => <BarRows key={c.label} {...common} heading={c.label} maxLabelWidth={154} zebra
+        rows={rows.map((r, i) => ({ ...cell(r, i, c), label: j === 0 ? labels[i].label : '' }))} />)}
+  </div>
 }

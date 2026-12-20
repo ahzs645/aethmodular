@@ -153,7 +153,7 @@ export function SiteDecimals() {
         { key: 'u', label: '±', num: true, value: (s) => fmt(s.uncertainty, 2) },
         { key: 't', label: 'Optical depth', num: true, value: (s) => fmt(s.tau, 2) },
       ]} />
-      <Note>All in µg/m³. {name} BC, linearised: {whole.length ? `${listed(whole.map((s) => s.name))} to whole numbers` : 'no site to whole numbers only'}, {tenths.length} sites to one decimal, and {sites.length - lost.length} keep both decimals. This is the least each number loses. The range covers the ceiling's 90 % interval and nothing else: not the 2015–2025 ceiling (1.71, below that interval), not the MAC, and not whether IMPROVE's curve holds on SPARTAN filters. As reported, every site keeps both decimals, and the dark sites are precisely low.</Note>
+      <Note summary="All concentrations are in µg/m³.">All in µg/m³. {name} BC, linearised: {whole.length ? `${listed(whole.map((s) => s.name))} to whole numbers` : 'no site to whole numbers only'}, {tenths.length} sites to one decimal, and {sites.length - lost.length} keep both decimals. This is the least each number loses. The range covers the ceiling's 90 % interval and nothing else: not the 2015–2025 ceiling (1.71, below that interval), not the MAC, and not whether IMPROVE's curve holds on SPARTAN filters. As reported, every site keeps both decimals, and the dark sites are precisely low.</Note>
       <FixedSetNote what="the 11 Nov procedure's saved site statistics (every SPARTAN filter with HIPS and a sampled volume)" />
     </ChartFrame>
   )
@@ -212,7 +212,7 @@ export function FilterDecimals({ data, ceil }: { data: Linearise; ceil: Ceil }) 
         { label: 'From noise', value: value(mid.fromNoise), sub: `± ${fmt(noise / data.mac, 2)} × ${fmt(noiseGain(mid.f.tau, c), 1)}` },
         { label: 'Write it as', value: mid.text, sub: c < lo || c > hi ? 'this ceiling is outside the interval' : placeName(mid.place) },
       ]} />
-      <Note>The ceiling's range is the larger of the two on {ceilingLarger} of {rows.length} filters, and {whole} of {rows.length} can be written to whole numbers at best. The darkest filter ({dark.f.id}, τ {fmt(dark.f.tau, 2)}) is {fmt(dark.f.hips_bc, 2)} µg/m³ as reported and {fmt(dark.value, 1)} linearised, ± {fmt(dark.fromCeiling, 1)} from the ceiling and ± {fmt(dark.fromNoise, 1)} from noise: {dark.text}. "Write it as" combines the two in quadrature on each side of the value, so its range is lopsided like the ceiling's. Ceiling {ceil.label} sets the value and the noise factor; the range is always the 90 % interval.</Note>
+      <Note summary="Compare the two uncertainty ranges for each filter.">The ceiling's range is the larger of the two on {ceilingLarger} of {rows.length} filters, and {whole} of {rows.length} can be written to whole numbers at best. The darkest filter ({dark.f.id}, τ {fmt(dark.f.tau, 2)}) is {fmt(dark.f.hips_bc, 2)} µg/m³ as reported and {fmt(dark.value, 1)} linearised, ± {fmt(dark.fromCeiling, 1)} from the ceiling and ± {fmt(dark.fromNoise, 1)} from noise: {dark.text}. "Write it as" combines the two in quadrature on each side of the value, so its range is lopsided like the ceiling's. Ceiling {ceil.label} sets the value and the noise factor; the range is always the 90 % interval.</Note>
       <LineariseSetNote data={data} />
     </ChartFrame>
   )

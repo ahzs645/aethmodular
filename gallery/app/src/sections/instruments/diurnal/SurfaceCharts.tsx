@@ -80,15 +80,21 @@ export function AaeCycle({ file, site, split, shade }: Props) {
   const { season, full } = useHourly(file, split)
   const groups = dayGroups(split, season)
   const t = file.hourly
-  const pairs = [['aae_uv_ir', 'AAE UV/IR', CHANNEL_COLOUR.UV], ['aae_blue_ir', 'AAE Blue/IR', CHANNEL_COLOUR.Blue]] as const
-  const series = (g: DayGroup) => pairs.filter(([k]) => t[k]).flatMap(([k, label, color]) =>
+  const options = ['Both', 'UV/IR', 'Blue/IR']
+  const [choice, setChoice] = useSearchParam<string>('dn.aaePair', 'Both', options)
+  const available = [['aae_uv_ir', 'AAE UV/IR', CHANNEL_COLOUR.UV], ['aae_blue_ir', 'AAE Blue/IR', CHANNEL_COLOUR.Blue]] as const
+  const pairs = available.filter(([k, label]) => t[k] && (choice === 'Both' || label === 'AAE ' + choice))
+  const coverage = pairs.map(([k, label]) => label + ' · ' + t[k]!.filter((v, i) => full(i) && Number.isFinite(v)).length.toLocaleString() + ' hours')
+  const series = (g: DayGroup) => pairs.flatMap(([k, label, color]) =>
     cycleSeries({ id: k, label, hours: t.h, values: t[k]!, seasons: season, groups: [g], keep: full, color, digits: 2 }))
   // the smoke reference stretches the axis to 2 for nothing when every band stays well below it
   const reachesSmoke = groups.some((g) => series(g).some((s) => s.points.some((p) => (p.hi ?? p.y ?? 0) >= 1.6)))
   return (
-    <ChartFrame id="diurnal-aae" title={`${site.name} · absorption Ångström exponent by local hour — UV/IR and Blue/IR`}
+    <ChartFrame id="diurnal-aae" title={`${site.name} · absorption Ångström exponent by local hour`}
+      controls={<Segmented label="Wavelengths" options={options} value={choice} onChange={setChoice} />}
       subtitle="AAE of each day-hour's mean absorption, b = BCc × σ_ATN (UV 24.069, Blue 19.070, IR 10.120 m²/g), so the firmware's wavelength-dependent cross-section is undone (optics.aae; a BCc ratio reads about 1 lower). Median over days and interquartile band; 1 is the black-carbon reference, 2 a biomass-smoke one (drawn when the bands come near it). At Addis the UV channel is out of range on a third of days (the brown-carbon test below)."
       provenance={`${WAVELENGTH_NB}; research/ftir_hips_chem/scripts/optics.py`}>
+      <p className="experiment-note">{coverage.join(' · ') || 'No coverage for this pair.'}</p>
       {facetBy(groups, (g, w) => <HourPlot key={g.name} title={groups.length > 1 ? g.name : undefined} width={w} series={series(g)} offset={file.offset} shade={shade}
         yLabel="AAE (absorption)" yMarkers={[{ at: 1, label: 'BC ≈ 1', color: INK.identity }, ...(reachesSmoke ? [{ at: 2, label: 'smoke ≈ 2', color: INK.warn }] : [])]} />)}
       <Key items={pairs.map(([, label, color]) => ({ label, color, kind: 'line' as const }))} />

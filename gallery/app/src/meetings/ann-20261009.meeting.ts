@@ -14,6 +14,7 @@ export default {
   id: 'ann-20261009',
   label: 'Oct 9, 2026',
   date: '2026-10-09',
+  short: 'Questions from Ann',
   title: 'Questions from the 9 Oct meeting with Ann',
   command: 'cd research/ftir_hips_chem && ../../.venv/bin/python ../../gallery/data/export_meeting_20261009.py',
   intro: '@intro',

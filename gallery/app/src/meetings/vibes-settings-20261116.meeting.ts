@@ -5,7 +5,9 @@ import type { MeetingSpec } from './types'
 // gallery/data/export_meeting_20261116_vibes_settings.py (it reads the saved runs and fits nothing). Titles carry the
 // message: section text shows only with Explain on.
 const FROZEN = 'EC is µg per filter, read with the frozen k 4 IMPROVE model. That model was trained on spectra corrected at rank 70 and tau 0.1, so a change here is the cost of a mismatch, not a ranking of settings.'
+const frozenNote = { noteAlways: true, noteSummary: 'EC in µg/filter. Changes reflect mismatch with the fixed k 4 model.', note: FROZEN }
 const REBUILT = 'The calibration is rebuilt at each tau, so each tau is scored with its own model. Train split without one QC-failed spectrum (step 6).'
+const rebuiltNote = { noteAlways: true, noteSummary: 'Each tau uses its own calibration. One spectrum failed QC.', note: REBUILT }
 const HIPS = 'HIPS is optical and reads low on dark filters, so the Addis slope is a comparison, not a score against truth.'
 
 /** the k the frozen selection rule picks, as the rings on the cross-validation curve (table "rule"; lib/vibesSettings.test.mjs) */
@@ -30,7 +32,7 @@ export default {
       figures: [
         {
           kind: 'table', id: 'vs-glance', table: 'glance', title: 'Converged, rank 70, tau 0.1: what each step asked, found and settled',
-          subtitle: 'Each row is a section below.',
+          subtitle: 'Follow each question across the row to see what was tested, what the result showed and which setting was chosen. Each step has a section below.',
           columns: [{ key: 'step', label: 'Step' }, { key: 'question', label: 'Question' }, { key: 'did', label: 'What was done' }, { key: 'found', label: 'What it found' }, { key: 'choice', label: 'Choice' }],
         },
         {
@@ -50,7 +52,7 @@ export default {
           columns: [{ key: 'group', label: 'Scans' }, { key: 'scans', label: 'Count', format: 'int' }, { key: 'median_abs_ug', label: 'Median |change| (µg)', format: 'coef' },
             { key: 'median_abs_pct', label: 'Median |change| (%)', format: 'f2' }, { key: 'largest_ug', label: 'Largest (µg)', format: 'f2' },
             { key: 'down', label: 'Moved down', format: 'int' }, { key: 'up', label: 'Moved up', format: 'int' }],
-          noteAlways: true, note: FROZEN,
+          ...frozenNote,
         },
         {
           kind: 'crossplot', id: 'vs-solver-scans', table: 'solver_scans', x: 'october', y: 'converged', color: 'group', idColumn: 'filter',
@@ -58,7 +60,7 @@ export default {
           xLabel: 'EC with the October baseline (µg)', yLabel: 'EC with the converged baseline (µg)',
           title: 'The 97 early stops: most move down, and all ten Addis filters move down',
           subtitle: 'One point per PM2.5 scan the October solver left within 30 steps. On the diagonal nothing changes.',
-          noteAlways: true, note: 'The Addis early stops are flatter in a featureless window after converging (3 Nov tests). That their lower EC is more correct is not shown: 6 of 10 land closer to the site line.',
+          noteAlways: true, noteSummary: 'A flatter baseline alone cannot establish EC accuracy.', note: 'The Addis early stops are flatter in a featureless window after converging (3 Nov tests). That their lower EC is more correct is not shown: 6 of 10 land closer to the site line.',
         },
         {
           kind: 'table', id: 'vs-solver-example', table: 'solver_example', title: 'One filter, CHTS-0830: the early-stop scan moves 3 %; the filter\'s other scan reads nearly three times higher under either solver',
@@ -78,7 +80,7 @@ export default {
           valueLabel: 'median |EC change| from rank 70, tau 0.1 (%)', cell: [112, 30],
           title: 'Every rank and tau against the network setting: the rank matters only below 40, tau a little everywhere',
           subtitle: 'Median EC change over 3,626 PM2.5 scans, each refitted to convergence at that setting. All 4,376 scans are certified at all 12 settings.',
-          noteAlways: true, note: FROZEN,
+          ...frozenNote,
         },
         {
           kind: 'table', id: 'vs-by-rank', table: 'by_rank', title: 'By rank at tau 0.1: field blanks spread out as the rank falls; repeat scans agree the same',
@@ -105,12 +107,12 @@ export default {
           columns: [{ key: 'tau', label: 'tau' }, { key: 'median_abs_pct', label: 'Median |EC change| (%)', format: 'f2' }, { key: 'moved_gt10_pct', label: 'Scans moved > 10 % (%)', format: 'f2' },
             { key: 'largest_ug', label: 'Largest (µg)', format: 'f2' }, { key: 'addis_median_change_ug', label: 'Addis, median change (µg)', format: 'f2' }, { key: 'addis_slope', label: 'Addis slope against tau 0.1', format: 'f2' },
             { key: 'repeat_gap_ug', label: 'Repeat gap (µg)', format: 'coef' }, { key: 'repeat_gap_p90_ug', label: 'Repeat gap, 90th pct (µg)', format: 'f2' }],
-          noteAlways: true, note: FROZEN,
+          ...frozenNote,
         },
         {
           kind: 'bars', id: 'vs-noise', table: 'by_tau', label: 'tau', value: 'noise_e4', color: 'tau', format: 'f2', xLabel: 'Median fitted noise level, PM2.5 scans (×10⁻⁴ absorbance)',
           title: 'The fitted noise level follows tau: it roughly doubles when tau doubles',
-          subtitle: 'So a noise level only compares between fits made at one tau.',
+          subtitle: 'Each bar shows the median fitted noise at one tau. Because the noise scale changes with tau, compare fits at the same tau.',
         },
       ],
     },
@@ -128,14 +130,14 @@ export default {
             { value: 'RMSE', patch: { y: 'RMSE', yLabel: 'Held-out RMSE (µg)' } },
             { value: 'Median |error|', patch: { y: 'median_abs', yLabel: 'Held-out median |error| (µg)' } },
             { value: 'Mean |error|', patch: { y: 'MAE', yLabel: 'Held-out mean |error| (µg)' } }] }],
-          noteAlways: true, note: REBUILT,
+          ...rebuiltNote,
         },
         {
           kind: 'intervals', id: 'vs-boot', table: 'boot', row: 'row', series: 'tau', block: 'score', labelWidth: 120,
           panels: [{ value: 'difference', label: 'Error minus the error at tau 0.1 (µg)', reference: 0, lo: 'lo', hi: 'hi' }],
           title: 'Each tau against tau 0.1 on the same filters: tau 0.05 is never better; tau 0.2 is better at low k and worse at high k',
           subtitle: 'Left of zero: a smaller error than tau 0.1. Bars: 90 % interval with sites resampled 2,000 times. A bar that crosses zero is no different.',
-          noteAlways: true, note: REBUILT,
+          ...rebuiltNote,
         },
         {
           kind: 'table', id: 'vs-heldout-fixed', table: 'heldout_fixed', title: 'Held-out RMSE (µg) at four fixed k',
@@ -187,7 +189,7 @@ export default {
           subtitle: 'Both models are fitted on the train split of the converged tau 0.1 spectra; one training spectrum of 10,066 differs. Percent changes use scans reading at least 1 µg.',
           columns: [{ key: 'group', label: 'Scans' }, { key: 'scans', label: 'Count', format: 'int' }, { key: 'median_with', label: 'Median EC with it (µg)', format: 'f2' }, { key: 'median_without', label: 'without it (µg)', format: 'f2' },
             { key: 'median_abs_pct', label: 'Median |change| (%)', format: 'f2' }, { key: 'moved_gt10_pct', label: 'Scans moved > 10 % (%)', format: 'f2' }, { key: 'largest_ug', label: 'Largest (µg)', format: 'f2' }],
-          noteAlways: true, note: 'The model with the spectrum is the 3 Nov rebuilt k 4 model, which matches the frozen model (coefficients r = 0.999998). Neither model has been checked against thermal EC on SPARTAN filters.',
+          noteAlways: true, noteSummary: 'Neither model has been checked against thermal EC on SPARTAN filters.', note: 'The model with the spectrum is the 3 Nov rebuilt k 4 model, which matches the frozen model (coefficients r = 0.999998). Neither model has been checked against thermal EC on SPARTAN filters.',
         },
         {
           kind: 'bars', id: 'vs-qc-sites', table: 'qc_sites', label: 'site', value: 'change_pct', color: 'direction', format: 'f2', reference: 0,
@@ -198,7 +200,7 @@ export default {
         {
           kind: 'table', id: 'vs-qc-checks', table: 'qc_checks', title: 'Which model is right? IMPROVE cannot tell them apart, and the other checks disagree',
           columns: [{ key: 'check', label: 'Check' }, { key: 'with', label: 'With the spectrum', format: 'coef' }, { key: 'without', label: 'Without it', format: 'coef' }, { key: 'reading', label: 'Reading' }],
-          noteAlways: true, note: HIPS + ' A field blank should read near zero, but the blank level wanders with k for both models, so it does not settle this either.',
+          noteAlways: true, noteSummary: 'Blank readings vary with k. HIPS reads low on dark filters.', note: HIPS + ' A field blank should read near zero, but the blank level wanders with k for both models, so it does not settle this either.',
         },
         {
           kind: 'sweep', id: 'vs-qc-by-k', table: 'qc_by_k', x: 'k', y: 'median_abs_pct', series: 'scans', height: 300, xMarkers: [{ at: 4, label: 'frozen model' }],
@@ -236,7 +238,7 @@ export default {
             { key: 'site_spread_median_pct', label: 'Site spread, median (%)', format: 'f2' }, { key: 'site_spread_max_pct', label: 'worst site (%)', format: 'f2' }, { key: 'site_spread_max_site', label: 'Worst site' },
             { key: 'heldout_rmse_below25', label: 'Held-out RMSE below 25 µg', format: 'f2' }, { key: 'addis_slope', label: 'Addis slope on HIPS', format: 'f2' },
             { key: 'blank_median', label: 'Blank (µg)', format: 'f2' }, { key: 'change_from_all_pct', label: 'EC change from "all" (%)', format: 'f2' }],
-          noteAlways: true, note: 'No network PM2.5 scan reads above 50 µg and 1.5 % read above 25 µg, so the heaviest training filters lie outside SPARTAN\'s range. ' + HIPS,
+          noteAlways: true, noteSummary: 'The heaviest training filters exceed the SPARTAN range. HIPS reads low on dark filters.', note: 'No network PM2.5 scan reads above 50 µg and 1.5 % read above 25 µg, so the heaviest training filters lie outside SPARTAN\'s range. ' + HIPS,
         },
         {
           kind: 'heatmap', id: 'vs-domain-pairs', table: 'domain_pairs', row: 'training', column: 'against', value: 'median_abs_pct', ramp: 'sequential', domain: [0, 30], format: 'f2',
@@ -255,13 +257,13 @@ export default {
             { value: 'Intercept', patch: { y: 'addis_intercept', lo: 'intercept_lo', hi: 'intercept_hi', yLabel: 'Intercept of FTIR EC on HIPS BC, Addis (µg)', reference: 0 } },
             { value: 'Median EC', patch: { y: 'addis_median_ec', lo: undefined, hi: undefined, yLabel: 'Median FTIR EC of the Addis filters (µg)', reference: undefined } },
             { value: 'R²', patch: { y: 'addis_r2', lo: undefined, hi: undefined, yLabel: 'R² of FTIR EC against HIPS BC, Addis', reference: undefined } }] }],
-          noteAlways: true, note: HIPS + ' R² stays between 0.6 and 0.8 from k 3 up under every set, so it cannot choose between them.',
+          noteAlways: true, noteSummary: 'R² cannot distinguish these settings. HIPS reads low on dark filters.', note: HIPS + ' R² stays between 0.6 and 0.8 from k 3 up under every set, so it cannot choose between them.',
         },
         {
           kind: 'bars', id: 'vs-domain-sites', table: 'domain_sites', label: 'site', value: 'spread_pct', format: 'f2', sort: 'desc', choose: [{ column: 'training', label: 'Training set', default: 'All QC-passed' }],
           xLabel: 'Spread of the site\'s median EC over refits on resampled IMPROVE sites (%)',
           title: 'Which sites are least pinned down: PRFJ spreads by 61 % with every spectrum in, and no site by more than 13 % below 25 µg',
-          subtitle: 'k 4. Choose a training set.',
+          subtitle: 'Choose a training set with k held at 4. Longer bars show larger changes in median EC when the IMPROVE training sites are resampled.',
         },
       ],
     },

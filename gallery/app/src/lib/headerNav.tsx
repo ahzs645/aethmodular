@@ -17,7 +17,7 @@ interface HeaderNav {
   tocPresent: boolean
   setTocPresent: (v: boolean) => void
   /** `group`: the header menu's group the tab sits in (components/NavMenu), for the search's sections */
-  tabs: { key: string; label: string; title?: string; group?: string }[]
+  tabs: { key: string; label: string; title?: string; group?: string; pages?: readonly { key: string; label: string }[] }[]
   meetings: { key: string; label: string; title?: string }[]
   goTo: (t: ChartTarget) => void
 }

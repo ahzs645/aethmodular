@@ -1,3 +1,4 @@
+import { textWidth } from '@/lib/fitLabel'
 import { useMemo, type ReactNode } from 'react'
 import { AxisChoices, type AxisOption } from '@/components/AxisChoices'
 import { ChartFrame, ExplainOnly, Note } from '@/components/ChartFrame'
@@ -266,7 +267,7 @@ function SiteStrips({ net, ceil, focus }: { net: Network; ceil: Ceil; focus: Foc
       </g>
       {marks.filter((m) => m.at >= d0 && m.at <= d1).map((m, i, shown) => {
         // a label that would run into the one before it (the marks crowd on the uncertainty axis) goes up a row
-        const up = i > 0 && x(m.at) - x(shown[i - 1].at) < 7 * shown[i - 1].label.length + 8 && i % 2 === 1
+        const up = i > 0 && x(m.at) - x(shown[i - 1].at) < textWidth(shown[i - 1].label, 10.5, 400, FONT.mono) + 8 && i % 2 === 1
         return <text key={m.label} x={x(m.at) + 4} y={(top.length ? -21 : -3) - (up ? 12 : 0)} fontSize={10.5} fontFamily={FONT.mono} fill={INK.muted}
           style={{ cursor: 'help' }}><title>{m.hint}</title>{m.label}</text>
       })}
@@ -425,7 +426,7 @@ function SiteLevels({ net, ceil, rule, focus }: { net: Network; ceil: Ceil; rule
         { label: 'Highest, under this rule', value: top((s) => s.fabsAfter), color: LINEAR },
         { label: 'Sites that rise by over a tenth', value: `${moved} of ${sites.length}` },
       ]} />
-      <Note>A rule that corrects some sites and not others puts corrected and measured medians on one axis: a site left out can fall behind one that was corrected only because of the rule. Greyed site names are the sites this rule leaves as measured.</Note>
+      <Note summary="Grey labels mark uncorrected sites. The rule can change the ranking.">A rule that corrects some sites and not others puts corrected and measured medians on one axis: a site left out can fall behind one that was corrected only because of the rule. Greyed site names are the sites this rule leaves as measured.</Note>
     </ChartFrame>
   )
 }
@@ -464,7 +465,7 @@ function SiteCheck({ net, ceil, rule, focus }: { net: Network; ceil: Ceil; rule:
         { label: 'Moved towards 1', value: String(closer.length), color: LINEAR, sub: names(closer) },
         { label: 'Pushed away from 1', value: String(further.length), color: MEASURED, sub: names(further) },
       ]} />
-      <Note>Two limits on reading this as proof. The reference is FTIR EC, not thermal EC, so the check cannot tell a bend in HIPS from one in FTIR EC. And "where seen" picks its sites on this same exponent, so that it pushes no site away from 1 is partly how it was chosen.{pinned.length ? ` Pinned to the right edge: ${names(pinned)}.` : ''}</Note>
+      <Note summary="The reference here is FTIR EC. The comparison cannot establish absolute accuracy.">Two limits on reading this as proof. The reference is FTIR EC, not thermal EC, so the check cannot tell a bend in HIPS from one in FTIR EC. And "where seen" picks its sites on this same exponent, so that it pushes no site away from 1 is partly how it was chosen.{pinned.length ? ` Pinned to the right edge: ${names(pinned)}.` : ''}</Note>
     </ChartFrame>
   )
 }
@@ -496,7 +497,7 @@ function RuleTable({ net, ceil, rule }: { net: Network; ceil: Ceil; rule: Rule }
       subtitle={`${n.toLocaleString()} SPARTAN filters at the chosen ceiling (${fmt(ceil.ceiling, 2)}); the cut-off row follows the cut-off in Page options. The highlighted row is the rule the charts above are drawn with.`}
       provenance={SOURCE}>
       <DataTable rows={rows} columns={columns} rowKey={(r) => r.key} highlight={(r) => r.key === rule.rule} />
-      <Note>"Moved towards" and "pushed away" count the sites with an exponent of their own whose distance from 1 changes by more than 0.02. The exponent is against FTIR EC; it tests the shape of the correction, not its level.</Note>
+      <Note summary="Changes over 0.02 count toward the FTIR EC shape check.">"Moved towards" and "pushed away" count the sites with an exponent of their own whose distance from 1 changes by more than 0.02. The exponent is against FTIR EC; it tests the shape of the correction, not its level.</Note>
     </ChartFrame>
   )
 }

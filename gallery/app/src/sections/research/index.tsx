@@ -4,6 +4,7 @@
  * diagnostics. A public build swaps this module for ../omitted.ts.
  */
 import { SectionShell } from '../SectionShell'
+import { at } from '@/lib/experiments'
 import type { Section, SectionPageProps } from '../types'
 import { RESEARCH_PAGES } from './pages'
 import './baselineLabDashboard'
@@ -11,11 +12,25 @@ import history from './history.generated.json'
 import type { InvestigationHistory } from '@/lib/investigationHistory'
 
 function ResearchPage(props: SectionPageProps) {
-  return <SectionShell name="Research diagnostics" pages={RESEARCH_PAGES} props={props} />
+  return <SectionShell pages={RESEARCH_PAGES} props={props} />
 }
 
+const ethiopia = at('research', 'ethiopia-june')
+const pmf = at('research', 'python-pmf')
 const research: Section = {
   key: 'research',
+  experiments: [
+    { key: 'outliers', topic: 'Calibration', question: 'What changed when filters were removed?',
+      test: 'Inspect the exclusions, the residual diagnostics and the list of affected filters alongside the original count.',
+      finding: 'Trimming changes the training sample as well as the fitted calibration.',
+      limit: 'Better fit on the retained training filters cannot establish improvement at another site.',
+      steps: [ethiopia('ethiopia-removed', 'Affected filters'), ethiopia('ethiopia-residuals', 'Residuals'), ethiopia('ethiopia-removed-list', 'Filter list')] },
+    { key: 'factors', topic: 'Sources', question: 'Do PMF factors predict held-out organic mass?',
+      test: 'Relate the five numbered profiles to their time contributions and inspect organic mass on held-out dates.',
+      finding: 'The primary Addis check predicts lab FTIR organic mass on 158 held-out filters.',
+      limit: 'The prediction and observation share a measurement method. The comparison does not validate named sources.',
+      steps: [pmf('ppmf-profiles', 'Profiles'), pmf('ppmf-contributions', 'Contributions'), pmf('ppmf-om', 'Held-out mass')] },
+  ],
   label: 'Research',
   history: history as InvestigationHistory,
   questionRecords: {
