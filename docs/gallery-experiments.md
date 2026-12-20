@@ -2,6 +2,10 @@
 
 Open **Investigations → Experiments**. Choose a question, then select a figure. The guide follows the selection across pages. **Experiments** returns to the question, **End guide** removes the guide, and **How to read** opens the methodology. The mobile picker and desktop list use the same question keys.
 
+**By topic** lists each question once. Choose a report under **How the question developed** to open that update in **By date**. For example, [the November 24 ceiling checks](https://projects.ahmadjalil.com/aethmodular-gallery/?investigations.view=experiments&investigations.order=date&investigations.experiment=bend&investigations.date=2026-11-24#tab=investigations) connect the HIPS question to the meeting, earlier and later reports, and the existing figures. Dates identify reports, meetings or source updates. Model runs and sampling periods have their own dates. Questions with no confirmed report date remain searchable.
+
+The public gallery includes 22 updates for 13 questions. Three questions have no report date. The saved Jacros record appears separately under **Study context** and on its November 9 source date. Public Timeline bookmarks open the date view and keep saved groups. Record bookmarks still select Jacros. In the full gallery, **Timeline** and **Connections** retain the source history. Guides and records link both ways when they open the same gallery page. Sharing a date or a page does not establish a scientific dependency.
+
 Each key below can be used in a link such as `?investigations.view=experiments&investigations.experiment=transfer#tab=investigations`. The public bundle contains 16 questions. The full bundle includes three additional guides for June splits, excluded calibration filters and PMF.
 
 | # | Question key | View | Availability | What to check |

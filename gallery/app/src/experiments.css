@@ -19,6 +19,18 @@
   font: inherit;
 }
 .experiment-index select { display: none; }
+.experiment-order .control, .experiment-order .seg { display: flex; width: 100%; }
+.experiment-order .seg button { flex: 1; min-height: 38px; font-size: calc(14px * var(--text-scale)); }
+.experiment-report { border-block: 1px solid var(--ink-border); padding: 12px 0; }
+.experiment-report nav { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.experiment-report [aria-current] { font-weight: 650; color: var(--ink-text); text-decoration: underline; text-underline-offset: 4px; }
+.experiment-updates { list-style: none; margin: 8px 0 0; padding: 0; }
+.experiment-updates li { display: grid; grid-template-columns: 8em minmax(0, 1fr); gap: 0 10px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--ink-border); }
+.experiment-detail .area-card-link, .experiment-related .area-card-link { min-height: 34px; font-size: inherit; }
+.experiment-related { margin-top: 18px; overflow-wrap: anywhere; }
+.experiment-related summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.experiment-related p { margin-bottom: 12px; }
+.experiment-related .area-card-link { display: block; line-height: 1.4; }
 .experiment-questions { max-height: 65vh; overflow: auto; scrollbar-gutter: stable; }
 .experiment-questions h4, .experiment-kicker {
   color: var(--ink-axis);
@@ -76,6 +88,9 @@
   .investigation-views > :not(select), .experiment-questions { display: none; }
   .investigation-views select { display: block; }
   .experiment-index select { display: block; }
+  .experiment-order .seg button, .experiment-detail .area-card-link, .experiment-related .area-card-link { min-height: 44px; }
+  .experiment-updates li { grid-template-columns: minmax(0, 1fr); padding-top: 0; }
+  .experiment-report nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr)); }
   .experiment-detail h3 { font-size: 1.35em; margin-bottom: 10px; }
   .experiment-links .area-card-link { min-height: 44px; }
   .experiment-links [data-neighbor=false] { display: none; }

@@ -7,7 +7,7 @@ const frame = (id: string) => `section[data-frame-key="${id}"]`
 test('the guide respects the build and exposes the selected experiment on phones', async ({ page }) => {
   await page.goto(guide)
   const picker = page.getByRole('combobox', { name: 'Experiment', exact: true })
-  await expect(picker.locator('option')).toHaveCount(process.env.VITE_PUBLIC_BUILD === '1' ? 16 : 19)
+  await expect(picker.locator('option[data-experiment]')).toHaveCount(process.env.VITE_PUBLIC_BUILD === '1' ? 16 : 19)
   await page.getByRole('searchbox', { name: 'Find an experiment' }).fill('elapsed time')
   await expect(page.locator('.experiment-detail')).toContainText('192–216 hours')
   await page.locator('.experiment-steps button').first().click()

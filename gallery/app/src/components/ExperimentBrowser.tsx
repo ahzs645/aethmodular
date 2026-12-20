@@ -1,84 +1,134 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
-import type { Experiment, ExperimentStep } from '@/lib/experiments'
-import { useHeaderNav } from '@/lib/headerNav'
+import { useEffect, useRef, useState } from 'react'
+import { Segmented } from '@/components/Controls'
+import { useExperimentGuide } from '@/components/ExperimentGuide'
+import { StudyRecord } from '@/components/InvestigationHistory'
+import { experimentDate, experimentGroups, sharesPage, type BrowseOrder } from '@/lib/experimentIndex'
+import type { ExperimentUpdate } from '@/lib/experiments'
+import type { InvestigationHistory } from '@/lib/investigationHistory'
 import { patchHash, useSearchParam } from '@/lib/url'
 
-const Context = createContext<{
-  studies: Experiment[]
-  active?: Experiment
-  choose: (key: string) => void
-  visit: (step: ExperimentStep) => void
-  back: () => void
-} | null>(null)
+const orders = ['topic', 'date'] as const
 
-export function ExperimentProvider({ studies, children }: { studies: Experiment[]; children: ReactNode }) {
-  const nav = useHeaderNav()
-  const [key, choose] = useSearchParam<string>('investigations.experiment', '')
-  const active = studies.find(s => s.key === key)
-  const visit = (step: ExperimentStep) => {
-    if (step.query) patchHash({}, step.query)
-    nav?.goTo(step)
-  }
-  const back = () => {
-    patchHash({}, { 'investigations.view': 'experiments' })
-    nav?.goTo({ tab: 'investigations' })
-  }
-  return <Context.Provider value={{ studies, active, choose, visit, back }}>{children}</Context.Provider>
-}
-
-export function ExperimentBrowser() {
-  const context = useContext(Context)
+export function ExperimentBrowser({ history, onOpen, onRecord, canOpen }: {
+  history?: InvestigationHistory
+  onOpen: (tab: string, page?: string) => void
+  onRecord: (id: string) => void
+  canOpen: (tab: string) => boolean
+}) {
+  const context = useExperimentGuide()
+  const [order] = useSearchParam<BrowseOrder>('investigations.order', 'topic', orders)
+  const [date] = useSearchParam<string>('investigations.date', '')
   const [query, search] = useState('')
+  const list = useRef<HTMLDivElement>(null)
+  const record = history?.records.length === 1 && !history.edges.length ? history.records[0] : undefined
+  const groups = experimentGroups(context?.studies ?? [], order, query, record)
+  const rows = groups.flatMap(g => g.items)
+  const chosen = rows.filter(row => row.key === context?.key)
+  const selected = chosen.find(row => row.date === date) ?? chosen[0] ?? rows[0]
+  const guide = selected?.guide
+  const byDate = order === 'date'
+  const updates = guide?.updates ?? []
+  const selectedDate = selected?.date ?? (guide?.key === context?.key ? date : undefined)
+  const report = updates.find(item => item.date === selectedDate) ?? updates[updates.length - 1]
+  const records = guide && !record ? history?.records.filter(r => sharesPage(guide, r)) : undefined
+
+  // Keep the chosen report in the scrollable list without moving the whole page.
+  useEffect(() => {
+    const box = list.current
+    const button = box?.querySelector('[aria-pressed=true]')
+    if (!box || !button) return
+    const frame = box.getBoundingClientRect()
+    const item = button.getBoundingClientRect()
+    if (item.top < frame.top || item.bottom > frame.bottom) box.scrollTop += item.top - frame.top - 40
+  }, [order, selected?.value, query])
+
   if (!context) return null
-  const { studies, active, choose, visit } = context
-  const filtered = studies.filter(s => [s.question, s.test, s.topic, s.finding, s.limit, ...s.steps.map(step => step.label)]
-    .join(' ').toLowerCase().includes(query.trim().toLowerCase()))
-  const selected = active && filtered.includes(active) ? active : filtered[0]
-  const topics = Array.from(new Set(filtered.map(s => s.topic)))
-  const open = (step: ExperimentStep) => {
-    choose(selected.key)
-    visit(step)
+  const select = (key: string, when?: string, next = order) => patchHash({}, {
+    'investigations.order': next === 'date' ? 'date' : null,
+    'investigations.experiment': key,
+    'investigations.date': when || null,
+  })
+  const remember = (next = order) => select(selected?.key ?? context.key, report?.date ?? selected?.date, next)
+  const dates = new Set(byDate ? [report?.date] : updates.map(item => item.date))
+  const peers = guide ? context.studies.flatMap(other => {
+    const shared = other.updates?.filter(item => dates.has(item.date))
+    return other !== guide && shared?.length ? [{ other, update: shared[shared.length - 1] }] : []
+  }) : []
+  const jump = (update: ExperimentUpdate, key = selected.key) => {
+    search('')
+    select(key, update.date, 'date')
+    window.scrollTo(0, 0)
   }
+  const meetingLink = (update: ExperimentUpdate) => {
+    const meeting = update.meeting
+    const label = update.linkLabel ?? 'Open meeting'
+    return meeting && canOpen('meeting') && <button type="button" className="area-card-link"
+      aria-label={label + ' for ' + experimentDate(update.date)}
+      onClick={() => { select(selected.key, update.date); onOpen('meeting', meeting) }}>{label} →</button>
+  }
+
   return <section className="panel experiment-browser" aria-label="Experiment guide">
     <div className="experiment-index">
-      <input type="search" aria-label="Find an experiment" placeholder="Find a question or method" value={query} onChange={e => search(e.target.value)} />
+      <div className="experiment-order">
+        <Segmented options={orders} value={order} optionLabel={v => v === 'topic' ? 'By topic' : 'By date'} onChange={remember} />
+      </div>
+      <input type="search" aria-label="Find an experiment" placeholder="Find a question, method or date" value={query} onChange={e => search(e.target.value)} />
       {selected ? <>
-        <select aria-label="Experiment" value={selected.key} onChange={e => choose(e.target.value)}>
-          {topics.map(topic => <optgroup key={topic} label={topic}>{filtered.filter(s => s.topic === topic).map(s =>
-            <option key={s.key} value={s.key}>{s.question}</option>)}</optgroup>)}
+        <select aria-label="Experiment" value={selected.value} onChange={e => {
+          const row = rows.find(r => r.value === e.target.value)
+          if (row) select(row.key, row.date)
+        }}>
+          {groups.map(group => <optgroup key={group.label} label={group.label}>{group.items.map(row =>
+            <option key={row.value} value={row.value} data-experiment={row.guide?.key}>{row.label}</option>)}</optgroup>)}
         </select>
-        <div className="experiment-questions">{topics.map(topic => <div key={topic}>
-          <h4>{topic}</h4>
-          {filtered.filter(s => s.topic === topic).map(s => <button key={s.key} type="button" aria-pressed={s === selected}
-            onClick={() => choose(s.key)}>{s.question}</button>)}
+        <div className="experiment-questions" ref={list}>{groups.map(group => <div key={group.label}>
+          <h4>{group.label}</h4>
+          {group.items.map(row => <button key={row.value} type="button" aria-pressed={row === selected}
+            onClick={() => select(row.key, row.date)}>{row.label}</button>)}
         </div>)}</div>
       </> : <p role="status">No matching experiments. Try another term.</p>}
     </div>
     {selected && <article className="experiment-detail" aria-live="polite">
-      <div className="experiment-kicker">{selected.topic} · {selected.steps.length} figures</div>
-      <h3>{selected.question}</h3>
-      <h4>What we tested</h4><p>{selected.test}</p>
-      <ol className="experiment-steps">{selected.steps.map((step, i) => <li key={step.id}>
-        <button className="btn" type="button" onClick={() => open(step)}><span>{i + 1}</span>{step.label} <span aria-hidden="true">→</span></button>
-      </li>)}</ol>
-      <h4>What we found</h4><p>{selected.finding}</p>
-      <h4>What remains uncertain</h4><p>{selected.limit}</p>
+      {selected.record && <StudyRecord record={selected.record} canOpen={canOpen}
+        onOpen={(tab, page) => { remember(); onOpen(tab, page) }} />}
+      {guide && <>
+        <div className="experiment-kicker">{guide.topic} · {guide.steps.length} {guide.steps.length === 1 ? 'figure' : 'figures'}
+          {byDate && ' · ' + experimentDate(report?.date)}</div>
+        <h3>{guide.question}</h3>
+        {byDate && report && <section className="experiment-report">
+          <strong>{report.title}</strong>
+          <p>{report.detail}</p>
+          {meetingLink(report)}
+          {updates.length > 1 && <nav aria-label="Reports for this question">{updates.map(item =>
+            <button type="button" key={item.date} className="area-card-link" aria-current={report === item ? 'date' : undefined}
+              onClick={() => jump(item)}>{experimentDate(item.date)}</button>)}</nav>}
+        </section>}
+        <h4>What we tested</h4><p>{guide.test}</p>
+        <ol className="experiment-steps">{guide.steps.map((step, i) => <li key={step.id}>
+          <button className="btn" type="button" onClick={() => { remember(); context.visit(step) }}>
+            <span>{i + 1}</span>{step.label} <span aria-hidden="true">→</span>
+          </button>
+        </li>)}</ol>
+        <h4>What we found</h4><p>{guide.finding}</p>
+        <h4>What remains uncertain</h4><p>{guide.limit}</p>
+        {!byDate && updates.length > 0 && <>
+          <h4>How the question developed</h4>
+          <ol className="experiment-updates">{updates.map(item => <li key={item.date}>
+            <button className="area-card-link" type="button" onClick={() => jump(item)}>{experimentDate(item.date)}</button>
+            <div><strong>{item.title}</strong><p>{item.detail}</p>{meetingLink(item)}</div>
+          </li>)}</ol>
+        </>}
+        {peers.length > 0 && <div className="experiment-related">
+          <h4>{byDate ? 'Also on ' + experimentDate(report.date) : 'Other questions on the same dates'}</h4>
+          {peers.map(({ other, update }) => <button key={other.key} type="button" className="area-card-link"
+            onClick={() => jump(update, other.key)}>{other.question} →</button>)}
+        </div>}
+        {!!records?.length && <details className="experiment-related">
+          <summary>Research records using these pages ({records.length})</summary>
+          {records.map(r => <button type="button" key={r.id} className="area-card-link"
+            onClick={() => { remember(); onRecord(r.id); window.scrollTo(0, 0) }}>{r.title} →</button>)}
+        </details>}
+      </>}
     </article>}
   </section>
-}
-
-/** Only the charts in the chosen investigation carry links. Dashboard tiles and exports stay clear. */
-export function ExperimentLinks({ id }: { id: string }) {
-  const context = useContext(Context)
-  const item = context?.active
-  if (!context || !item) return null
-  const position = item.steps.findIndex(step => step.id === id)
-  if (position < 0) return null
-  return <nav className="experiment-links" data-export="skip" aria-label={item.question}>
-    <div className="experiment-answer"><strong>{item.question}</strong> {item.finding}</div>
-    <button className="area-card-link" type="button" onClick={context.back}>← Experiments</button>
-    {item.steps.map((s, i) => s.id === id ? <strong key={s.id} aria-current="step">{i + 1} · {s.label}</strong> :
-      <button key={s.id} type="button" className="area-card-link" data-neighbor={Math.abs(position - i) === 1} onClick={() => context.visit(s)}>{i + 1} · {s.label}</button>)}
-    <button type="button" className="area-card-link" onClick={() => context.choose('')}>End guide</button>
-  </nav>
 }

@@ -1,4 +1,4 @@
-import { ExperimentLinks } from '@/components/ExperimentBrowser'
+import { ExperimentLinks } from '@/components/ExperimentGuide'
 import { ChartGuide, GuideDetail, GuideSlot } from '@/components/ChartGuide'
 import { Dialog } from '@/components/Dialog'
 import { estimatorText, useEstimator } from '@/lib/regressionPrefs'

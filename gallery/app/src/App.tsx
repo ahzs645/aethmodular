@@ -18,7 +18,7 @@ import { NO_WEATHER, isDatedCalendar, seasonOfDate } from '@/lib/seasons'
 import { DEFAULT_RAIN_RULE, RAIN_SEASONS, parseRainRule, rainRuleParam, type RainRule } from '@/lib/rainSeasons'
 import { useRainCalendars } from '@/hooks/useRainCalendars'
 import { AVAILABILITY_VIEWS, AVAILABILITY_VIEW_PARAM, DataAvailabilityPage } from '@/pages/DataAvailabilityPage'
-import { ExperimentProvider } from '@/components/ExperimentBrowser'
+import { ExperimentProvider, ExperimentReturn } from '@/components/ExperimentGuide'
 import { EXPERIMENTS } from '@/lib/experiments'
 import { InvestigationsPage } from '@/pages/InvestigationsPage'
 import { combineInvestigationHistories } from '@/lib/investigationHistory'
@@ -1743,6 +1743,7 @@ export default function App() {
         {netData.error && (NETWORK_TABS as readonly string[]).includes(tab) && <div className="network-data-error" role="alert"><strong>The selected network data could not be loaded.</strong> {netData.error}
           <button className="btn" type="button" onClick={() => setNetwork('focus')}>Open bundled focus sites</button></div>}
         <LinkProblem />
+        <ExperimentReturn tab={tab} page={current?.key} record={INVESTIGATION_HISTORY?.records.length === 1 ? INVESTIGATION_HISTORY.records[0] : undefined} />
         {current?.title && <ExplainOnly><p className="area-description">{current.title}</p></ExplainOnly>}
         {tab === 'custom' && <SectionPage sec={sec} setSec={setSec} isTab={isOpenable} />}
         {tab === HUB_TAB && <InvestigationsPage studyCount={studies.length} areas={HUB_AREAS} history={INVESTIGATION_HISTORY} questionRecords={research.questionRecords} canOpen={isOpenable} onOpen={(t, p) => visit(t, p ?? AREAS.find((a) => a.tab === t)?.pages[0]?.key)} />}

@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react'
+import { RecordExperiments } from '@/components/ExperimentGuide'
 import { Empty } from '@/components/ChartFrame'
 import { Select } from '@/components/Controls'
 import { downloadBlob } from '@/lib/export'
@@ -73,6 +74,33 @@ function ExperimentMap({ history, selected, onSelect }: { history: History; sele
   </section>
 }
 
+function RecordSource({ record }: { record: HistoryRecord }) {
+  if (!record.source) return null
+  return <p className="history-source">{record.tracked ? <SourceLink source={record.source}>{record.source}</SourceLink> : <code>{record.source}</code>}{!record.sourceAvailable && <span> · Source missing in this checkout</span>}{!record.tracked && <span> · Not in the source revision</span>}</p>
+}
+
+/** A single study needs its evidence and sources, without an empty network or timeline. */
+export function StudyRecord({ record, onOpen, canOpen }: {
+  record: HistoryRecord; onOpen: (tab: string, page?: string) => void; canOpen: (tab: string) => boolean
+}) {
+  const charts = record.charts.filter(c => canOpen(c.tab))
+  return <>
+    <div className="experiment-kicker">Study context · Source updated {dateText(record.sourceDate)}</div>
+    <h3>{record.title}</h3>
+    <p>{record.question}</p>
+    <div className="experiment-steps">{charts.map(c => <button className="btn" key={c.label}
+      type="button" onClick={() => onOpen(c.tab, c.page ?? undefined)}>{c.label} →</button>)}</div>
+    <h4>What the saved record shows</h4><p>{record.summary}</p>
+    <details className="experiment-related"><summary>Coverage, limitations and source</summary>
+      {record.caveats.map((note, i) => <p key={i}>{note}</p>)}
+      <RecordSource record={record} />
+      {charts.map(c => <GraphAvailability key={c.label} chart={c} />)}
+    </details>
+  </>
+}
+
+const pageCount = (count: number) => count + (count === 1 ? ' graph page' : ' graph pages')
+
 function RecordDetails({ record, history, onSelect, onOpen, canOpen }: {
   record: HistoryRecord; history: History; onSelect: (id: string) => void
   onOpen: (tab: string, page?: string) => void; canOpen: (tab: string) => boolean
@@ -91,6 +119,7 @@ function RecordDetails({ record, history, onSelect, onOpen, canOpen }: {
     <p className="history-context">Open the analysis to inspect its graphs, cohort and settings. The availability check loads its declared primary exports in this build; other inputs and graph completeness are checked on the page. Loading a file does not reproduce or validate a historical result.</p>
     {charts.length ? <div className="history-chart-links">{charts.map(c => <div key={`${c.tab}/${c.page}`}><button type="button" className="btn" onClick={() => onOpen(c.tab, c.page ?? undefined)}>{c.label} ↗</button><GraphAvailability chart={c} /></div>)}</div>
       : <p className="subtitle">No graph page is mapped for this record in this build. Its source remains listed below.</p>}
+    <RecordExperiments record={record} />
     {hasWarnings && <div className="history-caution"><h4>Interpretation and limits</h4>
       {record.caveats.map((note, i) => <p key={i}>{note}</p>)}
       {corrections.map((c, i) => <div key={i}><strong>{c.from === record.id ? 'Later qualification' : 'Revises earlier work'} · {c.claim}</strong><p>{c.reading}</p><button className="area-card-link" type="button" onClick={() => onSelect(c.from === record.id ? c.to : c.from)}>Inspect {c.from === record.id ? c.to : c.from} ›</button> · <SourceLink source={c.source}>Correction source</SourceLink></div>)}
@@ -103,7 +132,7 @@ function RecordDetails({ record, history, onSelect, onOpen, canOpen }: {
     <h4>Evidence record</h4>
     {notebook && <p>{notebook.executed}/{notebook.cells} code cells have execution counts; {notebook.outputs} have saved outputs. {notebook.errors > 0 ? `${notebook.errors} saved error${notebook.errors === 1 ? '' : 's'}.` : 'No saved errors found.'} Saved cells do not verify a complete successful run.</p>}
     {record.evidenceLabel && <p>{record.evidenceLabel} (retrospective label).</p>}
-    {record.source && <p className="history-source">{record.tracked ? <SourceLink source={record.source}>{record.source}</SourceLink> : <code>{record.source}</code>}{!record.sourceAvailable && <span> · Source missing in this checkout</span>}{!record.tracked && <span> · Not in the source revision</span>}</p>}
+    <RecordSource record={record} />
     <details><summary>Connected checks ({edges.length})</summary>{edges.length ? <ul className="history-edges">{edges.map((e, i) => <Connection key={i} edge={e} selected={record.id} onSelect={onSelect} />)}</ul> : <p>No documented connection yet.</p>}</details>
   </aside>
 }
@@ -142,7 +171,7 @@ export function InvestigationHistory({ history, view, onOpen, canOpen }: {
         <ol className="history-timeline" aria-label="Research timeline">{records.map(r => <li key={r.id}>
           <button type="button" className={`history-event${r.id === selected.id ? ' selected' : ''}`} aria-pressed={r.id === selected.id} onClick={() => select(r.id)}>
             <span className="history-event-meta"><time dateTime={r.sourceDate ?? undefined}>{dateText(r.sourceDate)}</time><span>{r.id}</span></span>
-            <strong>{r.title}</strong><span className="history-event-foot"><Badge record={r} /><span>{r.charts.filter(c => canOpen(c.tab)).length} graph pages</span></span>
+            <strong>{r.title}</strong><span className="history-event-foot"><Badge record={r} /><span>{pageCount(r.charts.filter(c => canOpen(c.tab)).length)}</span></span>
           </button>
         </li>)}</ol>
       </>}</div>

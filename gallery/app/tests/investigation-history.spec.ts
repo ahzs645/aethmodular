@@ -45,7 +45,7 @@ test('empty results, isolated records, original area cards and mobile layout rem
   await page.goto('/?investigations.record=pr15_check_20261103&investigations.view=connections#tab=investigations')
   await expect(page.getByText('No documented connections for this record yet.', { exact: false })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await page.getByRole('radio', { name: 'Areas', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Investigations view' }).selectOption('areas')
   await expect(page.getByRole('button', { name: /^Research diagnostics \d+ pages$/ })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
