@@ -239,7 +239,7 @@ view. Regenerate its compact summaries with
 `uv run python gallery/data/export_spartan_map.py`.
 
 ```bash
-git submodule update --init gallery/packages/geo-toolkit gallery/packages/graph-kit
+git submodule update --init --recursive gallery/packages/geo-toolkit gallery/packages/graph-kit
 cd gallery/app
 npm ci               # postinstall installs and builds both packages (scripts/ensure-toolkit.mjs)
 npm run dev          # http://localhost:5178

@@ -28,8 +28,9 @@ function newest(dir) {
 
 for (const [name, entry] of [['geo-toolkit', 'styles.css'], ['graph-kit', 'react/SweepPlot.js']]) {
   const dir = path.join(packages, name)
-  if (!fs.existsSync(path.join(dir, 'package.json'))) {
-    console.error(`${name} submodule is missing. From the repository root run git submodule update --init gallery/packages/${name}`)
+  if (!fs.existsSync(path.join(dir, 'package.json')) ||
+      (name === 'geo-toolkit' && !fs.existsSync(path.join(dir, 'src/graph-kit/package.json')))) {
+    console.error(`${name} submodule is missing. From the repository root run git submodule update --init --recursive gallery/packages/${name}`)
     process.exit(1)
   }
   const run = cmd => execSync(cmd, { cwd: dir, stdio: 'inherit' })
