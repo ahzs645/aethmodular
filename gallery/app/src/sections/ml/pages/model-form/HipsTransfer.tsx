@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { ChartFrame, Segmented } from '@/components/ChartFrame'
+import { PlotSummary } from '@/components/PlotSummary'
 import { Crossplot, type CrossPoint, type CrossLine } from '@/components/Crossplot'
 import { FacetGrid } from '@/components/FacetGrid'
 import { Key } from '@/components/Key'
@@ -105,13 +106,14 @@ export function HipsTransfer({ filters, shown, runs, provenance }: { filters: Ro
         <Segmented label="Units" value={units} options={UNITS} optionLabel={(o) => (o === 'Fabs' ? 'Fabs (MAC-free)' : `HIPS BC (${mac.label})`)} onChange={setUnits} />
       </>}>
       <FacetGrid items={panelsOut} minCell={300} maxCols={3} maxCell={480} itemKey={(p) => p.m.col} share render={(p, w) => (
-        <Crossplot title={p.m.name} points={p.points} marked={p.marked} fit={false} grouping="none" extraLines={line(p.metrics, p.m.color)} maxSide={w - 70}
-          xLabel={axis('Observed')} yLabel={axis('Predicted')}
-          background={(x, y) => p.metrics && <text x={x(x.domain()[0]) + 8} y={y(y.domain()[1]) + 16} fontSize={11} fill={INK.text} pointerEvents="none">
-            {/* the notebook's in-panel box: the live OLS line and its metrics */}
-            {[`y = ${f2(p.metrics.slope)}x ${p.metrics.intercept < 0 ? '−' : '+'} ${f2(Math.abs(p.metrics.intercept))}`,
-              `R² = ${f3(p.metrics.R2)}   RMSE = ${f2(p.metrics.RMSE)}`, `n = ${p.metrics.n}`].map((t, i) => <tspan key={i} x={x(x.domain()[0]) + 8} dy={i ? 14 : 0}>{t}</tspan>)}
-          </text>} />
+        <>
+          <Crossplot title={p.m.name} points={p.points} marked={p.marked} fit={false} grouping="none" extraLines={line(p.metrics, p.m.color)} maxSide={w - 70}
+            xLabel={axis('Observed')} yLabel={axis('Predicted')} />
+          {p.metrics && <PlotSummary items={[
+            ['OLS', `y = ${f2(p.metrics.slope)}x ${p.metrics.intercept < 0 ? '−' : '+'} ${f2(Math.abs(p.metrics.intercept))}`],
+            ['R²', f3(p.metrics.R2)], ['RMSE', f2(p.metrics.RMSE)], ['n', p.metrics.n],
+          ]} />}
+        </>
       )} />
       <Key items={[...panelsOut.map((p) => ({ label: p.m.name, color: p.m.color, kind: 'dot' as const })),
         { label: 'OLS of predicted on observed', color: INK.text, kind: 'line' }, { label: '1:1', color: INK.identity, kind: 'dash' }]} />

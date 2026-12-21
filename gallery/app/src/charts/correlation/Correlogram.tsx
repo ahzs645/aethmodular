@@ -267,6 +267,9 @@ export function wrapName(name: string, room: number, max = 3): string[] {
   return out.map((l) => (l.length > chars ? `${l.slice(0, chars - 1)}…` : l))
 }
 const LINE = 13
+// Keep r in a separate row under each scatter cell. All layers use the same vertical stride.
+const CORRELATION_HEIGHT = 17
+const matrixRowStep = (side: number, gap: number) => side + CORRELATION_HEIGHT + gap
 
 /**
  * One cell of the scatter matrix, large: the shared Crossplot with the gallery's selected fits, their statistics
@@ -341,7 +344,7 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
   // the column labels under the matrix take up to three lines
   const fit = useFitHeight()
   const byWidth = Math.floor((width - labelW - 20 - pad * (n - 1)) / n)
-  const cellS = Math.max(70, fit === null ? byWidth : Math.min(byWidth, Math.floor((fit - (10 + 3 * LINE) - pad * (n - 1)) / n)))
+  const cellS = Math.max(70, fit === null ? byWidth : Math.min(byWidth, Math.floor((fit - (10 + 3 * LINE) - n * CORRELATION_HEIGHT - pad * (n - 1)) / n)))
   const colLines = fields.map((f) => wrapName(chemText(f), cellS - 4))
   const rowLines = fields.map((f) => wrapName(chemText(f), rowRoom))
   const bottomH = 10 + Math.max(1, ...colLines.map((l) => l.length)) * LINE
@@ -364,7 +367,7 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
     return { n: vals.length, bins, ymax: d3.max(bins, (b) => b.length) ?? 1, title, top: title.length * 11 + 16 }
   }), [rows, fields, scales, cellS])
   const W = labelW + n * cellS + (n - 1) * pad + 10
-  const H = n * cellS + (n - 1) * pad + bottomH
+  const H = n * matrixRowStep(cellS, pad) - pad + bottomH
   const unitOf = (f: string) => prettyUnit(units[f])
   // the dots are drawn in one <svg>, the selection in a second over it, and everything a hover changes (the dimming,
   // each panel's focused dot, the pointer layers, the brush) in a third <svg> over both, each on its own compositing
@@ -418,7 +421,7 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
         {fields.map((fy, i) =>
           fields.map((fx, j) => {
             const ox = j * (cellS + pad)
-            const oy = i * (cellS + pad)
+            const oy = i * matrixRowStep(cellS, pad)
             const sx = scales[j]
             const sy = scales[i]
             if (i === j) {
@@ -446,12 +449,12 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
         {/* every name wrapped to its room (wrapName): the rows to the gutter, the columns to their cell */}
         {fields.map((f, i) => (
           <text key={`l${i}`} textAnchor="end" fontSize={10.5} fill={INK.text} fontFamily={FONT.family}>
-            {rowLines[i].map((l, k) => <tspan key={k} x={-8} y={i * (cellS + pad) + cellS / 2 + (k - (rowLines[i].length - 1) / 2) * LINE} dy="0.32em">{l}</tspan>)}<title>{f}</title>
+            {rowLines[i].map((l, k) => <tspan key={k} x={-8} y={i * matrixRowStep(cellS, pad) + cellS / 2 + (k - (rowLines[i].length - 1) / 2) * LINE} dy="0.32em">{l}</tspan>)}<title>{f}</title>
           </text>
         ))}
         {fields.map((f, j) => (
           <text key={`b${j}`} textAnchor="middle" fontSize={10.5} fill={INK.text} fontFamily={FONT.family}>
-            {colLines[j].map((l, k) => <tspan key={k} x={j * (cellS + pad) + cellS / 2} y={n * (cellS + pad) - pad + 16 + k * LINE}>{l}</tspan>)}<title>{f}</title>
+            {colLines[j].map((l, k) => <tspan key={k} x={j * (cellS + pad) + cellS / 2} y={H - bottomH + 16 + k * LINE}>{l}</tspan>)}<title>{f}</title>
           </text>
         ))}
       </g>
@@ -464,7 +467,7 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
     <svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', willChange: 'transform' }}>
       {/* a drag across a histogram selects a range of its species; a click on it clears */}
       <g transform={`translate(${labelW},0)`} pointerEvents="visiblePainted">
-        {fields.map((f, i) => <DiagBrush key={f} f={f} cellS={cellS} ox={i * (cellS + pad)} oy={i * (cellS + pad)} shape={shapeAt(i, i)} onRegion={select} onClear={clear} />)}
+        {fields.map((f, i) => <DiagBrush key={f} f={f} cellS={cellS} ox={i * (cellS + pad)} oy={i * matrixRowStep(cellS, pad)} shape={shapeAt(i, i)} onRegion={select} onClear={clear} />)}
       </g>
       <g ref={setOverlay} transform={`translate(${labelW},0)`} pointerEvents="visiblePainted" />
     </svg>
@@ -500,7 +503,7 @@ const SelectionLayer = memo(function SelectionLayer({ rows, fields, scales, cell
   const siteRank = new Map(meta.sites.map((s, k) => [s.name, k]))
   const at = (v: number) => Math.max(0, Math.min(cellS, v))
   return <>{fields.map((fy, i) => fields.map((fx, j) => {
-    const ox = j * (cellS + pad), oy = i * (cellS + pad)
+    const ox = j * (cellS + pad), oy = i * matrixRowStep(cellS, pad)
     const sx = scales[j], sy = scales[i]
     if (i === j) {
       const { bins, ymax, top } = diag[i]
@@ -601,7 +604,7 @@ const SplomCell = memo(function SplomCell({ rows, fx, fy, sx, sy, cellS, ox, oy,
     <g ref={veilRef} className="splom-veil" data-export="skip" pointerEvents="none"><rect width={cellS} height={cellS} fill={INK.panel} fillOpacity={0.65} /></g>
     {grouping !== 'pooled' ? <RegressionGroupLines groups={fitGroups} x={sx} y={v => cellS - sy(v)} width={cellS} height={cellS} />
       : <RegressionLines stats={st} x={sx} y={v => cellS - sy(v)} domain={sx.domain() as number[]} width={cellS} height={cellS} />}
-    {st && <text x={cellS - 4} y={11} textAnchor="end" fontSize={9.5} fill={INK.text} fontFamily={FONT.mono} pointerEvents="none">r={fmt(st.r, 2)}</text>}
+    {st && <text className="splom-summary" x={cellS / 2} y={cellS + 12} textAnchor="middle" fontSize={10} fill={INK.text} fontFamily={FONT.mono} pointerEvents="none">r={fmt(st.r, 2)}</text>}
     {brush.layer}
     <g data-export="skip">
     <FocusLayer keys={keys} items={pts} idOf={(p) => p.row.id} groupRef={veilRef} focusClass="on" render={(p, pinned) => {

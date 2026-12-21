@@ -1,13 +1,14 @@
 import { useMemo } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty, Segmented } from '@/components/ChartFrame'
+import { PlotSummary } from '@/components/PlotSummary'
 import { ColorLegend } from '@/components/ColorLegend'
 import { FacetGrid } from '@/components/FacetGrid'
 import { HeatMatrix } from '@/components/HeatMatrix'
 import { useColourScheme } from '@/lib/colourSchemes'
 import { fmt } from '@/lib/format'
 import { pearson } from '@/lib/stats'
-import { FONT, INK } from '@/lib/theme'
+import { INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
 import type { MetaFile } from '@/lib/types'
 import { CHANNELS, finite, instrumentColor, instrumentName, type Channel, type Day } from './data'
@@ -29,25 +30,27 @@ function Triangle({ code, atn, bcc, width, meta, color }: { code: string; atn: M
   const cell = Math.max(24, Math.min(44, (width - 52) / n))
   const a = offDiagonal(atn), b = offDiagonal(bcc)
   const name = instrumentName(code, meta)
-  return <HeatMatrix title={name} titleColor={instrumentColor(code, meta)} rows={CHANNELS} columns={CHANNELS} colLabels="none" rowLabelSize={10}
-    cellWidth={cell} cellHeight={cell} fitRows={false} labelSize={cell > 34 ? 10 : 8.5} cellLabels="always" legend={null} after={34}
-    rowLabelAlign="end" maxLabelWidth={60}
-    cell={(i, j) => {
-      if (i === j) return { fill: INK.zebra, label: CHANNELS[i] }
-      const v = (j < i ? atn : bcc)[i][j]
-      return finite(v) ? { value: v, fill: color(v), label: fmt(v, 2).replace(/^0/, '').replace(/^-0/, '−') } : { value: null, label: '—' }
-    }}
-    tip={(i, j) => {
-      if (i === j) return null
-      const below = j < i
-      return [`${name} · ${CHANNELS[i]} with ${CHANNELS[j]}`, `${below ? 'raw attenuation' : 'BCc'}: r = ${fmt((below ? atn : bcc)[i][j], 3)}`,
-        below ? `BCc: r = ${fmt(bcc[i][j], 3)}` : `raw attenuation: r = ${fmt(atn[i][j], 3)}`]
-    }}>
-    {(l) => <g fontFamily={FONT.family} pointerEvents="none">
-      <text x={l.left} y={l.top + l.innerH + 14} fontSize={10.5} fill={INK.muted}>below: raw ATN · above: BCc</text>
-      <text x={l.left} y={l.top + l.innerH + 28} fontSize={10.5} fill={INK.text}>mean r {fmt(d3.mean(a), 2)} (ATN) · {fmt(d3.mean(b), 2)} (BCc)</text>
-    </g>}
-  </HeatMatrix>
+  return <>
+    <div className="facet-title" style={{ justifyContent: 'center', color: instrumentColor(code, meta) }}>{name}</div>
+    <HeatMatrix center ariaLabel={name} rows={CHANNELS} columns={CHANNELS} colLabelSize={10} rowLabelSize={10}
+      cellWidth={cell} cellHeight={cell} fitRows={false} labelSize={cell > 34 ? 10 : 8.5} cellLabels="always" legend={null}
+      rowLabelAlign="end" maxLabelWidth={60}
+      cell={(i, j) => {
+        if (i === j) return { fill: INK.zebra, label: CHANNELS[i] }
+        const v = (j < i ? atn : bcc)[i][j]
+        return finite(v) ? { value: v, fill: color(v), label: fmt(v, 2).replace(/^0/, '').replace(/^-0/, '−') } : { value: null, label: '—' }
+      }}
+      tip={(i, j) => {
+        if (i === j) return null
+        const below = j < i
+        return [`${name} · ${CHANNELS[i]} with ${CHANNELS[j]}`, `${below ? 'raw attenuation' : 'BCc'}: r = ${fmt((below ? atn : bcc)[i][j], 3)}`,
+          below ? `BCc: r = ${fmt(bcc[i][j], 3)}` : `raw attenuation: r = ${fmt(atn[i][j], 3)}`]
+      }} />
+    <PlotSummary caption="Mean r" items={[
+      ['Raw ATN (below)', fmt(d3.mean(a), 2)],
+      ['BCc (above)', fmt(d3.mean(b), 2)],
+    ]} />
+  </>
 }
 
 /**

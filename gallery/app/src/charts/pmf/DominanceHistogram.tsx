@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty, Segmented } from '@/components/ChartFrame'
+import { PlotSummary } from '@/components/PlotSummary'
 import { XAxis, YAxis } from '@/components/Axes'
 import { FacetGrid } from '@/components/FacetGrid'
 import { Key } from '@/components/Key'
@@ -55,7 +56,7 @@ export function DominanceHistogram({ pmf, rows: inView }: { pmf: PmfFile; rows: 
   return (
     <ChartFrame id="pmf-dominance"
       title="How dominant is the dominant source — the dominant PMF factor's share of each day, by the GF and K_F rules"
-      subtitle={`Each ${pmf.site_name} PMF day in view (${rows.length} of ${pmf.n}), binned as the notebook did (20 equal bins). GF takes the largest of the normalised source fractions; K_F the largest contribution over the day's K_F total in µg/m³. Dashed lines are the notebooks' dominance thresholds (30–70 %); the box lists the days at or below / above each, the split ThresholdSweep fits on.`}
+      subtitle={`Each ${pmf.site_name} PMF day in view (${rows.length} of ${pmf.n}), binned as the notebook did (20 equal bins). GF takes the largest of the normalised source fractions; K_F the largest contribution over the day's K_F total in µg/m³. Dashed lines are the notebooks' dominance thresholds (30–70 %); the counts below each plot give the days at or below and above each threshold used in the sweep.`}
       provenance="research/ftir_hips_chem/dominant_source_threshold_analysis.ipynb c12 (dominance distribution overview) · from pmf.json"
       controls={<><Segmented label="Bars" value={colour} options={COLOURS} onChange={setColour} title="One colour, as the notebook; or each bar split by the source that dominates its days" />{stacked && colours.picker}</>}>
       {rows.length < 3 ? <Empty>Too few PMF days in view ({rows.length}).</Empty> : <div data-export-fixed-colours={stacked ? sourceColour.range().join(' ') : undefined}>
@@ -111,13 +112,10 @@ function DominancePanel({ days, counts, width, height = null, axis, stacked, sou
             </g>
           })}
           {THRESHOLDS.map((t) => <Marker key={t} orient="v" at={x(t)} from={0} to={ih} color={INK.negative} />)}
-          <g transform={`translate(${iw - 106},4)`} fontSize={10} fontFamily={FONT.mono} fill={INK.text} pointerEvents="none">
-            <rect x={-4} y={-2} width={104} height={14 + counts.length * 12} fill={INK.panel} fillOpacity={0.9} stroke={INK.grid} />
-            <text y={9}>≤ / &gt; threshold</text>
-            {counts.map((c, i) => <text key={c.threshold} y={21 + i * 12}>{c.threshold} %: {c.below}/{c.above}</text>)}
-          </g>
         </g>
       </svg>
+      <PlotSummary caption="Days at or below / above each threshold"
+        items={counts.map((c) => [`${c.threshold} %`, `${c.below} / ${c.above}`])} />
       {tip.node}
     </div>
   )

@@ -10,6 +10,7 @@
 import { useMemo, useRef } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty, Segmented } from '@/components/ChartFrame'
+import { PlotSummary } from '@/components/PlotSummary'
 import { XAxis, YAxis } from '@/components/Axes'
 import { FacetGrid } from '@/components/FacetGrid'
 import { IntervalStrip, type IntervalBlock } from '@/components/IntervalStrip'
@@ -325,7 +326,7 @@ export function MinuteFlowClasses({ site, name }: { site: MinuteSite | null; nam
   return (
     <ChartFrame id="aq-min-flow-classes" title={`${name} · Flow1 against Flow2 by QC class — where the passing, warning and failing minutes lie`}
       subtitle={f ? `The 2-D histogram of the flow QC panel above, each cell coloured by the class of the ratio at its centre (R within 5 % of the median ${fmt(f.R_target, 3)} passes, 5–10 % warns, beyond fails) and shaded by its count (log). Lines: R at the median (solid), ±5 % (dashed) and ±10 % (dotted); the grey cross marks the flows a 100 mL/min total would split into at the median ratio. A cell that straddles a class boundary takes its centre's class; the shares in the key are of the minutes themselves.` : undefined}
-      provenance={`${NOTEBOOK} §5 plot_flow_scatter_improved (scatter coloured by flag, iso-ratio lines, expected flows, statistics box) · ${MINUTE_SOURCE}`}>
+      provenance={`${NOTEBOOK} §5 plot_flow_scatter_improved (scatter coloured by flag, iso-ratio lines, expected flows, statistics) · ${MINUTE_SOURCE}`}>
       {!f ? <NoMinute name={name} /> : <>
         <FacetGrid items={[f]} minCell={320} maxCols={1} render={(q, cell) => <ClassHeat f={q} width={cell} />} />
         <Key items={(['pass', 'warn', 'fail'] as RatioClass[]).map((c): KeyItem => ({ label: `${CLASS_LABEL[c]}: ${pct(f.rates[c === 'pass' ? 'R_pass' : c === 'warn' ? 'R_warn' : 'R_fail'])} of minutes`, color: CLASS_COLOR[c](), kind: 'square' }))} />
@@ -367,15 +368,16 @@ function ClassHeat({ f, width }: { f: MinuteSite['flow_qc']; width: number }) {
             <line x1={x(e2)} x2={x(e2)} y1={0} y2={side} stroke={INK.muted} strokeDasharray="1 3" />
             <line x1={0} x2={side} y1={y(e1)} y2={y(e1)} stroke={INK.muted} strokeDasharray="1 3" />
           </g>
-          <g transform={`translate(${side - 6},${side - 8})`} fontSize={11} fill={INK.text} textAnchor="end" pointerEvents="none">
-            <text y={-28}>{`r(Flow1, Flow2) = ${fmt(f.corr_F1_F2, 3)}`}</text>
-            <text y={-14}>{`${f.n.toLocaleString()} minutes`}</text>
-            <text>{`R median ${fmt(T, 3)}; expected ${fmt(e2, 1)} / ${fmt(e1, 1)} mL/min`}</text>
-          </g>
           <YAxis scale={y} x={0} tickCount={5} label="Flow1 (mL/min)" labelX={-40} />
           <XAxis scale={x} y={side} tickCount={5} label="Flow2 (mL/min)" labelDy={34} />
         </g>
       </svg>
+      <PlotSummary items={[
+        ['Minutes', f.n.toLocaleString()],
+        ['r(Flow1, Flow2)', fmt(f.corr_F1_F2, 3)],
+        ['Median R', fmt(T, 3)],
+        ['Expected Flow2 / Flow1', `${fmt(e2, 1)} / ${fmt(e1, 1)} mL/min`],
+      ]} />
       {tip.node}
     </div>
   )

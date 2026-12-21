@@ -690,6 +690,11 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
 .legend-ramp { min-width: 0; max-width: 100%; }
 .chart-wrap.centered > .chart-note { text-align: center; }
 .chart-note { margin: 0 0 8px; font-size: calc(11.5px * var(--text-scale)); color: var(--ink-muted); }
+.plot-summary { padding: 6px 0 4px; text-align: center; color: var(--ink-muted); font-size: calc(11.5px * var(--text-scale)); line-height: 1.5; font-variant-numeric: tabular-nums; }
+.plot-summary dl, .plot-summary dl > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 3px 16px; margin: 0; }
+.plot-summary dl > div { gap: 0 5px; }
+.plot-summary > div + dl > div { flex-direction: column; align-items: center; }
+.plot-summary dd { margin: 0; color: var(--ink-text); font-weight: 600; }
 .connected-guide { max-width: 652px; margin: 0 auto 10px; line-height: 1.45; text-align: left !important; }
 .connected-inspector { max-width: 652px; margin: 8px auto 0; }
 .connected-step-controls { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 10px; }

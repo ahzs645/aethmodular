@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useSearchParam } from '@/lib/url'
 import * as d3 from 'd3'
 import { ChartFrame, Empty, ReadingNote } from '@/components/ChartFrame'
+import { PlotSummary } from '@/components/PlotSummary'
 import { Crossplot, type CrossPoint } from '@/components/Crossplot'
 import { Legend } from '@/components/Legend'
 import { Panels } from '@/components/Panels'
@@ -95,20 +96,22 @@ export function HumidityAgreement({ rows, meta, xField, yField, rhField }: { row
             render: ({ width, height }) => <Crossplot points={points} marked={marked} title="" xLabel={withUnit(xField, meta.field_units)} yLabel={withUnit(yField, meta.field_units)}
               maxSide={Math.min(width - 70, height === null ? Infinity : height - 150)} grouping="site" pick /> },
           { key: 'sweep', title: 'Threshold sweep', note: best ? `widest gap ${best.t} %` : undefined, label: 'Threshold sweep of both slopes', min: 280, basis: 420,
-            render: ({ width, height }) => <SweepPlot series={series} width={width} height={height ?? 300} xLabel="RH threshold (%)" yLabel={slopeName} xDomain={[SWEEP[0], SWEEP[SWEEP.length - 1]]}
-              include={[0]} chosen={[{ series: `dry-${primary}`, x: thr }, { series: `humid-${primary}`, x: thr }]} onPoint={(_, p) => setThr(p.x as number)}
-              // the threshold in use is the ringed pair (and the panel title); the widest gap is labelled
-              xMarkers={[{ at: thr, color: INK.text }, ...(best && best.t !== thr ? [{ at: best.t, label: 'widest gap', color: INK.fit }] : [])]}
-              // filters on each side, on their own scale in the lower half of the plot
-              background={({ x, iw, ih }) => {
-                const sn = d3.scaleLinear().domain([0, nMax]).range([ih, ih * 0.55]), sx = x as d3.ScaleLinear<number, number>
-                const count = (k: 'nd' | 'nh') => d3.line<(typeof sweep)[number]>().x((s) => sx(s.t)).y((s) => sn(s[k]))(sweep) ?? ''
-                return <g pointerEvents="none">
-                  <path d={count('nd')} fill="none" stroke={DRY} strokeOpacity={0.4} strokeDasharray="2 3" />
-                  <path d={count('nh')} fill="none" stroke={HUMID} strokeOpacity={0.4} strokeDasharray="2 3" />
-                  <text x={iw - 2} y={sn(nMax) - 4} textAnchor="end" fontSize={9.5} fill={INK.muted}>dotted: filters per side (max {nMax})</text>
-                </g>
-              }} /> },
+            render: ({ width, height }) => <>
+              <SweepPlot series={series} width={width} height={height ?? 300} xLabel="RH threshold (%)" yLabel={slopeName} xDomain={[SWEEP[0], SWEEP[SWEEP.length - 1]]}
+                include={[0]} chosen={[{ series: `dry-${primary}`, x: thr }, { series: `humid-${primary}`, x: thr }]} onPoint={(_, p) => setThr(p.x as number)}
+                // The panel header labels the widest gap. Keep its line clear of the data.
+                xMarkers={[{ at: thr, color: INK.text }, ...(best && best.t !== thr ? [{ at: best.t, color: INK.fit }] : [])]}
+                // filters on each side, on their own scale in the lower half of the plot
+                background={({ x, ih }) => {
+                  const sn = d3.scaleLinear().domain([0, nMax]).range([ih, ih * 0.55]), sx = x as d3.ScaleLinear<number, number>
+                  const count = (k: 'nd' | 'nh') => d3.line<(typeof sweep)[number]>().x((s) => sx(s.t)).y((s) => sn(s[k]))(sweep) ?? ''
+                  return <g pointerEvents="none">
+                    <path d={count('nd')} fill="none" stroke={DRY} strokeOpacity={0.4} strokeDasharray="2 3" />
+                    <path d={count('nh')} fill="none" stroke={HUMID} strokeOpacity={0.4} strokeDasharray="2 3" />
+                  </g>
+                }} />
+              <PlotSummary items={[['Dotted lines', `Filters per side (max ${nMax})`]]} />
+            </> },
         ]} />}
       </div>
       <Legend items={[{ label: 'dry (RH below the threshold)', color: DRY }, { label: 'humid', color: HUMID },
