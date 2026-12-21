@@ -96,11 +96,13 @@ test('site comparisons share one picker, even in a narrow sidebar', async ({ pag
     const frame = page.locator('#' + chart)
     await expect(frame).toBeVisible()
     const panel = page.getByRole('complementary', { name: 'Page options' })
-    if (!(await panel.isVisible())) await page.getByRole('tab', { name: /^Page/ }).click()
+    await page.getByRole('tab', { name: /^Page/ }).click()
     const site = panel.getByRole('combobox', { name: 'Site', exact: true })
     await expect(site).toBeVisible()
     await expect(frame.getByRole('combobox', { name: 'Site', exact: true })).toHaveCount(0)
     await expect.poll(() => panel.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+    await panel.getByRole('button', { name: 'Close page options' }).click()
+    await expect(panel).toBeHidden()
   }
 })
 
