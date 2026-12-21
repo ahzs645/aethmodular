@@ -34,7 +34,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           # Catalog dates describe source history, so a shallow checkout is insufficient.
           fetch-depth: 0
-          submodules: true
+          submodules: recursive
       - uses: actions/setup-node@v4
         with:
           node-version: 22
