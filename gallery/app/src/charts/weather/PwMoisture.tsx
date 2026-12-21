@@ -151,7 +151,7 @@ export function PwMoisture({ rows, meta, onePick }: { rows: FilterRow[]; meta: M
                 </svg>
               )
             } },
-            { key: 'table', title: 'Per series', min: 260, basis: 360, expandable: false, render: () => <>
+            { key: 'table', title: 'Per series', min: 260, basis: 360, max: 560, expandable: false, fit: false, render: () => <>
                 <div className="chart-scroll" tabIndex={0} role="region" aria-label="Precipitable water against surface moisture, per series">
                 <table className="census-table">
                   <thead><tr><th>Series</th><th>n</th><th style={{ textTransform: 'none' }}>Spearman ρ</th>{isDew && <th>PW per °C</th>}</tr></thead>

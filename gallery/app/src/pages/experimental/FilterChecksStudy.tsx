@@ -1,3 +1,4 @@
+import { SiteDot } from '@/components/SiteDot'
 import { useMemo } from 'react'
 import { ChartFrame, ExplainOnly, Note, Segmented } from '@/components/ChartFrame'
 import { FindingsList } from '@/components/Findings'
@@ -263,7 +264,7 @@ function WhatDiffers({ d }: { d: ChecksData }) {
       <div className="closeout-table-scroll" role="region" aria-label="Share above by season and lot" tabIndex={0}>
         <table className="census-table" data-export="text">
           <thead><tr><th>Site</th><th>Grouping</th><th>Share of filters above their curve</th><th>χ² p</th></tr></thead>
-          <tbody>{cats.map((x) => <tr key={`${x.site}${x.key}`}><td>{x.site}</td><td>{x.label}</td>
+          <tbody>{cats.map((x) => <tr key={`${x.site}${x.key}`}><td><SiteDot site={x.site} />{x.site}</td><td>{x.label}</td>
             <td>{x.groups!.map((g) => `${g.level} ${fmt(100 * g.share_above, 0)} % (${g.n})`).join(' · ')}</td><td>{fmt(x.p, 2)}</td></tr>)}</tbody>
         </table>
       </div>

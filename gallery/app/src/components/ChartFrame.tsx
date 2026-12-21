@@ -1,3 +1,4 @@
+import { SpectrumFrame } from '@/components/SpectrumViewport'
 import { ChartGuide, GuideDetail, GuideSlot } from '@/components/ChartGuide'
 import { Dialog } from '@/components/Dialog'
 import { estimatorText, useEstimator } from '@/lib/regressionPrefs'
@@ -190,7 +191,7 @@ export function ChartFrame({
     {evidence && <p className="chart-evidence" data-export="text">{evidence}</p>}
     {studyDetails && <p className="chart-evidence" data-export="text" hidden={!info && !tileExporting && !isEmbedChart()}>{studyDetails}</p>}
   </>
-  const plot = <GuideSlot.Provider value={guideSlot}>{children}</GuideSlot.Provider>
+  const plot = <GuideSlot.Provider value={guideSlot}><SpectrumFrame id={chartKey.slice(scope.length)}>{children}</SpectrumFrame></GuideSlot.Provider>
   if (compact) return (<HoverCardContext.Provider value={card}><FrameSlotProvider value={hoist.value}>
     <section className="panel compact" ref={ref} id={anchor} {...cardAttrs} {...displayAttrs}>
       <TileMenu name={short} extras={extras!} guide={guide}

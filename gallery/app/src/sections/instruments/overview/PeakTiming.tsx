@@ -1,10 +1,10 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { ChartFrame, Empty } from '@/components/ChartFrame'
 import { useChartOptions } from '@/lib/chartOptions'
-import { IntervalStrip, type IntervalBlock } from '@/components/IntervalStrip'
+import { IntervalStrip, type IntervalRow } from '@/components/IntervalStrip'
 import { Legend, useLegend } from '@/components/Legend'
 import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
-import { useDimensions } from '@/hooks/useGalleryData'
+import { labelGutter } from '@/lib/fitLabel'
 import { Panels } from '@/components/Panels'
 import { fmt, pct } from '@/lib/format'
 import { INK } from '@/lib/theme'
@@ -18,17 +18,18 @@ import type { HourlySeries } from './useHourly'
 
 type What = 'peak' | 'above'
 type Split = 'season' | 'week'
+const PEAK_HEIGHT = 278
 interface Group { key: string; label: string; color: string; days: DayShape[]; hours: Hour[]; threshold: number }
 /** The share of each group's days peaking at, or hours above the threshold falling in, each local hour. */
-function HourLines({ groups, what, width, leg }: { groups: Group[]; what: What; width: number; leg: ReturnType<typeof useLegend> }) {
-  const series: SweepSeries[] = groups.filter((g) => leg.show(g.key)).map((g) => {
+function HourLines({ groups, what, width, height, leg }: { groups: Group[]; what: What; width: number; height: number; leg: ReturnType<typeof useLegend> }) {
+  const series = useMemo<SweepSeries[]>(() => groups.map((g) => {
     const counted = what === 'peak' ? g.days.map((d) => d.peakHour) : g.hours.filter((h) => h.v > g.threshold).map((h) => h.hour)
     const of = what === 'peak' ? `${g.days.length} days` : `${counted.length} high hours`
     return { id: g.key, label: g.label, group: g.key, color: g.color, width: 2, marks: false, gaps: true, interval: 'none' as const,
       points: hourShares(counted).map((v, h) => ({ x: h, y: v, tip: [`${hour(h)}:00 local standard time`, `${g.label}: ${pct(v)} of ${of}`] })) }
-  })
+  }), [groups, what])
   return <SweepPlot series={series} xScale="linear" xDomain={[0, 23]} xLabel="Local hour (standard time)" xFormat={(v) => hour(+v)}
-    yLabel={what === 'peak' ? 'Share of days' : 'Share of high hours'} yFormat={(v) => pct(v)} include={[0]} width={width} height={278} dim={leg.dim} />
+    yLabel={what === 'peak' ? 'Share of days' : 'Share of high hours'} yFormat={(v) => pct(v)} include={[0]} width={width} height={height} dim={leg.dim} />
 }
 
 const hour = (h: number) => String(h).padStart(2, '0')
@@ -40,8 +41,6 @@ const hour = (h: number) => String(h).padStart(2, '0')
  * hour over its mean, which a 24 h filter cannot see.
  */
 export function PeakTiming({ series, meta, by }: { series: HourlySeries[]; meta: MetaFile; by: 'site' | 'one' }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const { width } = useDimensions(ref)
   // one site splits by season or by weekday; several sites are the groups themselves (old links' aeopk / aeopks still read)
   const o = useChartOptions('aeth-overview-peaks', [
     { key: 'what', label: 'Left', default: 'peak', legacy: ['aeopk'], choices: [{ value: 'peak', label: "Day's peak hour" }, { value: 'above', label: 'Hours above P95' }] },
@@ -61,29 +60,37 @@ export function PeakTiming({ series, meta, by }: { series: HourlySeries[]; meta:
       : seasonsForSite(meta, hs.site).map((se) => ({ ...base, key: seasonOnly(se.name), label: seasonOnly(se.name), color: se.color, days: hs.days.filter((d) => d.season?.name === se.name), hours: hs.hours.filter((h) => h.season?.name === se.name) }))
     return [...parts, { ...base, key: 'All days', label: 'All days', color: INK.text, days: hs.days, hours: hs.hours }].filter((g) => g.days.length || g.hours.length)
   }, [series, meta, by, split])
-  const blocks = useMemo<IntervalBlock[]>(() => [{
-    key: 'r', rows: groups.map((g) => {
-      const s = summarize(g.days.map((d) => d.ratio))
-      return { key: g.key, label: g.label, labelColor: g.color === INK.text ? undefined : g.color, note: s ? `${s.n} d` : '',
-        marks: [s ? [{ mid: null, lo: s.q10, hi: s.q90, color: g.color, faint: true }, { mid: s.median, lo: s.q25, hi: s.q75, color: g.color }, { mid: s.mean, color: g.color, shape: 'hollow' as const, r: 3 }] : []],
-        tip: s ? [`${g.label}: the day's highest hour over its mean`, `median ${fmt(s.median, 2)}× [IQR ${fmt(s.q25, 2)}–${fmt(s.q75, 2)}], mean ${fmt(s.mean, 2)}×`, `10–90 % ${fmt(s.q10, 2)}–${fmt(s.q90, 2)}×`, `${s.n} days with at least 18 valid hours`] : undefined }
-    }),
-  }], [groups])
+  const visible = useMemo(() => groups.filter((g) => !leg.hidden.has(g.key)), [groups, leg.hidden])
+  const ratios = useMemo<IntervalRow[]>(() => visible.map((g) => {
+    const s = summarize(g.days.map((d) => d.ratio))
+    return { key: g.key, label: g.label, labelColor: g.color === INK.text ? undefined : g.color, note: s ? `${s.n} d` : '',
+      marks: [s ? [{ mid: null, lo: s.q10, hi: s.q90, color: g.color, faint: true }, { mid: s.median, lo: s.q25, hi: s.q75, color: g.color }, { mid: s.mean, color: g.color, shape: 'hollow' as const, r: 3 }] : []],
+      tip: s ? [`${g.label}: the day's highest hour over its mean`, `median ${fmt(s.median, 2)}× [IQR ${fmt(s.q25, 2)}–${fmt(s.q75, 2)}], mean ${fmt(s.mean, 2)}×`, `10–90 % ${fmt(s.q10, 2)}–${fmt(s.q90, 2)}×`, `${s.n} days with at least 18 valid hours`] : undefined }
+  }), [visible])
+  const rows = ratios.map((r) => ({ ...r, selected: leg.hover === r.key }))
+  const labelWidth = labelGutter(groups.map((g) => g.label), { weight: 600, pad: 18, max: 200 })
+  const legend = <Legend items={groups.map((g) => ({ label: g.key, color: g.color, shape: 'line' as const }))} {...leg.props} />
   const thr = series.map((hs) => `${hs.site} ${fmt(hs.threshold, 1)}`).join(', ')
   return (
     <ChartFrame id={`aeth-overview-peaks-${by}`} title={by === 'site' ? 'When the day peaks — each site\'s hourly IR BCc' : `${series[0]?.site ?? ''} · when the day peaks — and how far above its mean`}
       subtitle={`From the hourly IR BCc record (local standard time), days with at least 18 valid hours. Left: ${what === 'peak' ? "the share of days whose highest hour falls at each local hour (addis_02's peak hour, day by day)" : `the share of the hours above the record's 95th-percentile hour (${thr} µg/m³) at each local hour (addis_02's extreme events by hour)`}. Right: each day's highest hour divided by the day's mean — how much a 24 h filter average flattens the day (median and IQR, mean open, 10–90 % faint).`}
       provenance="addis_02_temporal_patterns.ipynb Tasks 3 (peak hour by season) and 4 (extreme events by hour and season), for every site with an hourly record · gallery/data/export_aeth_overview.py"
       controls={o.controls()}>
-      <div ref={ref} className="chart-wrap">
-        {!groups.length ? <Empty>No hourly data in this span.</Empty> : (
+      <div className="chart-wrap">
+        {!groups.length ? <Empty>No hourly data in this span.</Empty> : !visible.length ? (
+          <><Empty>Choose a group in the legend to show both plots.</Empty>{legend}</>
+        ) : (
           // the hours take 55 % of the row, the strip the rest; stacked below 760 px
-          <Panels letters={false} gap={16} label="Peak timing" panels={[
-            { key: 'hours', min: 418, grow: 55, render: ({ width: pw }) => <HourLines groups={groups} what={what} width={pw} leg={leg} /> },
-            { key: 'ratio', min: 326, grow: 45, render: () => <IntervalStrip blocks={blocks} panels={[{ label: "Day's highest hour / day's mean", reference: 1, format: (v) => `${fmt(v, 1)}×` }]} labelWidth={width < 600 ? 136 : 200} rowHeight={20} noteWidth={width < 600 ? 36 : 48} minPanelWidth={180} /> },
+          <Panels letters={false} gap={16} align={rows.length === 1 ? 'center' : 'start'} label="Peak timing" legend={legend} panels={[
+            { key: 'hours', label: 'Peak hours', min: 418, grow: 55, render: ({ width, height }) =>
+              <HourLines groups={visible} what={what} width={width} height={height ?? PEAK_HEIGHT} leg={leg} /> },
+            { key: 'ratio', label: 'Peak to mean ratio', min: 326, grow: 45, render: ({ height }) =>
+              // Align the two x axes. SweepPlot leaves 46 px below it and IntervalStrip starts its axis 14 px after the rows.
+              <IntervalStrip blocks={[{ key: 'r', rows }]} labelWidth={labelWidth} noteWidth={40} minPanelWidth={180}
+                rowHeight={Math.max(20, ((height ?? PEAK_HEIGHT) - 46 - 14) / Math.max(2, rows.length))}
+                panels={[{ label: "Day's highest hour / day's mean", reference: 1, format: (v) => `${fmt(v, 1)}×` }]} /> },
           ]} />
         )}
-        <Legend items={groups.map((g) => ({ label: g.key, color: g.color, shape: 'line' as const }))} {...leg.props} />
       </div>
     </ChartFrame>
   )

@@ -1,3 +1,4 @@
+import { SiteDot } from '@/components/SiteDot'
 import { Component, createContext, useContext, useId, useMemo, useState, type ReactNode } from 'react'
 import { Dialog } from '@/components/Dialog'
 import { Combobox } from '@/components/Combobox'
@@ -99,7 +100,7 @@ export function DetailsDialog({ request, onClose }: { request: DetailRequest; on
       <button type="button" className="btn" onClick={() => downloadBlob(new Blob([rowsCsv(rows, fields)], { type: 'text/csv;charset=utf-8' }), `${slug(request.title)}.csv`)}>Download CSV ({rows.length})</button></div>
     <div className="dashboard-data-table" tabIndex={0} role="region" aria-label="Contributing filters table"><table className="census-table"><thead><tr><th>Filter</th><th>Site</th><th>Date</th><th>Season</th>{fields.map(f => <th key={f}>{f}{data?.meta.field_units[f] ? ` (${data.meta.field_units[f]})` : ''}</th>)}<th>Exclusion reason</th></tr></thead>
       <tbody>{rows.slice(page * count, (page + 1) * count).map(r => <tr key={r.id}><td><button type="button" className="btn quiet" onClick={() => { onClose(); actions.openRecord({ id: r.id, site: r.site, date: r.date, source: request.title, fields: fields.map(f => [f, r[f] == null ? null : String(r[f])]) }) }}>{r.id}</button></td>
-        <td>{r.site}</td><td>{r.date}</td><td>{r.season}</td>{fields.map(f => <td key={f}>{typeof r[f] === 'number' ? (r[f] as number).toPrecision(5) : '—'}</td>)}<td>{r.exclusion_reason ?? (r.excluded ? 'Export exclusion' : '—')}</td></tr>)}</tbody></table></div>
+        <td><SiteDot site={r.site} />{r.site}</td><td>{r.date}</td><td>{r.season}</td>{fields.map(f => <td key={f}>{typeof r[f] === 'number' ? (r[f] as number).toPrecision(5) : '—'}</td>)}<td>{r.exclusion_reason ?? (r.excluded ? 'Export exclusion' : '—')}</td></tr>)}</tbody></table></div>
     {!rows.length && <p>No filters match this search.</p>}
     <div className="dashboard-data-actions"><button type="button" className="btn" disabled={!page} onClick={() => setPage(p => p - 1)}>Previous</button><span>{rows.length ? page * count + 1 : 0}–{Math.min((page + 1) * count, rows.length)} of {rows.length}</span><button type="button" className="btn" disabled={(page + 1) * count >= rows.length} onClick={() => setPage(p => p + 1)}>Next</button></div>
   </DashboardDialog>

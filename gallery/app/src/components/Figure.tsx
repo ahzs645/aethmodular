@@ -1,3 +1,4 @@
+import { tableCell } from '@/components/SiteDot'
 import { lazy, Suspense, useState, createContext, useContext, useMemo, useRef, type ComponentType, type ReactNode } from 'react'
 import { canEditFigure } from '@/lib/reportFigure'
 import type { FigureEquation } from './FigureEquations'
@@ -503,11 +504,12 @@ function BarsFigure({ spec, rows }: { spec: Extract<FigureSpec, { kind: 'bars' }
 // ------------------------------------------------------------------ table
 function TableFigure({ spec, rows }: { spec: Extract<FigureSpec, { kind: 'table' }>; rows: Row[] }) {
   const cols: { key: string; label?: string; format?: FormatName }[] = spec.columns ?? Object.keys(rows[0] ?? {}).map((key) => ({ key }))
+  const numeric = new Set(cols.filter(c => typeof rows.find(r => r[c.key] != null)?.[c.key] === 'number').map(c => c.key))
   const cell = (c: { format?: FormatName }, v: Value): ReactNode => (c.format ? FORMAT[c.format](v) : typeof v === 'number' ? fmt(v, 2) : v == null ? '—' : String(v))
   return <div style={{ overflowX: 'auto' }}>
     <table className="census-table">
-      <thead><tr>{cols.map((c) => <th key={c.key} style={{ textTransform: 'none', letterSpacing: 0 }}>{c.label ?? c.key}</th>)}</tr></thead>
-      <tbody>{rows.map((r, i) => <tr key={i}>{cols.map((c) => <td key={c.key} style={typeof r[c.key] === 'number' ? { fontFamily: FONT.mono, textAlign: 'right' } : undefined}>{cell(c, r[c.key])}</td>)}</tr>)}</tbody>
+      <thead><tr>{cols.map((c) => <th key={c.key} style={{ textAlign: numeric.has(c.key) ? 'right' : 'left' }}>{c.label ?? c.key}</th>)}</tr></thead>
+      <tbody>{rows.map((r, i) => <tr key={i}>{cols.map((c) => <td key={c.key} style={numeric.has(c.key) ? { fontFamily: FONT.mono, textAlign: 'right' } : undefined}>{tableCell(c.label ?? c.key, cell(c, r[c.key]))}</td>)}</tr>)}</tbody>
     </table>
   </div>
 }

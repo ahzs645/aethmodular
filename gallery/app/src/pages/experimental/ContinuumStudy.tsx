@@ -1,3 +1,4 @@
+import { SiteDot } from '@/components/SiteDot'
 import { useForCharts } from '@/lib/pageSidebar'
 import { useMemo } from 'react'
 import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented, Select } from '@/components/ChartFrame'
@@ -475,7 +476,7 @@ function AethCheck({ d }: { d: ContinuumData }) {
       <table className="census-table">
         <thead><tr><th>Site (median HIPS per filter)</th><th>n</th>{AETH_Y.map(([k, l]) => <th key={k}>{l}</th>)}</tr></thead>
         <tbody>{codes.map((c) => { const at = (y: string) => sites.find((r) => r.code === c && r.y === y); const first = sites.find((r) => r.code === c)
-          return <tr key={c}><td>{c} ({f2(first?.hips_ug)} µg)</td><td>{first?.n}</td>{AETH_Y.map(([k]) => { const r = at(k)
+          return <tr key={c}><td><SiteDot site={c} />{c} ({f2(first?.hips_ug)} µg)</td><td>{first?.n}</td>{AETH_Y.map(([k]) => { const r = at(k)
             return <td key={k}>{r ? `${f2(r.loglog)} · ${pct(r.intercept_rel)}` : '–'}</td> })}</tr> })}</tbody>
       </table>
       <Note summary="Each cell gives slope (1 means proportional) and relative intercept. The 9 AM time bins are unverified.">Each cell: log-log slope against the aethalometer (1 = proportional) · Deming intercept as a share of the mean. At Addis HIPS rises as the aethalometer to the power 0.44 and its ratio to the aethalometer falls with the aethalometer (ρ −0.92), while FTIR's ratio doesn't (ρ 0.0). This pattern is consistent with HIPS range compression in these comparisons; differing calibration, timing and errors still limit causal attribution. The other sites show it too, but much more weakly (0.73–0.77). USPA filters are light and FTIR is noisy there (R² 0.2–0.3). Aethalometer days are legacy daily aggregates matched by overlap (unverified 9 AM bins); the timing was checked against HIPS on 27 Oct.</Note>
@@ -798,13 +799,13 @@ function AethFlow({ d }: { d: ContinuumData }) {
         <thead><tr><th>Site</th><th>Filters</th><th>Flow1/Flow2 (10–90 %)</th><th>Flow1 share</th><th>Status</th><th>HIPS log-log: BCc · BC1 · BC2</th><th>Anchored FTIR log-log: BCc · BC1 · BC2</th></tr></thead>
         <tbody>{order.map((c) => { const f = fl.find((r) => r.code === c)!
           const three = (y: string) => ['BCc', 'BC1', 'BC2'].map((x) => num2(v(c, x, y)?.loglog)).join(' · ')
-          return <tr key={c}><td>{SITE_NAME[c]}</td><td>{f.n}</td><td>{num2(f.flow_ratio)} ({num2(f.p10)}–{num2(f.p90)})</td><td>{num2(f.f1_share, 0)} %</td><td>{f.flow_status}</td><td>{three('hips')}</td><td>{three('anch')}</td></tr> })}</tbody>
+          return <tr key={c}><td><SiteDot site={c} />{SITE_NAME[c]}</td><td>{f.n}</td><td>{num2(f.flow_ratio)} ({num2(f.p10)}–{num2(f.p90)})</td><td>{num2(f.f1_share, 0)} %</td><td>{f.flow_status}</td><td>{three('hips')}</td><td>{three('anch')}</td></tr> })}</tbody>
       </table>
       <table className="census-table">
         <thead><tr><th>Change in filter ÷ aethalometer across each site's flow range (90 %), adjusted for loading</th><th>Flow1/Flow2</th><th>HIPS ÷ BCc</th><th>HIPS ÷ BC1</th><th>Published FTIR ÷ BCc</th><th>Published FTIR ÷ BC1</th><th>Anchored FTIR ÷ BCc</th><th>Anchored FTIR ÷ BC1</th><th>BCc ÷ BC1</th></tr></thead>
         <tbody>{['ETAD', 'USPA', 'INDH', 'CHTS'].map((c) => {
           const h = C(c, 'BCc', 'hips'), k = t.compensation_vs_flow?.[c]
-          return <tr key={c}><td>{SITE_NAME[c]}</td><td>{num2(h?.ratio_p10)}–{num2(h?.ratio_p90)}</td><td>{band(h)}</td><td>{band(C(c, 'BC1', 'hips'))}</td><td>{band(C(c, 'BCc', 'pub'))}</td><td>{band(C(c, 'BC1', 'pub'))}</td><td>{band(C(c, 'BCc', 'anch'))}</td><td>{band(C(c, 'BC1', 'anch'))}</td><td>{k ? `${signed(k[0])} (${whole(k[1])} to ${whole(k[2])})` : '–'}</td></tr> })}</tbody>
+          return <tr key={c}><td><SiteDot site={c} />{SITE_NAME[c]}</td><td>{num2(h?.ratio_p10)}–{num2(h?.ratio_p90)}</td><td>{band(h)}</td><td>{band(C(c, 'BC1', 'hips'))}</td><td>{band(C(c, 'BCc', 'pub'))}</td><td>{band(C(c, 'BC1', 'pub'))}</td><td>{band(C(c, 'BCc', 'anch'))}</td><td>{band(C(c, 'BC1', 'anch'))}</td><td>{k ? `${signed(k[0])} (${whole(k[1])} to ${whole(k[2])})` : '–'}</td></tr> })}</tbody>
       </table>
       <table className="census-table">
         <thead><tr><th>Pasadena, the only site with filters both sides of its fix</th><th>Filters</th><th>Flow1/Flow2</th><th>HIPS ÷ BCc</th><th>HIPS ÷ BC1</th><th>Published FTIR ÷ BCc</th><th>Published FTIR ÷ BC1</th></tr></thead>
@@ -846,7 +847,7 @@ function HipsNetwork({ d }: { d: ContinuumData }) {
       </table>
       <table className="census-table">
         <thead><tr><th>Site (heaviest 12)</th><th>Filters</th><th>Median raw HIPS optical depth</th><th>Raw HIPS above 0.3</th><th>Raw HIPS above 1</th><th>HIPS correction</th><th>FTIR intercept share, raw → corrected</th></tr></thead>
-        <tbody>{heavy.map((r) => <tr key={r.code}><td>{r.code}</td><td>{r.n}</td><td>{num2(r.tau_median)}</td><td>{Math.round(num(r.share_over_0p3) * 100)} %</td><td>{Math.round(num(r.share_over_1) * 100)} %</td><td>×{num2(r.correction_median)}</td><td>{pct(num(r.raw_intercept_rel))} → {pct(num(r.intercept_rel))}</td></tr>)}</tbody>
+        <tbody>{heavy.map((r) => <tr key={r.code}><td><SiteDot site={r.code} />{r.code}</td><td>{r.n}</td><td>{num2(r.tau_median)}</td><td>{Math.round(num(r.share_over_0p3) * 100)} %</td><td>{Math.round(num(r.share_over_1) * 100)} %</td><td>×{num2(r.correction_median)}</td><td>{pct(num(r.raw_intercept_rel))} → {pct(num(r.intercept_rel))}</td></tr>)}</tbody>
       </table>
       <Note summary="Bands are approximately 90%. Parameter ranges are 80%.">Curve bands are approximately 90%; parameter ranges are 80% from 300 site resamples. The saved Addis response uses 232 filters under an older network exclusion state, distinct from the 233-filter export and 172-pair candidate plot.</Note>
       <Note explain>The response assumes proportionality below its fitted bend. This empirical feature is not an instrument-certified reliability boundary or an operational rule for flagging raw HIPS optical depth. Across sites with median raw HIPS τ above 0.35, the typical intercept share falls from {pct(num(R.heavy_abs_intercept_raw)).replace('+', '')} to {pct(num(R.heavy_abs_intercept_corrected)).replace('+', '')}. Two limits: the level of corrected HIPS assumes MAC 10 holds, which Adama questions, and TOR itself may misbehave on very heavy filters, so the fitted curve is less constrained above τ 1 (IMPROVE has {R.improve_n_over_1 ?? '?'} filters above that). The low-OC/EC fit is closer to Addis's composition and corrects less. The correction also overshoots at Johannesburg, Pretoria and Mexico City (intercept share +27 to +34 %), and it takes the Addis FTIR slope below 1, so one curve doesn't fit every site and the shape isn't fully settled.</Note>

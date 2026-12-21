@@ -3408,7 +3408,8 @@
   {
    "title": "One physical filter, both corrections",
    "types": [
-    "Time series"
+    "Time series",
+    "Spectrum"
    ],
    "id": "baseline-spectrum",
    "component": "SpectraPlot",

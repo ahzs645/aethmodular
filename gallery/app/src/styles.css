@@ -681,7 +681,7 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
 .figure-matrix > .chart-wrap + .chart-wrap { margin-top: 16px; }
 .chart-wrap svg { display: block; }
 /* Capped plots sit in the middle of their view; auto margins leave oversized plots scrollable from the start. */
-.chart-wrap > svg, .chart-scroll > svg, .panel-cell > svg, .facet-grid > * > svg, .frame-chart > svg { margin-left: auto; margin-right: auto; }
+.chart-wrap > svg, .chart-scroll > svg, .spectrum-canvas > svg, .panel-cell > svg, .facet-grid > * > svg, .frame-chart > svg { margin-left: auto; margin-right: auto; }
 .chart-wrap.centered .facet-grid { justify-items: center; }
 /* Bottom keys use the chart's visible width and stay put as the plot pans. */
 .chart-wrap > .legend { position: sticky; left: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
@@ -744,11 +744,27 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
 /* the pinned filter's ring (lib/highlight PinRing) appears with it, never sliding in from the last pin */
 .animated .pin-ring { transition: none; }
 
+/* The first transparent rectangle sits behind an interval row's marks across all three bands. */
+@media (hover: hover) {
+  [data-chart-key="xl-bylot"] svg g:hover > rect:first-child[fill="transparent"] { fill: var(--accent-soft); }
+}
+
+/* Keep long preprocessing options inside narrow spectrum cards. */
+[data-chart-key="site-spectra"] .frame-controls .seg > button { max-width: 100%; white-space: normal; }
+
 /* ---------- census table ---------- */
 
-.census-table { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--text-scale)); }
-.census-table th { text-align: left; color: var(--ink-muted); font-size: calc(11.5px * var(--text-scale)); text-transform: uppercase; letter-spacing: 0.4px; padding: 6px 8px; font-weight: 500; }
-.census-table td { padding: 6px 8px; border-top: 1px solid var(--ink-grid); }
+/* Follow the Instruments compared summary. Keep cell heat maps and selected rows visible. */
+.census-table { width: 100%; border-collapse: collapse; font-size: calc(12px * var(--text-scale)); font-variant-numeric: tabular-nums; }
+.census-table th { text-align: left; color: var(--ink-muted); font-size: calc(11.5px * var(--text-scale)); padding: 6px 8px; font-weight: 500; }
+.census-table td { padding: 5px 8px; }
+:where(.census-table, .placement, .aeronet-share-table) > tbody > tr:nth-child(even) { background-color: var(--ink-zebra); }
+.census-table tr.selected { background-color: var(--accent-soft); }
+.table-site-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; vertical-align: baseline; }
+.census-table tbody th[scope="row"] { font-size: inherit; color: var(--ink-text); font-weight: 400; }
+.census-table.site-counts :is(td, th):not(:first-child) { text-align: right; }
+.census-table.site-counts td:not(:first-child) { font: calc(11.5px * var(--text-scale)) var(--mono); color: var(--ink-muted); white-space: nowrap; }
+.census-table.site-counts :is(td, th):first-child { white-space: nowrap; }
 .census-table .bar { background: var(--accent); height: 11px; border-radius: 3px; min-width: 2px; }
 .census-table .mono { font-family: var(--mono); color: var(--ink-muted); }
 .census-table .built { color: var(--good); font-weight: 600; }
@@ -857,12 +873,12 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
 .spectrum-modal-head h2 { margin: 0; font-size: calc(18px * var(--text-scale)); }
 .spectrum-modal-head p { margin: 4px 0 0; font-family: var(--mono); font-size: calc(12px * var(--text-scale)); color: var(--ink-muted); }
 
-.placement { width: 100%; border-collapse: collapse; margin: 4px 0 8px; }
+.placement { width: 100%; border-collapse: collapse; margin: 4px auto 8px; }
 /* the raw HIPS readouts under the delivered HIPS values: a plain small table */
 .hips-readings th[colspan] { cursor: help; }
 .hips-readings tr.sub th { text-transform: none; letter-spacing: 0; font-weight: 500; padding-top: 2px; }
 .hips-readings td { font-family: var(--mono); font-size: calc(11px * var(--text-scale)); }
-.placement th { text-align: left; font-size: calc(10.5px * var(--text-scale)); color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; padding: 6px 4px 3px; }
+.placement th { text-align: left; font-size: calc(10.5px * var(--text-scale)); color: var(--ink-muted); font-weight: 600; padding: 6px 4px 3px; }
 .placement td { padding: 3px 4px; vertical-align: middle; border-top: 1px solid var(--ink-grid); }
 .placement tr.hot td { background: var(--accent-soft); }
 .placement tr.link { cursor: pointer; }
@@ -1990,7 +2006,7 @@ html.dash-present .container.dash { padding-top: 10px; }
 .availability-summary strong { display: block; font-size: 22px; color: var(--ink-text); }
 .availability-inventory { max-height: 420px; overflow-y: auto; margin-top: 14px; }
 .availability-table { min-width: 700px; width: 100%; }
-.availability-table th { position: sticky; top: 0; background: var(--ink-panel); z-index: 1; }
+.availability-table thead th { position: sticky; top: 0; background: var(--ink-panel); z-index: 1; }
 .availability-table tr.active { background: var(--accent-soft); }
 .availability-spans { max-height: 480px; overflow-y: auto; }
 .availability-context { font-size: 12px; line-height: 1.7; padding: 10px 12px; background: var(--accent-soft); border-radius: 6px; overflow-wrap: anywhere; }
@@ -2001,6 +2017,7 @@ html.dash-present .container.dash { padding-top: 10px; }
 .availability-product-table th:first-child { min-width: 170px; max-width: 190px; position: sticky; left: 0; z-index: 1; background: var(--ink-panel); }
 .availability-product-table thead th { position: sticky; top: 0; background: var(--ink-panel); z-index: 2; }
 .availability-product-table thead th:first-child { z-index: 3; }
+.availability-product-table tbody tr:nth-child(even) th:first-child { background-color: var(--ink-zebra); }
 .availability-product-table .available, .availability-product-table .active { background: var(--accent-soft); }
 .availability-product-table td { text-align: right; }
 .availability-reading { padding-left: 20px; font-size: 12px; line-height: 1.8; }
@@ -2581,3 +2598,21 @@ html[data-single='1'] .configuration-section[data-single-path] { border: 0; bord
 .palette-item:has(.palette-location) .palette-label { flex:none; white-space:normal; overflow-wrap:anywhere; }
 .palette-location { color:var(--ink-axis); font-size:calc(12px * var(--text-scale)); line-height:1.4; }
 @media (max-width:540px) { .palette-types { grid-template-columns:minmax(0,1fr); } }
+
+/* Keep the controls and legend stationary while a narrow spectrum scrolls. */
+.spectrum-viewport { min-width: 0; }
+.spectrum-viewport[data-scroll] > .spectrum-canvas { min-width: 700px; }
+.spectrum-regions { font-size: calc(12px * var(--text-scale)); color: var(--ink-text); min-width: 0; max-width: 100%; }
+.spectrum-regions summary { cursor: pointer; color: var(--accent); padding: 5px 8px; border: 1px solid var(--ink-border); border-radius: 6px; width: fit-content; }
+.spectrum-custom { margin-top: 10px; }
+.spectrum-custom input { width: 92px; }
+.spectrum-regions[open] { flex: 1 1 100%; width: 100%; }
+.spectrum-regions[open] > summary { background: var(--accent-soft); }
+.spectrum-inline, .spectrum-presets { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 7px 0; }
+.spectrum-regions p { margin: 6px 0 10px; line-height: 1.4; }
+.spectrum-library { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 252px), 1fr)); gap: 6px 20px; }
+.spectrum-library label { display: flex; align-items: center; justify-content: space-between; gap: 6px; border-top: 1px solid var(--ink-grid); padding: 5px 0 0; }
+.spectrum-library small { font-size: 11px; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 640px) {
+  .spectrum-fit, .spectrum-regions summary, .spectrum-regions .btn, .spectrum-regions .select { min-height: 34px; padding: 8px; }
+}

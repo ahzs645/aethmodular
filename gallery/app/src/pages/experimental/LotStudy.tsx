@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ExplainOnly, Note, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { ExportState } from '@/components/ExportState'
 import { IntervalStrip, type IntervalBlock, type IntervalRow } from '@/components/IntervalStrip'
 import { Legend, useLegend } from '@/components/Legend'
-import { SpectrumPlot } from '@/components/SpectrumPlot'
+import { SpectrumComparison, useSpectrumDisplay } from '@/components/SpectrumDisplay'
 import { SweepPlot } from '@/components/SweepPlot'
 import { IdentityLine } from '@/components/RefLines'
 import { useExport } from '@/lib/data'
@@ -79,13 +79,21 @@ function Findings({ d, byLot }: { d: LotData; byLot: { series: string; lot: stri
   )
 }
 
-function legendItems(keys: readonly Series[]) {
-  return keys.map((s) => ({ label: LABEL[s], color: COLOR[s] }))
+// Legend reports the displayed label. Use it for visibility and focus in every blank comparison.
+function useBlankLegend() {
+  const lg = useLegend([LABEL.lot241_spartan])
+  const shown = SERIES.filter((s) => lg.show(LABEL[s]))
+  // Keep the dots and whiskers in place while the other backgrounds fade.
+  const color = (s: Series) => {
+    const opacity = lg.dim(LABEL[s])
+    return opacity === 1 ? COLOR[s] : d3.rgb(COLOR[s]).copy({ opacity }).formatRgb()
+  }
+  const legend = <Legend {...lg.props} items={SERIES.map((s) => ({ label: LABEL[s], color: COLOR[s] }))} />
+  return { shown, color, legend }
 }
 
 function ByLot({ d, byLot }: { d: LotData; byLot: { series: string; lot: string; n: number; rms_all: number; rms_ptfe: number; rms_ch: number; q25_ptfe: number; q75_ptfe: number }[] }) {
-  const lg = useLegend(['lot241_spartan'])
-  const shown = SERIES.filter((s) => lg.show(s))
+  const { shown, color, legend } = useBlankLegend()
   const rows: IntervalRow[] = LOTS.map((lot) => {
     const at = (s: Series) => byLot.find((r) => r.series === s && r.lot === lot)
     const present = shown.filter((s) => at(s))
@@ -94,7 +102,7 @@ function ByLot({ d, byLot }: { d: LotData; byLot: { series: string; lot: string;
       tip: [`Lot ${lot}: held-out field blanks, median residue`, ...present.map((s) => { const r = at(s)!; return `${LABEL[s]}: PTFE ${res(r.rms_ptfe)} (IQR ${res(r.q25_ptfe)}–${res(r.q75_ptfe)}), full range ${res(r.rms_all)}, C–H ${res(r.rms_ch)}` })],
       marks: (['rms_ptfe', 'rms_all', 'rms_ch'] as const).map((m) => present.map((s, i) => {
         const r = at(s)!
-        return { mid: lg10(r[m]), lo: m === 'rms_ptfe' ? lg10(r.q25_ptfe) : undefined, hi: m === 'rms_ptfe' ? lg10(r.q75_ptfe) : undefined, color: COLOR[s], dy: (i - (present.length - 1) / 2) * 5 }
+        return { mid: lg10(r[m]), lo: m === 'rms_ptfe' ? lg10(r.q25_ptfe) : undefined, hi: m === 'rms_ptfe' ? lg10(r.q75_ptfe) : undefined, color: color(s), dy: (i - (present.length - 1) / 2) * 5 }
       })),
     }
   })
@@ -102,25 +110,26 @@ function ByLot({ d, byLot }: { d: LotData; byLot: { series: string; lot: string;
     <ChartFrame id="xl-bylot" source={source('ByLot')} provenance={runLine(d)}
       title="Held-out field blanks by lot — what a correction leaves on a blank"
       subtitle="A corrected blank should be zero. Median RMS absorbance left after correction (log scale; whisker = interquartile range in the PTFE panel). Lots 241/241a: each blank held out of a bank holding the other eight. Other lots: every SPARTAN field blank not in the 87-blank bank.">
-      <IntervalStrip blocks={[{ key: 'lots', rows }]} labelWidth={90} rowHeight={30} minPanelWidth={200} noteWidth={50}
-        panels={[{ label: 'PTFE band 1050–1250 cm⁻¹', format: tick }, { label: 'full range 4000–500 cm⁻¹', format: tick }, { label: 'C–H 2800–3000 cm⁻¹', format: tick }]} />
-      <Legend {...lg.props} items={legendItems(SERIES)} />
+      {!shown.length ? <Empty>Choose a background in the legend.</Empty> :
+        <IntervalStrip blocks={[{ key: 'lots', rows }]} labelWidth={90} rowHeight={30} minPanelWidth={200} noteWidth={50}
+          panels={[{ label: 'PTFE band 1050–1250 cm⁻¹', format: tick }, { label: 'full range 4000–500 cm⁻¹', format: tick }, { label: 'C–H 2800–3000 cm⁻¹', format: tick }]} />}
+      {legend}
     </ChartFrame>
   )
 }
 
 function Each({ d }: { d: LotData }) {
-  const lg = useLegend(['lot241_spartan'])
+  const { shown, color, legend } = useBlankLegend()
   const rows = rowsOf<{ series: string; filter_id: string; code: string; lot: string; rms_all: number; rms_ptfe: number }>(d.per241)
   const blocks: IntervalBlock[] = ['241', '241a'].map((lot) => ({
     key: lot, title: `Lot ${lot}`,
     rows: d3.groups(rows.filter((r) => r.lot === lot), (r) => r.filter_id).sort((a, b) => d3.ascending(a[0], b[0])).map(([fid, rs]) => {
       const at = (s: Series) => rs.find((r) => r.series === s)
-      const present = SERIES.filter((s) => lg.show(s) && at(s))
+      const present = shown.filter((s) => at(s))
       return {
         key: fid, label: fid, strong: fid === 'AUMN-0007-7',
         tip: [`${fid} (lot ${lot}), held out`, ...present.map((s) => `${LABEL[s]}: PTFE ${res(at(s)!.rms_ptfe)}, full range ${res(at(s)!.rms_all)}`), d.settings.lobo_ranks[fid] ? `one-SE rank without it: ${d.settings.lobo_ranks[fid]}` : ''].filter(Boolean),
-        marks: (['rms_ptfe', 'rms_all'] as const).map((m) => present.map((s, i) => ({ mid: lg10(at(s)![m]), color: COLOR[s], dy: (i - (present.length - 1) / 2) * 4 }))),
+        marks: (['rms_ptfe', 'rms_all'] as const).map((m) => present.map((s, i) => ({ mid: lg10(at(s)![m]), color: color(s), dy: (i - (present.length - 1) / 2) * 4 }))),
       }
     }),
   }))
@@ -128,9 +137,10 @@ function Each({ d }: { d: LotData }) {
     <ChartFrame id="xl-each" source={source('Each')} provenance={runLine(d)}
       title="The nine lot-241/241a blanks, one at a time"
       subtitle="Each blank corrected by a bank that does not contain it. AUMN-0007-7 is the one blank its lot-mates cannot explain; it is also the blank that pulls the one-SE rank down.">
-      <IntervalStrip blocks={blocks} labelWidth={110} rowHeight={24} minPanelWidth={220}
-        panels={[{ label: 'PTFE-band residue (RMS)', format: tick }, { label: 'full-range residue (RMS)', format: tick }]} />
-      <Legend {...lg.props} items={legendItems(SERIES)} />
+      {!shown.length ? <Empty>Choose a background in the legend.</Empty> :
+        <IntervalStrip blocks={blocks} labelWidth={110} rowHeight={24} minPanelWidth={220}
+          panels={[{ label: 'PTFE-band residue (RMS)', format: tick }, { label: 'full-range residue (RMS)', format: tick }]} />}
+      {legend}
     </ChartFrame>
   )
 }
@@ -138,17 +148,19 @@ function Each({ d }: { d: LotData }) {
 function Spectra({ d }: { d: LotData }) {
   const ids = d.spectra.map((s) => s.filter_id).sort()
   const [fid, setFid] = useSearchParam<string>('xl-spec.blank', 'CLST-0039-7', ids)
-  const lg = useLegend()
+  const display = useSpectrumDisplay('xl-spec')
   const s = d.spectra.find((x) => x.filter_id === fid) ?? d.spectra[0]
   const keys = (['b87', 'ctrl251_r70', 'lot241_spartan_r70'] as const).filter((k) => s.corrected[k])
-  const series = keys.filter((k) => lg.show(k)).map((k) => ({ id: k, label: LABEL[k], color: COLOR[k], wn: d.wn, y: s.corrected[k] }))
+  const { drawn, controls, legend } = display.compare(keys.map((k) => ({ id: k, label: LABEL[k], group: LABEL[k], color: COLOR[k], wn: d.wn, y: s.corrected[k] })))
   return (
     <ChartFrame id="xl-spectra" source={source('Spectra')} provenance={runLine(d)}
       title="What is left on a held-out blank — the corrected spectrum itself"
       subtitle={`${s.filter_id} (${s.code}, lot ${s.lot}) after correction by each bank. Flat at zero is a clean correction; the PTFE doublet near 1150–1210 cm⁻¹ is the filter material the current background does not cover for this lot.`}
-      controls={<Segmented label="Blank" value={s.filter_id} options={ids} onChange={setFid} optionLabel={(o) => o} />}>
-      <SpectrumPlot series={series} height={300} yLabel="corrected absorbance" zeroLine />
-      <Legend {...lg.props} items={keys.map((k) => ({ label: LABEL[k], color: COLOR[k], shape: 'line' as const }))} />
+      controls={<><Segmented label="Blank" value={s.filter_id} options={ids} onChange={setFid} optionLabel={(o) => o} />{controls}</>}>
+      <div className="chart-wrap">
+        <SpectrumComparison display={display} series={drawn} height={300} yLabel="Corrected absorbance" zeroLine />
+        {legend}
+      </div>
     </ChartFrame>
   )
 }
@@ -156,15 +168,15 @@ function Spectra({ d }: { d: LotData }) {
 function Spikes({ d }: { d: LotData }) {
   const amps = d.settings.amplitudes.filter((a: number) => a > 0).map(String) as string[]
   const [amp, setAmp] = useSearchParam<string>('xl-spike.amp', '0.01', amps)
-  const lg = useLegend(['lot241_spartan'])
+  const { shown, color, legend } = useBlankLegend()
   const rows = rowsOf<Record<string, any>>(d.spike).filter((r) => String(r.amplitude) === amp)
   const strip: IntervalRow[] = LOTS.map((lot) => {
     const at = (s: Series) => rows.find((r) => r.series === s && r.lot === lot)
-    const present = SERIES.filter((s) => lg.show(s) && at(s))
+    const present = shown.filter((s) => at(s))
     return {
       key: lot, label: `Lot ${lot}`, strong: lot.startsWith('241'),
       tip: [`Lot ${lot}, added peaks at amplitude ${amp}`, ...present.map((s) => { const r = at(s)!; return `${LABEL[s]}: error ${f2(r.rel_rmse)} of the added shape; recovered ${PEAKS.map((p) => `${p} ${f2(r[`recovered_${p}`])}`).join(', ')}` })],
-      marks: [['rel_rmse'], ...PEAKS.map((p) => [`recovered_${p}`])].map(([m]) => present.map((s, i) => ({ mid: +at(s)![m], color: COLOR[s], dy: (i - (present.length - 1) / 2) * 5 }))),
+      marks: [['rel_rmse'], ...PEAKS.map((p) => [`recovered_${p}`])].map(([m]) => present.map((s, i) => ({ mid: +at(s)![m], color: color(s), dy: (i - (present.length - 1) / 2) * 5 }))),
     }
   })
   return (
@@ -172,9 +184,10 @@ function Spikes({ d }: { d: LotData }) {
       title="Added peaks — does the correction keep real signal?"
       subtitle="Four Gaussian peaks (1610, 1720, 2920 and a broad 3400 cm⁻¹) added to every held-out blank at three heights. Error: RMS of what came back minus what was added, relative to the added shape (0 is perfect). Recovered: the share of each peak's area that survives (1 is perfect). Medians over blanks.">
       <div className="frame-controls"><Segmented label="Peak height (absorbance)" value={amp} options={amps} onChange={setAmp} optionLabel={(o) => o} /></div>
-      <IntervalStrip blocks={[{ key: 'lots', rows: strip }]} labelWidth={90} rowHeight={30} minPanelWidth={150}
-        panels={[{ label: 'error (relative)', reference: 0, format: (v) => f2(v) }, ...PEAKS.map((p) => ({ label: `recovered ${p} cm⁻¹`, reference: 1, format: (v: number) => f2(v) }))]} />
-      <Legend {...lg.props} items={legendItems(SERIES)} />
+      {!shown.length ? <Empty>Choose a background in the legend.</Empty> :
+        <IntervalStrip blocks={[{ key: 'lots', rows: strip }]} labelWidth={90} rowHeight={30} minPanelWidth={150}
+          panels={[{ label: 'error (relative)', reference: 0, format: (v) => f2(v) }, ...PEAKS.map((p) => ({ label: `recovered ${p} cm⁻¹`, reference: 1, format: (v: number) => f2(v) }))]} />}
+      {legend}
       <ReadingNote>The broad 3400 cm⁻¹ peak loses ~15 % at the smallest height with every bank and lot: a VIBES property, not a lot effect.</ReadingNote>
     </ChartFrame>
   )

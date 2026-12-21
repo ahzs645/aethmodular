@@ -1,3 +1,4 @@
+import { SiteDot } from '@/components/SiteDot'
 import { useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame } from '@/components/ChartFrame'
@@ -97,10 +98,10 @@ export function CoverageStrip({ all, meta, index }: { all: Record<string, Day[]>
         <Key items={[{ label: 'IR BCc, availability not recorded', color: INK.muted, kind: 'square' }, { label: 'bin kept, IR BCc missing', color: MISSING, kind: 'square' }]}>
           <ColorLegend scale={ramp} label="Input availability (%)" width={150} scheme={colours.scheme} format={(v) => fmt(v, 0)} />
         </Key>
-        <div style={{ overflowX: 'auto' }}><table className="census-table">
+        <div style={{ overflowX: 'auto' }}><table className="census-table site-counts">
           <thead><tr><th>Instrument</th><th>Bins</th><th>With IR BCc</th><th>Calendar span (d)</th><th>Longest run without IR (d)</th></tr></thead>
           <tbody>{codes.map((c) => { const s = summaries[c]; return (
-            <tr key={c}><td>{instrumentName(c, meta)}</td><td>{s.bins}</td><td>{s.withIr} ({Math.round((100 * s.withIr) / Math.max(1, s.span))} % of days)</td><td>{s.span}</td>
+            <tr key={c}><td><SiteDot color={instrumentColor(c, meta)} />{instrumentName(c, meta)}</td><td>{s.bins}</td><td>{s.withIr} ({Math.round((100 * s.withIr) / Math.max(1, s.span))} % of days)</td><td>{s.span}</td>
               <td>{s.longestGap}{s.gapStart ? ` from ${d3.utcFormat('%d %b %Y')(s.gapStart)}` : ''}</td></tr>) })}</tbody>
         </table></div>
         {tip.node}

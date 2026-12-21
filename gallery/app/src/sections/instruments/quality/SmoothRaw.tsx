@@ -1,3 +1,4 @@
+import { SiteDot } from '@/components/SiteDot'
 import { useMemo } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty, Segmented } from '@/components/ChartFrame'
@@ -156,10 +157,10 @@ export function SmoothTimeline({ code, all, meta, index }: { code: string; all: 
       subtitle={`Daily means of the raw BCc and of the pickles' smoothed BCc (${channels.length ? channels.join(', ') : 'none'} at this instrument), and the IR difference in percent. The smoothed column is the cleaning pipeline's DEMA, src/data/qc/pkl_cleaning.py, which the notebooks call instrument-smoothed (a 10-minute DEMA per tape spot, so its daily mean sits on the raw one). The notebook's own rolling medians, diurnal profiles and IQR widths are in the minute-level charts below, for Addis and Pasadena.`}
       provenance="smoothing_comparison (raw vs smoothed; availability table) · HIPS_Aeth_SmoothRaw_Analysis · processed_sites/*.pkl">
       {panels.length > 1 ? <DailyPanels days={days} panels={panels} periods={index.flow_periods[code]} panelHeight={100} /> : <Empty>This instrument has no smoothed BCc.</Empty>}
-      <div style={{ overflowX: 'auto' }}><table className="census-table">
+      <div style={{ overflowX: 'auto' }}><table className="census-table site-counts">
         <caption className="chart-note" style={{ captionSide: 'top', textAlign: 'left' }}>Smoothing by channel: the share of each instrument's days with IR BCc that also have a smoothed value</caption>
         <thead><tr><th>Instrument</th><th>Days with IR BCc</th>{CHANNELS.map((ch) => <th key={ch}>{ch}</th>)}</tr></thead>
-        <tbody>{table.map((t) => <tr key={t.c} className={t.c === code ? 'selected' : undefined}><td>{instrumentName(t.c, meta)}</td><td>{t.n}</td>
+        <tbody>{table.map((t) => <tr key={t.c} className={t.c === code ? 'selected' : undefined}><td><SiteDot color={instrumentColor(t.c, meta)} />{instrumentName(t.c, meta)}</td><td>{t.n}</td>
           {t.cells.map((v, i) => <td key={i}>{v === null ? '—' : `${Math.round(100 * v)} %`}</td>)}</tr>)}</tbody>
       </table></div>
     </ChartFrame>

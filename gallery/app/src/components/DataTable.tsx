@@ -1,3 +1,4 @@
+import { tableCell } from '@/components/SiteDot'
 import type { ReactNode } from 'react'
 import { FONT } from '@/lib/theme'
 
@@ -10,7 +11,7 @@ export function DataTable<T>({ rows, columns, rowKey, highlight }: { rows: T[]; 
       <table className="census-table" style={{ minWidth: Math.min(880, columns.length * 88) }}>
         <thead><tr>{columns.map((c) => <th key={c.key} title={c.title} style={{ textTransform: 'none', letterSpacing: 0, textAlign: c.num ? 'right' : 'left' }}>{c.label}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => <tr key={rowKey(r, i)} style={highlight?.(r) ? { background: 'var(--accent-soft)' } : undefined}>
-          {columns.map((c) => <td key={c.key} style={c.num ? { fontFamily: FONT.mono, textAlign: 'right', whiteSpace: 'nowrap' } : undefined}>{c.value(r)}</td>)}
+          {columns.map((c) => <td key={c.key} style={c.num ? { fontFamily: FONT.mono, textAlign: 'right', whiteSpace: 'nowrap' } : undefined}>{tableCell(c.label, c.value(r))}</td>)}
         </tr>)}</tbody>
       </table>
     </div>

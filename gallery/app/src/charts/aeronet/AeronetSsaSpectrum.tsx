@@ -50,7 +50,7 @@ export function AeronetSsaSpectrum({ rows, meta }: { rows: FilterRow[]; meta: Me
         {series.length === 0 ? <Empty>{lines.length
           ? `Select a ${col.by} in the legend to show its spectrum.`
           : `No ${col.by} in view has 3 filter windows with an inversion.`}</Empty> : (
-          <div style={{ maxWidth: 634 }}>
+          <div style={{ maxWidth: 634, marginInline: 'auto' }}>
             <SweepPlot series={series} dim={legend.dim} xDomain={[400, 1060]} yDomain={yDomain} height={(fitInner(fit, 58, 140) ?? 280) + 58}
               xLabel="Wavelength (nm)" yLabel="Single-scattering albedo"
               background={({ x, ih }) => WAVELENGTHS.map(w => {

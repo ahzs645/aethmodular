@@ -1,3 +1,4 @@
+import { SpectrumViewport, SpectrumShading, useSpectralSelection } from '@/components/SpectrumViewport'
 import { useId, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty, Note, Segmented } from '@/components/ChartFrame'
@@ -23,19 +24,22 @@ export function SpectraTraces({ meta, traces, target, topFilters, compare, mask,
   pinInstructions?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const { width } = useDimensions(ref)
+  const { width: measured } = useDimensions(ref)
+  const { bands, narrow, scroll } = useSpectralSelection(id ?? 'spectra')
+  const width = scroll ? 700 : measured
   const tip = useTooltip(ref)
   const [hoverTrace, setHoverTrace] = useState<number | null>(null)
   const addisStatus = useAddisStatusBySample()
   const [regions, setRegions] = useSearchParam<'gaps' | 'shaded'>(regionParam, 'gaps', ['gaps', 'shaded'])
   const [bg, setBg] = useSearchParam<'most similar' | 'selected group'>('sbg', 'most similar', ['most similar', 'selected group'])
   const height = 420
-  const innerW = Math.max(260, width - MARGIN.left - MARGIN.right)
+  const innerW = Math.max(narrow ? 120 : 260, width - MARGIN.left - MARGIN.right)
   const innerH = height - MARGIN.top - MARGIN.bottom
   // a mask this export lacks keeps every channel rather than failing
   const keep = meta.masks.find((m) => m.key === mask)?.bins ?? meta.bin_wn.map(() => true)
   const ignoresAny = keep.some((k) => !k)
   const wn = meta.bin_wn
+  const visible = useMemo(() => wn.map(v => !bands.hidden(v)), [wn, bands])
   const clip = useId()
   const targetMembers = useMemo(() => targetFilters ?? members(meta, target), [targetFilters, meta, target])
   const targetName = targetLabel ?? groupLabel(meta, target)
@@ -76,14 +80,14 @@ export function SpectraTraces({ meta, traces, target, topFilters, compare, mask,
     for (const t of [...(vis?.tgt ?? []), ...(vis?.back ?? [])]) {
       for (let i = 0; i < t.v.length; i++) {
         // scale to the scored channels in both modes; shaded curves are clipped
-        if (!keep[i]) continue
+        if (!keep[i] || !visible[i]) continue
         if (t.v[i] < lo) lo = t.v[i]
         if (t.v[i] > hi) hi = t.v[i]
       }
     }
     return d3.scaleLinear().domain(Number.isFinite(lo) ? [lo, hi] : [0, 1]).range([innerH, 0]).nice()
-  }, [vis, keep, innerH])
-  const line = d3.line<number>().defined((_, i) => regions === 'shaded' || keep[i]).x((_, i) => x(wn[i])).y((v) => y(v))
+  }, [vis, keep, visible, innerH])
+  const line = d3.line<number>().defined((_, i) => visible[i] && (regions === 'shaded' || keep[i])).x((_, i) => x(wn[i])).y((v) => y(v))
   const ignored = useMemo(() => {
     const runs: [number, number][] = []
     let start = -1
@@ -99,7 +103,7 @@ export function SpectraTraces({ meta, traces, target, topFilters, compare, mask,
     if (!vis) return null
     const step = wn[1] - wn[0]
     const i = Math.max(0, Math.min(wn.length - 1, Math.round((x.invert(mx) - wn[0]) / step)))
-    if (regions === 'gaps' && !keep[i]) return null
+    if (!visible[i] || (regions === 'gaps' && !keep[i])) return null
     let best: number | null = null
     let dist = 6
     for (const t of [...vis.back, ...vis.tgt]) {
@@ -147,13 +151,14 @@ export function SpectraTraces({ meta, traces, target, topFilters, compare, mask,
     >
       <div ref={ref} className="chart-wrap">
         {!drawn ? <Empty>Loading spectra…</Empty> : (
-          <svg width={width} height={height}>
+          <SpectrumViewport scroll={scroll}><svg width={width} height={height}>
             <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
               {regions === 'shaded' && ignored.map(([a, b]) => (
                 <rect key={a} x={x(wn[a])} width={Math.max(0, x(wn[b]) - x(wn[a]))} y={0} height={innerH} fill={themed('#efeeea', '#2a2a27')} />
               ))}
+              <SpectrumShading bands={bands} x={x} height={innerH} />
               <YAxis scale={y} x={0} label="Baseline-corrected absorbance" gridWidth={innerW} tickCount={6} />
-              <XAxis scale={x} y={innerH} label="Wavenumber (cm⁻¹)" tickCount={8} />
+              <XAxis scale={x} y={innerH} label="Wavenumber (cm⁻¹)" tickCount={innerW < 400 ? 4 : 8} />
               <clipPath id={clip}><rect width={innerW} height={innerH} /></clipPath>
               <g clipPath={`url(#${clip})`}>
               {vis!.back.map((t) => <path key={`b${t.f}`} d={line(Array.from(t.v)) ?? ''} fill="none" stroke={useGroup ? groupGrey() : TOP_GREY} strokeOpacity={(useGroup ? 0.3 : 0.22) * lg.dim(BACK, 0.2)} strokeWidth={0.7} />)}
@@ -165,7 +170,7 @@ export function SpectraTraces({ meta, traces, target, topFilters, compare, mask,
                 onMouseMove={onMove} onMouseLeave={() => { setHoverTrace(null); tip.hide() }}
                 onClick={() => { if (hoverTrace != null) onPin(pinned === hoverTrace ? null : hoverTrace) }} />
             </g>
-          </svg>
+          </svg></SpectrumViewport>
         )}
         <Legend {...lg.props} items={[
           { label: BACK, color: useGroup ? groupGrey() : TOP_GREY, shape: 'line', detail: `n=${drawn?.back.length ?? 0}` },

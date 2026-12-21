@@ -350,7 +350,7 @@ function ClassHeat({ f, width }: { f: MinuteSite['flow_qc']; width: number }) {
     { k: T * 0.9, color: '#e69f00', dash: '2 3', w: 1.4 }, { k: T * 1.1, color: '#e69f00', dash: '2 3', w: 1.4 }]
   const clip = `aq-class-${Math.round(T * 1000)}`
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={ref} className="chart-wrap">
       <svg width={side + m.left + m.right} height={side + m.top + m.bottom} fontFamily={FONT.family}>
         <g transform={`translate(${m.left},${m.top})`}>
           <defs><clipPath id={clip}><rect width={side} height={side} /></clipPath></defs>

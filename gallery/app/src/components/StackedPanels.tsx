@@ -96,7 +96,7 @@ export interface StackMarker { at: number | Date; label?: string; color?: string
 
 type Margin = { top?: number; right?: number; bottom?: number; left?: number | ((heights: readonly number[]) => number) }
 
-export function StackedPanels<X extends StackX>({ x: xSpec, panels, margin = {}, gap = 14, panelHeight = 92, minPanelHeight = 40,
+export function StackedPanels<X extends StackX>({ x: xSpec, panels, margin = {}, minInnerWidth = 164, gap = 14, panelHeight = 92, minPanelHeight = 40,
   xAxis = {}, seasons, seasonHover, xMarkers = [], readout, onLeave, overlay, ariaLabel, className }: {
   x: X
   /** the scales come from `x` (NoInfer: the panels' render props do not widen it) */
@@ -106,6 +106,7 @@ export function StackedPanels<X extends StackX>({ x: xSpec, panels, margin = {},
   gap?: number
   /** a share-1 panel's natural height, px */
   panelHeight?: number
+  minInnerWidth?: number
   minPanelHeight?: number
   /** the shared x axis at the bottom; false: none */
   xAxis?: { tickCount?: number; format?: (v: any) => string; label?: string; pick?: AxisRole } | false
@@ -132,7 +133,7 @@ export function StackedPanels<X extends StackX>({ x: xSpec, panels, margin = {},
   const top = margin.top ?? 8, bottom = margin.bottom ?? (xAxis && xAxis.label ? 46 : 30), right = margin.right ?? 20
   const geo = stackGeometry(panels, { fit, base: panelHeight, gap, top, bottom, min: minPanelHeight })
   const left = typeof margin.left === 'function' ? margin.left(geo.heights) : margin.left ?? 68
-  const innerW = Math.max(164, width - left - right)
+  const innerW = Math.max(minInnerWidth, width - left - right)
 
   // the same scales until the data or the size change, so memoised marks inside (ScatterLayer dots) survive
   const xSig = `${xSpec.type}|${xSpec.domain.map((v) => +v || String(v)).join('|')}|${'nice' in xSpec ? xSpec.nice : ''}|${'padding' in xSpec ? xSpec.padding : ''}|${'utc' in xSpec ? xSpec.utc : ''}`

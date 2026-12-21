@@ -1,3 +1,4 @@
+import { SiteDot } from '@/components/SiteDot'
 import { useMemo, useRef, useState } from 'react'
 import { robustDomain } from '@/lib/axes'
 import { Marker } from '@/components/RefLines'
@@ -386,7 +387,7 @@ function PerBlankError({ d }: { d: BlanksData }) {
       <div style={{ marginTop: 8 }}><Panels letters={false} gap={16} label="Worst blanks" panels={[{ key: 'table', min: 320, render: () =>
         <table className="census-table" style={{ width: '100%' }}>
           <thead><tr><th>Worst blanks (rank {rk})</th><th>Site · date</th><th>× median</th></tr></thead>
-          <tbody>{top.map((r) => <tr key={r.id}><td>{r.id}</td><td>{inv(d, 'site')[r.i]} · {inv(d, 'date')[r.i] ?? 'undated'}</td><td>{Math.round(r.e / med).toLocaleString()}</td></tr>)}</tbody>
+          <tbody>{top.map((r) => <tr key={r.id}><td>{r.id}</td><td><SiteDot site={inv(d, 'site')[r.i]} />{inv(d, 'site')[r.i]} · {inv(d, 'date')[r.i] ?? 'undated'}</td><td>{Math.round(r.e / med).toLocaleString()}</td></tr>)}</tbody>
         </table> }, { key: 'worst', min: 340, render: ({ width: pw }) =>
           <SpectrumPlot width={pw} height={230} window={[4000, 500]} regions={SHADES} hover="none" zeroLine
             series={[{ id: B.worst.id, wn: d.bin_wn, y: B.worst.minus_bank_median, color: INK.negative, width: 1.6 }]}

@@ -1,3 +1,4 @@
+import { SiteDot } from '@/components/SiteDot'
 import { useFitHeight } from '@/lib/chartFit'
 import { useMemo, useRef } from 'react'
 import * as d3 from 'd3'
@@ -442,7 +443,7 @@ function WhoGetsThrough({ d }: { d: FlagData }) {
       </div>
       {open && <div style={{ overflowX: 'auto', marginTop: 10 }}><table className="census-table">
         <thead><tr><th>Site</th><th>Filter</th><th>Date</th><th>TOR EC µg</th><th>FTIR EC µg</th><th>Error µg</th><th>Loading pct</th><th>Distance pct</th><th>Flag risk</th></tr></thead>
-        <tbody>{top.map((r) => <tr key={String(r.filter_id)}><td>{r.site}{r.urban ? ' (urban)' : ''}</td><td>{r.filter_id}</td><td>{r.date}</td><td>{f2(r['TOR EC µg'])}</td><td>{f2(r['FTIR EC µg'])}</td>
+        <tbody>{top.map((r) => <tr key={String(r.filter_id)}><td><SiteDot site={String(r.site)} />{r.site}{r.urban ? ' (urban)' : ''}</td><td>{r.filter_id}</td><td>{r.date}</td><td>{f2(r['TOR EC µg'])}</td><td>{f2(r['FTIR EC µg'])}</td>
           <td style={{ color: (r['error µg'] as number) < 0 ? INK.positive : INK.negative }}>{signed(r['error µg'] as number)}</td><td>{Math.round(r['loading percentile'] as number)}</td><td>{Math.round(r['distance percentile'] as number)}</td><td>{f2(r.risk)}</td></tr>)}</tbody>
       </table></div>}
       <FixedSetNote what="the workbook's saved results on its held-out IMPROVE filters" />

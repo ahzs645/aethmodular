@@ -1,3 +1,4 @@
+import { SpectrumViewport, SpectrumShading, useSpectralSelection } from '@/components/SpectrumViewport'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import * as d3 from 'd3'
@@ -78,7 +79,8 @@ export function SpectrumPlot({ spec, shown, expanded = false, names = NAME, colo
   const hitRef = useRef<SVGRectElement>(null)
   const behaviorRef = useRef<d3.ZoomBehavior<SVGRectElement, unknown> | null>(null)
   const [zoom, setZoom] = useState({ rangeKey: '', transform: d3.zoomIdentity })
-  const W = expanded ? Math.max(280, Math.min(1056, width || 1000)) : 420
+  const { bands, narrow, scroll } = useSpectralSelection('filter-spectrum')
+  const W = scroll ? 700 : narrow ? Math.max(120, width) : expanded ? Math.max(280, Math.min(1056, width || 1000)) : 420
   const m = { top: 10, right: 12, bottom: 44, left: 62 }, ih = expanded ? 300 : 170
   const iw = W - m.left - m.right, H = ih + m.top + m.bottom
   const wn = shown.flatMap(k => spec.series[k]!.wn)
@@ -123,7 +125,7 @@ export function SpectrumPlot({ spec, shown, expanded = false, names = NAME, colo
     let n = 0
     for (let i = 0; i < trace.y.length; i++) {
       const v = trace.y[i]
-      if (trace.wn[i] >= low && trace.wn[i] <= high && Number.isFinite(v)) {
+      if (trace.wn[i] >= low && trace.wn[i] <= high && !bands.hidden(trace.wn[i]) && Number.isFinite(v)) {
         lo = Math.min(lo, v); hi = Math.max(hi, v); n++
       }
     }
@@ -134,7 +136,7 @@ export function SpectrumPlot({ spec, shown, expanded = false, names = NAME, colo
   const ys = d3.scaleLinear().domain([lo - pad, hi + pad]).range([ih, 0]).nice()
   const line = (k: string) => {
     const trace = spec.series[k]!
-    return d3.line<number>().x((_, i) => xs(trace.wn[i])).y(v => ys(v)).defined(v => Number.isFinite(v))(Array.from(trace.y)) ?? ''
+    return d3.line<number>().x((_, i) => xs(trace.wn[i])).y(v => ys(v)).defined((v, i) => !bands.hidden(trace.wn[i]) && Number.isFinite(v))(Array.from(trace.y)) ?? ''
   }
 
   return <div ref={wrapRef}>
@@ -148,10 +150,11 @@ export function SpectrumPlot({ spec, shown, expanded = false, names = NAME, colo
         {Math.round(high)}–{Math.round(low)} cm⁻¹{transform.k > 1 ? ` · ${fmt(transform.k, 1)}×` : ''}</span>
       {actions && <span className="spectrum-actions">{actions}</span>}
     </div>
-    <div className="chart-scroll" role="region" aria-label="FTIR spectrum plot, scroll horizontally" tabIndex={0}>
+    <SpectrumViewport scroll={scroll} standalone="filter-spectrum">
     <svg aria-label={plotLabel} viewBox={`0 0 ${W} ${H}`} width={W} style={{ display: 'block' }}>
       <defs><clipPath id={clipId}><rect width={iw} height={ih} /></clipPath></defs>
       <g transform={`translate(${m.left},${m.top})`}>
+        <SpectrumShading bands={bands} x={xs} height={ih} />
         <YAxis scale={ys} x={0} label="absorbance" gridWidth={iw} tickCount={4} labelX={-50} format={(v: number) => d3.format('~g')(v)} />
         <XAxis scale={xs} y={ih} label="wavenumber (cm⁻¹)" tickCount={6} labelDy={36} />
         <g clipPath={`url(#${clipId})`}>
@@ -161,7 +164,7 @@ export function SpectrumPlot({ spec, shown, expanded = false, names = NAME, colo
         </g>
         <rect ref={hitRef} width={iw} height={ih} fill="transparent" style={{ cursor: transform.k > 1 ? 'grab' : undefined, touchAction: transform.k > 1 ? 'none' : 'auto' }} />
       </g>
-    </svg></div>
-    {absent.map(k => <p key={k} style={{ fontSize: 11, color: INK.muted }}>{names[k] ?? k} has no measurements in this window.</p>)}
+    </svg></SpectrumViewport>
+    {absent.map(k => <p key={k} style={{ fontSize: 11, color: INK.muted }}>{names[k] ?? k} has no visible measurements in this window.</p>)}
   </div>
 }

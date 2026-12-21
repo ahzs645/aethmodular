@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { ExpandedPanel, PANEL_TITLE_H, PanelCell, type PanelGroupProps } from '@/components/Panels'
+import { ExpandedPanel, PANEL_TITLE_H, PanelCell, panelTracks, type PanelGroupProps } from '@/components/Panels'
 import { PanelGroupControls, PanelGroupProvider, PanelSlot, usePanelGroupValue } from '@/components/PanelGroup'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useFitHeight } from '@/lib/chartFit'
@@ -57,6 +57,7 @@ export function FacetGrid<T>({ items, render, minCell, maxCols, maxCell, gap, ti
   // the facets drawn, in order, each with its index in `items` (what `render` and `title` are handed)
   const drawn = pickedPanels(keys, show, order, pick).map((i) => ({ it: items[i], i, key: keys[i] }))
   const g = facetGrid(width, drawn.length, { minCell, maxCols, gap, maxCell })
+  const tracks = panelTracks(drawn.length, g.cols, g.cell, g.gap, center)
   const head = !!(title || note || letters)
   const rows = Math.max(1, Math.ceil(drawn.length / g.cols))
   const height = fit === null ? null : Math.max(minHeight, (fit - g.gap * (rows - 1)) / rows - (head ? PANEL_TITLE_H : 0))
@@ -68,9 +69,9 @@ export function FacetGrid<T>({ items, render, minCell, maxCols, maxCell, gap, ti
   return (
     <PanelGroupProvider value={group}>
       {!joined && <PanelGroupControls value={group} axesControl={sharing && axesControl} dims={dims ?? (site ? ['site'] : [])} extra={controls} />}
-      <div ref={ref} style={{ display: 'grid', gridTemplateColumns: `repeat(${g.cols}, ${g.cell}px)`, gap: g.gap, alignItems: 'start', justifyContent: center ? 'safe center' : undefined }}>
+      <div ref={ref} style={{ display: 'grid', gridTemplateColumns: tracks.template, gap: g.gap, alignItems: 'center', justifyContent: center ? 'safe center' : undefined }}>
         {drawn.map(({ it, i, key }, pos) => (
-          <PanelCell key={key} title={title?.(it, i)} note={note?.(it, i)} letter={letters ? panelLetter(pos) : undefined} label={name(it, i)}
+          <PanelCell key={key} gridColumn={tracks.column(pos)} title={title?.(it, i)} note={note?.(it, i)} letter={letters ? panelLetter(pos) : undefined} label={name(it, i)}
             onExpand={expandable ? () => setOpen(key) : undefined}>
             <PanelSlot panelKey={key} site={site?.(it, i)}>{render(it, g.cell, i, { height, expanded: false })}</PanelSlot>
           </PanelCell>

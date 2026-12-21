@@ -86,7 +86,19 @@ export interface PanelGroupProps {
 /** the title row's height, taken off a fitted height */
 export const PANEL_TITLE_H = 22
 
-export function Panels({ panels, gap = 24, letters = true, minHeight = 140, align = 'start', label, wrap = false, maxCols, center = true, expandable = true,
+/** Use two grid tracks per panel when the last row is short. An empty half panel on
+ * each side centres an odd remainder without changing the plot widths or gaps. */
+export function panelTracks(count: number, cols: number, cell: number, gap: number, center: boolean) {
+  const last = count % cols
+  const split = center && last > 0 && cell > gap
+  const template = split
+    ? `repeat(${cols * 2}, ${(cell - gap) / 2}px)`
+    : `repeat(${cols}, ${cell}px)`
+  const column = (i: number) => !split ? undefined : i === count - last ? `${cols - last + 1} / span 2` : 'span 2'
+  return { template, column }
+}
+
+export function Panels({ panels, gap = 24, letters = true, minHeight = 140, align = 'center', label, wrap = false, maxCols, center = true, expandable = true,
   share, grouping, legend, controls, axesControl = true, dims, show, order, pick, mode }: {
   panels: PanelDef[]
   gap?: number
@@ -94,7 +106,7 @@ export function Panels({ panels, gap = 24, letters = true, minHeight = 140, alig
   letters?: boolean
   /** the least height a panel is handed when a fitted height is split */
   minHeight?: number
-  /** side by side: top-aligned, or centred on each other */
+  /** Centre panels on each other by default. Use start when the plots share a top axis. */
   align?: 'start' | 'center'
   /** names the group for screen readers */
   label?: string
@@ -125,7 +137,7 @@ export function Panels({ panels, gap = 24, letters = true, minHeight = 140, alig
   const at = open === null ? -1 : drawn.findIndex((p) => p.key === open)
   const shown = at >= 0 ? drawn[at] : null
   const big = typeof window === 'undefined' ? 900 : Math.max(320, Math.min(1100, window.innerWidth - 160))
-  const grid = lay.cols > 1 && lay.rows > 1
+  const grid = lay.cols > 1 && lay.rows > 1 ? panelTracks(n, lay.cols, Math.max(...lay.widths), gap, center) : null
   const sharing = !!share && !mode && n > 1
 
   return (
@@ -133,10 +145,10 @@ export function Panels({ panels, gap = 24, letters = true, minHeight = 140, alig
       {!joined && <PanelGroupControls value={group} axesControl={sharing && axesControl} dims={dims ?? (drawn.some((p) => p.site) ? ['site'] : [])} extra={controls} />}
       <div ref={ref} className="panels" role="group" aria-label={label}
         style={grid
-          ? { display: 'grid', gridTemplateColumns: `repeat(${lay.cols}, minmax(0, ${Math.max(...lay.widths)}px))`, gap, alignItems: align === 'center' ? 'center' : 'start', justifyContent: center ? 'safe center' : undefined }
+          ? { display: 'grid', gridTemplateColumns: grid.template, gap, alignItems: align, justifyItems: center ? 'center' : undefined, justifyContent: center ? 'safe center' : undefined }
           : { display: 'flex', flexDirection: lay.stacked ? 'column' : 'row', gap, alignItems: lay.stacked ? (center ? 'safe center' : 'stretch') : align === 'center' ? 'center' : 'flex-start', justifyContent: center && !lay.stacked ? 'safe center' : undefined }}>
         {width > 0 && drawn.map((p, i) => (
-          <PanelCell key={p.key} width={lay.widths[i]} title={p.title} note={p.note} letter={letters ? panelLetter(i) : undefined}
+          <PanelCell key={p.key} gridColumn={grid?.column(i)} width={lay.widths[i]} title={p.title} note={p.note} letter={letters ? panelLetter(i) : undefined}
             label={panelLabel(p)} onExpand={(p.expandable ?? expandable) ? () => setOpen(p.key) : undefined}>
             <PanelSlot panelKey={p.key} site={p.site}>
               <ChartFit height={height(p)}>{p.render({ width: lay.widths[i], height: height(p), expanded: false, index: i })}</ChartFit>
@@ -168,7 +180,8 @@ export function ExpandedPanel({ name, letter, onClose, children }: { name?: stri
  * the right, ⤢) over the chart. Without a title, note or letter there is no title row: ⤢ then sits in
  * the panel's top-right corner (shown on hover or focus), so the chart keeps its place.
  */
-export function PanelCell({ width, title, note, letter, label, onExpand, children }: {
+export function PanelCell({ gridColumn, width, title, note, letter, label, onExpand, children }: {
+  gridColumn?: string
   width?: number
   title?: ReactNode
   note?: ReactNode
@@ -181,7 +194,7 @@ export function PanelCell({ width, title, note, letter, label, onExpand, childre
   const expand = onExpand && <button type="button" className={`btn quiet ${head ? 'panel-expand-inline' : 'panel-expand-float'}`} onClick={onExpand}
     aria-label={`Open ${label ?? (letter ? `panel ${letter}` : 'this panel')} larger`} title="Open larger"><ExpandIcon /></button>
   return (
-    <div className="panel-cell" role={label ? 'group' : undefined} aria-label={label} style={{ width, minWidth: 0, position: head ? undefined : 'relative' }}>
+    <div className="panel-cell" role={label ? 'group' : undefined} aria-label={label} style={{ gridColumn, width, minWidth: 0, position: head ? undefined : 'relative' }}>
       {head && <div className="facet-title panel-head">
         {letter && <span className="panel-letter">{letter}</span>}
         {title && <span className="panel-title">{title}</span>}
@@ -236,7 +249,7 @@ export function PanelGrid({ children, min = 340, gap = 18, letters = false, labe
     <PanelGroupProvider value={group}>
       {!joined && <PanelGroupControls value={group} axesControl={!!share && !mode && drawn.length > 1 && axesControl} dims={dims} extra={controls} />}
       <div className="panel-grid" role="group" aria-label={label}
-        style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}px, 100%), 1fr))`, gap, alignItems: 'start' }}>
+        style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}px, 100%), 1fr))`, gap, alignItems: 'center' }}>
         {drawn.map((i, pos) => (
           <PanelCell key={keys[i]} letter={letters ? panelLetter(pos) : undefined} onExpand={expandable ? () => setOpen(keys[i]) : undefined}>
             <PanelSlot panelKey={keys[i]}>{kids[i]}</PanelSlot>

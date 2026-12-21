@@ -409,7 +409,7 @@ function Ladder({ data }: { data: SatoshiData }) {
       controls={<PanelAxesControl />}
       title="Fitting or extrapolation — the same readout at every stage, from calibration fit to Addis"
       subtitle="Calibration fit: in-sample predictions of the calibration set. Cross-validation: site-grouped out-of-fold predictions at the chosen number of factors (the curve that chose k). IMPROVE test sites: sites held out of the calibration. Addis test set: FTIR EC vs HIPS Fabs / MAC 10. IMPROVE stages compare FTIR EC with TOR EC. Intercepts are divided by the median reference so stages at 0.1 and 5 µg/m³ can share an axis.">
-      <div style={{ maxWidth: 860 }}>
+      <div style={{ maxWidth: 860, marginInline: 'auto' }}>
         <AxisChoices noun="readouts" y={[metric, (v) => setMetric(v as LadderMetric)]} options={LADDER_METRICS.map((m) => ({ key: m, label: ladderLabel(m), group: 'Readout', roles: ['y'] }))}>
         <SweepPlot series={sweep} xScale="point" xLabel="" yLabel={`${ladderLabel(metric)}${unit}`}
           yDomain={yDomain} reference={ref0} dividers={['IMPROVE test sites']} pick="y" height={314} yFormat={(v) => trim(v, 2)} />

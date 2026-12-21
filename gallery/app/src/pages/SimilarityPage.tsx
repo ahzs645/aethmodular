@@ -1,3 +1,4 @@
+import { SiteDot } from '@/components/SiteDot'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BaselinePicker, CountPicker, clampCount } from '@/components/Pickers'
 import * as d3 from 'd3'
@@ -426,7 +427,7 @@ function FilterTable({ meta, rows, targetLabel, maskLabel, method, onHover, pinn
               <tr key={t.filter} onMouseEnter={() => onHover(t.filter)} onClick={() => onPin(pinned === t.filter ? null : t.filter)} style={{ cursor: 'pointer', background: pinned === t.filter ? INK.tint : undefined }}>
                 <td className="mono">{i + 1}</td>
                 <td className="mono">{meta.filters.sample_id[t.filter]}</td>
-                <td title={siteWhere(s)} style={{ color: s.split === 'test' ? TEST_COLOR : undefined }}>{s.site}{s.split === 'test' ? ' †' : ''} <span style={{ color: INK.muted, fontSize: 12 }}>{siteName(s)}</span></td>
+                <td title={siteWhere(s)} style={{ color: s.split === 'test' ? TEST_COLOR : undefined }}><SiteDot site={s.site} />{s.site}{s.split === 'test' ? ' †' : ''} <span style={{ color: INK.muted, fontSize: 12 }}>{siteName(s)}</span></td>
                 <td className="mono">{meta.filters.date[t.filter] ?? '—'}</td>
                 <td>{seasonName(t.filter)}</td>
                 <td className="mono">{fmt(t.r, 4)}</td>

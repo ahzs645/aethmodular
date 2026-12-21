@@ -69,7 +69,7 @@ export function Heat2d({ h, width, xLabel, yLabel, lines = [], identity = false,
   const color = d3.scaleSequentialLog(d3.interpolateRgbBasis(colours.stops.slice(1))).domain([1, Math.max(2, max)])
   const cw = side / nx, ch = side / ny
   return (
-    <div ref={ref} style={{ position: 'relative' }}>
+    <div ref={ref} className="chart-wrap">
       <svg width={side + m.left + m.right} height={side + m.top + m.bottom} fontFamily={FONT.family}>
         {title && <text x={m.left} y={14} fontSize={12.5} fontWeight={600} fill={INK.text}>{title}</text>}
         <g transform={`translate(${m.left},${m.top})`}>
