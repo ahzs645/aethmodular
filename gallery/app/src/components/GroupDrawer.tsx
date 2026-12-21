@@ -89,11 +89,11 @@ export function GroupDrawer({ group, byId, meta, fields, onClose }: {
       <div className="drawer-section">
         {ed.enabled && <div className="group-tick-bar">
           <label className="toggle"><input type="checkbox" checked={all} disabled={!live.length}
-            onChange={() => setTicked(all ? new Set() : new Set(live.map((r) => r.id)))} />{tickedLive.length ? `${tickedLive.length} ticked` : 'Tick rows'}</label>
-          {tickedLive.length > 0 && <>
+            onChange={() => setTicked(all ? new Set() : new Set(live.map((r) => r.id)))} />{tickedLive.length ? `${tickedLive.length} ticked · All charts` : 'Tick rows'}</label>
+          {tickedLive.length > 0 && <span className="group-tick-actions">
             <button type="button" className="btn quiet" onClick={() => { ed.drop(tickedLive); setTicked(new Set()) }}>Exclude ticked</button>
             <button type="button" className="btn quiet" onClick={() => { ed.keep(tickedLive); setTicked(new Set()) }}>Keep only ticked</button>
-          </>}
+          </span>}
         </div>}
         <DrawerScroll label="Selected filter records"><table className="placement group-rows">
           <thead><tr>{ed.enabled && <th />}<th>Filter</th><th>Date</th>{cols.map((f) => <th key={f} className="num">{chemText(f)}</th>)}{ed.enabled && <th />}</tr></thead>

@@ -344,7 +344,8 @@ export function CorrelationRanking({ rows, meta, target }: { rows: FilterRow[]; 
       title={`Lollipop — everything that predicts ${target}, ranked`}
       subtitle={`${measureText} of every other measured quantity against the measurement chosen in the bar, within one site, ranked by strength; side by side, one column per site in a shared order. ${signed ? `Length is ${measureText}, signed (the axis runs −1 to 1)` : 'Length is R² (never signed)'}; colour carries the sign of r. This is the view that tells you where to point a crossplot, instead of drawing 281 of them one pair at a time.`}
       provenance="stands in for 70 barplot + 11 lollipop figures · react-graph-gallery.com/lollipop"
-      controls={<>{o.controls()}<FieldMultiSelect meta={meta} {...fieldChoice.props} /><span className="control">{view === 'One site' ? `${count} pairs` : `${Math.min(count, top)} of ${count} fields`}</span></>}
+      readout={view === 'One site' ? `${count} pairs` : `${Math.min(count, top)} of ${count} fields`}
+      controls={<>{o.controls()}<FieldMultiSelect meta={meta} {...fieldChoice.props} /></>}
     >
       <div ref={wrapRef} className="chart-wrap">
         {plot}

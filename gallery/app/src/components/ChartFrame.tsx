@@ -56,6 +56,7 @@ export const FrameExtrasContext = createContext<FrameExtras | null>(null)
  */
 export function ChartFrame({
   title,
+  readout,
   subtitle,
   provenance,
   controls,
@@ -75,6 +76,8 @@ export function ChartFrame({
 }: {
   /** "Short name — longer clause": only the short name shows unless explaining */
   title: string
+  /** A short, non-interactive value beside the title. Tiles keep it with their options. */
+  readout?: string
   subtitle?: string
   /** which notebooks this chart family stands in for */
   provenance?: ReactNode
@@ -127,7 +130,8 @@ export function ChartFrame({
   // controls the chart's layout hoists into this options row (a panel group's Panel axes, lib/frameControls)
   const hoist = useFrameSlot()
   if (hoist.claimed || controls) controls = <>{controls}{hoist.slot}</>
-  const allControls = (controls || extras?.controls) ? <>{extras?.controls}{controls}</> : null
+  const summary = readout && <span className="frame-readout">{readout}</span>
+  const allControls = (controls || extras?.controls || summary) ? <>{extras?.controls}{controls}{summary}</> : null
   // a paste-able pointer for development: which chart, where its code lives, and the exact view
   const copyRef = () => {
     const text = [`Gallery chart: "${short}"${id ? ` (#${id})` : ''}`,
@@ -221,6 +225,7 @@ export function ChartFrame({
             {info && rest && <span className="title-rest"> — {rest}</span>}
             {tip && <InfoTip>{tip}</InfoTip>}
           </h2>}
+        {summary}
         {draw && (!pageOnly || hasInfo || tip) && <div className="guide-row" data-export="skip">
           {guide}
           <span className="pan-hint"><span aria-hidden="true">↔ </span>Scroll horizontally</span>

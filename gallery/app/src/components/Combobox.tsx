@@ -53,6 +53,7 @@ export function Combobox<T extends string>({ label, value, options, onChange, ti
   const place = useFloatingMenu(open, trigger, menu)
   const found = options.findIndex((option) => option.key === value)
   const selected = Math.max(0, found)
+  const display = chemText(options[found]?.label ?? value)
   const [active, setActive] = useState(selected)
   const typed = useRef({ text: '', at: 0 })
   const searchable = search ?? options.length > SEARCH_FROM
@@ -143,13 +144,13 @@ export function Combobox<T extends string>({ label, value, options, onChange, ti
   }}>
     {label && <span className="combobox-label" id={`${id}-label`}>{label}</span>}
     <div className="combobox">
-      <button ref={trigger} type="button" role="combobox" className={`combobox-trigger${open ? ' open' : ''}`} style={minWidth ? { minWidth } : undefined}
+      <button ref={trigger} type="button" role="combobox" className={`combobox-trigger${open ? ' open' : ''}`} style={minWidth ? { minWidth: `min(${minWidth}px, 100%)` } : undefined}
         aria-labelledby={label ? `${id}-label` : undefined} aria-label={label ? undefined : title}
         aria-expanded={open} aria-haspopup="listbox"
         aria-controls={`${id}-list`} aria-activedescendant={open ? `${id}-option-${active}` : undefined}
         onPointerDown={e => { autoFocusSearch.current = e.pointerType === 'mouse' }}
         onKeyDown={onKeyDown} onClick={e => { if (e.detail === 0) autoFocusSearch.current = true; setActive(selected); setOpen(!open) }}>
-        <span className="combobox-value">{chemText(found >= 0 ? options[found].label : value)}</span>
+        <span className="combobox-value" title={title ? `${display}\n${title}` : display}>{display}</span>
         <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {open && createPortal(<div className="combobox-menu floating" role="listbox" id={`${id}-list`} ref={menu}

@@ -36,7 +36,6 @@ export function SelectionRanking({ runs, calib, cohort: sharedCohort }: { runs: 
   const o = useChartOptions('selection-ranking', [
     cohortOption({ cohorts }),
     { key: 'view', choices: VIEWS, default: 'metric vs rank' },
-    { key: 'count', node: () => <span className="control">{primary ? `${primary.n_total.toLocaleString()} candidates · cutoff ${cutoff}` : ''}</span> },
   ])
   const cohort = o.values.cohort as string
   const view = o.values.view as (typeof VIEWS)[number]
@@ -66,6 +65,7 @@ export function SelectionRanking({ runs, calib, cohort: sharedCohort }: { runs: 
       title="Selection ranking — where the cutoff sits on the metric"
       subtitle={`${primary?.label ?? 'metric'} against rank for every TOR-eligible IMPROVE filter, lowest (most Addis-like) first. The dashed line is the locked cutoff. 'Distribution' shows the same metric as a histogram of the whole pool with the cutoff value marked.`}
       provenance="calibration_explorer /api/ranking · Selection tab"
+      readout={primary ? `${primary.n_total.toLocaleString()} candidates · cutoff ${cutoff}` : undefined}
       controls={o.controls()}
     >
       <div ref={wrapRef} className="chart-wrap">

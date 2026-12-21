@@ -2004,7 +2004,7 @@ function BrushBar({ onKeep, onDrop }: { onKeep: (ids: Set<string>) => void; onDr
   const ids = hl.selected
   return (
     <div className="brush-bar" role="region" aria-label="Brushed filters">
-      <strong>{ids.size} brushed</strong>
+      <strong>{ids.size} brushed · All charts</strong>
       <button type="button" className="btn" onClick={() => { onKeep(ids); hl.setSelected(null) }} title="Filter every chart to these filters">Keep only these</button>
       <button type="button" className="btn" onClick={() => { onDrop(ids); hl.setSelected(null) }} title="Remove these filters from every chart; the Filters panel can put them back">Exclude these</button>
       <button type="button" className="btn quiet x-btn" onClick={() => hl.setSelected(null)} aria-label="Clear the brush"><XIcon /></button>

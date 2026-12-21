@@ -125,11 +125,11 @@ export function RunSeries({ run, runs, meta, knownIds, empty }: { run: CalibRun;
       title={`Dated series — predicted EC at ${target?.site ?? run.target} under this configuration`}
       subtitle={`Every dated test-set filter as a point, with the ${rolling.label} (at least ${rolling.spec.minN} filters in the window; broken where filters are more than ${rolling.spec.days} days apart). The default is ftir_29's: pandas rolling('45D', min_periods=5).median(), a trailing window; set any number of days, mean or median, trailing or centred. Negative days and days above 8 µg/m³ are the plausibility checks from ftir_29; the deployed SPARTAN EC (hollow) is the record this calibration would replace. The legend shows and hides the seasons, the rolling line and the deployed EC.`}
       provenance="calibration_explorer Series tab · /api/run eval.date / eval.deployed"
+      readout={`${shown.length} dated filters${nOut ? ` (${nOut} excluded)` : ''}`}
       controls={
         <>
           {rolling.controls}
           {groupColours.others.length > 0 && colours.picker}
-          <span className="control">{shown.length} dated filters{nOut ? ` (${nOut} excluded)` : ''}</span>
         </>
       }
     >

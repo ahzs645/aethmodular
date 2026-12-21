@@ -174,10 +174,66 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .panel[data-chart-key] { container: chart-frame / inline-size; }
 .frame-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
 .frame-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+.frame-head h2:not(.single-head):has(+ .frame-readout) { display: inline; margin-right: 10px; }
+.frame-readout { display: inline-block; color: var(--ink-muted); font-size: calc(12px * var(--text-scale)); font-variant-numeric: tabular-nums; }
 .frame-actions { display: flex; gap: 4px; flex-shrink: 0; }
 .frame-controls {
-  display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
   margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--ink-grid);
+}
+/* Pack controls by the space they need to operate. A picker's selected text
+   must not determine the line break. Share spare room on each row, up to a
+   comfortable reading width. Hoisted and custom options use the same rules. */
+.frame-controls .option-node { max-width: 100%; min-width: 0; }
+.frame-controls .option-node:has(> :is(.control, .combobox-control, .grouping-picker):only-child) { display: contents; }
+:is(.frame-controls, .frame-hoisted, .option-node) > .combobox-control,
+.frame-controls .grouping-picker > .combobox-control {
+  flex: 1 1 auto; min-width: 0; max-width: min(100%, 20em); gap: 4px;
+}
+.frame-controls .combobox-control > .combobox { width: 8.5em; flex: 1 1 auto; min-width: 0; }
+.frame-controls .combobox > .combobox-trigger { width: 100%; max-width: 100%; padding-inline: 6px; gap: 5px; line-height: 1.35; }
+.frame-controls .grouping-picker { flex: 1 1 auto; max-width: min(100%, 380px); }
+.frame-controls .grouping-picker > .combobox-control { max-width: 100%; }
+.frame-controls .grouping-picker .combobox { width: 11em; }
+.frame-controls .control { max-width: 100%; min-width: 0; flex-wrap: wrap; }
+.frame-controls .combobox-label { white-space: normal; }
+.frame-controls .control:has(> .seg) { flex-wrap: nowrap; overflow-wrap: normal; }
+.frame-controls .seg { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.frame-controls .seg > button {
+  flex: 1 0 auto; max-width: 100%; padding-inline: 6px; overflow-wrap: anywhere; line-height: 1.35;
+  box-shadow: -1px 0 var(--ink-border), 0 -1px var(--ink-border);
+}
+.frame-controls .seg > button + button { border-left: 0; }
+/* On narrower cards put labels above the fields. Two measurement pickers
+   can then share a phone row even when one has units or a long name. */
+@container chart-frame (max-width: 1260px) {
+  .frame-controls .combobox-control:has(> .combobox-label) {
+    flex-direction: column; align-items: stretch; flex-basis: 9.5em;
+  }
+  .frame-controls .combobox-control:has(> .combobox-label) > .combobox { width: 100%; flex: none; }
+  .frame-controls .grouping-picker { align-items: flex-end; }
+  .frame-controls .grouping-picker > .combobox-control:has(> .combobox-label) { width: 12em; flex-basis: auto; }
+}
+@container chart-frame (min-width: 541px) and (max-width: 1260px) {
+  .frame-controls .control:has(> .seg) { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .frame-controls > .toggle { align-self: flex-end; min-height: calc(1.35em + 10px); }
+}
+@container chart-frame (min-width: 541px) and (max-width: 1040px) {
+  /* On tablets use the extra line for wider values. */
+  .frame-controls .combobox-control:has(> .combobox-label) { flex-basis: 13em; }
+}
+@container chart-frame (max-width: 540px) {
+  .frame-controls { gap: 6px 8px; }
+  .frame-controls .control:has(> .seg), .frame-controls .seg { flex-grow: 1; }
+  .frame-controls .control:has(> .seg > :nth-child(3)), .frame-controls .grouping-picker { flex-basis: 100%; max-width: 100%; }
+  .frame-controls .combobox-control { max-width: 100%; }
+  .frame-controls > .toggle { align-self: flex-end; }
+  /* A changing selection count and its scope note get their own lines,
+     leaving the actions together even when the count gains digits. */
+  .frame-controls .control:has(> .btn + .btn) > span { flex-basis: 100%; }
+  .frame-controls .control:has(> .btn + .btn) > .btn { flex: auto; padding-inline: 6px; }
+  .frame-controls :is(.combobox-trigger, .seg > button, .btn, .toggle, .scrub-field),
+  .frame-controls .grouping-picker :is(.btn, .combobox-trigger) { min-height: 32px; }
 }
 /* the options in a column beside the chart (ChartFrame's layout button): stacked one per line, the
    chart keeps the rest of the width and re-measures itself. Narrow cards keep the row above. */
@@ -197,6 +253,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
     position: sticky; top: calc(var(--header-h, 0px) + 12px);
     max-height: calc(100vh - var(--header-h, 0px) - 24px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin;
   }
+  .frame-body:not(.controls-top) > .frame-controls > .toggle { align-self: auto; }
   .frame-body:not(.controls-top) > .frame-controls :is(.control, .combobox-control, .select, .seg) { min-width: 0; max-width: 100%; }
   .frame-body:not(.controls-top) > .frame-controls .combobox-label { white-space: normal; }
   /* a segmented control or picker gets its own line: label above, choices below */
@@ -211,10 +268,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
   .frame-body:not(.controls-top) > .frame-controls .combobox,
   .frame-body:not(.controls-top) > .frame-controls .combobox-trigger { width: 100%; max-width: 100%; }
   .frame-body:not(.controls-top) > .frame-controls .combobox-control { width: 100%; }
-  /* the grouping dropdown and its + / Edit buttons share a line; the label sits above */
-  .frame-body:not(.controls-top) > .frame-controls .grouping-picker { display: flex; flex-wrap: nowrap; align-items: flex-end; width: 100%; }
+  .frame-body:not(.controls-top) > .frame-controls :is(.combobox-control, .grouping-picker) { flex: none; }
+  /* Keep + on the picker row when possible. A longer action can use the next row. */
+  .frame-body:not(.controls-top) > .frame-controls .grouping-picker { display: flex; flex-wrap: wrap; align-items: flex-end; width: 100%; }
   .frame-body:not(.controls-top) > .frame-controls .grouping-picker .combobox-control,
-  .frame-body:not(.controls-top) > .frame-controls .grouping-picker > .control { flex: 1 1 auto; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .frame-body:not(.controls-top) > .frame-controls .grouping-picker > .control { flex: 1 1 12em; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; }
   .frame-body:not(.controls-top) > .frame-controls .grouping-picker .grouping-actions { flex: 0 0 auto; flex-wrap: nowrap; }
   .frame-body:not(.controls-top) > .frame-controls .seg { flex-wrap: wrap; }
   .frame-body:not(.controls-top) > .frame-controls > .option-node > .control,
@@ -222,7 +280,6 @@ code { font-family: var(--mono); font-size: 0.92em; }
   /* long options (Segmented marks them) read one per line in the narrow column, as a list */
   .frame-body:not(.controls-top) > .frame-controls .seg.long { flex-direction: column; align-self: stretch; }
   .frame-body:not(.controls-top) > .frame-controls .seg.long button { text-align: left; }
-  .frame-body:not(.controls-top) > .frame-controls .seg.long button + button { border-left: 0; border-top: 1px solid var(--ink-border); }
 }
 /* Ref ▾ menu (ChartFrame RefMenu) */
 .frame-menu-root { position: relative; display: inline-flex; }
@@ -317,6 +374,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--ink
 .combobox-option.active { background: var(--accent-soft); }
 .combobox-option[aria-selected="true"] { color: var(--accent); font-weight: 600; }
 .combobox-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.combobox-option[aria-selected="true"] .combobox-text { white-space: normal; overflow-wrap: anywhere; }
 .combobox-text.two-line { display: flex; flex-direction: column; white-space: normal; }
 .combobox-detail { font-size: calc(11px * var(--text-scale)); color: var(--ink-muted); font-weight: 400; line-height: 1.3; }
 .combobox-hint { margin-left: 12px; font-family: var(--mono); font-size: calc(10.5px * var(--text-scale)); color: var(--ink-muted); font-weight: 400; }
@@ -994,8 +1052,15 @@ html:not([data-explain="1"]) .reference-guide { display: none; }
 
 /* actions for a brushed selection, floating above the charts */
 .brush-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 44; display: flex; align-items: center; gap: 8px;
+  width: max-content; max-width: calc(100vw - 20px); flex-wrap: wrap; justify-content: center;
   padding: 7px 10px 7px 14px; background: var(--ink-panel); border: 1px solid var(--ink-border); border-radius: 10px;
   box-shadow: 0 10px 28px rgba(31, 41, 51, 0.18); font-size: calc(12.5px * var(--text-scale)); }
+@media (max-width: 640px) {
+  /* Leave the Samples and Plot tabs reachable, including when scrolling back up. */
+  .brush-bar { bottom: calc(64px + env(safe-area-inset-bottom, 0px)); gap: 5px; padding: 7px; }
+  .brush-bar strong { flex-basis: 100%; text-align: center; }
+  .brush-bar .btn { min-height: 32px; }
+}
 
 /* Views menu (components/ViewsMenu) */
 .views-menu { position: relative; }
@@ -1108,7 +1173,8 @@ html.ctx-open .tooltip { visibility: hidden; }
 .group-sites { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 2px 0 6px; }
 .group-site { display: inline-flex; align-items: center; gap: 5px; }
 .group-site .u, .group-tick-bar + table .u { color: var(--ink-muted); font-family: var(--mono); font-size: calc(11px * var(--text-scale)); }
-.group-tick-bar { display: flex; align-items: center; gap: 8px; min-height: 26px; }
+.group-tick-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 26px; }
+.group-tick-actions { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .group-rows th.num, .group-rows td.num { text-align: right; }
 .group-rows th[scope="rowgroup"] { background: var(--ink-hover); color: var(--ink-text); }
 .group-rows td.mono { font-family: var(--mono); font-size: calc(11.5px * var(--text-scale)); white-space: nowrap; }
@@ -1991,16 +2057,6 @@ html.dash-present .container.dash { padding-top: 10px; }
 @media (max-width: 640px) {
   .panel { padding: 14px 10px 10px; }
   .frame-controls, .grouping-picker, .control { max-width: 100%; }
-  .frame-controls .control, .frame-controls .grouping-picker { flex-wrap: wrap; }
-  /* a segmented control keeps its label on the left, as every other control does; the choices wrap
-     beside it instead of dropping the label onto a line of its own */
-  .frame-controls .control:has(> .seg) { flex-wrap: nowrap; align-items: baseline; overflow-wrap: normal; }
-  /* wrapped choices form a filled grid: each row stretches to the full width and every button draws its
-     own right and bottom edge, so a second row is boxed like the first instead of hanging open */
-  .frame-controls .seg { flex-wrap: wrap; max-width: 100%; min-width: 0; border-width: 1px 0 0 1px; }
-  .frame-controls .seg > button { flex: 1 0 auto; border-right: 1px solid var(--ink-border); border-bottom: 1px solid var(--ink-border); }
-  .frame-controls .seg > button + button { border-left: 0; }
-  .frame-controls .combobox-control { min-width: 0; max-width: 100%; flex-wrap: wrap; }
   .legend-group { justify-content: center; }
   .legend-group-name { flex-basis: 100%; text-align: center; }
   .configuration-section { padding: 4px; }

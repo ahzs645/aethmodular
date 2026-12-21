@@ -47,7 +47,6 @@ export function MethodSankey({ rows, meta }: { rows: FilterRow[]; meta: MetaFile
   const o = useChartOptions('sankey', [
     { key: 'bothOnly', label: 'Only filters with both FTIR EC and HIPS', toggle: true, default: true, title: 'Drop filters missing an FTIR EC value (in both exports) or missing HIPS Fabs' },
     { key: 'stage3', label: 'Third stage', choices: STAGE3, default: 'HIPS coverage', hidden: 'Season', when: (c) => !c.bothOnly },
-    { key: 'count', node: () => <span className="control">{total} filters shown</span> },
   ])
   const bothOnly = o.values.bothOnly as boolean
   const stage3 = o.values.stage3 as (typeof STAGE3)[number]
@@ -134,6 +133,7 @@ export function MethodSankey({ rows, meta }: { rows: FilterRow[]; meta: MetaFile
       title="Sankey — which filters reach which measurement"
       subtitle="Each filter flows from its site through availability in the in-house FTIR EC export, the public ChemSpec FTIR EC export, both, or neither, then to HIPS coverage or season. Every number is a count of filters. By default only filters with both an FTIR EC value (either export) and HIPS Fabs are shown, the set that can enter an FTIR-vs-HIPS comparison; untick the box to see the whole subset. The two EC feeds report the same FTIR product; none of these SPARTAN filters has an independent TOR EC result. Hover a node to isolate its flows."
       provenance="zero flow figures in the estate; described in gallery/app/src/charts/flow/README.md · react-graph-gallery.com/sankey-diagram"
+      readout={`${total} filters shown`}
       controls={o.controls()}
     >
       <div ref={wrapRef} className="chart-wrap">

@@ -335,7 +335,8 @@ export function SpeciesGraph({ rows, meta }: { rows: FilterRow[]; meta: MetaFile
       title="Species network — which measurements move together"
       subtitle="Each dot is a measurement. A line joins two that rise and fall together from filter to filter (|r| at or above the threshold; thicker is stronger). Dots of one colour form a group: species whose correlations with each other average at least the threshold, listed under the plot. Grey dots have a partner or two but belong to no group. 'Tree' shows the same grouping as a dendrogram. Hover a dot or a group to pick it out."
       provenance="react-graph-gallery.com/network-chart · /dendrogram · groups: average-linkage clustering on 1 − |r|"
-      controls={<>{o.controls()}{colours.picker}<span className="control hint">{nSpecies} species · {groups.length} group{groups.length === 1 ? '' : 's'}</span></>}
+      readout={`${nSpecies} species · ${groups.length} group${groups.length === 1 ? '' : 's'}`}
+      controls={<>{o.controls()}{colours.picker}</>}
     >
       <div ref={wrapRef} className="chart-wrap">
         {nSpecies < 3 || !tree ? (

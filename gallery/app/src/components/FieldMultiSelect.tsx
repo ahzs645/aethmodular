@@ -67,16 +67,18 @@ export function FieldMultiSelect({ label = 'Fields', meta, available, value, pre
   }, [])
   const name = preset ? presets.find((p) => p.key === preset)?.label : null
   return (
-    <span className="control">
+    <span className="combobox-control">
       <span className="combobox-label" id={`${id}-label`}>{label}</span>
-      <button ref={btn} type="button" className={`combobox-trigger${open ? ' open' : ''}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={id} aria-labelledby={`${id}-label`}
-        onPointerDown={e => { autoFocusSearch.current = e.pointerType === 'mouse' }}
-        onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); autoFocusSearch.current = true; setOpen(true) } }}
-        onClick={e => { if (e.detail === 0) autoFocusSearch.current = true; setOpen(!open) }}
-        title="Choose the fields: a preset, or tick them one by one">
-        <span className="combobox-value">{name ?? 'Custom'} · {max && value.length > max ? `${max} of ${value.length} drawn` : value.length}</span>
-        <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      </button>
+      <span className="combobox">
+        <button ref={btn} type="button" className={`combobox-trigger${open ? ' open' : ''}`} aria-haspopup="dialog" aria-expanded={open} aria-controls={id} aria-labelledby={`${id}-label`}
+          onPointerDown={e => { autoFocusSearch.current = e.pointerType === 'mouse' }}
+          onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); autoFocusSearch.current = true; setOpen(true) } }}
+          onClick={e => { if (e.detail === 0) autoFocusSearch.current = true; setOpen(!open) }}
+          title="Choose the fields: a preset, or tick them one by one">
+          <span className="combobox-value" title={name ?? undefined}>{name ?? 'Custom'} · {max && value.length > max ? `${max} of ${value.length} drawn` : value.length}</span>
+          <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+      </span>
       {open && <Popover id={id} label={label} anchor={btn} autoFocusSearch={autoFocusSearch.current} meta={meta} available={available} value={value} preset={preset} presets={presets} onChange={onChange} max={max} onClose={close} />}
     </span>
   )

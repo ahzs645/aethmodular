@@ -27,7 +27,8 @@ export function useRegionBrush({ tool, width, height, shape, onEnd }: {
   const committed = useRef<SVGPathElement>(null)
   const active = useRef(false)
   const onPointerDown = (e: React.PointerEvent<SVGElement>) => {
-    if (e.button !== 0 || e.ctrlKey || e.metaKey) return
+    if (!e.isPrimary || e.button !== 0 || e.ctrlKey || e.metaKey) return
+    const pointer = e.pointerId
     const el = e.currentTarget
     const at = (ev: { clientX: number; clientY: number }): [number, number] => {
       const [x, y] = d3.pointer(ev, el)
@@ -41,6 +42,7 @@ export function useRegionBrush({ tool, width, height, shape, onEnd }: {
     // no text selection or native drag while drawing
     e.preventDefault()
     const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointer) return
       const p = at(ev)
       if (!moved && Math.hypot(p[0] - start[0], p[1] - start[1]) < 3) return
       moved = true
@@ -55,14 +57,16 @@ export function useRegionBrush({ tool, width, height, shape, onEnd }: {
       preview.current?.setAttribute('d', shapePath(current, height))
       if (committed.current) committed.current.style.display = 'none'
     }
-    const up = () => {
+    const up = (event: PointerEvent) => {
+      if (event.pointerId !== pointer) return
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
       active.current = false
       preview.current?.setAttribute('d', '')
       if (committed.current) committed.current.style.display = ''
-      if (!moved) return
+      // When the browser takes over to scroll, discard the unfinished preview.
+      if (!moved || event.type === 'pointercancel') return
       // the click that ends a drag is not a click on a point or on empty plot (which would open a record or clear)
       const swallow = (ev: MouseEvent) => { ev.stopPropagation(); ev.preventDefault() }
       window.addEventListener('click', swallow, { capture: true, once: true })

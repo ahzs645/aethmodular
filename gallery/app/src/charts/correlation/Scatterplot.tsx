@@ -143,12 +143,12 @@ export function Scatterplot({ rows, meta, xField, yField, axes: axesIn, id = 'sc
       </span>
     </span> },
     { key: 'colorBy', label: 'Colour', choices: COLOR_BY.map((v) => ({ value: v, when: v === 'Site' ? (c: OptionContext) => !(c.layout === 'Per season' && (c.sites as number) <= 1) : v === 'Group' ? (c: OptionContext) => !!c.hasGroup : undefined })), default: 'Site', title: 'Value: a third measurement on a sequential ramp (2–98 % of its range), or, where a site in view has PMF, its day\'s dominant source', onChange: () => setHidden(new Set()) },
+    // where a site in view has PMF (lib/pmfGroups; Addis so far), its dominant source heads the list, beside the PMF shares
+    { key: 'colorField', when: (c) => c.colorBy === 'Value', node: () => <FieldSelect label="Colour by" value={colorField} meta={meta} onChange={(f) => { setColorField(f); setHidden(new Set()) }} extraOptions={hasPmf ? [PMF_COLOUR] : []} /> },
+    { key: 'size', node: () => <FieldSelect label="Size" value={sizeField} meta={meta} onChange={setSizeField} extraOptions={[NO_SIZE]} title="Bubble plot: mark area proportional to a fourth measurement" /> },
     // the grouping for Per group panels and the Group colour: always offered; those two choices appear once one is picked
     // the first pick (from none) colours by it at once; Per group stays a choice
     { key: 'groupBy', node: () => <GroupingPicker value={groupId} rows={drawable} onChange={(id) => { if (!groupingDef && id) o.set('colorBy', 'Group'); setGroupId(id) }} /> },
-    // where a site in view has PMF (lib/pmfGroups; Addis so far), its dominant source heads the list, beside the PMF shares
-    { key: 'colorField', when: (c) => c.colorBy === 'Value', node: () => <FieldSelect label="by" value={colorField} meta={meta} onChange={(f) => { setColorField(f); setHidden(new Set()) }} extraOptions={hasPmf ? [PMF_COLOUR] : []} /> },
-    { key: 'size', node: () => <FieldSelect label="Size" value={sizeField} meta={meta} onChange={setSizeField} extraOptions={[NO_SIZE]} title="Bubble plot: mark area proportional to a fourth measurement" /> },
     // several panels: the gallery's Panel axes (lib/panelAxes), here as well as in the sidebar
     { key: 'panelAxes', when: (c) => c.layout !== 'Combined', node: (c) => <PanelAxesControl dims={ROWED(c.layout) ? ((c.sites as number) > 1 ? ['site', 'season'] : ['season']) : ['site']} /> },
     fitGroupingOption({ bind: [chosenGrouping, setGrouping as (v: never) => void],
@@ -158,7 +158,6 @@ export function Scatterplot({ rows, meta, xField, yField, axes: axesIn, id = 'sc
       pooledLabel: (c) => (c.layout === 'Per site' ? 'One fit per site' : 'One pooled fit') }),
     { key: 'brushing', label: 'Brush to select', toggle: true, default: false, title: 'Drag a rectangle: the enclosed filters are highlighted on every chart of this tab', onChange: ((v: boolean) => { if (!v) hl.setSelected(null) }) as (v: never) => void },
     { key: 'selected', when: () => !!hl.selected, node: () => <span className="control"><strong>{hl.selected?.size}</strong> selected<button type="button" className="btn quiet" onClick={() => hl.setSelected(null)}>Clear</button></span> },
-    { key: 'count', node: () => <span className="control">{points.length} points</span> },
   ], { estimators: methods.length, sites: nSites, hasGroup: !!groupingDef })
   const layout = o.values.layout as (typeof LAYOUTS)[number]
   const colorBy = o.values.colorBy as (typeof COLOR_BY)[number]
@@ -424,6 +423,7 @@ export function Scatterplot({ rows, meta, xField, yField, axes: axesIn, id = 'sc
     <ChartFrame
       id={id}
       title={title}
+      readout={`${points.length} points`}
       subtitle="Any measured quantity against any other, coloured by site, by the selected season calendar, or by a third measurement (the 123 'colour-coded' crossplots in the estate); a fourth can size the marks. The stats box reports R² and the regression fits selected in the sidebar. Hover anywhere near a point to read it; click it to pin it on every chart and open its full record."
       provenance="stands in for 281 scatter + 123 colour-by-third-variable figures across 116 notebooks · plotting/crossplots.py · react-graph-gallery.com/scatter-plot · /bubble-plot"
       controls={<>{o.controls()}{details && <button type="button" className="btn" onClick={() => details({ title: `${yField} vs ${xField}: fit observations`, rows: [...new Map(panels.flatMap(p => p.points).map(p => [p.row.id, p.row])).values()], fields: [xField, yField], note: 'Observations used by the current panels after legend and log-axis filtering. Below-zero points outside visible axes still contribute to fits, as described on the chart.' })}>Show fit observations</button>}</>}
