@@ -1,0 +1,21 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { reportFigure, canEditFigure } from './reportFigure.ts'
+const colour = () => '#112233'
+test('selected observations keep their units, groups and null gaps without changing the rows', () => {
+  const spec = { kind:'scatter', title:'Stations', x:'a', y:'b', xLabel:'A', yLabel:'B', color:'site' }
+  const rows = [{site:'North',a:0,b:1},{site:'South',a:1,b:null},{site:'South',a:1,b:2}]
+  const chart = reportFigure(spec,rows,colour)
+  assert.deepEqual(chart.series.map(s=>s.points),[[[0,1]],[[1,2]]])
+  assert.equal(chart.series[1].color,'#112233')
+  chart.series[0].points[0][1] = 8
+  assert.equal(rows[0].b,1)
+  assert.equal(canEditFigure({...spec,kind:'sweep',aggregate:{stat:'median'}}),false)
+})
+test('ordered bars convert fractions once and retain the reference', () => {
+  const chart=reportFigure({title:'Sites',kind:'bars',label:'site',value:'v',format:'pct',sort:'desc',reference:.5},
+    [{site:'A',v:0},{site:'B',v:.75}],colour)
+  assert.deepEqual(chart.options.categories,['B','A'])
+  assert.deepEqual(chart.series[0].points,[[0,75],[1,0]])
+  assert.equal(chart.options.annotations[0].value,50)
+})

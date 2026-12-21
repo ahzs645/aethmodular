@@ -1,4 +1,5 @@
-import { lazy, Suspense, createContext, useContext, useMemo, useRef, type ComponentType, type ReactNode } from 'react'
+import { lazy, Suspense, useState, createContext, useContext, useMemo, useRef, type ComponentType, type ReactNode } from 'react'
+import { canEditFigure } from '@/lib/reportFigure'
 import type { FigureEquation } from './FigureEquations'
 import * as d3 from 'd3'
 import { GuideDetail } from '@/components/ChartGuide'
@@ -178,6 +179,8 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
 
 const FigureEquations = lazy(() => import('./FigureEquations'))
 
+const ReportFigureEditor = lazy(() => import('./ReportFigureEditor'))
+
 export function Figure(props: FigureSpec & { about?: ReactNode; provenance?: ReactNode; aside?: ReactNode
   /** ahead of the figure's own options in its options row: a choice the page holds for a group of figures, shown as a note */
   lead?: ReactNode
@@ -209,7 +212,15 @@ export function Figure(props: FigureSpec & { about?: ReactNode; provenance?: Rea
   const panelAxes = spec.kind === 'crossplot' && !!spec.facet && uniq(rows, spec.facet).length > 1
   const facetDim = spec.kind === 'crossplot' ? facetDimOf(spec.facet) : null
   const own = (spec.choose?.length || variants.length || panelAxes) ? <>{(spec.choose?.length || variants.length) ? o.controls() : null}{panelAxes && <PanelAxesControl dims={facetDim ? [facetDim] : []} />}</> : undefined
-  const controls = props.lead || own ? <>{props.lead}{own}</> : undefined
+  const [editing, setEditing] = useState(false)
+  const color = useColors(spec)
+  const edit = rows.length && canEditFigure(spec) ? <>
+    <button type="button" className="btn" onClick={() => setEditing(true)}>Edit report figure</button>
+    {editing && <Suspense fallback={<span role="status">Opening…</span>}>
+      <ReportFigureEditor spec={spec} rows={rows} color={color} close={() => setEditing(false)} />
+    </Suspense>}
+  </> : null
+  const controls = props.lead || own || edit ? <>{props.lead}{own}{edit}</> : undefined
 
   const guidance = spec.subtitle ?? (!spec.tip && !spec.noteSummary ? figureGuide(spec, rows) ?? undefined : undefined)
   const Custom = spec.kind === 'custom' ? CUSTOM.get(spec.component) : null
