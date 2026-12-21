@@ -1,4 +1,4 @@
-import { ChartFrame, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { Legend } from '@/components/Legend'
 import { IntervalStrip, type IntervalBlock } from '@/components/IntervalStrip'
 import { useSearchParam } from '@/lib/url'
@@ -37,7 +37,7 @@ function Etad({ d }: { d: FixesData }) {
         <thead><tr><th>Export</th><th>ETAD-0241 (PM2.5)</th><th>ETAD-0248 (PM10)</th></tr></thead>
         <tbody>{exports.map(([name, v]) => <tr key={name}><td><code>{name}</code></td><td>{cell(v['ETAD-0241'])}</td><td>{cell(v['ETAD-0248'])}</td></tr>)}</tbody>
       </table>
-      <Note>Read from the current exports when this page's data was built. PM2.5-only exports never contain ETAD-0248. Fix: research/ftir_hips_chem/scripts/outliers.py apply_exclusion_flags.</Note>
+      <ReadingNote>Read from the current exports when this page's data was built. PM2.5-only exports never contain ETAD-0248. Fix: research/ftir_hips_chem/scripts/outliers.py apply_exclusion_flags.</ReadingNote>
     </ChartFrame>
   )
 }
@@ -68,7 +68,7 @@ function SeasonSlopes({ d }: { d: FixesData }) {
       <IntervalStrip blocks={blocks} labelWidth={120} rowHeight={26} noteWidth={78}
         panels={[{ label: what === 'slope' ? 'Deming slope vs HIPS BC' : 'Deming intercept (µg/m³)', reference: what === 'slope' ? 1 : 0 }]} />
       <Legend items={cals.map((c) => ({ label: c, color: CAL_COLOR[c] }))} />
-      <Note>These are the 233-filter evaluation set's counts ({d.february.length} February filters with HIPS move between seasons); the poster's 189-filter counts (73/51/65 → 55/69/65) are a subset. The seasonal analog cohorts of the 28 Oct meeting are not refitted here.</Note>
+      <ReadingNote>These are the 233-filter evaluation set's counts ({d.february.length} February filters with HIPS move between seasons); the poster's 189-filter counts (73/51/65 → 55/69/65) are a subset. The seasonal analog cohorts of the 28 Oct meeting are not refitted here.</ReadingNote>
       <FixedSetNote what="the run's 233-filter Addis evaluation set" />
     </ChartFrame>
   )

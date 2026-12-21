@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ChartFrame, Empty, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { Crossplot } from '@/components/Crossplot'
 import { SweepPlot } from '@/components/SweepPlot'
 import { fitSummary, fmt } from '@/lib/format'
@@ -108,7 +108,7 @@ export function OffsetShift({ rows: viewRows, meta }: SectionPageProps) {
           { key: 'r2', label: 'R²', num: true, value: (r) => fmt(r.f?.r2, 3) },
         ]} />
         <ExcludedNote count={marked.length} drawn />
-        <Note>Removing the offset takes a constant {fmt(delta, 2)} µg/m³ on every filter, {fmt(delta / xbar, 2)} × the mean FTIR EC ({fmt(xbar, 2)}); the data cannot tell that from subtracting {fmt(fit.intercept, 1)} Mm⁻¹ from every fAbs (same line through zero, same R²).</Note>
+        <ReadingNote>Removing the offset takes a constant {fmt(delta, 2)} µg/m³ on every filter, {fmt(delta / xbar, 2)} × the mean FTIR EC ({fmt(xbar, 2)}); the data cannot tell that from subtracting {fmt(fit.intercept, 1)} Mm⁻¹ from every fAbs (same line through zero, same R²).</ReadingNote>
       </ChartFrame>
 
       <ChartFrame id="os-missing" title="Is the implied missing EC constant, or does it follow the seasons?"

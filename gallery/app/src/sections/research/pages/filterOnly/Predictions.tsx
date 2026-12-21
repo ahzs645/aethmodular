@@ -2,7 +2,7 @@
  * The filter-level charts: held-out predictions against reported HIPS (stability 05), training against test EC
  * ranges (stability 07) and held-out errors by the EC source rows' CalibrationSetId (stability 08).
  */
-import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ReadingNote } from '@/components/ChartFrame'
 import { Crossplot, type CrossPoint } from '@/components/Crossplot'
 import { IntervalStrip, type IntervalBlock } from '@/components/IntervalStrip'
 import { Key } from '@/components/Key'
@@ -98,7 +98,7 @@ export function MetadataErrors({ runs, meta, s }: { runs: SiteRun[]; meta: MetaF
       provenance={<>{NB_STAB} figure 08</>} source={`${SOURCE}/Predictions.tsx › MetadataErrors`}
       tip={<>CalibrationSetId values come from the filters' own EC_ftir source rows. At Addis, ID 17 covers 34 early filters through 22 March 2023 and ID 11 the 156 later ones from 29 March, so date and identifier cannot be separated. The IDs are not documented FTIR model versions, LotId is not a confirmed batch, and ChemSpec method codes 217/218 are not used in their place.</>}>
       {!runs.length ? <Empty>{NO_FILTERS}</Empty> : <IntervalStrip blocks={blocks} labelWidth={84} noteWidth={56} rowHeight={24} panels={[{ label: `Prediction − HIPS (${s.u})`, reference: 0 }]} />}
-      <Note>The notebook draws these as box plots; here the box is the bar and the whiskers the thin line, with the same 1.5 × IQR rule.</Note>
+      <ReadingNote>The notebook draws these as box plots; here the box is the bar and the whiskers the thin line, with the same 1.5 × IQR rule.</ReadingNote>
       <FoExcludedNote s={s} />
     </ChartFrame>
   )

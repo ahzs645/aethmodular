@@ -7,7 +7,7 @@
  */
 import { useMemo } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, Empty, Note, Segmented, Select } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note, ReadingNote, Segmented, Select } from '@/components/ChartFrame'
 import { Crossplot, type CrossPoint } from '@/components/Crossplot'
 import { Figure } from '@/components/Figure'
 import { HeatMatrix } from '@/components/HeatMatrix'
@@ -232,7 +232,7 @@ export function Measurements({ data, c, rows: viewRows, meta }: { data: PythonPm
             { key: `${v.key}-s`, label: `${v.key === 'bc' ? 'HIPS Fabs' : 'gravimetric PM2.5'} r saved`, num: true, value: (f: number) => fmt(savedOf(f, v), 3) },
           ]),
         ]} />
-        <Note>On the package's 102, HIPS Fabs (and so BC) gives the package's r exactly. PM2.5 differs slightly: the gallery's PM2.5 mass differs from the package's gravimetric values on eight July–August 2023 filters (ETAD-0094 to ETAD-0104, by up to 1 µg/m³). {BASIS_NOTE}</Note></>}
+        <ReadingNote>On the package's 102, HIPS Fabs (and so BC) gives the package's r exactly. PM2.5 differs slightly: the gallery's PM2.5 mass differs from the package's gravimetric values on eight July–August 2023 filters (ETAD-0094 to ETAD-0104, by up to 1 µg/m³). {BASIS_NOTE}</ReadingNote></>}
       </>}
       <ExcludedNote count={joined.marked.length} drawn />
     </ChartFrame>

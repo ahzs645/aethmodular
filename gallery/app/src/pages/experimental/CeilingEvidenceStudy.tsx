@@ -1,7 +1,7 @@
 import { FormulaGraph } from '@/components/FormulaGraph'
 import { hipsResponse, siteFitGraph } from '@/lib/hipsEquations'
 import { useId, useMemo, useState } from 'react'
-import { ChartFrame, ExplainOnly, Note, Segmented, Select } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented, Select } from '@/components/ChartFrame'
 import { FindingsList } from '@/components/Findings'
 import { Tex } from '@/components/Tex'
 import { IntervalStrip, type IntervalBlock } from '@/components/IntervalStrip'
@@ -133,7 +133,7 @@ function EstimateForest({ d }: { d: EvidenceData }) {
           { label: 'ceiling τ∞ (90 % interval)', reference: d.settings.tau_inf_published, domain: [0.5, 5], marker: { value: rec.hi, label: 'SPARTAN aethalometer, top' }, format: f2 },
           { label: `${site === 'addis' ? 'Addis' : 'Delhi'} MAC for slope 1 (m²/g)`, reference: 10, domain: [0, 50], format: (v) => fmt(v, 1) },
         ]} />
-      <Note>Hover a row for what it is calibrated against, its value in the earlier docs, whether it is refitted here from the committed medians or copied (estimates that need every IMPROVE sample), and its known bias.</Note>
+      <ReadingNote>Hover a row for what it is calibrated against, its value in the earlier docs, whether it is refitted here from the committed medians or copied (estimates that need every IMPROVE sample), and its known bias.</ReadingNote>
     </ChartFrame>
   )
 }
@@ -186,7 +186,7 @@ function Biases({ d }: { d: EvidenceData }) {
           <tbody>{rows.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
         </table>
       </div>
-      <Note>What settles it: two SPARTAN filters on the same air, one run a quarter of the time of the other at the same flow (Experimental, SPARTAN’s own HIPS curve, the power chart). It needs no TOR, no FTIR and no transfer from IMPROVE’s screen.</Note>
+      <ReadingNote>What settles it: two SPARTAN filters on the same air, one run a quarter of the time of the other at the same flow (Experimental, SPARTAN’s own HIPS curve, the power chart). It needs no TOR, no FTIR and no transfer from IMPROVE’s screen.</ReadingNote>
     </ChartFrame>
   )
 }

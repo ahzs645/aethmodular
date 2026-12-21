@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, Empty, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { Key } from '@/components/Key'
 import { RefBand } from '@/components/RefLines'
 import { StackedPanels } from '@/components/StackedPanels'
@@ -83,9 +83,9 @@ export function AddisStudyTimeline({ meta }: { meta: MetaFile }) {
         return point ? { at: x(point.middle), tip: [localRangeLabel(point.start_local, point.end_local_exclusive), ...summaryTip(point)] } : null
       }} />}
     <Key items={legend} />
-    <div className="legend-definition" data-export="text">
+    <ReadingNote>
       Each retained hour had at least {data.source.min_valid_ir_minutes} valid IR minute records in the upstream export. No additional upper-value screen or daily completeness gate is applied here.
       {' '}The line is an available-hour mean; the lower panel shows how much of each bin supports it.
-    </div>
+    </ReadingNote>
   </ChartFrame>
 }

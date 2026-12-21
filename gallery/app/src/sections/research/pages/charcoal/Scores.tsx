@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react'
 import type { ScaleTime } from 'd3'
-import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note, ReadingNote } from '@/components/ChartFrame'
 import { Crossplot, type CrossPoint } from '@/components/Crossplot'
 import { Key } from '@/components/Key'
 import { timeSeasonBands } from '@/components/SeasonBands'
@@ -122,7 +122,7 @@ export function Recurrence({ c, data }: { c: Charcoal; data: SpectralExport }) {
             return { key: String(m.month), label: MONTHS[m.month - 1], value: m.n ? m.rate : null, signed: dryMonths.has(m.month) ? -1 : 1,
               note: `n=${m.n}${nbRate != null ? ` · nb ${pct(nbRate)}` : ''}`, tip: [MONTHS[m.month - 1], `${pct(m.rate)} of ${m.n} filters`] }
           })} />
-        <Note>Red bars: months of the {c.dryName} season under the calendar in use; blue: the rest.</Note>
+        <ReadingNote>Red bars: months of the {c.dryName} season under the calendar in use; blue: the rest.</ReadingNote>
       </>}
       <SetNote c={c} drawn />
     </ChartFrame>

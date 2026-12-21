@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { PageToc } from '@/components/PageToc'
-import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ReadingNote } from '@/components/ChartFrame'
 import { useExport } from '@/lib/data'
 import { EXPERIMENTS } from '@/experiments'
 import { INK } from '@/lib/theme'
@@ -99,7 +99,7 @@ function TestPlan({ onPick }: { onPick: (key: string) => void }) {
           )
         })}
       </div>
-      <Note>Status and headlines come from the latest runs (gallery/data/export_experiments.py). Headlines are statements about that run's settings; each page carries its caveats.</Note>
+      <ReadingNote>Status and headlines come from the latest runs (gallery/data/export_experiments.py). Headlines are statements about that run's settings; each page carries its caveats.</ReadingNote>
     </ChartFrame>
   )
 }

@@ -3,7 +3,7 @@ import { useExport } from '@/lib/data'
 import { useSearchParam } from '@/lib/url'
 import { ExportState } from '@/components/ExportState'
 import * as d3 from 'd3'
-import { ChartFrame, ExplainOnly, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { baselineName } from '@/lib/labels'
 import { BarRows } from '@/components/BarRows'
 import { INK, baselineColor } from '@/lib/theme'
@@ -157,6 +157,6 @@ export function BlankSpread({data}:{data:BaselineData}) {
       <ScatterPlot points={dots} xBands={METHODS.map(m=>({key:m,label:m}))} yDomain={[0,ymax*1.12]} height={215} margin={{top:20,right:30,bottom:46,left:75}}
         xLabel="Correction method" yLabel="RMS (10⁻⁴ absorbance)" note={false}/>
     </div>
-    <Note>Field blanks can carry artifacts or residual material. This assesses background removal, not ambient EC accuracy. The nine ETAD blanks are independent parents; synthetic injections reuse parents at multiple amplitudes.</Note>
+    <ReadingNote>Field blanks can carry artifacts or residual material. This assesses background removal, not ambient EC accuracy. The nine ETAD blanks are independent parents; synthetic injections reuse parents at multiple amplitudes.</ReadingNote>
   </ChartFrame>
 }

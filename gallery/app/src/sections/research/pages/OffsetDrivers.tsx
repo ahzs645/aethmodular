@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { AxisFieldsProvider, type AxisRole } from '@/components/AxisFieldPopover'
-import { ChartFrame, Empty, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { Crossplot } from '@/components/Crossplot'
 import { FieldSelect } from '@/components/FieldSelect'
 import { Key } from '@/components/Key'
@@ -182,7 +182,7 @@ export function OffsetDrivers({ rows: viewRows, meta: viewMeta }: SectionPagePro
             { key: 'c1', label: 'Closest to slope 1', num: true, value: (r) => fmt(r.closestTo1, 3) },
             { key: 's', label: 'Score', num: true, value: (r) => fmt(r.score, 3) },
           ]} />
-          <Note>A top score says the line differs most across that split, not why. Measurements that move with the season (humidity, temperature, iron, source shares) can top the list together.</Note>
+          <ReadingNote>A top score says the line differs most across that split, not why. Measurements that move with the season (humidity, temperature, iron, source shares) can top the list together.</ReadingNote>
         </>}
       </ChartFrame>
 

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, ExplainOnly, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { ExportState } from '@/components/ExportState'
 import { IntervalStrip, type IntervalBlock, type IntervalRow } from '@/components/IntervalStrip'
 import { Legend, useLegend } from '@/components/Legend'
@@ -175,7 +175,7 @@ function Spikes({ d }: { d: LotData }) {
       <IntervalStrip blocks={[{ key: 'lots', rows: strip }]} labelWidth={90} rowHeight={30} minPanelWidth={150}
         panels={[{ label: 'error (relative)', reference: 0, format: (v) => f2(v) }, ...PEAKS.map((p) => ({ label: `recovered ${p} cm⁻¹`, reference: 1, format: (v: number) => f2(v) }))]} />
       <Legend {...lg.props} items={legendItems(SERIES)} />
-      <Note>The broad 3400 cm⁻¹ peak loses ~15 % at the smallest height with every bank and lot: a VIBES property, not a lot effect.</Note>
+      <ReadingNote>The broad 3400 cm⁻¹ peak loses ~15 % at the smallest height with every bank and lot: a VIBES property, not a lot effect.</ReadingNote>
     </ChartFrame>
   )
 }

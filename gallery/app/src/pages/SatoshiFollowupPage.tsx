@@ -4,7 +4,7 @@ import { AxisChoices } from '@/components/AxisChoices'
 import { useExport } from '@/lib/data'
 import { ExportState } from '@/components/ExportState'
 import * as d3 from 'd3'
-import { ChartFrame, ExplainOnly, Note, Segmented, Select } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented, Select } from '@/components/ChartFrame'
 import { PageToc } from '@/components/PageToc'
 import { SatoshiSpectra } from '@/components/SatoshiSpectra'
 import { BankPicker, BaselinePicker, SeasonPicker } from '@/components/Pickers'
@@ -722,7 +722,7 @@ function BlankBanks({ d }: { d: Oct1Data }) {
         <thead><tr><th>Bank</th><th>Blanks</th><th>IMPROVE / ETAD</th><th>Lot 251 / 248</th><th>From IMPROVE test sites</th><th>Background rank</th><th>Failed fits</th><th>Colab hours</th></tr></thead>
         <tbody>{d.banks.map((b) => <tr key={b.baseline}><td style={{ color: BANK_COLOR[b.baseline], fontWeight: 600 }}>{BANK_SHORT[b.baseline]}</td><td>{b.n_blanks}</td><td>{b.n_improve} / {b.n_etad}</td><td>{b.n_lot251} / {b.n_lot248}</td><td>{b.n_test_site}</td><td><strong>{b.rank}</strong></td><td>{b.n_failed}</td><td>{f2(b.hours)}</td></tr>)}</tbody>
       </table>
-      <Note>The 87-blank bank behind every VIBES result so far was not 10 blanks per lot: it was a random draw of labeled blanks at training sites (at most 50 per lot after holding 25 % out: 50 lot-251 and 9 lot-248 IMPROVE blanks) plus 28 ETAD blanks. Lot numbers are missing for 7 ETAD blanks.</Note>
+      <ReadingNote>The 87-blank bank behind every VIBES result so far was not 10 blanks per lot: it was a random draw of labeled blanks at training sites (at most 50 per lot after holding 25 % out: 50 lot-251 and 9 lot-248 IMPROVE blanks) plus 28 ETAD blanks. Lot numbers are missing for 7 ETAD blanks.</ReadingNote>
       <div style={{ marginTop: 8 }}>
         <SweepPlot series={sweep} title="Leave-one-blank-out error vs background rank" xDomain={[1, d3.max(all, (p) => p.k) ?? 85]} xLabel="Background PCA components"
           yLabel="Mean squared error" yScale="log" yDomain={yDomain} yFormat={(v) => v.toExponential(0)} chosen={series.map((s) => ({ series: s.b, x: s.rank }))} height={262} />

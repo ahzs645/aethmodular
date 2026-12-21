@@ -5,7 +5,7 @@
  */
 import { useMemo } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note, ReadingNote } from '@/components/ChartFrame'
 import { FacetGrid } from '@/components/FacetGrid'
 import { HeatMatrix } from '@/components/HeatMatrix'
 import { IntervalStrip, type IntervalRow } from '@/components/IntervalStrip'
@@ -51,7 +51,7 @@ export function PopulationHeat({ points, s }: { points: FPoint[]; s: Settings })
             tip: [`${g.site} · ${popLabel(c.population)}`, ok ? `improvement ${signed(v, 1)} %` : 'no evaluated quarter', `OLS MAE ${fmt(c.sum.filters.mae.ols * s.k, 2)} · median MAE ${fmt(c.sum.filters.mae.median * s.k, 2)} ${s.u}`, `${c.sum.filters.n} evaluated of ${c.n} filters · ${c.sum.evaluatedBlocks} quarters`] }
         }}
         legend={{ scale: color, scheme: colours.scheme, label: 'MAE improvement (%)', format: (v) => fmt(v, 0) }} />}
-      <Note>An empty cell means no quarter had {s.minTrain} training filters: the population exists but cannot be evaluated.</Note>
+      <ReadingNote>An empty cell means no quarter had {s.minTrain} training filters: the population exists but cannot be evaluated.</ReadingNote>
       <FoExcludedNote s={s} any />
     </ChartFrame>
   )
@@ -76,7 +76,7 @@ export function PopulationModels({ points, s, meta }: { points: FPoint[]; s: Set
         return <SweepPlot series={series} xScale="point" width={w} height={220} yLabel={`Held-out MAE (${s.u})`} include={[0]}
           xFormat={(v) => { const c = g.cells.find((x) => POPULATIONS.find((p) => p.key === x.population)!.short === v); return c ? `${v} ${c.n}` : String(v) }} />
       }} />}
-      <Note>Axis labels give each population and its size. A missing point is a population with no evaluated quarter.</Note>
+      <ReadingNote>Axis labels give each population and its size. A missing point is a population with no evaluated quarter.</ReadingNote>
       <FoExcludedNote s={s} any />
     </ChartFrame>
   )
@@ -127,7 +127,7 @@ export function DenominatorSensitivity({ points, s, meta }: { points: FPoint[]; 
         <SweepPlot series={rSeries} xScale="linear" xDomain={[0.8, 5.2]} xLabel="Minimum EC / reported MDL" yLabel="HIPS / FTIR EC (m²/g)" include={[0]} height={250}
           yMarkers={[{ at: s.mac, label: `your MAC ${fmt(s.mac, 1)}`, color: INK.muted }]} />
       </Grid>}
-      <Note>Bands are the interquartile range of the ratio. The dashed marker is the reader's MAC (Plot → units): ratios above it mean HIPS BC exceeds FTIR EC at that MAC.</Note>
+      <ReadingNote>Bands are the interquartile range of the ratio. The dashed marker is the reader's MAC (Plot → units): ratios above it mean HIPS BC exceeds FTIR EC at that MAC.</ReadingNote>
       <FoExcludedNote s={s} any />
     </ChartFrame>
   )

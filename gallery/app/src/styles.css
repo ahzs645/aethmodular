@@ -2408,7 +2408,6 @@ html[data-single='1'] .configuration-section[data-single-path] { border: 0; bord
 .eq-dialog { display: flex; flex-direction: column; width: min(1180px, 100vw - 32px); max-height: calc(100dvh - 32px); overflow: hidden;
   border: 1px solid var(--ink-border); border-radius: 12px; box-shadow: 0 18px 80px #0003; color: var(--ink-text); background: var(--ink-panel); }
 .reading-note { margin-top: 6px; font-size: calc(12px * var(--text-scale)); color: var(--ink-axis); }
-.reading-brief { display: flex; align-items: baseline; gap: 2px 10px; flex-wrap: wrap; }
 .guide-row { display: flex; align-items: baseline; gap: 0 14px; flex-wrap: wrap; }
 .link-btn.guide-trigger { min-height: 28px; font: inherit; font-size: calc(12px * var(--text-scale)); font-weight: 600; }
 /* Prose-only frames and loading states may have no reading material. */
@@ -2418,14 +2417,15 @@ html[data-single='1'] .configuration-section[data-single-path] { border: 0; bord
 .reading-dialog .guide-detail { margin-top: 10px; }
 .reading-dialog .guide-detail > :first-child { margin-top: 0; }
 @media (pointer: coarse) { .link-btn.guide-trigger { min-height: 36px; } }
-.panel[data-chart-explain="0"]:not([data-chart-exporting]) .reading-full,
-.panel[data-chart-explain="1"] .reading-brief, .panel[data-chart-exporting] .reading-brief { display: none; }
+.panel[data-chart-explain="0"]:not([data-chart-exporting]) .reading-full { display: none; }
 .eq-dialog.reading-dialog { width: min(520px, 100vw - 32px); line-height: 1.6; font-size: calc(14px * var(--text-scale)); }
 .reading-dialog .eq-dialog-body > :first-child { margin-top: 0; }
 .reading-dialog .eq-dialog-body > :last-child { margin-bottom: 0; }
 .eq-dialog > header { padding: 16px 20px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--ink-border); }
 .eq-dialog > header p, .eq-hint { margin: 5px 0 0; font-size: calc(13px * var(--text-scale)); line-height: 1.5; color: var(--ink-axis); }
 .eq-dialog-body { padding: 14px 20px 20px; overflow: auto; min-height: 0; overscroll-behavior: contain; }
+.curve-equation { max-width: 74ch; font-size: calc(14px * var(--text-scale)); line-height: 1.55; }
+.eq-dialog-body > .curve-equation { margin-bottom: 16px; border-bottom: 1px solid var(--ink-border); }
 .eq-context, .eq-inputs, .eq-flow { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; font-size: calc(13px * var(--text-scale)); }
 .eq-context { padding: 12px; background: var(--ink-sea); border-radius: 6px; font-variant-numeric: tabular-nums; }
 .eq-options { margin: 12px 0; }

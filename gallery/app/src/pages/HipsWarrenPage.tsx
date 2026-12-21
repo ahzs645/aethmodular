@@ -1,7 +1,7 @@
 import { useMemo, useRef, type ReactNode } from 'react'
 import * as d3 from 'd3'
 import { XAxis, YAxis } from '@/components/Axes'
-import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note, ReadingNote } from '@/components/ChartFrame'
 import { ColorLegend } from '@/components/ColorLegend'
 import { Segmented } from '@/components/Controls'
 import { HipsFormulaGraph } from '@/components/HipsFormulaGraph'
@@ -177,7 +177,7 @@ function Claims({ data, w, drain, ceil }: Props) {
       subtitle="Each claim with what it rests on and the result that would overturn it. Firm: more than one independent line of evidence, or algebra. Size open: the direction is agreed, the amount is not. Not yet: depends on something not measured."
       provenance={<>{PROVENANCE} <code>{WARREN_FILE}</code>; {PAPER}.</>}>
       <DataTable rows={rows} columns={columns} rowKey={(r) => r.claim} />
-      {PRIVATE_BUILD && drain && <Note>This build also shows the Phoenix drain-disc pairs (part 4). They are unpublished UC Davis data: ask Warren and Ann before showing or sharing them.</Note>}
+      {PRIVATE_BUILD && drain && <ReadingNote>This build also shows the Phoenix drain-disc pairs (part 4). They are unpublished UC Davis data: ask Warren and Ann before showing or sharing them.</ReadingNote>}
     </ChartFrame>
   )
 }
@@ -548,8 +548,8 @@ function Geometry({ data }: { data: Linearise }) {
       provenance={<>White et al. (2025), Table 2, Fig. 7 and 13; Addis volume from <code>hips_linearise/linearise.json</code>.</>}>
       <DataTable rows={rows} columns={columns} rowKey={(r) => r.net} highlight={(r) => r.net.startsWith('SPARTAN')} />
       <a className="btn" href="?paper.conditions=Actual+network&paper.screen=SPARTAN#tab=hips-loading&xp=hips-paper">Compare equal and network conditions with observations →</a>
-      <Note>If the pattern were the whole cause, a slower sampler should bend less. Addis does not: its exponent against FTIR EC is 0.46 where our curve expects 0.55. Either SPARTAN's screen patterns the deposit strongly
-        despite the flow, or most of the bend is not the screen. An uneven deposit of another kind (the “mudcracks” of White et al., Fig. 12) would also do it.</Note>
+      <ReadingNote>If the pattern were the whole cause, a slower sampler should bend less. Addis does not: its exponent against FTIR EC is 0.46 where our curve expects 0.55. Either SPARTAN's screen patterns the deposit strongly
+        despite the flow, or most of the bend is not the screen. An uneven deposit of another kind (the “mudcracks” of White et al., Fig. 12) would also do it.</ReadingNote>
     </ChartFrame>
   )
 }

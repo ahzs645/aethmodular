@@ -24,7 +24,7 @@ export function AddisStudySourceMaterials({ onPage }: { onPage?: (page: string) 
     provenance={PROVENANCE}
     columns={[{ key: 'item', label: 'Material or method', format: 'text' }, { key: 'status', label: 'Use in the gallery', format: 'text' },
       { key: 'detail', label: 'What comes through', format: 'text' }, { key: 'source_note', label: 'Evidence', format: 'text' }]}
-    noteAlways note="The supplied presentation and archive add method evidence and saved historical results. These are kept separate from the Jacros observations above. Their correction candidates have not been applied to that record."
+    note="The supplied presentation and archive add method evidence and saved historical results. These are kept separate from the Jacros observations above. Their correction candidates have not been applied to that record."
     empty="Regenerate the Addis study export to include the supplied-materials review."
     aside={review && <div className="legend-definition" data-export="text">
       {onPage && <p style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -52,11 +52,11 @@ export function AddisStudyHistoricalFits() {
     columns={[{ key: 'variant', label: 'BC variant (x)', format: 'text' }, { key: 'slope', label: 'EC/BC slope', format: 'f2' },
       { key: 'r_squared', label: 'Reported R²', format: 'f2' }, { key: 'intercept_ug_m3', label: 'Intercept (µg/m³)', format: 'f2' },
       { key: 'residual_r_atn1', label: 'Residual r with ATN1', format: 'f2' }]}
-    noteAlways note={review?.regression_context ?? 'Historical fit summaries are unavailable in this export.'}
-    aside={<p className="legend-definition" data-export="text">
+    noteAlways={!review} note={review?.regression_context ?? 'Historical fit summaries are unavailable in this export.'}
+    aside={<ReadingNote>
       The response is FTIR-derived EC (y). These reported relationships are optical/FTIR comparisons; they do not establish thermal-EC accuracy.
       {' '}A higher R² does not select a correction for the current record. The source fit population and evaluation split must be recovered before adoption.
-    </p>} />
+    </ReadingNote>} />
 }
 
 export function AddisStudyOpticalSensitivity() {
@@ -72,13 +72,13 @@ export function AddisStudyOpticalSensitivity() {
     choose={[{ column: 'alpha_fossil', label: 'α fossil', default: '1' }, { column: 'alpha_biomass', label: 'α biomass', default: '2' }]}
     columns={[{ key: 'site', label: 'Archived site', format: 'text' }, { key: 'biomass_display', label: 'Reported biomass BC (%)', format: 'text' },
       { key: 'interval_display', label: 'Archived 95% bootstrap interval (%)', format: 'text' }]}
-    noteAlways note={optical?.context ?? 'The archived sensitivity summary is unavailable in this export.'}
-    aside={optical && <div className="legend-definition" data-export="text">
+    noteAlways={!optical} note={optical?.context ?? 'The archived sensitivity summary is unavailable in this export.'}
+    aside={optical && <ReadingNote>
       <p>{optical.aggregation}</p><p>{optical.uncertainty}</p>
       <p>The controls select saved table entries. They do not calculate source fractions from the gallery’s IR-only hourly record.
         {' '}The published study uses α<sub>fossil</sub> = 1 and α<sub>biomass</sub> = 2; the archive’s cleaning-pipeline call uses 1 and 1.8.
         {' '}Its separate saved sensitivity grid includes both settings.</p>
-    </div>} />
+    </ReadingNote>} />
 }
 
 const LOADING_ID = 'aeth-addis-study-loading-sensitivity'
@@ -107,8 +107,7 @@ export function AddisStudyLoadingSensitivity() {
   return <ChartFrame id={LOADING_ID} title={LOADING_TITLE}
     subtitle="Choose an ATN1 value and compare the height of each candidate curve. A multiplier of 1 leaves BC unchanged. Larger multipliers apply a stronger correction at that loading."
     provenance="EC_BC.pptx · slides 2–5 · analytical constant-k response"
-    evidence={<><b>Analytical illustration.</b> BCc / BC1 = 1 / (1 − k × ATN1). The three k values are separately reported candidates.
-      {' '}This display does not refit k or modify any Jacros concentration. Nonpositive denominators are unavailable.</>}
+    evidence="Analytical illustration only. Values with a nonpositive denominator are unavailable."
     controls={<><Select label="Candidate" value={candidate} options={options} onChange={setCandidate}
       optionLabel={(id) => id === 'all' ? 'Compare all candidates' : review?.loading_candidates.find((c) => c.id === id)?.label ?? id} />{palette.picker}</>}>
     {!review ? <Empty>The supplied loading candidates are unavailable in this export.</Empty> : <>
@@ -116,7 +115,9 @@ export function AddisStudyLoadingSensitivity() {
         xLabel="ATN1 (instrument units)" yLabel="Analytical BCc / BC1" reference={1} include={[1]}
         yFormat={(value) => `${fmt(value, 1)}×`} height={Math.max(220, fit ?? 280)} />
       <Key items={key} />
-      <ReadingNote summary={null}>
+      <ReadingNote>
+        <p>BCc / BC1 = 1 / (1 − k × ATN1). The three k values are separately reported candidates.
+          The display leaves k and Jacros concentrations unchanged.</p>
         <p>{review.loading_sensitivity.scope}</p>
         <ul>{review.loading_candidates.filter((c) => candidate === 'all' || candidate === c.id).map((c) => <li key={c.id}>
           <b>{c.label}: k = {c.k}.</b> {c.objective} {c.source_note}

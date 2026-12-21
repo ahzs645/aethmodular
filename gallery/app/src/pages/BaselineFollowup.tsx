@@ -5,7 +5,7 @@ import { Key } from '@/components/Key'
 import { dataUrl, useExport } from '@/lib/data'
 import { ExportState } from '@/components/ExportState'
 import * as d3 from 'd3'
-import { ChartFrame, ExplainOnly, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { INK, baselineColor } from '@/lib/theme'
 import { fmt as f } from '@/lib/format'
 import type { BaselineMethod } from '@/lib/baselineComparison'
@@ -66,7 +66,7 @@ export function BaselineFollowup({ completed = false }: { completed?: boolean } 
         <a href={BASE+prefix+'routing_prior_test_predictions.csv'} download>Routing predictions</a>
         <a href={BASE+prefix+'analog_membership.csv'} download>Analog membership</a>
       </p>
-      <Note>All selection candidates share {data.common_test_n.toLocaleString()} IMPROVE filters across {data.common_test_sites} test sites. Addis has {data.addis_readiness.n_independent_thermal_matches} independently matched thermal EC references here, so no Addis EC accuracy is reported.</Note>
+      <ReadingNote>All selection candidates share {data.common_test_n.toLocaleString()} IMPROVE filters across {data.common_test_sites} test sites. Addis has {data.addis_readiness.n_independent_thermal_matches} independently matched thermal EC references here, so no Addis EC accuracy is reported.</ReadingNote>
       <details><summary style={{cursor:'pointer',fontSize:12}}>Notebook sources and SHA-256</summary><p style={{fontSize:11}}>Original run signature: {data.source_run_signature}</p>{Object.entries(data.source_sha256).map(([name,hash])=><p key={name} style={{fontSize:11,overflowWrap:'anywhere'}}><code>{name}</code><br/>{hash}</p>)}</details>
     </ChartFrame></ExplainOnly>
     <SelectionChart data={data}/>
@@ -111,7 +111,7 @@ function RestrictedCheck({data}:{data:FollowupData}) {
   const rows=data.restricted_sensitivity
   return <ChartFrame title="Lowest-OC/EC transfer check" exportable={false} subtitle="The historical low-OC/EC calibration is scored both inside and outside its membership on the same outer sites.">
     <div style={{overflowX:'auto'}}><table className="census-table"><thead><tr><th>Method</th><th>Test membership</th><th>Filters</th><th>RMSE</th><th>MAE</th><th>Bias</th></tr></thead><tbody>{rows.map(r=><tr key={r.method+String(r.in_historical_membership)}><td>{baselineName(r.method, { short: true, backgroundRank: data.background_rank })}</td><td>{r.in_historical_membership?'Inside':'Outside'}</td><td>{r.n.toLocaleString()}</td><td>{f(r.RMSE)}</td><td>{f(r.MAE)}</td><td>{f(r.bias)}</td></tr>)}</tbody></table></div>
-    <Note>The prior restricted-cohort score covered only the 137 members. The 2,190 other test filters expose the cost of applying that fit broadly; this does not identify the physical cause.</Note>
+    <ReadingNote>The prior restricted-cohort score covered only the 137 members. The 2,190 other test filters expose the cost of applying that fit broadly; this does not identify the physical cause.</ReadingNote>
     <FixedSetNote what="the notebook's outer test sites" />
   </ChartFrame>
 }

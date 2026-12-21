@@ -119,7 +119,6 @@ export default {
           xMarkers: [{ at: 10, label: 'convention' }, { at: 13.1, label: 'IMPROVE' }, { at: 16.4, label: 'urban IMPROVE' }, { at: 18.9, label: 'Adama' }],
           title: 'The MAC you believe decides the FTIR level: 0.53 at MAC 10, 0.88 at the urban IMPROVE value, 1.0 at the Adama value',
           subtitle: 'After linearising HIPS, the published FTIR EC ÷ true EC that each MAC implies, for the central HIPS ceiling and both ends of its interval.',
-          noteAlways: true,
           note: 'This is the "both sides" picture: the 0.55 slope is the FTIR level times 10 ÷ the real MAC, so neither can be read without the other.',
         },
         {
@@ -133,7 +132,6 @@ export default {
         {
           kind: 'table', id: 'c1110-anchors', table: 'anchors', title: 'Every anchor on the level, and what limits it',
           columns: [{ key: 'anchor', label: 'Anchor' }, { key: 'published ÷ true', format: 'f2' }, { key: 'value', format: 'f2' }, { key: 'note', label: 'Limit' }],
-          noteAlways: true,
           note: 'Working statement: Addis EC is the published value × 1.0 to 1.4, most likely about × 1.1. A range from soft anchors, not a validated correction.',
         },
       ],
@@ -220,7 +218,6 @@ export default {
           kind: 'histogram', id: 'c1110-ftir-ocec', table: 'ftir_values', ...compositionHistogram,
           title: 'Addis is outside IMPROVE’s composition range: 99 % of Addis filters are below IMPROVE’s 5th percentile',
           subtitle: 'OC and EC predicted by calibrations fitted the same way on both networks, so the ratio means the same thing. IMPROVE values are held-out predictions, clipped to −1…15.',
-          noteAlways: true,
           note: 'This is why IMPROVE cannot give the FTIR bias at Addis: no IMPROVE population has Addis’s composition.',
         },
         {

@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react'
 import { line } from 'd3'
 import { ScatterPlot, type ScatterPoint } from '@/components/ScatterPlot'
 import { BarRows } from '@/components/BarRows'
-import { ChartFrame, Segmented, Select, Toggle } from '@/components/ChartFrame'
+import { ChartFrame, ReadingNote, Segmented, Select, Toggle } from '@/components/ChartFrame'
 import { EquationSteps } from '@/components/FigureEquations'
 import { Key } from '@/components/Key'
 import { SearchIcon } from '@/components/Icons'
@@ -159,11 +159,11 @@ function Air({ study }: { study: Study }) {
       <div><SweepPlot series={series} xLabel="Volume sampled (m³)" yLabel="Absorption (Mm⁻¹)" yDomain={[0,ideal*1.12]}
         xDomain={[0,end]} square={320} minWidth={190} /><LineKey series={series} /></div>
     </div>
-    <p className="hp-take">
+    <ReadingNote>
       {uniform ? <>A uniform deposit has no thickness contrast. Changing the screen or magnification leaves the absorption per cubic metre unchanged.</> :
         kind === 'Clumped' || alpha === 1 ? <>Clumps create thin patches that pass more light as the filter loads.</> :
         <>{mixed && <strong>Mesh + clumps is a simulated combination. </strong>}The model puts {alpha}× as much material per unit area above openings as above supports. On the second filter, the thinner regions cover <b>{pct(100-open)}</b> of the area and pass <b>{pct(100*(1-h)*support/b.transmission)}</b> of the transmitted light.</>}
-    </p>
+    </ReadingNote>
     <FilterExamples {...{screen, actual, exposed, volume, ideal, kind, alpha, h, setKind, show, setShow}} detail={filter.detail}
       setScreen={s=>{selectScreen(s); if (!actual) setEqualAlpha(WHITE_ALPHA)}} />
     <details className="hp-details">
@@ -264,7 +264,7 @@ function Bend({ study }: { study: Study }) {
       <p>At the largest median mass ({fmt(lastBin.m,2)} µg), this screen gives <b>τ = {fmt(meshAt(lastBin.m),3)}</b>. The observed median was <b>{fmt(lastBin.tau,3)}</b> across {num(lastBin.n)} pairs. The curve borrows the hyperbola’s initial slope to isolate the effect of geometry and contrast. It has no prediction score.</p>
       <p>{study.model.clumps ? 'The clumps use p = 2.26 within each zone. This hypothetical combination has not been fitted to these filters.' : <>If all particles landed above openings, τ would approach {fmt(pixelationLimit(h),3)}. With finite contrast, even the thinner regions keep darkening.</>}</p>
     </div>}
-    <p className="hp-take">The observations support a bend. Both curved models predict held-out sites about equally well, so the data leave the physical limit open.</p>
+    <ReadingNote>The observations support a bend. Both curved models predict held-out sites about equally well, so the data leave the physical limit open.</ReadingNote>
   </ChartFrame>
 }
 
@@ -368,7 +368,7 @@ function FlameSoot({ study }: { study: Study }) {
       <div className="hp-row"><span>{mesh ? 'Mesh scenario' : 'With IMPROVE p'}</span><b>{selected(response.compare)}</b></div>
       <p><b>{pct(Math.abs(ratio))} {ratio >= 0 ? 'below' : 'above'} the measurement.</b> The dashed curve keeps the soot fit’s initial slope and {mesh ? 'uses the chapter 1 pattern as a scenario. The lab screen is unknown.' : 'changes only p to 2.26.'}</p>
     </div></div>
-    <p className="hp-take"><strong>The darkest pair reached τ = {fmt(pairs[pairs.length-1].tau,2)}.</strong> That rules out 2.26 as a universal HIPS ceiling. The soot response bends slightly. A proportional response would have a log slope of 1. Here it is {fmt(fit.slope,3)} (95% interval {fmt(fit.lo95,3)}–{fmt(fit.hi95,3)}). The experiment changes the aerosol and sampling conditions together, so it cannot isolate the mesh effect.</p>
+    <ReadingNote><strong>The darkest pair reached τ = {fmt(pairs[pairs.length-1].tau,2)}.</strong> That rules out 2.26 as a universal HIPS ceiling. The soot response bends slightly. A proportional response would have a log slope of 1. Here it is {fmt(fit.slope,3)} (95% interval {fmt(fit.lo95,3)}–{fmt(fit.hi95,3)}). The experiment changes the aerosol and sampling conditions together, so it cannot isolate the mesh effect.</ReadingNote>
     <details className="hp-details hp-soot-source"><summary>How the flame test works and where the data came from</summary>
       <p>In a diffusion flame, fuel and air meet as they burn. Incomplete combustion produces soot particles. The researchers varied the amount collected on each pair to test the response to one aerosol over a wide range of loadings. The HIPS laser read the PTFE after sampling. The quartz analysis measured elemental carbon independently by heating a punch and tracking reflectance.</p>
       <p>We used all 12 complete HIPS and TOR pairs from <a href={'https://doi.org/' + soot.doi}>Matthew Jeronimo’s 2019 dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). The 49 field rows lack paired EC. The curves and bootstrap are our reanalysis of the full-precision workbook. The original <a href="https://doi.org/10.1016/j.atmosenv.2020.117300">Jeronimo et al. study</a> evaluated image-based reflectance.</p>
@@ -413,7 +413,7 @@ function Flag() {
         chosen === 'tau' ? 'Sorting on the optical response itself also sorts on its errors. That can hide a decline.' :
         'Ordering filters by ' + (chosen === 'neigh' ? 'the mean mass on the two adjacent dates' : 'their own thermal EC mass') + ' changes which filters contribute to each median.'}</p>
     </Aside></div>
-    <p className="hp-take">The 0.45 flag marks a level worth reviewing. The decline starts earlier. Try <b>HIPS itself</b> to see how grouping can conceal it. The probe changes this graph only.</p>
+    <ReadingNote>The 0.45 flag marks a level worth reviewing. The decline starts earlier. Try <b>HIPS itself</b> to see how grouping can conceal it. The probe changes this graph only.</ReadingNote>
   </ChartFrame>
 }
 
@@ -461,7 +461,7 @@ function Time() {
         labelWidth={112} rowHeight={32} panels={[{key:'p',label:'Fitted asymptote p',domain:[0,7]}]} />
       <p>The pooled 2017–25 fits give p = 1.42 in July–October and 3.20 in November–June. Smaller p means more curvature for a fixed initial slope. The matched plot above asks a narrower question about the same mass at the same sites.</p>
     </details>
-    <p className="hp-take">The period difference persists on common sites. These observations cannot distinguish changes in instruments, sampling or aerosol composition. Calendar months alone do not identify fire exposure.</p>
+    <ReadingNote>The period difference persists on common sites. These observations cannot distinguish changes in instruments, sampling or aerosol composition. Calendar months alone do not identify fire exposure.</ReadingNote>
   </ChartFrame>
 }
 
@@ -482,7 +482,7 @@ function Check() {
         color:colour(r.model),values:{b:{v:r.v,lo:r.lo,hi:r.hi}},
         tip:[label(r.model),'Slope ' + fmt(r.v,3),'90% interval ' + fmt(r.lo,3) + ' to ' + fmt(r.hi,3)]}))}
         labelWidth={97} rowHeight={44} panels={[{key:'b',label:'Log–log slope against MA350',ref:1,domain:[0,1.8]}]} />
-      <p>A slope of one means the two quantities rise in proportion. A constant calibration difference can remain.</p>
+      <ReadingNote>A slope of one means the two quantities rise in proportion. A constant calibration difference can remain.</ReadingNote>
     </div>
     <Aside title={uv ? 'Addis · 650 nm' : view + ' · monitor comparison'} number={fmt(rows.find(r => r.model === 'HIPS')!.v,2) + ' HIPS slope'}>
       {rows.filter(r => r.model !== 'HIPS').map(r => <div key={r.model} className="hp-row"><span>{label(r.model)}</span><b>{fmt(r.v,3)}</b></div>)}
@@ -529,8 +529,7 @@ function Rules() {
         <p>With the <b>{label(rule).toLowerCase()}</b> rule, {score.closer} sites moved closer to one and {score.further} moved farther by more than 0.02. {scope === 'expanded' ? 'This sample allows absorption reconstructed from public HIPS eBC.' : 'Only directly reported HIPS absorption is included.'}</p>
       </div>
     </div>
-    <MathLine>{T`k_{\rm full}=\frac{1}{1-\tau/p},\qquad k_{\rm cont}=\frac{1-c/p}{1-\tau/p}\quad(\tau>c)`}</MathLine>
-    <p className="hp-take">The full inverse changes even the light filters. The step rule introduces a jump at 0.45. The continuous rule removes that jump but still amplifies noise. Keep the original measurement with any experimental adjustment.</p>
+    <ReadingNote>The full inverse changes even the light filters. The step rule introduces a jump at 0.45. The continuous rule removes that jump but still amplifies noise. Keep the original measurement with any experimental adjustment.</ReadingNote>
   </ChartFrame>
 }
 
@@ -551,7 +550,7 @@ function Test() {
       <BarRows rows={data.transfer.map(r => ({key:r.model,label:label(r.model),color:colour(r.model),value:r.error,
         valueLabel:pct(r.error),opacity:r.model === ref || r.model === 'raw' ? 1 : .5,tip:[label(r.model),pct(r.error) + ' median disagreement','65 matched windows']}))}
         rowHeight={44} barHeight={22} domain={[0,22]} axis={{label:'Disagreement with MA350 (%)',ticks:4}} />
-      <p>Each method gets one scale factor from the training period. Smaller values indicate closer predictions of the monitor.</p>
+      <ReadingNote>Each method gets one scale factor from the training period. Smaller values indicate closer predictions of the monitor.</ReadingNote>
     </div><Aside title={label(ref) + ' minus reported HIPS'} number={signed(row.diff) + ' points'}>
       <div className="hp-row"><span>95% interval</span><b>{signed(row.lo)} to {signed(row.hi)}</b></div>
       <p>{row.hi >= 0 ? 'The point estimate improves, but the interval includes zero. The test cannot establish a reliable gain.' : 'FTIR EC came closer to this monitor in the later months. Elemental carbon and equivalent black carbon remain distinct measurements.'}</p>
@@ -597,8 +596,7 @@ function Trial() {
       <div className="hp-row"><span>Linear depth per filter</span><b>{fmt(site.linear,2)} m³</b></div>
       <div className="hp-row"><span>Hyperbola · p = {key}</span><b>{fmt(result.target,2)} m³</b></div>
     </Aside></div>
-    <MathLine>{T`V^*=\frac{c/(1-c/p)}{Q_{90}(r_i)},\qquad r_i=\frac{\tau_i}{(1-\tau_i/p)V_i}`}</MathLine>
-    <p className="hp-take"><b>Reality check in Delhi.</b> At 1.7–1.9 m³, 41 of 57 filters exceeded the flag between November 2025 and April 2026. That includes 34 of 38 directly measured and 7 of 19 reconstructed values in different months. The Delhi trial curve uses all 145 directly reported records, so the two samples differ.</p>
+    <ReadingNote><b>Reality check in Delhi.</b> At 1.7–1.9 m³, 41 of 57 filters exceeded the flag between November 2025 and April 2026. That includes 34 of 38 directly measured and 7 of 19 reconstructed values in different months. The Delhi trial curve uses all 145 directly reported records, so the two samples differ.</ReadingNote>
   </ChartFrame>
 }
 

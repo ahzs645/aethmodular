@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react'
 import { group as groupBy, rollup } from 'd3'
 import { GuideDetail } from '@/components/ChartGuide'
-import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note, ReadingNote } from '@/components/ChartFrame'
 import { AxisChoices, type AxisOption } from '@/components/AxisChoices'
 import { fitsWidth } from '@/lib/fitLabel'
 import { MoreControls, Segmented, Select } from '@/components/Controls'
@@ -429,8 +429,17 @@ export function Bend({ data, ceil, improveDefault = 'groups', derivation = false
   const spartanDescription = showSpartanGroups
     ? `SPARTAN groups use the IMPROVE loading bins and FTIR EC from the previous eligible date at that site, within ${SPARTAN_LOADING_MAX_GAP_DAYS} days. If several filters share that date, their median sets the bin. Click a square to see its filters by site.`
     : 'Each SPARTAN dot is an individual filter. FTIR EC loading is the reported concentration multiplied by sampled volume. Click a dot to open its filter record.'
+  const curveDetails = (close?: () => void) => <CurveEquation
+    a={a} ceiling={c} tau={t} unsaturated={primary.unsaturated_fabs_over_ec} showSpartan={showSpartan}
+    derivation={derivation && close ? {
+      open: derivationOpen,
+      onToggle: () => { close(); setDerivationOpen(!derivationOpen) },
+    } : undefined} />
   return (
-    <ChartFrame id="hl-bend" equations={<EquationGraph data={data} ceil={ceil} local />} title={!canonical ? `The bend, other axes — ${bendLabel(yKey, network)} against ${bendLabel(xKey, network)}, ${network === 'Both' ? 'IMPROVE and SPARTAN' : network}`
+    <ChartFrame id="hl-bend" equations={close => <>
+      {canonical && curveDetails(close)}
+      <EquationGraph data={data} ceil={ceil} local />
+    </>} title={!canonical ? `The bend, other axes — ${bendLabel(yKey, network)} against ${bendLabel(xKey, network)}, ${network === 'Both' ? 'IMPROVE and SPARTAN' : network}`
       : network === 'IMPROVE' ? 'The bend — HIPS optical depth against thermal EC on the filter, IMPROVE 2005–2025'
       : bothNetworks ? 'The bend — HIPS optical depth against EC on the filter, IMPROVE and SPARTAN'
       : 'The bend — HIPS optical depth against FTIR EC on the filter, SPARTAN'}
@@ -472,7 +481,10 @@ export function Bend({ data, ceil, improveDefault = 'groups', derivation = false
           </>}
         </MoreControls>}
       </>}>
-      {canonical && <GuideDetail>The response bends gradually. The τ = 0.45 cutoff is a decision rule for applying a correction.</GuideDetail>}
+      {canonical && <GuideDetail>
+        <p>The response bends gradually. The τ = 0.45 cutoff is a decision rule for applying a correction.</p>
+        {curveDetails()}
+      </GuideDetail>}
       {plotPoints.length > 0 && <>
         <AxisChoices options={BEND_AXES} x={[xKey, (v) => setX(v as BendX)]} y={[yKey, (v) => setY(v as BendY)]} noun="quantities">
         <ScatterPlot points={plotPoints} xLabel={bendLabel(xKey, network)} yLabel={bendLabel(yKey, network)} pick swap="hl-bend"
@@ -526,31 +538,34 @@ export function Bend({ data, ceil, improveDefault = 'groups', derivation = false
         { label: 'Measured τ', value: fmt(t, 2), color: MEASURED },
         { label: 'Linearised τ', value: Number.isFinite(tl) ? fmt(tl, 2) : '—', color: LINEAR },
         { label: 'Correction ×', value: Number.isFinite(tl) ? fmt(tl / t, 2) : '—' },
-        { label: 'Noise amplified ×', value: Number.isFinite(tl) ? fmt(noiseGain(t, c), 1) : '—', sub: '1 / (1 − τ/τ∞)²' },
+        { label: 'Noise amplified ×', value: Number.isFinite(tl) ? fmt(noiseGain(t, c), 1) : '—' },
         ...(fit ? [{ label: 'τ∞, single filters', value: fmt(fit.tau_inf, 2), color: SINGLE_FIT_COLOR,
           sub: `[${fmt(fit.tau_inf_lo, 2)}, ${fmt(fit.tau_inf_hi, 2)}] · ×${fmt(correction(t, fit.tau_inf), 2)} at τ ${fmt(t, 2)} · ${fit.samples.toLocaleString()} filters` }] : []),
       ]} />
       {everyFilter && !density && <LoadState what="every IMPROVE filter" error={densityError} command={IMPROVE_DENSITY_COMMAND} />}
-      <CurveEquation a={a} ceiling={c} tau={t} unsaturated={primary.unsaturated_fabs_over_ec}
-        derivation={derivation ? { open: derivationOpen, onToggle: () => setDerivationOpen(!derivationOpen) } : undefined} />
-      <Note summary={<>At 70% of the ceiling, noise is amplified about 11 times.{!showImprove && ' The curve uses TOR EC and the SPARTAN points use FTIR EC.'}</>}>Set the ceiling under Page options. The noise factor is the slope of the inverse, 1 / (1 − τ/τ∞)². At 70 % of the ceiling it is about 11.{!showImprove && ' The curves and the construction are IMPROVE\'s, fitted on thermal (TOR) EC; SPARTAN is drawn against FTIR EC, so a gap between its filters and the curves is partly the difference between the two ECs.'}</Note></>}
+    </>}
     </ChartFrame>
   )
 }
 
-/** the curve the page linearises with, written out (Ann, 19 Nov 2026: put the equation beside the curve) */
-export function CurveEquation({ a, ceiling, tau, unsaturated, derivation }: {
-  a: number; ceiling: number; tau: number; unsaturated: number
-  /** a link that opens (or folds) the step-through derivation drawn after the chart */
+/** The curve and inverse at the chart's current probe, shared by both dialogs. */
+function CurveEquation({ a, ceiling, tau, unsaturated, showSpartan, derivation }: {
+  a: number; ceiling: number; tau: number; unsaturated: number; showSpartan: boolean
   derivation?: { open: boolean; onToggle: () => void }
 }) {
   const k = correction(tau, ceiling)
-  return <div className="chart-note">
+  return <div className="curve-equation">
+    <strong>Current curve</strong>
     <Eq n={1} label="tau equals a L over one plus a L over tau infinity">{String.raw`\tau = \frac{aL}{1 + aL/\tau_\infty}`}</Eq>
-    <p><strong>The curve</strong>, with <Tex>L</Tex> the EC on the filter (µg), <Tex>{String.raw`a = ${fmt(a, 4)}`}</Tex> µg⁻¹ (Fabs ÷ EC of {fmt(unsaturated, 1)} m²/g
-    on light filters) and <Tex>{String.raw`\tau_\infty = ${fmt(ceiling, 2)}`}</Tex>. It is proportional on light filters and levels off at <Tex>{String.raw`\tau_\infty`}</Tex> (a saturating curve, not a quadratic).
-    Read back through it: expected under-read <Tex>{String.raw`\tau/\tau_\infty`}</Tex>, linearised <Tex>{String.raw`\tau_\mathrm{lin} = \tau/(1 - \tau/\tau_\infty)`}</Tex>, so the factor is <Tex>{String.raw`1/(1 - \tau/\tau_\infty)`}</Tex>.
-    At <Tex>{String.raw`\tau = ${fmt(tau, 2)}`}</Tex>: {Math.round(100 * underRead(tau, ceiling))} % under-read, × {Number.isFinite(k) ? fmt(k, 2) : '—'}.
+    <p><Tex>L</Tex> is the EC on the filter in µg. On light filters the response is proportional to loading, with <Tex>{String.raw`a = ${fmt(a, 4)}`}</Tex> µg⁻¹
+    (Fabs ÷ EC of {fmt(unsaturated, 1)} m²/g). As loading increases, the response levels off at <Tex>{String.raw`\tau_\infty = ${fmt(ceiling, 2)}`}</Tex>.</p>
+    {showSpartan && <p>The IMPROVE curve uses thermal (TOR) EC. SPARTAN uses FTIR EC, so the two methods can explain part of the gap.</p>}
+    <p>The expected under-read is <Tex>{String.raw`\tau/\tau_\infty`}</Tex>. Multiplying by <Tex>{String.raw`1/(1 - \tau/\tau_\infty)`}</Tex> gives
+    the linearised value <Tex>{String.raw`\tau_\mathrm{lin} = \tau/(1 - \tau/\tau_\infty)`}</Tex>.
+    At <Tex>{String.raw`\tau = ${fmt(tau, 2)}`}</Tex> the expected under-read is {Math.round(100 * underRead(tau, ceiling))} %
+    {Number.isFinite(k) ? ` and the correction is × ${fmt(k, 2)}.` : '. There is no finite positive correction at or above the ceiling.'}</p>
+    <p>The slope of the inverse, <Tex>{String.raw`1/(1 - \tau/\tau_\infty)^2`}</Tex>, gives the noise amplification.
+    At 70% of the ceiling, noise is amplified about 11 times. Change the ceiling in Page options.
     {derivation && <> <button type="button" className="link-btn" aria-expanded={derivation.open} aria-controls="hl-derivation" onClick={derivation.onToggle}>
       {derivation.open ? 'Hide the derivation' : 'Show the derivation, step by step'}</button></>}</p>
   </div>
@@ -930,7 +945,7 @@ export function AgainstHips({ data, ceil, cutDefault = '' }: { data: Linearise; 
       <Readouts items={series.map(({ key, label, fit, color }) => ({ label, value: eq(fit), color,
         sub: fit ? `Intercept ${signed(fit.intercept, 2)} µg/m³ · n = ${fit.n}${yKey === 'ftir' ? ` · MAC for slope 1: ${fmt(macForSlopeOne(yFilters, lambda, key === 'linearised' ? c : null, data.mac, from, mode), 1)} m²/g` : ''}` : undefined }))} />
       {story ? <Note explain>Why this happens: when the high end of the x axis is squashed, a straight line through the cloud has to be steep, and a steep line through the middle of the data crosses zero far below the origin. Straighten the axis and the line flattens and passes through the origin. Across the ceiling's 90 % interval the linearised intercept runs from {signed(band[0]?.intercept, 2)} to {signed(band[1]?.intercept, 2)}, which cannot be told apart from zero.</Note>
-        : <Note>Across the ceiling's 90 % interval the linearised intercept here runs from {signed(band[0]?.intercept, 2)} to {signed(band[1]?.intercept, 2)} µg/m³.{addis ? '' : ' The ceiling is IMPROVE\'s; the 11 Nov network page checks it against each site\'s own filters.'}</Note>}
+        : <ReadingNote>Across the ceiling's 90 % interval the linearised intercept here runs from {signed(band[0]?.intercept, 2)} to {signed(band[1]?.intercept, 2)} µg/m³.{addis ? '' : ' The ceiling is IMPROVE\'s; the 11 Nov network page checks it against each site\'s own filters.'}</ReadingNote>}
       {addis ? <LineariseSetNote data={data} /> : <ExcludedNote count={nOut} />}
     </ChartFrame>
   )

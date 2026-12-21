@@ -17,18 +17,29 @@ interface Prefs {
   setExplain: (v: boolean) => void
   density: Density
   setDensity: (v: Density) => void
+  howToRead: boolean
+  setHowToRead: (v: boolean) => void
   notes: boolean
   setNotes: (v: boolean) => void
 }
 
-const Ctx = createContext<Prefs>({ explain: false, setExplain: () => {}, density: 'compact', setDensity: () => {}, notes: false, setNotes: () => {} })
+const Ctx = createContext<Prefs>({ explain: false, setExplain: () => {}, density: 'compact', setDensity: () => {}, notes: false, setNotes: () => {}, howToRead: false, setHowToRead: () => {} })
 /** Builds for readers outside the group (gallery/share/publish_pages.py, build_share.py) set
  * VITE_HIDE_EXPLAIN=1: the header toggle disappears and explanations stay off. Local dev keeps it. */
 export const EXPLAIN_AVAILABLE = import.meta.env.VITE_HIDE_EXPLAIN !== '1'
 const KEY = 'aeth-gallery:explain'
 const DENSITY_KEY = 'aeth-gallery:density'
 const NOTES_KEY = 'aeth-gallery:chart-notes'
-const readNotes = (): boolean => { try { return localStorage.getItem(NOTES_KEY) === '1' } catch { return false } }
+const GUIDE_KEY = 'aeth-gallery:how-to-read'
+function useOptionalSetting(key: string) {
+  const [on, setOn] = useState(() => {
+    try { return localStorage.getItem(key) === '1' } catch { return false }
+  })
+  useEffect(() => {
+    try { localStorage.setItem(key, on ? '1' : '0') } catch { /* keep the session choice */ }
+  }, [key, on])
+  return [on, setOn] as const
+}
 const readDensity = (): Density => { try { return localStorage.getItem(DENSITY_KEY) === 'readable' ? 'readable' : 'compact' } catch { return 'compact' } }
 
 export function PrefsProvider({ children }: { children: ReactNode }) {
@@ -53,11 +64,9 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.density = density
     try { localStorage.setItem(DENSITY_KEY, density) } catch { /* the choice still holds for the session */ }
   }, [density])
-  const [notes, setNotes] = useState<boolean>(readNotes)
-  useEffect(() => {
-    try { localStorage.setItem(NOTES_KEY, notes ? '1' : '0') } catch { /* the choice still holds for the session */ }
-  }, [notes])
-  const value = useMemo(() => ({ explain: EXPLAIN_AVAILABLE && explain, setExplain: setExplainState, density, setDensity, notes, setNotes }), [explain, density, notes])
+  const [notes, setNotes] = useOptionalSetting(NOTES_KEY)
+  const [howToRead, setHowToRead] = useOptionalSetting(GUIDE_KEY)
+  const value = useMemo(() => ({ explain: EXPLAIN_AVAILABLE && explain, setExplain: setExplainState, density, setDensity, notes, setNotes, howToRead, setHowToRead }), [explain, density, notes, howToRead])
   return <Ctx.Provider value={value}><style>{CHART_DISPLAY_CSS}</style>{children}</Ctx.Provider>
 }
 

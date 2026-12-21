@@ -42,7 +42,6 @@ export default {
           title: 'Where the calibration filters sit: mostly light and organic-rich, with six urban sites at the other end',
           subtitle: 'Each dot is an IMPROVE site: median TOR EC per filter against median TOR OC/EC. Addis filters carry about 30 µg of EC at an OC/EC near 1, beyond the top left of this chart.',
           xLabel: 'Site median TOR OC/EC', yLabel: 'Site median TOR EC (µg per filter)',
-          noteAlways: true,
           note: 'IMPROVE is a mostly rural and remote network; its six urban sites are Atlanta, Birmingham, Fresno, Phoenix, Pittsburgh and Seattle.',
         },
         {

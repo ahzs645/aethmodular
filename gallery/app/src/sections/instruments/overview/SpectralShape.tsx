@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useColourScheme } from '@/lib/colourSchemes'
 import * as d3 from 'd3'
-import { ChartFrame, Empty, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { XAxis, YAxis } from '@/components/Axes'
 import { HeatMatrix, type MatrixItem } from '@/components/HeatMatrix'
 import { Legend, useLegend } from '@/components/Legend'
@@ -110,7 +110,7 @@ export function SpectralShape({ series, meta, screen, by }: { series: Series[]; 
                   legend={{ scale: color, scheme: colours.scheme, width: 150, label: 'r', format: (v) => fmt(v, 2), note: 'below 0.5 drawn as 0.5' }} />
               </div> }] : [])]} />
         )}
-        {odd.length > 0 && <Note>Absorption should fall with wavelength, but the median reads below the next longer wavelength at {odd.join(', ')}: a problem with that channel in the daily file, not an aerosol spectrum, and it pulls the five-wavelength AAE fit.</Note>}
+        {odd.length > 0 && <ReadingNote>Absorption should fall with wavelength, but the median reads below the next longer wavelength at {odd.join(', ')}: a problem with that channel in the daily file, not an aerosol spectrum, and it pulls the five-wavelength AAE fit.</ReadingNote>}
         <Legend items={curves.map((c) => ({ label: c.key, color: c.color, shape: 'line' as const, detail: `AAE ${fmt(c.aae, 2)} · ${c.n} d` }))} {...leg.props} />
         {tip.node}
       </div>

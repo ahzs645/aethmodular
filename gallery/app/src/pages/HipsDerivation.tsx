@@ -45,7 +45,7 @@ const STEP_KEYS = ['1', '2', '3', '4', '5', '6', '7'] as const
  * page's ceiling. URL: `hl.der` (the step, 1 to 7) and `hl.der.all`.
  */
 /**
- * Whether the step-through is shown (Linearise page): folded by default, opened from the curve note under the bend
+ * Whether the step-through is shown (Linearise page): folded by default, opened from the Equations dialog on the bend
  * chart (CurveEquation), and kept in the URL so a link opens it.
  */
 export function useDerivationOpen(): [boolean, (open: boolean) => void] {

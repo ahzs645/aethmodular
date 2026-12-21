@@ -5,7 +5,7 @@ import * as d3 from 'd3'
 import { MapLineLayer, MapMarker, MarkerContent, type LngLatPoint } from '@pgmaps/geo-toolkit/map'
 import { greatCircleArc } from '@pgmaps/geo-toolkit/calculations'
 import { GeoMap, type GeoMapHandle } from '@/components/GeoMap'
-import { ChartFrame, ExplainOnly, Note, Segmented, Toggle } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented, Toggle } from '@/components/ChartFrame'
 import { ColorLegend } from '@/components/ColorLegend'
 import { Legend, useLegend } from '@/components/Legend'
 import { XAxis } from '@/components/Axes'
@@ -198,7 +198,7 @@ function PilotPosition({ d }: { d: TorData }) {
           const t = targets.find((x) => x.axis === r.key)!
           return [`Adama pair ${j + 1} (${ada[j]?.id ?? ''})`, `${r.label}: ${f2(v)} ${r.unit ?? ''}`, `Addis 25–75 %: ${f2(t['Addis p25'])}–${f2(t['Addis p75'])}`]
         }} />
-      {addisOut > 0 && <Note>The SPARTAN Addis bands and verdicts are taken from the run's Addis filters that count under Filters → excluded; the IMPROVE and SPARTAN-network ticks are the run's.</Note>}
+      {addisOut > 0 && <ReadingNote>The SPARTAN Addis bands and verdicts are taken from the run's Addis filters that count under Filters → excluded; the IMPROVE and SPARTAN-network ticks are the run's.</ReadingNote>}
       <ExcludedNote count={nOut} />
     </ChartFrame>
   )
@@ -459,7 +459,7 @@ function NetworkMap({ d }: { d: TorData }) {
         <ColorLegend scale={colour} scheme={colours.scheme} label={`share of ${of}'s nearest neighbours`} format={(v) => pct(v)} />
         <Legend items={[{ label: 'SPARTAN Addis', color: ADDIS_ALL }, { label: 'Adama pilot (TOR)', color: ADAMA }, { label: 'IMPROVE site never chosen', color: IMPROVE_GREY, shape: 'ring' }]} />
       </div>
-      <Note>Adama is placed at the pilot sampler's recorded position. Neighbours use the spline spectra and the 600–3600 cm⁻¹ similarity region without CO₂ and PTFE bands. Drag to pan, scroll to zoom; Globe shows the arcs as the routes they are.</Note>
+      <ReadingNote>Adama is placed at the pilot sampler's recorded position. Neighbours use the spline spectra and the 600–3600 cm⁻¹ similarity region without CO₂ and PTFE bands. Drag to pan, scroll to zoom; Globe shows the arcs as the routes they are.</ReadingNote>
       <FixedSetNote what="the run's saved nearest-neighbour shares and calibration-site counts" />
     </ChartFrame>
   )

@@ -1,5 +1,5 @@
 import * as d3 from 'd3'
-import { ChartFrame, ExplainOnly, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { Legend, useLegend } from '@/components/Legend'
 import { SweepPlot } from '@/components/SweepPlot'
 import { useSearchParam } from '@/lib/url'
@@ -94,7 +94,7 @@ function Years({ d }: { d: ForwardData }) {
         <thead><tr><th>Year</th><th>Filters</th><th>Sites</th><th>Median TOR EC (µg/filter)</th></tr></thead>
         <tbody>{d.years.map((y) => <tr key={y.year}><td>{y.year}</td><td>{y.filters.toLocaleString()}</td><td>{y.sites}</td><td>{f2(y.median_tor_ug)}</td></tr>)}</tbody>
       </table>
-      <Note>Most of the calibration set is 2022, so a "train on earlier, test on later" split can only hold out 2023. A later year also changes which sites and lots are present; this split mixes all of that.</Note>
+      <ReadingNote>Most of the calibration set is 2022, so a "train on earlier, test on later" split can only hold out 2023. A later year also changes which sites and lots are present; this split mixes all of that.</ReadingNote>
       <FixedSetNote what="the run's IMPROVE calibration filters and its fixed splits" />
     </ChartFrame>
   )

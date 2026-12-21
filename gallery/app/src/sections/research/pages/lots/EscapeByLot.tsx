@@ -4,7 +4,7 @@
  * test, and the lot × season × instrument counts that say how confounded the contrast is.
  */
 import { useMemo } from 'react'
-import { ChartFrame, Empty, Note, Segmented, Select } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ReadingNote, Segmented, Select } from '@/components/ChartFrame'
 import { IntervalStrip, type IntervalBlock } from '@/components/IntervalStrip'
 import { Key } from '@/components/Key'
 import { fmt } from '@/lib/format'
@@ -91,7 +91,7 @@ export function EscapeByLot({ exp, lots }: { exp: LotExport; lots: Lots }) {
           { key: 'mb', label: 'Median escape, lot B', num: true, value: (r) => <><span style={{ color: lotColor(r.b, lotOrder.indexOf(r.b)) }}>{r.b}</span> {fmt(r.medianB, 3)}</> },
           { key: 'p', label: 'Mann–Whitney p', num: true, value: (r) => pText(r.test?.p ?? NaN) },
         ]} />
-        {saved.length > 0 && <Note>char_12 (its 239 Addis filters, Dry Oct–Feb): {saved.map((r) => `${r.subset} — lot 248 ${fmt(r.median248, 3)} (n ${r.n248}) vs 251 ${fmt(r.median251, 3)} (n ${r.n251}), p ${pText(r.p ?? NaN)}`).join('; ')}. Samples → preset “char_12's {lots.cohort.n}” reproduces these.</Note>}
+        {saved.length > 0 && <ReadingNote>char_12 (its 239 Addis filters, Dry Oct–Feb): {saved.map((r) => `${r.subset} — lot 248 ${fmt(r.median248, 3)} (n ${r.n248}) vs 251 ${fmt(r.median251, 3)} (n ${r.n251}), p ${pText(r.p ?? NaN)}`).join('; ')}. Samples → preset “char_12's {lots.cohort.n}” reproduces these.</ReadingNote>}
         <LotNote lots={lots} of={(m) => m.lot !== null} />
         <p className="subtitle" style={{ margin: '10px 0 4px' }}>Filters per lot and season, and the spectrometers they were scanned on (Addis's export names none):</p>
         <DataTable rows={cross} rowKey={(r) => r.key} columns={[

@@ -4,7 +4,7 @@
  * compared. The charts above follow the reader's settings; this panel does not.
  */
 import { useMemo } from 'react'
-import { ChartFrame, Note } from '@/components/ChartFrame'
+import { ChartFrame, ReadingNote } from '@/components/ChartFrame'
 import { LoadState } from '@/components/ExportState'
 import { fmt } from '@/lib/format'
 import { FixedSetNote } from '@/lib/markedRows'
@@ -112,7 +112,7 @@ export function Agreement({ all }: { all: FPoint[] }) {
             { key: 'q', label: 'Compared', value: (c) => c.what },
           ]} />
         <FixedSetNote what="the release's own settings: all 545 diagnostic filters, none excluded" />
-        <Note>The release tables are stored to 7 significant digits, so differences of about 10⁻⁶ of a value are rounding. Every chart on this page is the same code run on the reader's population, minimum training n and Filters → excluded; at the defaults, with Include (which puts back ETAD-0248, one of the 545), they reproduce the notebooks' figures. Sites: {SITES.join(', ')}.</Note>
+        <ReadingNote>The release tables are stored to 7 significant digits, so differences of about 10⁻⁶ of a value are rounding. Every chart on this page is the same code run on the reader's population, minimum training n and Filters → excluded; at the defaults, with Include (which puts back ETAD-0248, one of the 545), they reproduce the notebooks' figures. Sites: {SITES.join(', ')}.</ReadingNote>
       </>}
     </ChartFrame>
   )

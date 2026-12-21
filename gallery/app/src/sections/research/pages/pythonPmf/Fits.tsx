@@ -6,7 +6,7 @@
  */
 import { useMemo } from 'react'
 import type { ScaleTime } from 'd3'
-import { ChartFrame, Empty, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { LoadState } from '@/components/ExportState'
 import { FacetGrid } from '@/components/FacetGrid'
 import { Figure } from '@/components/Figure'
@@ -227,7 +227,7 @@ export function Residuals({ data, c }: { data: PythonPmfExport; c: PmfCase }) {
         { key: 'n', label: 'X < 0', num: true, value: (r) => pct(r.fraction_negative_X, 1) },
         { key: 'u', label: 'X < −3U', num: true, value: (r) => pct(r.fraction_X_below_minus3U, 1) },
       ]} />
-      <Note>Correlated neighbouring channels and the proxy U make a chi-square or parameter-count reading of these numbers inappropriate (report §4).</Note>
+      <ReadingNote>Correlated neighbouring channels and the proxy U make a chi-square or parameter-count reading of these numbers inappropriate (report §4).</ReadingNote>
       <FixedSetNote what={FIT_NOTE} />
     </ChartFrame>
   )

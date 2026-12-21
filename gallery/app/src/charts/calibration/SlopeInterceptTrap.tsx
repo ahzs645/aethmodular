@@ -6,7 +6,7 @@ import { RefBand, RefLine } from '@/components/RefLines'
 import { EstimatorName } from '@/lib/regressionPrefs'
 import * as d3 from 'd3'
 import { hexbin as d3Hexbin } from 'd3-hexbin'
-import { ChartFrame, Empty, Select, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ReadingNote, Select, Segmented } from '@/components/ChartFrame'
 import { testSetOption, useChartOptions } from '@/lib/chartOptions'
 import { fitInner, useFitHeight } from '@/lib/chartFit'
 import { Legend, useLegend } from '@/components/Legend'
@@ -174,7 +174,7 @@ export function SlopeInterceptTrap({ calib, selected, onSelect }: { calib: Calib
       provenance="FIVE_SITE_GRID_2026-08-23.md “scoring lesson first” · ftir_17"
       controls={o.controls()}
     >
-      {comparison && <p className="experiment-note">Farther right means stronger IMPROVE performance against TOR. Lower means closer agreement with the optical proxy at {calib.targets[target]?.site ?? target}. Choose a point to inspect its configuration.</p>}
+      {comparison && <ReadingNote>Farther right means stronger IMPROVE performance against TOR. Lower means closer agreement with the optical proxy at {calib.targets[target]?.site ?? target}. Choose a point to inspect its configuration.</ReadingNote>}
       {picked && <p className="experiment-note" aria-live="polite">
         <strong>{shortConfig(picked)}</strong> · {picked.k} components · TOR CV R² {fmt(picked.ho, 3)} · HIPS RMS gap {fmt(picked.rmse, 3)} µg/m³{picked.n_heldout != null && <> · {picked.n_heldout} held-out IMPROVE filters</>}{picked.n != null && <> · {picked.n} target filters</>}
       </p>}

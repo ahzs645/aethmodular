@@ -32,7 +32,7 @@ function visibleChart(): VisibleChart | null {
 
 /** A click changes all charts. Right-click (or the visible menu button) offers explicit scope. */
 export function DisplayControls() {
-  const { density, setDensity, explain, setExplain, notes, setNotes } = usePrefs()
+  const { density, setDensity, explain, setExplain, notes, setNotes, howToRead, setHowToRead } = usePrefs()
   const theme = useThemePref()
   const prefs = useChartDisplayPrefs()
   const single = useSingleView()
@@ -116,6 +116,9 @@ export function DisplayControls() {
         <button type="button" className={panel === 'interface' ? 'active' : ''} aria-pressed={panel === 'interface'} onClick={() => setPanel('interface')}>Interface</button>
       </div>
       {panel === 'interface' ? <>
+        <DisplayChoice label="How to read" value={howToRead ? 'on' : 'off'} choices={[{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }]}
+          onChange={value => setHowToRead(value === 'on')} />
+        <p>Show a link on each chart to open its explanation. Dashboard tiles keep the link in their menu.</p>
         <DisplayChoice label="Chart notes (ⓘ beside titles)" value={notes ? 'on' : 'off'} choices={[{ value: 'off', label: 'Off' }, { value: 'on', label: 'On' }]}
           onChange={value => setNotes(value === 'on')} />
         <p>Shows the ⓘ next to chart titles that opens notes on that chart. Applies to every chart.</p>

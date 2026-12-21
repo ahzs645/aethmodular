@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
-import { ChartFrame, Note } from '@/components/ChartFrame'
+import { ChartFrame, Note, ReadingNote } from '@/components/ChartFrame'
 import { Tex } from '@/components/Tex'
 import { Segmented, Select } from '@/components/Controls'
 import { LoadState } from '@/components/ExportState'
@@ -148,7 +148,7 @@ function Evidence({ csn, w, data }: { csn: Csn; w: Warren; data: Linearise }) {
       subtitle="Optical depth of the filters behind each step. Bars are the 5th to 95th percentile with the median; rings and small dots are single values."
       provenance={PROV}>
       <IntervalStrip labelWidth={300} rowHeight={28} blocks={blocks} panels={[{ label: 'HIPS optical depth τ', domain: [0, 2.2], marker: { value: w.limit_tau, label: `IMPROVE screen limit ${fmt(w.limit_tau, 2)}` } }]} />
-      <Note>The median Addis filter is at τ {fmt(median(addis), 2)}. Our medians stop at τ {fmt(Math.max(...med), 2)}, so half of Addis rests on the curve's shape. The city pairs reach as dark as Addis, so they test that part directly.</Note>
+      <ReadingNote>The median Addis filter is at τ {fmt(median(addis), 2)}. Our medians stop at τ {fmt(Math.max(...med), 2)}, so half of Addis rests on the curve's shape. The city pairs reach as dark as Addis, so they test that part directly.</ReadingNote>
     </ChartFrame>
   )
 }
@@ -246,8 +246,8 @@ function WarrensTest({ csn, ceil, data }: { csn: Csn; ceil: Ceil; data: Linearis
       <DataTable rows={csn.means} rowKey={(m) => `${m.key}/${m.dark}`} columns={columns} />
       <Note summary="The paired observations cover a limited range of optical depth.">From τ 0.5 to 1.1 the days follow our curve, a little above it, and the α = {WHITE_ALPHA} line is too low. At the darkest median (τ {fmt(set.groups[set.groups.length - 1].tau, 1)}) they need × {fmt((set.groups[set.groups.length - 1].x / set.groups[set.groups.length - 1].tau) * s, 1)}:
         α = {WHITE_ALPHA} gives × {fmt(factorOf(models[models.length - 1].m, set.groups[set.groups.length - 1].tau), 1)} and our curve × {fmt(factorOf(models[0].m, set.groups[set.groups.length - 1].tau), 1)}, so ours over-corrects the very darkest filters. A dark city can stop short of that group.</Note>
-      <Note>Published: {fmt(csn.published.csn, 2)} for CSN and {fmt(csn.published.improve_alpha10, 2)} for IMPROVE with α = {WHITE_ALPHA}, on 2019–2022. EPA's public file starts in August 2020. Our curve has no finite mean when a filter sits at its ceiling, so it
-        cannot run the mean test on all days; without the darkest few it overshoots CSN, because IMPROVE's light filters already read about {fmt(100 * (all.fits.curve.p[0] - 1), 0)} % above CSN's. That constant is why the test is fitted both ways.</Note>
+      <ReadingNote>Published: {fmt(csn.published.csn, 2)} for CSN and {fmt(csn.published.improve_alpha10, 2)} for IMPROVE with α = {WHITE_ALPHA}, on 2019–2022. EPA's public file starts in August 2020. Our curve has no finite mean when a filter sits at its ceiling, so it
+        cannot run the mean test on all days; without the darkest few it overshoots CSN, because IMPROVE's light filters already read about {fmt(100 * (all.fits.curve.p[0] - 1), 0)} % above CSN's. That constant is why the test is fitted both ways.</ReadingNote>
       <DataTable rows={csn.by} rowKey={(r) => r.key} highlight={(r) => r.key === 'loading_ug'} columns={[
         { key: 'l', label: 'Days sorted by', value: (r) => r.label }, { key: 'c', label: 'Our curve, constant free', value: (r) => `τ∞ ${ci(r.fits.curve, 1)}` }, { key: 'o', label: 'No constant', value: (r) => `τ∞ ${ci(r.fits.curve1, 0)}` },
         { key: 'a', label: 'α, constant free', value: (r) => (r.fits.alpha.p[1] > 1000 ? 'no limit' : ci(r.fits.alpha, 1, 1)) },
@@ -303,8 +303,8 @@ function Meet({ csn, ceil, data }: { csn: Csn; ceil: Ceil; data: Linearise }) {
       provenance={<>{PROV} <code>hips_linearise/improve_periods.json</code>; {PAPER}</>}>
       <IntervalStrip labelWidth={250} rowHeight={27} minPanelWidth={180} blocks={blocks} panels={[
         { heading: 'Factor', label: 'Factor at the median Addis τ', domain: [1.2, 2.2] }, { heading: 'Addis intercept', label: 'Intercept (µg/m³)', domain: [-3, 3], reference: 0 }, { heading: 'MAC for slope 1', label: 'm²/g', domain: [7, 30], reference: data.mac }]} />
-      <Note>{tor && <>Against TOR EC the July to October ceiling is {fmt(tor.tau_inf, 2)} [{fmt(1 / tor.bend_hi, 2)}, {fmt(1 / tor.bend_lo, 2)}]; against CSN it is {ci(f, 1)}, and {ci(r, 1)} in November to June, so at these four cities the months overlap. </>}
-        That points to TOR, or to sites and smoke the cities do not have, for the extra July to October bend.</Note>
+      <ReadingNote>{tor && <>Against TOR EC the July to October ceiling is {fmt(tor.tau_inf, 2)} [{fmt(1 / tor.bend_hi, 2)}, {fmt(1 / tor.bend_lo, 2)}]; against CSN it is {ci(f, 1)}, and {ci(r, 1)} in November to June, so at these four cities the months overlap. </>}
+        That points to TOR, or to sites and smoke the cities do not have, for the extra July to October bend.</ReadingNote>
       <Note explain>The two routes do not share a yardstick, so their agreeing on the size at Addis's darkness is support for HIPS being what bends. It is not a result for the Addis MAC. All of it is IMPROVE's sampler and screen;
         SPARTAN's hole share and flow are still the untested step. The same factor at one darkness can come with different curvature, which is why the intercepts spread more than the factors.</Note>
     </ChartFrame>

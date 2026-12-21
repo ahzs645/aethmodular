@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note, ReadingNote } from '@/components/ChartFrame'
 import { ColorLegend } from '@/components/ColorLegend'
 import { FieldSelect, prettyUnit } from '@/components/FieldSelect'
 import { Legend } from '@/components/Legend'
@@ -140,7 +140,7 @@ export function PollutionRose({ rows, meta, field, source, site, splits = SPLITS
           : <div className="legend"><ColorLegend scale={valueColor} label={`${statName} ${f}${unit ? ` (${unit})` : ''}`} scheme={colours.scheme} /></div>)}
         {tip.node}
       </div>
-      {wind && !fine && <Note>8 sectors: weather/wind.json (16 sectors × 0.5 m/s) is not exported yet. Re-run gallery/data/export_weather.py for the finer rose.</Note>}
+      {wind && !fine && <ReadingNote>8 sectors: weather/wind.json (16 sectors × 0.5 m/s) is not exported yet. Re-run gallery/data/export_weather.py for the finer rose.</ReadingNote>}
       {groups.length > MAX_PANELS && <Note>Showing the {MAX_PANELS} groups with the most filters of {groups.length}.</Note>}
     </ChartFrame>
   )

@@ -57,19 +57,42 @@ test('the area menu and page steps are independent of chart steps and of each ot
   await expect(nav).toContainText('Study overlap')
 })
 
-test('reading guidance stays available by keyboard on a phone with Explain off', async ({ page }) => {
+test('reading guidance is opt-in, persists across reloads and works by keyboard on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 760 })
   await page.goto(meeting)
   const chart = page.locator('#oc-scores')
   const read = chart.getByRole('button', { name: 'How to read' })
+  const summary = /the median gap fell in Addis and rose in Pasadena. Smaller gaps are better/
+  const switchGuides = async (value: 'On' | 'Off') => {
+    await page.locator('.header-more > button').click()
+    await page.getByRole('button', { name: 'Display and data settings' }).click()
+    const settings = page.getByRole('dialog', { name: 'Display and data settings' })
+    await settings.getByRole('button', { name: 'Interface' }).click()
+    const choice = settings.getByRole('group', { name: 'How to read' })
+    await expect(choice.getByRole('button', { name: value === 'On' ? 'Off' : 'On' })).toHaveAttribute('aria-pressed', 'true')
+    await choice.getByRole('button', { name: value }).click()
+    await settings.getByRole('button', { name: 'Close display settings' }).click()
+    await page.keyboard.press('Escape')
+  }
+  await expect(chart).toBeVisible()
+  await expect(page.locator('.guide-trigger')).toHaveCount(0)
+  await switchGuides('On')
   await expect(read).toBeVisible()
-  await expect(chart.getByText(/the median gap fell in Addis and rose in Pasadena. Smaller gaps are better/)).toBeVisible()
+  await page.reload()
+  await expect(read).toBeVisible()
+  await expect(chart.getByText(summary)).toBeHidden()
   await expect(chart.getByText(/Absolute log errors/)).toBeHidden()
   await read.press('Enter')
   const note = page.getByRole('dialog', { name: 'How to read this chart' })
+  await expect(note).toContainText(summary)
   await expect(note).toContainText('Absolute log errors')
   await page.keyboard.press('Escape')
   await expect(read).toBeFocused()
+  await switchGuides('Off')
+  await expect(page.locator('.guide-trigger')).toHaveCount(0)
+  await page.reload()
+  await expect(chart).toBeVisible()
+  await expect(page.locator('.guide-trigger')).toHaveCount(0)
   await page.getByRole('button', { name: 'Browse pages' }).click()
   await expect(page.getByRole('dialog').getByRole('searchbox')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
@@ -94,7 +117,7 @@ test('narrow heatmaps keep every value, row and header in the card', async ({ pa
   await page.locator('#oc-scores .export-btn').click()
   await expect(page.locator('#oc-scores .reading-full[data-export="text"]')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.locator('#oc-scores .reading-brief')).toBeVisible()
+  await expect(page.locator('#oc-scores .reading-full')).toBeHidden()
 })
 
 test('search opens instrument and availability charts on their own pages in single view', async ({ page }) => {
@@ -127,6 +150,7 @@ test('site labels stay visible while panning across years on a phone', async ({ 
 
 test('every correlation plot has one keyboard guide with reading instructions at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 790 })
+  await page.addInitScript(() => localStorage.setItem('aeth-gallery:how-to-read', '1'))
   await page.goto('/#tab=correlation')
   const charts = page.locator('[data-chart-key]')
   await expect(page.locator('#coverage')).toBeVisible()

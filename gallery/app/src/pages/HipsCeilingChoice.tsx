@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ChartFrame, Note } from '@/components/ChartFrame'
+import { ChartFrame, Note, ReadingNote } from '@/components/ChartFrame'
 import { Segmented, Select } from '@/components/Controls'
 import { LoadState } from '@/components/ExportState'
 import { Key } from '@/components/Key'
@@ -202,7 +202,7 @@ export function CeilingLeverage({ choice }: { choice: Choice }) {
         <ScatterPlot points={points} xLabel="TOR EC on the filter (µg), median of the group left out" yLabel="τ∞ without that group"
           xInclude={[0]} yInclude={[0, fit.tauInf * 1.4]} maxSide={SIDE * 0.85} outside="pin" note={false}
           under={({ y, iw }) => <Marker orient="h" at={y(fit.tauInf)} from={0} to={iw} color={INK.text} label={`every group: ${fmt(fit.tauInf, 2)}`} />} />
-        <Note>Leaving out the darkest group moves τ∞ to {at(drops[drops.length - 1]?.tauInf ?? NaN)}; leaving out the lightest, to {at(drops[0]?.tauInf ?? NaN)}.</Note>
+        <ReadingNote>Leaving out the darkest group moves τ∞ to {at(drops[drops.length - 1]?.tauInf ?? NaN)}; leaving out the lightest, to {at(drops[0]?.tauInf ?? NaN)}.</ReadingNote>
       </>}
     </ChartFrame>
   )
@@ -238,9 +238,9 @@ export function CeilingSweep({ data, choice }: { data: Linearise; choice: Choice
           {({ x, y }) => Number.isFinite(liveY) ? <PinRing cx={x(liveX)} cy={y(liveY)} r={6} /> : null}
         </ScatterPlot>
         <Key items={BASES.map((b) => ({ label: BASIS_LABEL[b], color: BASIS_COLOR[b], kind: 'dot' as const }))} />
-        {prev.length > 0 && <Note>Grouped by the previous sample's loading with 6 or more groups, τ∞ runs from {fmt(Math.min(...prev.map((r) => r.tau_inf)), 2)} to {fmt(Math.max(...prev.map((r) => r.tau_inf)), 2)},
+        {prev.length > 0 && <ReadingNote>Grouped by the previous sample's loading with 6 or more groups, τ∞ runs from {fmt(Math.min(...prev.map((r) => r.tau_inf)), 2)} to {fmt(Math.max(...prev.map((r) => r.tau_inf)), 2)},
           inside or near the published interval. Grouped by a filter's own TOR EC it falls to 1.1 to 1.9 under any edges but the published ones (the bend overstated by TOR's error);
-          grouped by its own τ there is no ceiling at all (the bend hidden by HIPS's error).</Note>}
+          grouped by its own τ there is no ceiling at all (the bend hidden by HIPS's error).</ReadingNote>}
       </>}
     </ChartFrame>
   )

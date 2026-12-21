@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useSearchParam } from '@/lib/url'
 import * as d3 from 'd3'
-import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ReadingNote } from '@/components/ChartFrame'
 import { Crossplot, type CrossPoint } from '@/components/Crossplot'
 import { Legend } from '@/components/Legend'
 import { Panels } from '@/components/Panels'
@@ -114,7 +114,7 @@ export function HumidityAgreement({ rows, meta, xField, yField, rhField }: { row
       <Legend items={[{ label: 'dry (RH below the threshold)', color: DRY }, { label: 'humid', color: HUMID },
         { label: '1:1', color: INK.identity, shape: 'dashed' }]}
         note={`sweep: dotted = filters per side${several ? `; ${FIT_STYLE[primary].label} solid, ${sweepMethods.slice(1).map((m) => FIT_STYLE[m].label).join(' and ')} dashed as in the fits` : ''}${methods.length ? '' : '; fits are off in the sidebar, so the sweep shows Deming'}`} />
-      {best && <Note>Where both halves have at least {BEST_N} filters, the {FIT_STYLE[primary].label} slopes differ most at {best.t} % ({best.nd} dry, {best.nh} humid). A gap at one threshold is not a test.</Note>}
+      {best && <ReadingNote>Where both halves have at least {BEST_N} filters, the {FIT_STYLE[primary].label} slopes differ most at {best.t} % ({best.nd} dry, {best.nh} humid). A gap at one threshold is not a test.</ReadingNote>}
     </ChartFrame>
   )
 }

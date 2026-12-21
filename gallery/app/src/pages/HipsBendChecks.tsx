@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note, ReadingNote } from '@/components/ChartFrame'
 import { Segmented } from '@/components/Controls'
 import { LoadState } from '@/components/ExportState'
 import { Key } from '@/components/Key'
@@ -265,9 +265,9 @@ export function CutTable({ data, ceil }: { data: Linearise; ceil: Ceil }) {
       provenance={PROVENANCE}>
       {!loaded ? <LoadState what="the SPARTAN filters" /> : <>
         <DataTable rows={rows} columns={columns} rowKey={(r) => r.code} highlight={(r) => r.code === ADDIS || r.code === DELHI} />
-        <Note>{delhi && <>Delhi: {Math.round(100 * delhi.past)} % of its {delhi.n} filters are past τ {fmt(cut, 2)} (not about a tenth, as said on 19 Nov); the {delhi.below} below it give {line(delhi.belowFit)}, slope 1 at MAC {mac(delhi.macBelow)}. </>}
+        <ReadingNote>{delhi && <>Delhi: {Math.round(100 * delhi.past)} % of its {delhi.n} filters are past τ {fmt(cut, 2)} (not about a tenth, as said on 19 Nov); the {delhi.below} below it give {line(delhi.belowFit)}, slope 1 at MAC {mac(delhi.macBelow)}. </>}
           {addis && <>Addis: {addis.below === 0 ? `no filter is below τ ${fmt(cut, 2)}, so the cut cannot be tested there` : `${addis.below} filters below τ ${fmt(cut, 2)}`}; all {addis.n} linearised give {line(addis.linear)}, slope 1 at MAC {mac(addis.macLinear)}.</>}
-          {delhi && <> Correcting only Delhi's filters past the cut gives {line(delhi.linearPast)} (MAC {mac(delhi.macLinearPast)}), against {line(delhi.linear)} when every filter is corrected.</>}</Note>
+          {delhi && <> Correcting only Delhi's filters past the cut gives {line(delhi.linearPast)} (MAC {mac(delhi.macLinearPast)}), against {line(delhi.linear)} when every filter is corrected.</>}</ReadingNote>
       </>}
     </ChartFrame>
   )

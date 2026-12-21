@@ -48,7 +48,7 @@ export function BaselineLab(props: SectionPageProps) {
     <details className="panel" style={{ padding: '12px 16px' }}>
       <summary>Methods, provenance and downloads</summary>
       <div className="subtitle">
-        <p>Live filter views use Samples and shared exclusions. Saved experiment scores retain their stated physical-filter cohorts. Every panel has its detailed methods under How to read.</p>
+        <p>Live filter views use Samples and shared exclusions. Saved experiment scores retain their stated physical-filter cohorts.</p>
         {data?.notes?.map((note, i) => <p key={i}>{note}</p>)}
         {data?.methods.map(method => <p key={method.id}><strong>{method.label}</strong>{method.description ? `: ${method.description}` : ''}</p>)}
         <p>{data?.generated ? `Export: ${data.generated}. ` : ''}{data?.source_revision ? `Source revision: ${data.source_revision}.` : ''}</p>

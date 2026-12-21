@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { SiteMonthMatrix } from '@/components/SiteMonthMatrix'
 import type { MatrixItem } from '@/components/HeatMatrix'
 import * as d3 from 'd3'
-import { ChartFrame, Empty, ExplainOnly, Note, Select } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ExplainOnly, Note, ReadingNote, Select } from '@/components/ChartFrame'
 import { Key } from '@/components/Key'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
@@ -79,7 +79,7 @@ export function NetworkAvailability({ data }: { data: NotebookAvailability }) {
     </>}>
       <p className="facet-title">{product.label} · {product.unit} per month · {sites.length} sites shown</p>
       <MonthMatrix sites={sites} product={product.key} unit={product.unit} rows={monthly} year={currentYear} />
-      <Note>Hover a cell for its count. This is sampling coverage, not a concentration heatmap.</Note>
+      <ReadingNote>Hover a cell for its count. This is sampling coverage, not a concentration heatmap.</ReadingNote>
     </ChartFrame>
     <ChartFrame id="availability-cadence" title="Sampling cadence and gaps" subtitle="Saved cadence statistics for the selected product. The nominal ratio compares observed samples with a 9-day filter, daily or hourly schedule across the first–last span. It is not instrument uptime and can exceed 100% when sampling was more frequent." >
       <p className="facet-title">{product.label} · {product.unit}</p>
@@ -256,7 +256,7 @@ export function PriorCoverage({ data }: { data: NotebookAvailability }) {
   return <ChartFrame id="availability-prior-comparison" title="Prior SPARTAN–IMPROVE coverage comparison" subtitle="Saved orientation notebook table. These are the populations used in that analysis, rather than the current full network exports." exportable={false}
     about={<p>Historical analysis snapshot: SPARTAN covers the four study sites; IMPROVE covers its cleaned analysis population through July 2025. Use Filter explorer for the current exported network inventory. EC is FTIR-derived at SPARTAN and thermal-optical at IMPROVE.</p>}>
     <div className="chart-scroll" tabIndex={0} role="region" aria-label="Historical cross-network coverage"><table className="census-table availability-table"><thead><tr><th>Population</th><th>Measurement</th><th>Finite observations</th><th>Sites</th><th>First sample</th><th>Last sample</th></tr></thead><tbody>{data.orientation.map(r => <tr key={`${r.network}-${r.quantity}`}><td>{r.network === 'SPARTAN' ? 'SPARTAN · four study sites' : 'IMPROVE · cleaned snapshot'}</td><td>{r.quantity}</td><td>{fmt(r.n)}</td><td>{r.n_sites}</td><td>{r.date_min}</td><td>{r.date_max}</td></tr>)}</tbody></table></div>
-    <Note>The networks are compared as separate populations, without a same-site or same-date join. Parameter-specific counts must not be summed into physical filter totals.</Note>
+    <ReadingNote>The networks are compared as separate populations, without a same-site or same-date join. Parameter-specific counts must not be summed into physical filter totals.</ReadingNote>
   </ChartFrame>
 }
 

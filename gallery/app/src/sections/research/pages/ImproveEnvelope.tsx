@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ChartFrame, Empty, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { LoadState } from '@/components/ExportState'
 import { IntervalStrip, type IntervalRow } from '@/components/IntervalStrip'
 import { SweepPlot } from '@/components/SweepPlot'
@@ -135,7 +135,7 @@ export function ImproveEnvelope({ rows, meta }: SectionPageProps) {
         provenance={<>{NB.first} · {NB.may} §4 · {NB.warren}</>} exportable={false}>
         <Bars label="IMPROVE filters (log scale)" format={(v) => (10 ** v >= 1000 ? `${fmt(10 ** v / 1000, 0)}k` : fmt(10 ** v, 0))}
           bars={data.screens.map((s) => ({ key: s.step, label: s.step, value: Math.log10(Math.max(1, s.n)), note: `${s.n.toLocaleString()} · ${s.sites} sites`, tip: [s.step, `${s.n.toLocaleString()} filters at ${s.sites} sites`, s.kind === 'alone' ? 'this bound on its own' : s.kind === 'sequence' ? 'bounds combined' : 'baseline'] }))} />
-        <Note>Matching on EC alone finds thousands of IMPROVE filters; adding Addis's fAbs leaves {data.screens[data.screens.length - 1]?.n ?? '—'}. EC-loading-matched IMPROVE filters do not reach Addis's absorption.</Note>
+        <ReadingNote>Matching on EC alone finds thousands of IMPROVE filters; adding Addis's fAbs leaves {data.screens[data.screens.length - 1]?.n ?? '—'}. EC-loading-matched IMPROVE filters do not reach Addis's absorption.</ReadingNote>
         <FixedSetNote what="the Addis p05–p95 windows the exporter screened IMPROVE with (its own exclusion registry, which keeps the PM10 filter the gallery excludes), on IMPROVE filters the gallery does not hold" />
       </ChartFrame>
 

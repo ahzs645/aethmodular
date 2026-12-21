@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BaselinePicker, CountPicker, clampCount } from '@/components/Pickers'
 import * as d3 from 'd3'
-import { ChartFrame, Empty, ExplainOnly, Note, Segmented, Select, Toggle } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ExplainOnly, Note, ReadingNote, Segmented, Select, Toggle } from '@/components/ChartFrame'
 import { ExportState, LoadState } from '@/components/ExportState'
 import { PageToc } from '@/components/PageToc'
 import { SidebarControls } from '@/lib/pageSidebar'
@@ -350,7 +350,7 @@ function SeasonMatrix({ meta, pairs, target, columns }: { meta: SimilarityMeta; 
         <HeatMatrix rows={rows} columns={cols} cell={cell} color={color} format={f3} cellWidth={[24, 64]} cellHeight={28}
           rowLabelSize={11.5} colLabels="rotate" colLabelAngle={-45}
           legend={vals.length > 0 ? { scheme: colours.scheme, label: 'mean Pearson r between the two groups', width: 200, format: f3 } : null}
-          footer={vals.length > 0 ? <Note>The outlined row is the current target.</Note> : null} />
+          footer={vals.length > 0 ? <ReadingNote>The outlined row is the current target.</ReadingNote> : null} />
       )}
     </ChartFrame>
   )

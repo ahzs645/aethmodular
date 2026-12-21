@@ -77,7 +77,7 @@ export function ChartFrame({
   /** which notebooks this chart family stands in for */
   provenance?: ReactNode
   /** Optional, lazy equation panel scoped to the chart’s current settings. */
-  equations?: ReactNode
+  equations?: EquationPanel
   controls?: ReactNode
   children: ReactNode
   /** show the export button (off for text panels) */
@@ -113,7 +113,7 @@ export function ChartFrame({
   title = estimatorText(title, method)
   subtitle = subtitle ? estimatorText(subtitle, method) : subtitle
   const ref = useRef<HTMLElement>(null)
-  const { explain, density } = usePrefs()
+  const { explain, density, howToRead } = usePrefs()
   const dash = title.indexOf(' — ')
   const short = dash > 0 ? title.slice(0, dash) : title
   const rest = dash > 0 ? title.slice(dash + 3) : ''
@@ -175,7 +175,7 @@ export function ChartFrame({
   const tileNotes = compact && !tileExporting ? noteBox : null
   const tileStats = !compact || tileExporting ? null : fitMode === 'corner' ? statsBox : fitMode === 'beside' ? sideBox : null
   const [guideSlot, setGuideSlot] = useState<HTMLDivElement | null>(null)
-  const guide = <ChartGuide needsCaption={!(rest || subtitle || tip || about || (info && provenance))} name={short} setSlot={setGuideSlot}>
+  const guide = howToRead && <ChartGuide needsCaption={!(rest || subtitle || tip || about || (info && provenance))} name={short} setSlot={setGuideSlot}>
     {rest && <p>{rest}</p>}
     {subtitle && <p>{subtitle}</p>}
     {tip && <div className="guide-detail">{tip}</div>}
@@ -262,7 +262,9 @@ export function ChartFrame({
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48)
-function ChartEquations({ name, children }: { name: string; children: ReactNode }) {
+type EquationPanel = ReactNode | ((close: () => void) => ReactNode)
+
+function ChartEquations({ name, children }: { name: string; children: EquationPanel }) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   return <>
@@ -274,7 +276,7 @@ function ChartEquations({ name, children }: { name: string; children: ReactNode 
       <header><div><strong>{name}</strong><p>Explore the equations here. Changes stay in this window.</p></div>
         <button className="btn eq-close" type="button" onClick={close}>Close</button>
       </header>
-      <div className="eq-dialog-body">{children}</div>
+      <div className="eq-dialog-body">{typeof children === 'function' ? children(close) : children}</div>
     </Dialog>}
   </>
 }
@@ -519,13 +521,15 @@ function TileMenu({ name, extras, guide, tip, onNoteBox, onStatsBox, controls, e
   )
 }
 
-/** Keep warnings and units beside the plot. Explain and file exports retain the full caption. */
-export function ReadingNote({ summary, children }: { summary: ReactNode; children: ReactNode }) {
-  return <div className="reading-note">
-    {summary != null && <div className="reading-brief" data-export="skip"><span>{summary}</span></div>}
-    <div className="reading-full" data-export="text">{children}</div>
-    <GuideDetail>{children}</GuideDetail>
-  </div>
+/** Optional interpretation belongs in the reading dialog. Keep the full caption for Explain and exports. */
+export function ReadingNote({ summary, children }: { summary?: ReactNode; children: ReactNode }) {
+  return <>
+    <div className="reading-note reading-full" data-export="text">{children}</div>
+    <GuideDetail>
+      {summary != null && <p><strong>{summary}</strong></p>}
+      {children}
+    </GuideDetail>
+  </>
 }
 
 /**

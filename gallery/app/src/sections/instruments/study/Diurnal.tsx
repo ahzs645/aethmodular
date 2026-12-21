@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ChartFrame, Empty, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { Legend, useLegend } from '@/components/Legend'
 import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
 import { useFitHeight } from '@/lib/chartFit'
@@ -50,9 +50,9 @@ export function AddisStudyDiurnal(_props: { meta: MetaFile }) {
       yFormat={(v) => metric === 'coverage' ? percent(v, 0) : metric === 'hours' ? hoursLabel(v) : fmt(v, 2)}
       height={Math.max(240, fit ?? 300)} dim={legend.dim} />}
     <Legend items={items} {...legend.props} />
-    <div className="legend-definition" data-export="text">
+    <ReadingNote>
       Coverage divides each local-hour bin by all its calendar occurrences during April 2022–March 2025.
       {' '}Missing hours stay absent from concentration means; they are not filled with zero. Seasonal lines summarize observations, with no fitted event or source effect.
-    </div>
+    </ReadingNote>
   </ChartFrame>
 }

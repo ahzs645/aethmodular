@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ChartFrame, ExplainOnly, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { FindingsList } from '@/components/Findings'
 import { Legend } from '@/components/Legend'
 import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
@@ -132,7 +132,7 @@ function DelhiTest({ d }: { d: CurveData }) {
         { key: 'b', label: 'b_V: per log volume', ref: 0, fmt: f2 },
         { key: 'c', label: 'b_C: per log concentration', ref: 0, fmt: f2 },
       ]} />
-      <Note>Identification: with month effects the comparison rests on November 2025 (nine 6 h and two 12 h filters), the 9 h and 11 h runs, and small volume differences within months. It is a strong hint, not the paired experiment.</Note>
+      <ReadingNote>Identification: with month effects the comparison rests on November 2025 (nine 6 h and two 12 h filters), the 9 h and 11 h runs, and small volume differences within months. It is a strong hint, not the paired experiment.</ReadingNote>
     </ChartFrame>
   )
 }

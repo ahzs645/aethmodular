@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, ExplainOnly, Note, Segmented, Select } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, ReadingNote, Segmented, Select } from '@/components/ChartFrame'
 import { Legend, useLegend } from '@/components/Legend'
 import { SweepPlot } from '@/components/SweepPlot'
 import { IntervalStrip } from '@/components/IntervalStrip'
@@ -112,7 +112,7 @@ function AddisForest({ d }: { d: AnalogsData }) {
       title="Addis against HIPS — does matching on loading close the gap?"
       subtitle={`Deming fit (λ ${f2(demingLambda(m.mac, lambdaOf(d)))}) of each model's Addis FTIR EC against HIPS BC (${m.label}, set under Samples) on the same filters; the export fitted at MAC 10, and another MAC scales the slope and ratio by MAC/10 and leaves the intercept. The local models are refitted per filter on 500 IMPROVE neighbours chosen by shape, by shape and weighed PM2.5, by PM2.5 alone, or by shape and HIPS absorption loading. A model on the HIPS line has intercept 0 and slope 1. The published n (189) is smaller: SPARTAN's EC covers fewer of the filters.`}>
       <Forest rows={rows} panels={[{ key: 'intercept', label: 'Deming intercept (µg/m³)', ref: 0, fmt: coefSigned }, { key: 'slope', label: 'Deming slope', ref: 1, fmt: coef }, { key: 'ratio', label: 'median FTIR ÷ HIPS', ref: 1, fmt: f2 }]} />
-      {live && <Note>Refitted in the browser on the run's Addis filters that count under Filters → excluded; with every filter counted these are the run's saved fits.</Note>}
+      {live && <ReadingNote>Refitted in the browser on the run's Addis filters that count under Filters → excluded; with every filter counted these are the run's saved fits.</ReadingNote>}
       <ExcludedNote count={nOut} />
     </ChartFrame>
   )
@@ -226,7 +226,7 @@ function AddisScatter({ d }: { d: AnalogsData }) {
       <Crossplot points={overlay} marked={view === 'overlay' && out.length ? overlayOf(out) : undefined} title="Every model" xLabel={labelOf('hips_bc')} yLabel="FTIR EC (µg/m³)" brushable brush={brush} maxSide={520} errorRatio={lambda} grouping="site" />
       <Legend {...lg.props} items={models.map((m) => ({ label: m, color: colorOf(m) }))} />
     </>}
-    {view !== 'one' && <Note>Each model's Deming line is the one in "Addis against HIPS" above, on the same filters (λ {f2(lambda)}). Choosing another estimator changes them here only.</Note>}
+    {view !== 'one' && <ReadingNote>Each model's Deming line is the one in "Addis against HIPS" above, on the same filters (λ {f2(lambda)}). Choosing another estimator changes them here only.</ReadingNote>}
     <ExcludedNote count={nOut} drawn />
   </ChartFrame>
 }

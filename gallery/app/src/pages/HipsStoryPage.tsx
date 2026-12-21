@@ -1,7 +1,7 @@
 import { textWidth } from '@/lib/fitLabel'
 import { useMemo, type ReactNode } from 'react'
 import { AxisChoices, type AxisOption } from '@/components/AxisChoices'
-import { ChartFrame, ExplainOnly, Note } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, Note, ReadingNote } from '@/components/ChartFrame'
 import { Select } from '@/components/Controls'
 import { ExportState, LoadState } from '@/components/ExportState'
 import { type MeetingBundle } from '@/components/Figure'
@@ -347,7 +347,7 @@ function SiteReadings({ focus }: { focus: Focus }) {
         { label: 'Expected, not seen', value: String(count('expected, not seen')), color: READING_COLOR['expected, not seen'], sub: 'interval includes or exceeds 1' },
         { label: 'Expected, cannot be tested', value: String(untested.length), color: READING_COLOR['expected, cannot be tested'], sub: untested.map((s) => s.site.split(',')[0]).join(', ') },
       ]} />
-      <Note>The reference here is FTIR EC, which is not thermal EC: an exponent below 1 says HIPS is compressed against FTIR EC, and cannot say which of the two bends.{pinned.length ? ` Pinned to the top edge, with wide intervals: ${pinned.join(', ')}.` : ''}</Note>
+      <ReadingNote>The reference here is FTIR EC, which is not thermal EC: an exponent below 1 says HIPS is compressed against FTIR EC, and cannot say which of the two bends.{pinned.length ? ` Pinned to the top edge, with wide intervals: ${pinned.join(', ')}.` : ''}</ReadingNote>
     </ChartFrame>
   )
 }

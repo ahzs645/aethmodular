@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, ExplainOnly, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { HeatMatrix } from '@/components/HeatMatrix'
 import { BarRows, type BarRow } from '@/components/BarRows'
 import { Legend } from '@/components/Legend'
@@ -99,7 +99,7 @@ function GridHeat({ d }: { d: AttributionData }) {
               `Addis vs HIPS: ${fitSummary({ slope: c['Addis slope'], intercept: c['Addis intercept'] }, { sep: ', ', signedIntercept: true, unit: 'µg/m³' })} (n ${c['Addis n']})`] }
         }}
         legend={{ scale: colour, label: out, scheme: diverging ? div.scheme : seq.scheme, format: (v) => out.includes('RMSE') ? f2(v) : out === 'Addis slope' ? coef(v) : signed(v) }} />
-      <Note>IMPROVE: every filter predicted by a model trained without its site fold (the common test set); Addis: models fitted on all of IMPROVE, against HIPS BC; slopes at {label} (set under Plot → units; the run used MAC 10, and the MAC moves only the slopes).</Note>
+      <ReadingNote>IMPROVE: every filter predicted by a model trained without its site fold (the common test set); Addis: models fitted on all of IMPROVE, against HIPS BC; slopes at {label} (set under Plot → units; the run used MAC 10, and the MAC moves only the slopes).</ReadingNote>
       <FixedSetNote what="the run's grid, each cell scored on the run's own IMPROVE and Addis filters" />
     </ChartFrame>
   )

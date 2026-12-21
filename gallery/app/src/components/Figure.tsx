@@ -73,7 +73,7 @@ interface Base {
   note?: string
   /** Measurement or scope information needed even with Explain off. */
   noteAlways?: boolean
-  /** Keep this concise warning or definition by the plot and put the full note behind How to read. */
+  /** Lead the optional reading dialog with this summary, followed by the full note. */
   noteSummary?: string
   /**
    * Filters → excluded: Mark (lib/markedRows useExclusionSplit): rows of the same shape the gallery's exclusions take

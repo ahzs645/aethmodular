@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import * as d3 from 'd3'
 import { Panels } from '@/components/Panels'
-import { ChartFrame, Empty, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { AxisSwap, OrientedPlotLayer, useAxisSwap, XAxis, YAxis } from '@/components/Axes'
 import { sourceScales } from '@/lib/plotOrientation'
 import { useTooltip } from '@/hooks/useTooltip'
@@ -169,7 +169,7 @@ export function PwMoisture({ rows, meta, onePick }: { rows: FilterRow[]; meta: M
         <ExcludedNote fields={[PW]} of={(r) => rows.some((q) => q.site === r.site)} drawn />
         {tip.node}
       </div>
-      {stationGap && <Note>At Addis Ababa, ERA5's window dew point minus the station's (from its temperature and humidity): median {fmt(stationGap.median, 1)} °C, interquartile range {fmt(stationGap.p25, 1)} to {fmt(stationGap.p75, 1)} °C, over {stationGap.n} filters with both (whether or not the photometer saw them).</Note>}
+      {stationGap && <ReadingNote>At Addis Ababa, ERA5's window dew point minus the station's (from its temperature and humidity): median {fmt(stationGap.median, 1)} °C, interquartile range {fmt(stationGap.p25, 1)} to {fmt(stationGap.p75, 1)} °C, over {stationGap.n} filters with both (whether or not the photometer saw them).</ReadingNote>}
     </ChartFrame>
   )
 }

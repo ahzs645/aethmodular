@@ -4,7 +4,7 @@
  * the Mann–Whitney test between the two largest lots.
  */
 import { useMemo } from 'react'
-import { ChartFrame, Empty, Note, Select } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ReadingNote, Select } from '@/components/ChartFrame'
 import { fmt } from '@/lib/format'
 import { ALL_SITES, SitePicker, usePageSite } from '@/lib/siteFocus'
 import { lotContrast, lotsOf, type LotExport } from '../../common/lotSpectra'
@@ -47,7 +47,7 @@ export function BandMeans({ exp, lots }: { exp: LotExport; lots: Lots }) {
           { key: 'nb', label: 'char_12 (248 / 251, p)', num: true, value: (r) => (r.nb ? `${fmt(r.nb.median248, 2)} / ${fmt(r.nb.median251, 2)}, ${pText(r.nb.p)}` : '—') },
         ]} />
         <LotNote lots={lots} of={(m) => m.lot !== null && m.season === season && (site === 'all' || m.code === site)} />
-        <Note>The last column is char_12's table (its Addis dry-season filters: 27 of lot 248, 46 of lot 251); Samples → preset “char_12's {lots.cohort.n}”, with the dry season, reproduces it.</Note>
+        <ReadingNote>The last column is char_12's table (its Addis dry-season filters: 27 of lot 248, 46 of lot 251); Samples → preset “char_12's {lots.cohort.n}”, with the dry season, reproduces it.</ReadingNote>
       </>}
     </ChartFrame>
   )

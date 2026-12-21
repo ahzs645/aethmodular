@@ -3,15 +3,49 @@ import { expect, test } from '@playwright/test'
 test.use({ reducedMotion: 'reduce' })
 const bendPage = '/#tab=meeting&meeting=hips-checks&net=improve'
 
+test('the bend keeps its live formula in Equations even with reading links off', async ({ page }) => {
+  await page.goto(bendPage)
+  const bend = page.locator('#hl-bend')
+  await expect(bend.getByText('Noise amplified ×')).toBeVisible()
+  await expect(page.locator('.guide-trigger')).toHaveCount(0)
+  await expect(bend.locator('.math-display')).toHaveCount(0)
+  await expect(bend).not.toContainText('noise is amplified about 11 times')
+  for (const width of [930, 320]) {
+    await page.setViewportSize({ width, height: 840 })
+    const trigger = bend.getByRole('button', { name: 'Equations' })
+    await trigger.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Chart equations' })
+    await expect(dialog.locator('.curve-equation .math-display')).toBeVisible()
+    await expect(dialog).toContainText('43 % and the correction is × 1.75')
+    await expect(dialog).toContainText('noise is amplified about 11 times')
+    expect(await dialog.locator('.eq-dialog-body').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+  }
+})
+
+test('the optional derivation opens from Equations and keeps a shareable URL', async ({ page }) => {
+  await page.goto('/#tab=meeting&meeting=hips-linearise')
+  await page.locator('#hl-bend').getByRole('button', { name: 'Equations' }).click()
+  await page.getByRole('button', { name: 'Show the derivation, step by step' }).click()
+  await expect(page.getByRole('dialog', { name: 'Chart equations' })).toHaveCount(0)
+  await expect(page).toHaveURL(/hl.der.open=1/)
+  await expect(page.locator('#hl-derivation')).toBeVisible()
+})
+
 test('the bend leaves notes in How to read and offers only applicable chart options', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 840 })
+  await page.addInitScript(() => localStorage.setItem('aeth-gallery:how-to-read', '1'))
   await page.goto(bendPage)
   const bend = page.locator('#hl-bend')
   const trigger = bend.getByRole('button', { name: 'Chart options' })
   await expect(trigger).toHaveAttribute('aria-expanded', 'false')
   await expect(bend).not.toContainText('The response bends gradually')
   await bend.getByRole('button', { name: 'How to read' }).click()
-  await expect(page.getByRole('dialog', { name: 'How to read this chart' })).toContainText('The τ = 0.45 cutoff')
+  const guide = page.getByRole('dialog', { name: 'How to read this chart' })
+  await expect(guide).toContainText('The τ = 0.45 cutoff')
+  await expect(guide.locator('.curve-equation .math-display')).toBeVisible()
+  await expect(guide).toContainText('noise is amplified about 11 times')
   await page.keyboard.press('Escape')
   await trigger.click()
   const options = bend.locator('.extra-controls')

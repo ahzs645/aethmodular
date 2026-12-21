@@ -4,7 +4,7 @@ import { Marker } from '@/components/RefLines'
 import { useExport } from '@/lib/data'
 import { ExportState } from '@/components/ExportState'
 import * as d3 from 'd3'
-import { ChartFrame, ExplainOnly, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { PageToc } from '@/components/PageToc'
 import { AxisChoices } from '@/components/AxisChoices'
 import { useColourScheme } from '@/lib/colourSchemes'
@@ -276,7 +276,7 @@ function PcaMap({ d }: { d: BlanksData }) {
           <ScatterPlot points={points} maxSide={side} minSide={side} margin={m} labelX={-46} xTicks={6} yTicks={6} pick swap note={false}
             xLabel={`${px} score`} yLabel={`${py} score`} onPick={(p) => { const i = points.indexOf(p); setPin(pin === i ? null : i) }} /> },
           { key: 'spectrum', min: 300, render: ({ width: pw }) => <div>
-          {pin == null ? <Note>Click a blank in the map to see its spectrum minus the average blank. The loadings of {px} and {py} are below for reference.</Note> : null}
+          {pin == null ? <ReadingNote>Click a blank in the map to see its spectrum minus the average blank. The loadings of {px} and {py} are below for reference.</ReadingNote> : null}
           <SpectrumPlot width={pw} height={220} window={[4000, 500]} regions={SHADES} hover="none" zeroLine={pin != null}
             series={pin == null
               ? [{ id: px, wn: d.bin_wn, y: d.shared_pca.loadings[ix], color: INK.text, width: 1.5 }, { id: py, wn: d.bin_wn, y: d.shared_pca.loadings[iy], color: INK.text, width: 1.3, dash: '4 3' }]
@@ -347,7 +347,7 @@ function RankSelection({ d }: { d: BlanksData }) {
         <tbody>{banksOf(d).map((b) => { const B = d.banks[b]; return <tr key={b}><td style={{ color: BANK_COLOR[b], fontWeight: 600 }}>{d.bank_labels[b]}</td><td>{B.rank}</td><td>{B.rank_min_loo}</td><td>{pct(B.top5pct_share)}</td>
           {B.drop_one.map((x, i) => <td key={i}><strong>rank {x.rank}</strong><br /><span style={{ color: INK.muted, fontSize: 11 }}>without {x.removed[x.removed.length - 1]}</span></td>)}</tr> })}</tbody>
       </table>
-      <Note>Removing blanks recomputes the leave-one-out curve on the remaining blanks only; nothing else changes. The big banks jump from rank 13–15 to about 80 once one blank is left out.</Note>
+      <ReadingNote>Removing blanks recomputes the leave-one-out curve on the remaining blanks only; nothing else changes. The big banks jump from rank 13–15 to about 80 once one blank is left out.</ReadingNote>
     </ChartFrame>
   )
 }

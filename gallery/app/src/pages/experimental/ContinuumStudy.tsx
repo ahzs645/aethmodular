@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ChartFrame, ExplainOnly, Note, Segmented, Select } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented, Select } from '@/components/ChartFrame'
 import { Legend, useLegend } from '@/components/Legend'
 import { FindingsList } from '@/components/Findings'
 import { BarRows } from '@/components/BarRows'
@@ -113,7 +113,7 @@ function CloseoutStart({ d }: { d: ContinuumData }) {
     evidence={verified ? `Corrected source evaluation attached · source export ${d.generated.split('T')[0]} · target comparisons retain saved export ${savedGeneration(d)}. Target absolute EC accuracy remains unresolved.` : 'EPO source evaluation pending: historical scores are withheld because preprocessing used held-out chemical labels.'}>
     <p data-export="text">The existing data support conclusions about baseline behavior, numerical convergence, seasonality and optical-response sensitivity. They do not yet select one independently validated Addis EC product.</p>
     <button type="button" className="btn" onClick={openReview}>Build six-figure review section</button>
-    <Note>Uses the existing section editor, Copy link and PDF/Deck exports. The section records this export’s date; a scientific release also needs its frozen source/data receipt.</Note>
+    <ReadingNote>Uses the existing section editor, Copy link and PDF/Deck exports. The section records this export’s date; a scientific release also needs its frozen source/data receipt.</ReadingNote>
   </ChartFrame>
 }
 
@@ -165,7 +165,7 @@ function CandidatePerformance({ d }: { d: ContinuumData }) {
       <tbody>{scores.map((r) => <tr key={r.model}><td title={label(`${r.model} k18`)}>{candidateLabel(r.model)}</td><td>{num2(sourceScoreValue(r, 'improve_mae', evaluation))}</td><td>{num2(sourceScoreValue(r, 'improve_rmse', evaluation))}</td><td>{num2(r.n_eligible, 0)}</td><td>{num2(r.n_available, 0)}</td><td>{num2(r.n_common, 0)}</td><td>{r.coverage == null ? 'Not recorded' : `${num2(num(r.coverage) * 100, 1)} %`}</td><td>{scoreEvidence(r)}</td></tr>)}</tbody>
     </table></div>
     {verified && Number.isFinite(num(evaluation?.population?.n_total)) && <Note>From {num(evaluation.population.n_total).toLocaleString('en-US')} bundled filters: {evaluation.population.n_outside_domain} outside the TOR domain, {evaluation.population.n_missing_reference} missing TOR, and {evaluation.population.n_excluded_raw_qc ?? 0} additional exclusions under the existing spectrum-quality rule. All rows remain in the ledger.</Note>}
-    {controlBase && controlEpo && <Note>Matched-resolution EPO control: both models average adjacent channel pairs ({control.resolution.primary_anchorhp_channels} → {control.resolution.control_channels} channels), then use the same site folds. Anchored control → EPO: MedAE {num2(controlBase.improve_median_absolute_error)} → {num2(controlEpo.improve_median_absolute_error)}; RMSE {num2(controlBase.improve_rmse)} → {num2(controlEpo.improve_rmse)}; mean signed bias {num2(controlBase.improve_mean_bias)} → {num2(controlEpo.improve_mean_bias)}; P95 absolute error {num2(controlBase.improve_p95_absolute_error)} → {num2(controlEpo.improve_p95_absolute_error)} µg/filter. {control.same_common_filters_as_primary ? 'The control uses the same common physical filters as the six-pipeline comparison.' : `The control has its own common population of ${control.population.n_common} filters; consult its ledger before comparing populations.`}</Note>}
+    {controlBase && controlEpo && <ReadingNote>Matched-resolution EPO control: both models average adjacent channel pairs ({control.resolution.primary_anchorhp_channels} → {control.resolution.control_channels} channels), then use the same site folds. Anchored control → EPO: MedAE {num2(controlBase.improve_median_absolute_error)} → {num2(controlEpo.improve_median_absolute_error)}; RMSE {num2(controlBase.improve_rmse)} → {num2(controlEpo.improve_rmse)}; mean signed bias {num2(controlBase.improve_mean_bias)} → {num2(controlEpo.improve_mean_bias)}; P95 absolute error {num2(controlBase.improve_p95_absolute_error)} → {num2(controlEpo.improve_p95_absolute_error)} µg/filter. {control.same_common_filters_as_primary ? 'The control uses the same common physical filters as the six-pipeline comparison.' : `The control has its own common population of ${control.population.n_common} filters; consult its ledger before comparing populations.`}</ReadingNote>}
     <Note explain>Median absolute error = median |prediction − TOR|; MAE is the mean of those absolute errors; RMSE is the square root of the mean squared error. Signed bias uses prediction − TOR. P95 is the 95th percentile of absolute error. Missing metrics and counts are unavailable, not zero. A common-filter score must be read with coverage; failed predictions remain in the availability ledger. This source-domain comparison does not measure Addis accuracy.</Note>
   </ChartFrame>
 }

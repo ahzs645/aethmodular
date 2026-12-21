@@ -4,7 +4,7 @@
  * share of the later-period test filters (proportionality 08). One facet per site, each on its own y scale.
  */
 import type { ScalePoint } from 'd3'
-import { ChartFrame, Empty, Note, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ReadingNote, Segmented } from '@/components/ChartFrame'
 import { FacetGrid } from '@/components/FacetGrid'
 import { Key } from '@/components/Key'
 import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
@@ -50,7 +50,7 @@ export function QuarterMae({ runs, s, meta }: { runs: SiteRun[]; s: Settings; me
           }))
           return <SweepPlot series={series} xScale="point" width={w} height={230} xFormat={shortQ} yLabel={`Held-out MAE (${s.u})`} include={[0]} children={naMarks(blocks)} />
         }} />}
-      <Note>Every model in a fold uses the same training filters and is scored on the same withheld filters. NA marks a quarter with filters but fewer than {s.minTrain} training filters; – a quarter with none.</Note>
+      <ReadingNote>Every model in a fold uses the same training filters and is scored on the same withheld filters. NA marks a quarter with filters but fewer than {s.minTrain} training filters; – a quarter with none.</ReadingNote>
       <FoExcludedNote s={s} />
     </ChartFrame>
   )

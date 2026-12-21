@@ -7,7 +7,7 @@ import { agreement, regression } from '@/lib/stats'
 import { EstimatorViews, FIT_STYLE, useEstimator, useRegressions, fitsFor } from '@/lib/regressionPrefs'
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, Empty, ExplainOnly, Note, Select, Segmented, Toggle } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ExplainOnly, Note, ReadingNote, Select, Segmented, Toggle } from '@/components/ChartFrame'
 import { BaselineOptionsProvider, BaselinePicker, CountPicker, SeasonPicker, clampCount, useBaselineOptions } from '@/components/Pickers'
 import { PageToc } from '@/components/PageToc'
 import { Crossplot, type CrossPoint } from '@/components/Crossplot'
@@ -294,7 +294,7 @@ function Answers({ data }: { data: MeetingData }) {
         {methods.includes('VIBES') && <li><strong>In the archived truncated VIBES fit, the analogs stop mirroring Addis.</strong> Addis slopes ({data.seasons.map((g, j) => <span key={g}>{j ? ', ' : ''}{shortSeason(g)} {coef(h('VIBES', g).addis_slope[0])}</span>)}) no longer track its cross-validation analogs ({data.seasons.map((g, j) => <span key={g}>{j ? ', ' : ''}{coef(h('VIBES', g).analog_ftir_fabs[0])}</span>)}): the wet seasons overshoot 1 while Dry stays low.</li>}
       </ol>
       <FixedSetNote subject="this table" what="the run's medians over 100 saved splits" />
-      <Note>Deming error ratios come from measurement uncertainties: Addis λ* {f2(data.summary.lambda)} (HIPS_Uncertainty vs IMPROVE cross-validation RMSE); IMPROVE FTIR panels use each calibration's cross-validation RMSE against a {pct(data.summary.ref_rel_uncertainty ?? 0, 1)} reference uncertainty (ETAD HIPS, the only one on file), so λ is 50–100: almost all the error is assigned to FTIR. Analog concentrations are low (median TOR EC 0.1–0.4 µg/m³) against Addis Fabs/10 of 4–6 µg/m³. Fabs/10 is an optical proxy, not thermal EC.</Note>
+      <ReadingNote>Deming error ratios come from measurement uncertainties: Addis λ* {f2(data.summary.lambda)} (HIPS_Uncertainty vs IMPROVE cross-validation RMSE); IMPROVE FTIR panels use each calibration's cross-validation RMSE against a {pct(data.summary.ref_rel_uncertainty ?? 0, 1)} reference uncertainty (ETAD HIPS, the only one on file), so λ is 50–100: almost all the error is assigned to FTIR. Analog concentrations are low (median TOR EC 0.1–0.4 µg/m³) against Addis Fabs/10 of 4–6 µg/m³. Fabs/10 is an optical proxy, not thermal EC.</ReadingNote>
     </ChartFrame>
   )
 }
@@ -323,7 +323,7 @@ function Levers({ data }: { data: MeetingData }) {
             {base && <tr><td>Base case (all-IMPROVE, frozen)</td><td>{base.k}</td><td>0.47 / −0.78 (meeting)</td><td>{coef(base.deming_slope)} / {coefSigned(base.deming_intercept)} ({base.n})</td><td>full pool</td></tr>}
           </tbody>
         </table>
-        <Note>Differences come from the six Addis filters absent from the frozen run and the 6–12 analogs per season that failed the run's eligibility audit. Re-selecting from scratch with the same recipe moves Kiremt's k from 18 to 5, which is why later steps report 100 repeated splits.</Note>
+        <ReadingNote>Differences come from the six Addis filters absent from the frozen run and the 6–12 analogs per season that failed the run's eligibility audit. Re-selecting from scratch with the same recipe moves Kiremt's k from 18 to 5, which is why later steps report 100 repeated splits.</ReadingNote>
       </ChartFrame>
     </>
   )
@@ -616,9 +616,9 @@ function SeasonTransfer({ data }: { data: MeetingData }) {
   const label = gap ? 'RMS gap (µg/m³) · lower is closer' : 'Squared correlation · higher is stronger'
   return <ChartFrame id="season-transfer" title="Can a calibration travel between seasons?"
     source="MeetingFollowupPage.tsx › SeasonTransfer" provenance={data.generated_from}
-    subtitle="Each row uses the 500 IMPROVE analogs selected for that Addis season. Each column tests the saved fit against Addis HIPS on the indicated filters. The gap measures distance to the 1:1 line. Squared Pearson correlation measures association and can be high even when the levels disagree. Spectral bands show the middle half of the two populations."
+    subtitle="Choose a cell to compare predictions and spectra. Each row uses the 500 IMPROVE analogs selected for that Addis season. Each column tests the saved fit against Addis HIPS on the indicated filters. The gap measures distance to the 1:1 line. Squared Pearson correlation measures association and can be high even when the levels disagree. Spectral bands show the middle half of the two populations."
     controls={<Segmented label="Compare" value={metric} options={['RMS gap', 'R²']} onChange={setMetric} />}>
-    <p className="experiment-note">Choose a cell to compare predictions and spectra. {methodName(method)} · {mac.label} · HIPS is an optical proxy.</p>
+    <p className="experiment-note">{methodName(method)} · {mac.label} · HIPS is an optical proxy.</p>
     <ComparisonMatrix name="season-transfer" rows={groups.map(name)} columns={seasons.map(name)}
       rowLabel="Picked for" columnLabel="Test season in Addis" active={[i, j]} onPick={(r, c) => setPair(r + '-' + c)}
       max={gap ? Math.ceil(d3.max(scores.flat(), s => s.rms ?? 0) ?? 0) : 1} legend={label}
@@ -1012,7 +1012,7 @@ function OpStep({ data }: { data: MeetingData }) {
           return <tr key={k}><td>{k.startsWith('pool') ? 'IMPROVE pool' : k.replace('|', ' · ')}</td><td>{v('low OP')}</td><td>{v('mid OP')}</td><td>{v('high OP')}</td></tr>
         })}</tbody>
       </table>
-      <Note>OP fraction = OPTR / (EC + OPTR). Dry analogs do carry more OP than the wet-season analogs, but within every set the MAC ratio barely changes across OP terciles.</Note>
+      <ReadingNote>OP fraction = OPTR / (EC + OPTR). Dry analogs do carry more OP than the wet-season analogs, but within every set the MAC ratio barely changes across OP terciles.</ReadingNote>
     </ChartFrame>
   )
 }

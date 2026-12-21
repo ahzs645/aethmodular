@@ -1,4 +1,4 @@
-import { ChartFrame, Note } from '@/components/ChartFrame'
+import { ChartFrame, ReadingNote } from '@/components/ChartFrame'
 import { LoadState } from '@/components/ExportState'
 import { IntervalStrip, type IntervalRow } from '@/components/IntervalStrip'
 import { Key } from '@/components/Key'
@@ -93,7 +93,7 @@ export function SpartanImprove({ rows }: SectionPageProps) {
           { key: 'c', label: 'Site', value: (r) => `${r.SiteName ?? ''} (${r.SiteCode}${r.State ? `, ${r.State}` : ''})` }, { key: 'n', label: 'n', num: true, value: (r) => n(r.n)?.toLocaleString() ?? '—' },
           { key: 'f', label: 'Median fAbs / EC', num: true, value: (r) => fmt(r.Fabs_EC_med, 2) }, { key: 'o', label: 'Median OC / EC', num: true, value: (r) => fmt(r.OC_EC_med, 2) },
           { key: 'd', label: 'Distance to Addis', num: true, value: (r) => fmt(r.dist_to_ETAD, 2) }]} />
-        <Note>The per-site ratios are identical in concentration and in mass on the filter (the same volume divides numerator and denominator), which is what site_ratios_mass_space.ipynb shows.</Note>
+        <ReadingNote>The per-site ratios are identical in concentration and in mass on the filter (the same volume divides numerator and denominator), which is what site_ratios_mass_space.ipynb shows.</ReadingNote>
       </ChartFrame>
     </>
   )

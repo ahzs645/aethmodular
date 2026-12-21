@@ -33,12 +33,11 @@
 .hp-row small,.hp-small { display:block; color:var(--ink-axis); }
 .hp-row b { white-space:nowrap; }
 .hp-aside h3 { padding-top: 12px; }
-.hips-paper p.hp-take { max-width:none; margin-top:14px; padding-top:12px; border-top:1px solid var(--ink-border); }
 .hp-readout { color:var(--good); }
 .hp-details { border-top: 1px solid var(--hp-line); margin-top:14px; padding-top:14px; }
 .hp-details summary { color:var(--good); margin-bottom:10px; }
 .hp-details summary { cursor:pointer; font-weight:600; }
-.hp-mesh a,.hp-examples a,.hp-photo-dialog a,.hp-soot-source a,.hp-take a { color:var(--accent); text-decoration:underline; }
+.hp-mesh a,.hp-examples a,.hp-photo-dialog a,.hp-soot-source a { color:var(--accent); text-decoration:underline; }
 .hp-options { display:flex; align-items:center; justify-content:space-between; gap:10px 15px; flex-wrap:wrap; }
 .hp-zoom { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
 .hp-references { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin-top:12px; }

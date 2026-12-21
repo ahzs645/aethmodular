@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ChartFrame, ExplainOnly, Note } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, Note, ReadingNote } from '@/components/ChartFrame'
 import { ExportState, LoadState } from '@/components/ExportState'
 import { BundleContext, Figure, type FigureSpec, type MeetingBundle } from '@/components/Figure'
 import { Key } from '@/components/Key'
@@ -305,7 +305,7 @@ function SiteOnCurve({ data, ceil }: { data: Linearise; ceil: Ceil }) {
         { label: 'Median factor ×', value: fmt(factors(c), 2), sub: `× ${fmt(factors(hi), 2)} to × ${fmt(factors(lo), 2)} across the ceiling` },
         ...statuses.map((s) => ({ label: s, value: `${fmt(100 * share(s), 0)} %`, color: colors[s] })),
       ]} />
-      <Note>Statuses are the 11 Nov procedure's, set at the central ceiling: use up to a fifth under-read, caution to three tenths, shape only beyond.{past ? ` ${past} of this site's filters are at or past the chosen ceiling and have no finite value with it.` : ''}</Note>
+      <ReadingNote>Statuses are the 11 Nov procedure's, set at the central ceiling: use up to a fifth under-read, caution to three tenths, shape only beyond.{past ? ` ${past} of this site's filters are at or past the chosen ceiling and have no finite value with it.` : ''}</ReadingNote>
     </ChartFrame>
   )
 }
