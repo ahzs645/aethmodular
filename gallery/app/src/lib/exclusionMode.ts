@@ -67,11 +67,7 @@ export function markTip(r: { id: string; site?: string; date?: string }, reason:
   return [r.id, [r.site, r.date].filter(Boolean).join(' · '), ...extra, `excluded: ${reason}`, 'drawn only: not in any fit, R² or count'].filter(Boolean)
 }
 
-/** the × of a marked filter, as SVG path data, centred on (x, y) with half-width `s` */
-export function crossPath(x: number, y: number, s = 3.2): string {
-  const f = (v: number) => +v.toFixed(2)
-  return `M${f(x - s)},${f(y - s)}L${f(x + s)},${f(y + s)}M${f(x - s)},${f(y + s)}L${f(x + s)},${f(y - s)}`
-}
+export { crossPath } from '@ahzs645/graph-kit/exclusionMode'
 
 /** where a filter stands under the current mode: counted in every statistic, drawn as × only, or not shown */
 export type ExclStatus = 'counted' | 'marked' | 'hidden'

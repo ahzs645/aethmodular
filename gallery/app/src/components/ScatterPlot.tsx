@@ -6,7 +6,9 @@ import { RegressionGroupLines, RegressionLines, useRegressionSummary } from '@/c
 import { ScatterLayer } from '@/components/ScatterLayer'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
-import { robustDomain } from '@/lib/axes'
+import { scatterDomains, scatterPosition, scatterScale, logTickFormat, type AxisKind } from '@ahzs645/graph-kit/scatter'
+import { Mark, type ScatterShape } from '@ahzs645/graph-kit/react/ScatterMark'
+export { logTickFormat } from '@ahzs645/graph-kit/scatter'
 import { clipText } from '@/lib/fitLabel'
 import { useFitHeight } from '@/lib/chartFit'
 import { fidProps } from '@/lib/filterEdits'
@@ -19,7 +21,7 @@ import { regression } from '@/lib/stats'
 import { FONT, INK, type DotLevel } from '@/lib/theme'
 
 /** How a point is drawn: a dot (default), or a marker shape for a summary point among the dots. */
-export type ScatterShape = 'dot' | 'square' | 'triangle' | 'star' | 'cross'
+export { type ScatterShape } from '@ahzs645/graph-kit/react/ScatterMark'
 
 /**
  * One point. With an `id` it is a filter: it follows Filters → excluded, links hover and pin across the gallery,
@@ -55,28 +57,11 @@ export interface ScatterPoint {
 /** A category axis: one band per entry, label in the gutter; a point's coordinate is the band index plus its place in it (0–1). */
 export interface ScatterBand { key: string; label: string; color?: string }
 
-type Scale = d3.ScaleContinuousNumeric<number, number> | d3.ScaleTime<number, number>
 /** what the render props receive: the plot's scales and size, in plot pixels */
 export interface ScatterScales { x: d3.ScaleContinuousNumeric<number, number>; y: d3.ScaleContinuousNumeric<number, number>; iw: number; ih: number }
-type AxisKind = 'linear' | 'log' | 'time'
 
-/** log axes label only the 1-2-5 ticks of each decade, so the minor ticks stay as marks without crowding text */
-export const logTickFormat = (v: unknown) => {
-  const n = +(v as number), m = Math.round(n / 10 ** Math.floor(Math.log10(n)))
-  return [1, 2, 5].includes(m) ? (n >= 1 ? d3.format('~s')(n) : String(+n.toPrecision(1))) : ''
-}
 const linearFormat = (v: unknown) => String(+(+(v as number)).toPrecision(3))
 const timeFormat = (v: unknown) => d3.timeFormat('%b %Y')(v as Date)
-
-/** a marker shape at (cx, cy), radius r */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function Mark({ shape = 'dot', cx, cy, r, ...paint }: { shape?: ScatterShape; cx: number; cy: number; r: number; [attr: string]: any }) {
-  if (shape === 'square') return <rect x={cx - r * 0.8} y={cy - r * 0.8} width={r * 1.6} height={r * 1.6} {...paint} />
-  if (shape === 'triangle') return <path d={`M${cx},${cy - r} L${cx + r},${cy + r * 0.8} L${cx - r},${cy + r * 0.8} Z`} {...paint} />
-  if (shape === 'star') return <path d={d3.symbol(d3.symbolStar, r * r * 3)() ?? ''} transform={`translate(${cx},${cy})`} {...paint} />
-  if (shape === 'cross') return <path d={`M${cx - r},${cy - r}L${cx + r},${cy + r}M${cx - r},${cy + r}L${cx + r},${cy - r}`} fill="none" stroke={paint.fill} strokeOpacity={paint.opacity} strokeWidth={3} />
-  return <circle cx={cx} cy={cy} r={r} {...paint} />
-}
 
 /**
  * The gallery's general x–y scatter (docs/gallery-chart-standards.md §1): two different quantities, each axis linear,
@@ -209,18 +194,9 @@ export function ScatterPlot({
   const reasonOf = useMarkReason()
 
   // ranges: fixed, clipped, or the counted points' extent; bands fix the range to their count
-  const range = (vals: number[], fixed: [number, number] | undefined, clip: [number, number] | undefined, include: number[], log: boolean): [number, number] => {
-    if (fixed) return fixed
-    const r = robustDomain(vals, clip?.[0] ?? 0, clip?.[1] ?? 1, { include, fallback: log ? [0.1, 1] : [0, 1] }).domain
-    return r[0] === r[1] ? (log ? [r[0] / 2, r[0] * 2] : [r[0] - 1, r[1] + 1]) : r
-  }
-  let xd = xBands ? [0, xBands.length] as [number, number] : range(ok.map((p) => p.x), xDomain, xClip, xInclude, xLog)
-  let yd = yBands ? [yBands.length, 0] as [number, number] : range(ok.map((p) => p.y), yDomain, yClip, yInclude, yLog)
-  if (identity) {
-    const lo = Math.min(xd[0], yd[0]), hi = Math.max(xd[1], yd[1])
-    xd = [xLog ? Math.max(lo, 1e-3) : Math.min(0, lo), hi]
-    yd = [yLog ? Math.max(lo, 1e-3) : Math.min(0, lo), hi]
-  }
+  const { xd, yd } = scatterDomains(ok,
+    { domain: xDomain, clip: xClip, include: xInclude, log: xLog, bands: xBands?.length },
+    { domain: yDomain, clip: yClip, include: yInclude, log: yLog, bands: yBands?.length }, identity)
 
   // the plot area: a square (capped at maxSide), or full width and `height` tall; a tile's fitted height wins
   const avail = (width || maxSide + m.left + m.right) - m.left - m.right
@@ -231,11 +207,8 @@ export function ScatterPlot({
   const ih0 = square ? side : Math.max(80, fitInner ?? height!)
 
   // the same scales until the ranges change, so the dots and the pointer index survive a re-render (a tooltip)
-  const x = useMemo(() => {
-    const s: Scale = xScale === 'time' ? d3.scaleTime().domain(xd).range([0, iw]) : (xLog ? d3.scaleLog() : d3.scaleLinear()).domain(xd).range([0, iw])
-    if (nice && !xBands) (s as d3.ScaleLinear<number, number>).nice()
-    return s as d3.ScaleContinuousNumeric<number, number>
-  }, [xd.join(), iw, xScale, nice, !!xBands]) // eslint-disable-line react-hooks/exhaustive-deps
+  const x = useMemo(() => scatterScale(xScale, xd, [0, iw], nice && !xBands),
+    [xd.join(), iw, xScale, nice, !!xBands]) // eslint-disable-line react-hooks/exhaustive-deps
   const fitting = !!fit && fit !== 'none' && !xLog && !yLog && xScale !== 'time'
 
   // the fit, on the counted points; one per site where they come from several sites, per season where they say theirs
@@ -254,22 +227,12 @@ export function ScatterPlot({
   const svgW = Math.max(w, summary.width + 24), dx = (svgW - w) / 2
   const top = m.top + titleH + (summary.height ? summary.height + 14 : 0)
   const ih = ih0
-  const y = useMemo(() => {
-    const s = (yLog ? d3.scaleLog() : d3.scaleLinear()).domain(yd).range([ih, 0])
-    if (nice && !yBands) s.nice()
-    return s as d3.ScaleContinuousNumeric<number, number>
-  }, [yd.join(), ih, yLog, nice, !!yBands]) // eslint-disable-line react-hooks/exhaustive-deps
+  const y = useMemo(() => scatterScale(yLog ? 'log' : 'linear', yd, [ih, 0], nice && !yBands),
+    [yd.join(), ih, yLog, nice, !!yBands]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const keyOf = (p: ScatterPoint) => (p.id ? baseFilterId(p.id) : null)
   // pinned at the edge: a point beyond a range sits on its axis line instead of leaving the plot
-  const at = useMemo(() => {
-    const [x0, x1] = x.range(), [y1, y0] = y.range()
-    const pin = outside === 'pin'
-    return (p: ScatterPoint) => {
-      const cx = x(p.x) + (p.dx ?? 0), cy = y(p.y)
-      return [pin ? Math.max(Math.min(x0, x1), Math.min(Math.max(x0, x1), cx)) : cx, pin ? Math.max(Math.min(y0, y1), Math.min(Math.max(y0, y1), cy)) : cy] as const
-    }
-  }, [x, y, outside])
+  const at = useMemo(() => scatterPosition(x, y, outside === 'pin'), [x, y, outside])
   const xy = useMemo(() => ok.map(at), [ok, at])
   // under Mark, the excluded points as × inside the axes (components/ScatterLayer `marks`), never in the points
   const marks = useMemo<MarkPoint[]>(() => {

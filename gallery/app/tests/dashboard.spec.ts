@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { baseFilterId } from '../src/lib/filterId'
 import path from 'node:path'
 
 const output = path.resolve('../../deliverables/dashboard_superset')
@@ -7,8 +8,11 @@ mkdirSync(path.join(output, 'screenshots'), { recursive: true })
 const screenshot = async (page: Page, name: string) => page.screenshot({ path: path.join(output, 'screenshots', `${name}.png`), fullPage: true })
 // The filters a default view counts, from the data itself, so a sourced exclusion changes the data and not this file.
 // The fit below stays pinned on purpose: a change in it is a change in the science, and should be looked at.
-type FilterRow = Record<string, unknown> & { excluded?: boolean }
-const kept = (JSON.parse(readFileSync('public/data/filters.json', 'utf8')).rows as FilterRow[]).filter(r => !r.excluded)
+// The separately published size-fraction list also excludes PM10 rows on load.
+// Derive the expected set from both raw files independently of the dashboard.
+type FilterRow = Record<string, unknown> & { id: string; excluded?: boolean }
+const nonPm25 = JSON.parse(readFileSync('public/data/non_pm25_filters.json', 'utf8')).ids as Record<string, string>
+const kept = (JSON.parse(readFileSync('public/data/filters.json', 'utf8')).rows as FilterRow[]).filter(r => !r.excluded && !nonPm25[baseFilterId(r.id)])
 const finite = (...fields: string[]) => kept.filter(r => fields.every(f => Number.isFinite(r[f]))).length
 const pageFilters = kept.length, ecFilters = finite('EC (FTIR)'), pairFilters = finite('EC (FTIR)', 'HIPS BC')
 

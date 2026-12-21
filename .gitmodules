@@ -2,3 +2,6 @@
 	path = gallery/packages/geo-toolkit
 	url = https://github.com/ahzs645/geo-toolkit.git
 	branch = main
+[submodule "gallery/packages/graph-kit"]
+	path = gallery/packages/graph-kit
+	url = https://github.com/ahzs645/graph-kit.git

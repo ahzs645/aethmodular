@@ -8,7 +8,7 @@ import react from '@vitejs/plugin-react'
 const fingerprint = () => {
   const hash = createHash('sha256')
   const visit = (dir: string) => { for (const f of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) { const path = `${dir}/${f.name}`; if (f.isDirectory()) visit(path); else { hash.update(path); hash.update(readFileSync(path)) } } }
-  visit('src'); hash.update(readFileSync('package-lock.json')); return hash.digest('hex')
+  visit('src'); visit('../packages/graph-kit/src'); hash.update(readFileSync('package-lock.json')); return hash.digest('hex')
 }
 
 const src = (p: string) => fileURLToPath(new URL(`./src/${p}`, import.meta.url))
@@ -47,7 +47,7 @@ export default defineConfig(({ mode }) => {
       ],
       // the toolkit is linked from gallery/packages/geo-toolkit, whose own node_modules hold dev copies
       // of these: one React and one MapLibre for the whole page
-      dedupe: ['react', 'react-dom', 'maplibre-gl'],
+      dedupe: ['d3', 'react', 'react-dom', 'maplibre-gl'],
     },
     server: { port: 5178, open: true },
     build: { outDir: 'dist' },

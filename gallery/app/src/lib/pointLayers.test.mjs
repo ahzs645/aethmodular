@@ -20,6 +20,7 @@ const walk = (dir) => {
   }
 }
 walk(src)
+walk(path.resolve(src, '../../packages/graph-kit/src/react'))
 // code only: block comments and // line comments (not the // of a URL) removed
 const code = (p) => fs.readFileSync(p, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1')
 const rel = (p) => path.relative(src, p)
@@ -27,7 +28,7 @@ const offenders = (re, allowed) => files.filter((p) => !(rel(p) in allowed) && r
 
 test('nearest-point hit testing lives in components/HitLayer only', () => {
   const ALLOWED = {
-    'components/HitLayer.tsx': 'the shared one',
+    '../../packages/graph-kit/src/react/HitLayer.tsx': 'the shared one',
     'charts/calibration/AnalogLab.tsx': 'an anonymous point pool (no filter ids) with its own local hover',
   }
   assert.deepEqual(offenders(/\bDelaunay\b/, ALLOWED), [],
