@@ -239,11 +239,47 @@ view. Regenerate its compact summaries with
 `uv run python gallery/data/export_spartan_map.py`.
 
 ```bash
-git submodule update --init gallery/packages/geo-toolkit
+git submodule update --init gallery/packages/geo-toolkit gallery/packages/graph-kit
 cd gallery/app
-npm install          # postinstall installs and builds the toolkit (scripts/ensure-toolkit.mjs)
+npm ci               # postinstall installs and builds both packages (scripts/ensure-toolkit.mjs)
 npm run dev          # http://localhost:5178
 ```
+
+**Shared chart rendering comes from [GraphKit](https://github.com/ahzs645/graph-kit).**
+The gallery pins `gallery/packages/graph-kit` and links it as
+`@ahzs645/graph-kit`. Existing imports in `src/lib` and `src/components`
+forward to the package or bind the gallery's hooks once at module scope.
+GraphKit owns axis ranges, fitted ticks, formatting, ink and print colour pairs,
+reference lines, statistics, scatter geometry and picking, line and interval
+plots, distribution calculations, heat matrices and spectral traces. Gallery
+code owns site colours, unit policy, data loading, sample exclusions, linked
+selection, field pickers, overlays, menus and exports. Station-specific and
+research-specific logic belongs here.
+
+For a change to a renderer, first commit and push it in GraphKit, then update
+the submodule pin and run `npm run toolkit` from `gallery/app`. Run the kit's
+own numerical and SVG tests with `npm --prefix ../packages/graph-kit test`.
+The gallery source guards also inspect the linked renderers.
+
+To compare two full production builds, use the same data, fonts and Chromium
+for each. Build both checkouts with `npm run build` and run these commands
+from the newer checkout's `gallery/app` directory. Point `CHROMIUM_PATH` at
+an installed Chromium or use Playwright's bundled browser.
+
+```bash
+npm run test:parity -- /path/to/original/gallery/app/dist /tmp/gallery-before.json
+npm run test:parity -- dist /tmp/gallery-after.json /tmp/gallery-before.json
+npm run test:dashboard
+```
+
+The parity check visits the catalogue's routes with explanations enabled,
+then selects additional sites, topics, archived results, York regression and
+a dashboard tile. It also exercises the two calibration fallback cards with
+isolated browser responses. It checks every indexed id or title, records each
+mounted panel's plotted geometry, text and control counts, and fails on
+differences, unmatched entries or unexpected page errors. It complements
+Playwright's interaction tests. A matching SVG fingerprint cannot verify
+canvas pixels or every possible combination of settings.
 
 **Maps and number fields come from geo-toolkit.** The maps (bubble map, SPARTAN
 composition, the site picker's Map… dialog, the TOR study's network map) and the

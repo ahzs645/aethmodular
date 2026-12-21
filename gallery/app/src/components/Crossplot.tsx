@@ -1,3 +1,5 @@
+import { crossSpan as span } from '@ahzs645/graph-kit/scatter'
+export { crossSpan } from '@ahzs645/graph-kit/scatter'
 import { useCallback, useEffect, useId, useMemo, useRef, type ReactNode } from 'react'
 import { IdentityLine } from '@/components/RefLines'
 import * as d3 from 'd3'
@@ -49,12 +51,6 @@ export interface CrossLine { slope: number; intercept: number; color: string; la
  * With `fit`, the browser refits the drawn points under the chosen estimators
  * (pooled, or one line per site); without it the plot only shows saved results.
  */
-/**
- * A crossplot axis range: 0 always in view, 5 % headroom, nice ends. Several panels share one through their panel
- * group (components/PanelGroup `share`); a group shape that must take in extra values pads them the same way.
- */
-export const crossSpan = (v: number[]) => d3.scaleLinear().domain([Math.min(0, d3.min(v) ?? 0), (d3.max(v) ?? 1) * 1.05]).nice().domain() as [number, number]
-const span = crossSpan
 
 const NO_KEYS: ReadonlySet<string> = new Set()
 

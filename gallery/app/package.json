@@ -22,9 +22,11 @@
     "index:investigations": "node scripts/build-investigation-history.mjs",
     "postinstall": "node scripts/ensure-toolkit.mjs",
     "toolkit": "node scripts/ensure-toolkit.mjs --force",
+    "test:parity": "node scripts/check-chart-parity.mjs",
     "test:dashboard": "playwright test"
   },
   "dependencies": {
+    "@ahzs645/graph-kit": "file:../packages/graph-kit",
     "@firstform/json-url": "^4.2.0",
     "@kanaries/graphic-walker": "0.4.82",
     "@orshot/colorshot": "^0.2.0",

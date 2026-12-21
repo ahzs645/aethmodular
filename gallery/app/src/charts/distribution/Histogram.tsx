@@ -6,7 +6,8 @@ import { Legend, toggleIn, useLegend } from '@/components/Legend'
 import { XAxis, YAxis } from '@/components/Axes'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
-import { kde, fmt, twoSample } from '@/lib/stats'
+import { binIndices, histogramDensity } from '@ahzs645/graph-kit/distribution'
+import { fmt, twoSample } from '@/lib/stats'
 import { pct } from '@/lib/format'
 import { useChartOptions, type OptionContext } from '@/lib/chartOptions'
 import { fidsProps, useFilterEdits } from '@/lib/filterEdits'
@@ -149,20 +150,13 @@ export function Histogram({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
   const showBars = !densityOnly
   const showDensity = overlayDensity || densityOnly
   // bin the indices, not the values, so each bar still knows which filters it holds
-  const binned = series.map((s) => ({ ...s, bins: d3.bin<number, number>().value((i) => s.values[i]).domain([dLo, dHi]).thresholds(bins)(d3.range(s.values.length)) }))
+  const binned = series.map((s) => ({ ...s, bins: binIndices(s.values, [dLo, dHi], bins) }))
 
   const grid = useMemo(() => d3.range(80).map((i) => dLo + ((dHi - dLo) * i) / 79), [dLo, dHi])
 
   /** Density scaled onto the histogram's own y units (fraction or count per bin). */
   const scaledDensities = useMemo(
-    () =>
-      binned.map((s) => {
-        // real bin width, not domain/bins — d3.bin rounds the threshold count
-        const b0 = s.bins[0]
-        const binWidth = b0 && b0.x1 !== undefined && b0.x0 !== undefined ? b0.x1 - b0.x0 : (dHi - dLo) / bins
-        const factor = binWidth * (normalise ? 1 : s.values.length)
-        return kde(s.values, grid).map((d) => d * factor)
-      }),
+    () => binned.map((s) => histogramDensity(s, grid, normalise, (dHi - dLo) / bins)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [rows, field, hidden, mirror.hidden, aName, bName, layout, grid, normalise, dLo, dHi, bins]
   )

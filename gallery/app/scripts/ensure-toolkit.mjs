@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * The maps and scrub fields come from @pgmaps/geo-toolkit, pinned as the git submodule
- * gallery/packages/geo-toolkit and linked by package.json (file:../packages/geo-toolkit). The link
- * resolves to the toolkit's compiled dist/, and its dependencies to its own node_modules, so both
+ * GraphKit and geo-toolkit are pinned in gallery/packages and linked by package.json.
+ * Each link resolves to the package’s compiled dist/ and its own node_modules. Both
  * must exist before Vite runs. npm install / npm ci run this as postinstall; run it by hand after
  * moving the submodule pointer:
  *
@@ -14,14 +13,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../packages/geo-toolkit')
+const packages = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../packages')
 const force = process.argv.includes('--force')
-
-if (!fs.existsSync(path.join(KIT, 'package.json'))) {
-  console.error(`geo-toolkit submodule is missing at ${path.relative(process.cwd(), KIT)}.\n`
-    + 'Run: git submodule update --init gallery/packages/geo-toolkit')
-  process.exit(1)
-}
 
 /** newest mtime under a directory (files only) */
 function newest(dir) {
@@ -33,8 +26,20 @@ function newest(dir) {
   return t
 }
 
-const run = (cmd) => execSync(cmd, { cwd: KIT, stdio: 'inherit' })
-const dist = path.join(KIT, 'dist')
-if (force || !fs.existsSync(path.join(KIT, 'node_modules'))) run('npm ci --no-audit --no-fund')
-if (force || !fs.existsSync(path.join(dist, 'styles.css')) || newest(path.join(KIT, 'src')) > newest(dist)) run('npm run build')
-else console.log('geo-toolkit: dist is current')
+for (const [name, entry] of [['geo-toolkit', 'styles.css'], ['graph-kit', 'react/SweepPlot.js']]) {
+  const dir = path.join(packages, name)
+  if (!fs.existsSync(path.join(dir, 'package.json'))) {
+    console.error(`${name} submodule is missing. From the repository root run git submodule update --init gallery/packages/${name}`)
+    process.exit(1)
+  }
+  const run = cmd => execSync(cmd, { cwd: dir, stdio: 'inherit' })
+  const dist = path.join(dir, 'dist')
+  const lock = fs.statSync(path.join(dir, 'package-lock.json')).mtimeMs
+  const installed = path.join(dir, 'node_modules/.package-lock.json')
+  const install = force || !fs.existsSync(installed) || lock > fs.statSync(installed).mtimeMs
+  if (install) run('npm ci --no-audit --no-fund')
+  const changed = Math.max(newest(path.join(dir, 'src')), lock,
+    ...['package.json', 'tsconfig.json'].map(file => fs.statSync(path.join(dir, file)).mtimeMs))
+  if (install || !fs.existsSync(path.join(dist, entry)) || changed > newest(dist)) run('npm run build')
+  else console.log(`${name}: dist is current`)
+}
