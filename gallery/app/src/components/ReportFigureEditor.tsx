@@ -17,7 +17,9 @@ export default function ReportFigureEditor({spec, rows, color, close}: {
     <header><strong>Edit report figure</strong><button type="button" className="btn" onClick={close}>Close</button></header>
     {copy.chart ? <>
       <p>Report copy of the selected data. Download Chart JSON to reopen edits. The gallery keeps its original controls, fits and overlays.</p>
-      <ChartEditor initial={copy.chart} fileName="gallery-figure"/>
+      <ChartEditor initial={copy.chart} fileName="gallery-figure"
+        writePdf={async pages => (await import('@/lib/export')).renderPdfPages(pages.map(({svg})=>({title:'',svg})))}
+      />
     </> : <p role="alert">{copy.error} Narrow the selection or use the original figure export.</p>}
   </Dialog>
 }
