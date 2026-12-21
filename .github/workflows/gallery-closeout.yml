@@ -148,6 +148,7 @@ jobs:
           CHROMIUM_PATH=$(node --input-type=module -e "import { chromium } from 'playwright'; process.stdout.write(chromium.executablePath())")
           export CHROMIUM_PATH
           npx playwright test tests/closeout.spec.ts
+          node scripts/check-report-figures.mjs
       - name: Record scope
         if: always()
         env:
