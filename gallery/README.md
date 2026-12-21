@@ -272,10 +272,14 @@ npm run test:parity -- dist /tmp/gallery-after.json /tmp/gallery-before.json
 npm run test:dashboard
 ```
 
+To recheck the saved observations without opening a browser, run
+`npm run test:parity -- --compare /tmp/gallery-after.json /tmp/gallery-before.json`.
+
 The parity check visits the catalogue's routes with explanations enabled,
 then selects additional sites, topics, archived results, York regression and
-a dashboard tile. It also exercises the two calibration fallback cards with
-isolated browser responses. It checks every indexed id or title, records each
+a dashboard tile. It exercises empty and unavailable states using isolated browser
+responses and a same-field scatter selection. It ignores the elapsed time of
+the VIBES solver while retaining its results. It checks every indexed id or title, records each
 mounted panel's plotted geometry, text and control counts, and fails on
 differences, unmatched entries or unexpected page errors. It complements
 Playwright's interaction tests. A matching SVG fingerprint cannot verify
