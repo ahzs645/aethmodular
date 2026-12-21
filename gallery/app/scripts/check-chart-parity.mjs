@@ -61,6 +61,9 @@ try {
     if (url.includes('tab=calibration') && !url.includes('fixture=missing')) {
       await page.locator('[data-chart-key^="spec-curve"] .frame-chart svg').first().waitFor({ state: 'attached', timeout: 60000 })
     }
+    if (url.includes('xp=vibes-tool')) {
+      await page.locator('#xt-tool').getByText(/in the solver/).first().waitFor({ state: 'attached', timeout: 60000 })
+    }
     await page.evaluate(() => document.fonts.ready.then(() => {}))
     // Some studies fetch follow-up tables after the first page render. Let the
     // panel list, plotted marks and text settle before fingerprinting the DOM.
@@ -83,9 +86,14 @@ try {
         const counts = {}
         for (const m of marks) counts[m.localName] = (counts[m.localName] || 0) + 1
         const geometry = marks.map(m => [m.localName, ...m.getAttributeNames().filter(k => /^(d|cx|cy|r|x|y|x1|x2|y1|y2|width|height|points|transform|fill|stroke|opacity)$/.test(k)).map(k => m.getAttribute(k).replace(/url\(#.*?\)/g, 'url(#)'))])
+        // WebAssembly runtime varies per execution. Keep the certification,
+        // numerical result and all other text in this plot's comparison.
+        const labels = el.id === 'xt-tool'
+          ? plot.textContent.replace(/\d+(?:\.\d+)? (?:ms|s) in the solver/, '<elapsed> in the solver')
+          : plot.textContent
         return { id: el.id, key: el.dataset.chartKey, title: el.dataset.chartTitle, counts,
           controls: el.querySelectorAll('input,select,button,[role="combobox"]').length,
-          labels: await digest(plot.textContent), marks: await digest(JSON.stringify(geometry)) }
+          labels: await digest(labels), marks: await digest(JSON.stringify(geometry)) }
       }))
     })
     if (errors.size || !panels.length) process.exitCode = 1
