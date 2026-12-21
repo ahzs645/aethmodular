@@ -10,7 +10,7 @@ test('selected observations keep their units, groups and null gaps without chang
   assert.equal(chart.series[1].color,'#112233')
   chart.series[0].points[0][1] = 8
   assert.equal(rows[0].b,1)
-  assert.equal(canEditFigure({...spec,kind:'sweep',aggregate:{stat:'median'}}),false)
+  assert.equal(canEditFigure({...spec,kind:'sweep',aggregate:{stat:'median'}}),true)
 })
 test('ordered bars convert fractions once and retain the reference', () => {
   const chart=reportFigure({title:'Sites',kind:'bars',label:'site',value:'v',format:'pct',sort:'desc',reference:.5},
@@ -18,4 +18,19 @@ test('ordered bars convert fractions once and retain the reference', () => {
   assert.deepEqual(chart.options.categories,['B','A'])
   assert.deepEqual(chart.series[0].points,[[0,75],[1,0]])
   assert.equal(chart.options.annotations[0].value,50)
+})
+
+test('advanced scientific copies keep bins, weights, limits and missing cells', () => {
+  const rows = [{a:1,b:3,lo:2,hi:4,n:3},{a:2,b:5,lo:4,hi:7,n:1}]
+  const copy = x => reportFigure({title:'Lab',value:'b',xLabel:'Measured',...x},rows,colour)
+  const trace = x => copy(x).panels[0].series[0]
+  assert.deepEqual(copy({kind:'heatmap',row:'a',column:'b'}).cells,[[3,null],[null,5]])
+  assert.equal(trace({kind:'ecdf',count:'n'}).points[1].y,.75)
+  assert.ok(trace({kind:'histogram',bins:8}).points.length>1)
+  assert.deepEqual(trace({kind:'spectrum',wn:'a',y:'b',window:[2,3]}).points.map(p=>p.x),[2])
+  assert.equal(trace({kind:'sweep',x:'a',y:'b',aggregate:{stat:'median'}}).points[1].y,5)
+  const intervals = trace({kind:'intervals',row:'a',panels:[{label:'Test',value:'b',lo:'lo',hi:'hi'}]})
+  assert.deepEqual(intervals.points[1].range,[4,7])
+  assert.equal(intervals.marksOnly,true)
+  for(const kind of ['custom','table']) assert.equal(canEditFigure({kind}),false)
 })
