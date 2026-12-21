@@ -70,7 +70,7 @@ export function useModels(ceil: Ceil, drain: Drain | null) {
 export type Models = ReturnType<typeof useModels>
 
 export function ModelOptions({ m }: { m: Models }) {
-  return <SidebarControls title="Correction" tabNote={m.model.short}>
+  return <SidebarControls title="Correction" tabNote={m.model.short} charts={['wp-applied', 'wp-sites', 'wp-factors', 'wp-mesh', 'wp-grid', 'wp-curves']}>
     <div role="group" aria-label="Correction" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
       <Select label="" value={m.key} options={m.models.map((x) => x.key)} onChange={(v) => m.setKey(v as ModelKey)} optionLabel={(k) => m.models.find((x) => x.key === k)?.label ?? k}
         title="The correction the Addis crossplot, the site strip and the factor curve draw. A screen is White et al. (2025): a share of the area over the holes holds a deposit α times as thick as the rest." />

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react'
+import { useSingleView } from './singleView'
 import { createPortal } from 'react-dom'
 
 /**
@@ -82,7 +83,29 @@ export function PlotControls({ children }: { children: ReactNode }) {
  * Similarity target) keeps it in view while the sidebar is closed, which matters in the single-chart view,
  * where the charts' own options sit on the right and the page's on the left
  */
-export function SidebarControls({ title, tab = 'Page', tabNote, children }: { title?: string; tab?: string; tabNote?: string; children: ReactNode }) {
+interface SidebarProps {
+  title?: string
+  tab?: string
+  tabNote?: string
+  /** Only these charts consume the group. In the full page view the setting remains shared. */
+  charts?: readonly string[]
+  children: ReactNode
+}
+
+/** Match the stable frame key, including alternate estimator renders of the same chart. */
+export function useForCharts(...keys: string[]) {
+  const { active, on } = useSingleView()
+  const key = on ? active?.dataset.chartKey : null
+  return !key || !keys.length || keys.includes(key)
+}
+
+export function SidebarControls({ charts, ...props }: SidebarProps) {
+  const applies = useForCharts(...(charts ?? []))
+  return applies ? <RegisteredControls {...props} /> : null
+}
+
+// Unregister the group itself so a chart with no settings has no empty Page tab.
+function RegisteredControls({ title, tab = 'Page', tabNote, children }: SidebarProps) {
   const { tabNode, setNote, setRegs } = useContext(Ctx)
   const id = useId()
   useEffect(() => {

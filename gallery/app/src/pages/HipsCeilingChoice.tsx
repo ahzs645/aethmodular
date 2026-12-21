@@ -78,7 +78,7 @@ function ApplyGrouping({ choice, ceil }: { choice: Choice; ceil: Ceil }) {
 /** the grouping controls, once in Page options (they drive the three charts) */
 export function GroupingOptions({ choice, ceil }: { choice: Choice; ceil: Ceil }) {
   const { live, error } = choice
-  return <SidebarControls title="IMPROVE grouping">
+  return <SidebarControls title="IMPROVE grouping" charts={['hc-ceiling', 'hc-sweep', 'hc-leverage']}>
     <div role="group" aria-label="IMPROVE grouping" className="hips-settings">
       <Select label="Group by" value={choice.basis} options={[...BASES]} onChange={v => choice.setBasis(v as GroupBasis)} optionLabel={b => BASIS_LABEL[b as GroupBasis]}
         title="Published: the previous sample's TOR EC loading at the same site. The filter's own loading or own τ are the groupings that select on TOR's or HIPS's own error." />
@@ -171,7 +171,6 @@ export function CeilingDecided({ data, ceil, choice }: { data: Linearise; ceil: 
           { label: 'Groups in the fit', value: String(live.groups.length), sub: live.dropped ? `${live.dropped} under ${choice.minN} filters left out (${live.droppedFilters.toLocaleString()} filters)` : 'none left out' },
           { label: `× on the median Addis filter (τ ${fmt(addisTau, 2)})`, value: fit ? fmt(correction(addisTau, fit.tauInf), 2) : '—', sub: `published ×${fmt(correction(addisTau, published.tau_inf), 2)}` },
         ]} />
-        <ApplyGrouping choice={choice} ceil={ceil} />
         {ceil.key === 'custom' && <p className="chart-note">Active page ceiling τ∞ {fmt(ceil.ceiling, 2)}. Change it in Page options.</p>}
         <Note explain>Why the published grouping is by the <em>previous</em> sample's loading: grouping by a filter's own TOR EC sorts
           filters partly by TOR's measurement error, which makes the curve look more bent than it is (τ∞ 1.1 to 1.9 under equal-count or

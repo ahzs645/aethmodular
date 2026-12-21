@@ -11,7 +11,7 @@ import { BankPicker, BaselinePicker, SeasonPicker } from '@/components/Pickers'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useSearchParam } from '@/lib/url'
 import { PageChoiceControls, PageChoices, usePageChoice } from '@/lib/pageChoices'
-import { SidebarControls } from '@/lib/pageSidebar'
+import { SidebarControls, useForCharts } from '@/lib/pageSidebar'
 import { useEscapeUnpin, useHighlightActions, type FilterRecord } from '@/lib/highlight'
 import { ScatterPlot, type ScatterPoint } from '@/components/ScatterPlot'
 import { BANK_COLOR, BASELINE_COLOR, INK, OCT1_HATCH, SPECTRAL_REGION, themed } from '@/lib/theme'
@@ -139,8 +139,13 @@ function SatoshiView({ data }: { data: SatoshiData }) {
 
 /** The page's filters (baseline, season, similarity region), in the gallery's shared sidebar (lib/pageSidebar). */
 function SimilarityRegionSidebar() {
-  return <SidebarControls title="For every chart on this page">
-    <PageChoiceControls />
+  const models = ['satoshi-spectra', 'satoshi-vip', 'satoshi-ladder', 'satoshi-envelope']
+  const baseline = useForCharts(...models)
+  const season = useForCharts(...models, 'satoshi-overlap', 'satoshi-groups')
+  const mask = useForCharts(...models, 'satoshi-overlap', 'satoshi-swap')
+  if (!baseline && !season && !mask) return null
+  return <SidebarControls title="Similarity analysis">
+    <PageChoiceControls visible={{ baseline, season, mask }} />
   </SidebarControls>
 }
 
@@ -152,7 +157,7 @@ function MaskPicker({ mask, onMask }: { mask: Mask; onMask: (mask: Mask) => void
   return <span style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
     {/* two choices, but each a long region definition: a dropdown (the gallery's rule for long labels) */}
     <Select label="Similarity region" value={mask} options={[...MASKS]} optionLabel={(key) => MASK_SHORT[key as (typeof MASKS)[number]]} onChange={(v) => onMask(v as (typeof MASKS)[number])} />
-    <p className="chart-note">{MASK_DESCRIPTION[mask]}</p>
+    <ExplainOnly><p className="chart-note">{MASK_DESCRIPTION[mask]}</p></ExplainOnly>
     <ExplainOnly><p className="chart-note">This region chooses the analogs on the charts. The spline baseline only covers 4000–1425 cm⁻¹, so its analogs are identical under both regions; only the VIBES analogs change. Every PLS model is still fitted on each baseline's full predictor grid.</p></ExplainOnly>
   </span>
 }

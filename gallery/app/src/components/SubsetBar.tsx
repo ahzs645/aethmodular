@@ -1,5 +1,5 @@
 import { copyText } from '@/lib/views'
-import { PlotTabSlot, SamplesTabSlot, usePageSidebarNote, usePageTab } from '@/lib/pageSidebar'
+import { PlotTabSlot, SamplesTabSlot, useForCharts, usePageSidebarNote, usePageTab } from '@/lib/pageSidebar'
 import { RegressionControls } from '@/lib/regressionPrefs'
 import { chemText, trim } from '@/lib/format'
 import { CONVENTION_LABEL, seasonOnly } from '@/lib/seasons'
@@ -11,7 +11,7 @@ import { DateBrush, type DateRange } from '@/components/DateBrush'
 import { FieldSelect, prettyUnit } from '@/components/FieldSelect'
 import { Segmented, SwapButton, Toggle } from '@/components/ChartFrame'
 import type { SsrHide } from '@/lib/ssrFilters'
-import { AXES_MODES, BASIC_PANEL_AXES, PANEL_AXES, collapsePanelAxes, sameUnits, type AxesOpts } from '@/lib/axes'
+import { AXES_MODES, sameUnits, type AxesOpts } from '@/lib/axes'
 import { fmt } from '@/lib/stats'
 import { usePrefs } from '@/lib/prefs'
 import { useHighlightActions } from '@/lib/highlight'
@@ -262,6 +262,9 @@ export function SubsetBar({
   // a page with a one-site mode offers it here while several sites are picked (lib/siteFocus)
   const focusOffered = useSiteFocusOffered()
   const focused = useFocusedSite()
+  const pair = useForCharts('scatter', 'hexbin', 'connected', 'split-fit', 'coverage') && caps.fields === 'pair'
+  const pairAxes = useForCharts('scatter', 'hexbin', 'connected')
+  const fitOptions = useForCharts('scatter', 'hexbin', 'split-fit', 'correlogram')
   // the Plot tab only where the open tab draws fits or picks fields
   const hasPlot = !!caps.fits || caps.fields !== 'none'
   // the page tab where the open page has controls of its own (lib/pageSidebar SidebarControls) or the one-site analysis
@@ -272,7 +275,7 @@ export function SubsetBar({
   const hl = useHighlightActions()
   const edits = useFilterEdits()
   // the review panel shows the fields the open tab is drawing
-  const reviewFields = caps.fields === 'pair' ? [s.xField, s.yField] : caps.fields === 'single' ? [s.field] : []
+  const reviewFields = pair ? [s.xField, s.yField] : caps.fields === 'single' ? [s.field] : []
   // both kinds of exclusion in one place: the sidebar's "excluded" row, and the same lists in a dialog
   const [exclusionsOpen, setExclusionsOpen] = useState(false)
   // the site whose seasons are open in the editor (its ✎)
@@ -356,23 +359,21 @@ export function SubsetBar({
 
   // the Plot tab: how the filters in view are drawn
   // x and y in different units: the crossplots drop the 1:1 line and float each axis (lib/axes axesForUnits)
-  // Per site only differs from Shared with several sites in view
-  const multiSite = s.siteItems.filter((it) => it.selected).length > 1
   const unitsDiffer = caps.fields === 'pair' && !sameUnits(meta.field_units?.[s.xField], meta.field_units?.[s.yField])
   const plotOptions = (
     <>
       {/* only where fits are drawn; each chart offers the fit grouping that fits its layout */}
-      {caps.fits && <RegressionControls grouping={false} />}
+      {caps.fits && (caps.fields !== 'pair' || fitOptions) && <RegressionControls grouping={false} />}
 
-      {caps.fields === 'pair' && (
+      {pair && (
         <>
           <Row label="axes">
             <FieldSelect label="x" value={s.xField} meta={meta} onChange={a.onXField} />
             <SwapButton onClick={() => a.onXField(s.yField)} />
             <FieldSelect label="y" value={s.yField} meta={meta} onChange={a.onYField} />
-            {explain && <span className="row-note">shared by every chart on this tab</span>}
+            {explain && <span className="row-note">shared by the plots that compare these two measurements</span>}
           </Row>
-          <Row label="crossplot axes">
+          {pairAxes && <Row label="crossplot axes">
             <Toggle
               label="1:1 line"
               checked={s.axes.identity}
@@ -387,14 +388,8 @@ export function SubsetBar({
               title="Data: 0 always visible, negatives kept · From 0,0: both axes start at zero (default) · Show intercept: keep all points and mark fitted intercepts with compact margins"
             />
             <Toggle label="Log axes" checked={s.axes.log} onChange={(v) => a.onAxes({ ...s.axes, log: v })} />
-            {/* always offered: one site still draws several panels (per season, split-fit's ≤ / >, before / after). With one
-                site Per site amounts to Shared, so it offers Shared / Own and shows the setting as what it amounts to. */}
-            <Segmented label="Panel axes" value={(multiSite ? s.axes.panels ?? 'Shared' : collapsePanelAxes(s.axes.panels ?? 'Shared', 'season')) as any}
-              options={(multiSite ? PANEL_AXES : BASIC_PANEL_AXES) as any}
-              onChange={(v: string) => a.onAxes({ ...s.axes, panels: v as AxesOpts['panels'] })}
-              title="Several panels: Shared gives every panel the same range, so slopes and levels compare by eye · Per site (per-season layout): the seasons of one site share a range · Own zooms each panel to its own data. With the 1:1 line on, each panel stays square with equal x and y spans." />
             {explain && <span className="row-note">applies to the scatterplot, hexbin and connected scatter together</span>}
-          </Row>
+          </Row>}
         </>
       )}
       {caps.fields === 'single' && (

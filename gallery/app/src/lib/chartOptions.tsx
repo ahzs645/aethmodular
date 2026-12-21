@@ -50,7 +50,9 @@ export function useChartOptions(chartId: string, defs: readonly OptionDef[], fac
   const setter = (i: number) => (v: OptionValue) => { stored[i][1](v); (defs[i].onChange as ((v: OptionValue) => void) | undefined)?.(v) }
 
   // null when nothing is drawn (every option hidden or fixed), so the frame keeps no empty controls row
-  const controls = () => { const drawn = items.map((it) => {
+  // Scope the controls without resetting the stored values for the other charts.
+  const controls = (visible?: Record<string, boolean>) => { const drawn = items.map((it) => {
+    if (visible?.[it.def.key] === false) return null
     const d = it.def, i = defs.indexOf(d), set = setter(i)
     // an axis option is drawn by its axis title (axisChoices), not in the row
     if (d.axis && it.kind === 'choice') return null
@@ -138,7 +140,7 @@ export function testSetOption({ targets, names, offer, ...rest }: {
   offer?: (target: string, ctx: OptionContext) => boolean
 } & Override): OptionDef {
   return {
-    key: 'target', label: 'Test set', style: 'select', default: 'addis', ...rest,
+    key: 'target', label: 'Evaluation site', style: 'select', default: 'addis', ...rest,
     choices: targets.map((t) => ({ value: t, label: names?.[t]?.label ?? t, when: offer && ((c: OptionContext) => offer(t, c)) })),
   }
 }

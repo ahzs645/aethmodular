@@ -624,14 +624,6 @@
       "caveats": [],
       "charts": [
         {
-          "tab": "protocol",
-          "page": "fixes",
-          "label": "February calendar sensitivity",
-          "primaryExports": [
-            "experimental/fixes.json"
-          ]
-        },
-        {
           "tab": "meeting",
           "page": "seasonal-carbon-20261211",
           "label": "Seasonal carbon, weather and historical PMF"

@@ -118,7 +118,6 @@ const chartGroups = [
   [['experiments_20261022'], 'protocol', 'analogs', 'Loading-matched analogs'],
   [['experiments_20261022'], 'protocol', 'selector', 'Error-predicting selector'],
   [['experiments_20261022'], 'protocol', 'forward', 'Earlier → later years'],
-  [['addis_feb_season_sensitivity_20261028'], 'protocol', 'fixes', 'February calendar sensitivity'],
   [['addis_reference_closure_20261110'], 'meeting', 'hips-linearise', 'Linearising HIPS at Addis'],
   [['addis_reference_closure_20261110'], 'meeting', 'hips-parts', 'HIPS on dark filters, part by part'],
   [['addis_reference_closure_20261110'], 'meeting', 'hips-story', 'Linearising HIPS across SPARTAN'],
@@ -134,7 +133,7 @@ const chartGroups = [
   [['meeting_followup_20260917'], 'meeting', 'followup', '17 September follow-up'],
 ]
 for (const [ids, tab, page, label] of chartGroups) for (const id of ids) addChart(records.get(id), tab, page, label)
-const experimentalFiles = { attribution: 'attribution', analogs: 'analogs', selector: 'selector', forward: 'forward', fixes: 'fixes', season: 'season_composition', 'vibes-newton': 'vibes_newton', continuum: 'continuum_baseline', tor: 'tor' }
+const experimentalFiles = { attribution: 'attribution', analogs: 'analogs', selector: 'selector', forward: 'forward', season: 'season_composition', 'vibes-newton': 'vibes_newton', continuum: 'continuum_baseline', tor: 'tor' }
 // Describe primary exports, not the indexer's local data snapshot. The reader's
 // shared data loader checks these on the active host when a record is selected.
 for (const r of records.values()) for (const chart of r.charts) {

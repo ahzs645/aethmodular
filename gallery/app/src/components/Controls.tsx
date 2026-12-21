@@ -68,7 +68,7 @@ export function Segmented<T extends string>({
   return (
     <span className="control" title={title}>
       {label}
-      <span className={`seg${long ? ' long' : ''}`} role="radiogroup">
+      <span className={`seg${long ? ' long' : ''}`} role="radiogroup" aria-label={label || title}>
         {options.map((o) => (
           <button key={o} type="button" role="radio" aria-checked={o === value} className={o === value ? 'active' : ''} title={optionTitle?.(o)} onClick={() => onChange(o)}>
             {text(o)}

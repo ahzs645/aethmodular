@@ -141,7 +141,7 @@ export function HipsStoryPage() {
   return (
     <PageToc>
       <CeilingOptions ceil={ceil} />
-      <SidebarControls title="How it is applied"><div role="group" aria-label="How the linearisation is applied" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>{rule.control}{focus.control}</div></SidebarControls>
+      <SidebarControls title="How it is applied" charts={['hn-curve', 'hn-strips', 'hn-readings', 'hn-response', 'hn-levels', 'hn-check', 'hn-rules']}><div role="group" aria-label="How the linearisation is applied" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>{rule.control}{focus.control}</div></SidebarControls>
 
       <Part>1. The effect: on IMPROVE, HIPS falls behind thermal EC as the filter darkens</Part>
       <Bend data={data} ceil={ceil} />

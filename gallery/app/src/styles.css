@@ -494,6 +494,10 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--ink
 .page-sidebar-title { font: 600 calc(12px * var(--text-scale)) var(--font); color: var(--ink-text); text-transform: uppercase; letter-spacing: 0.4px; }
 .page-sidebar-controls { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
 .page-sidebar-controls > *, .page-sidebar-controls .control { max-width: 100%; }
+.page-sidebar-controls .control { min-width: 0; flex-wrap: wrap; }
+.page-sidebar-controls .combobox-control { min-width: 0; flex-wrap: wrap; }
+.page-sidebar-controls .combobox { min-width: 0; flex: 1 1 175px; }
+.page-sidebar-controls .combobox-trigger { width: 100%; max-width: 100%; min-height: 34px; }
 .page-sidebar-controls select { max-width: 100%; }
 .page-sidebar-controls .chart-note { margin: 0; }
 .page-sidebar-slot > .page-sidebar-section:first-child { padding-top: 0; border-top: 0; }

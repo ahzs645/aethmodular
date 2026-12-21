@@ -27,7 +27,7 @@ export function PythonPmf({ rows, meta }: SectionPageProps) {
   const p = data.heldout_pooled
   const primary = data.cases.find((x) => x.key === 'etad246_huber')!
   return <>
-    <SidebarControls title="PMF case"><CasePick data={data} value={c} onChange={setCase} /></SidebarControls>
+    <SidebarControls title="PMF case" charts={['ppmf-profiles', 'ppmf-contributions', 'ppmf-residuals', 'ppmf-archived', 'ppmf-measurements']}><CasePick data={data} value={c} onChange={setCase} /></SidebarControls>
     <PageIntro id="ppmf-intro" title="Python PMF (Oct 2026) — an independent PMF of the Addis and Bishoftu spectra" data={data}
       notebooks={`the python_pmf package (30 Oct 2026): ${REPORT}, its saved results under results/ and analysis/`}>
       <p>An independent Python implementation of uncertainty-weighted PMF (ordinary and Huber robust losses, nonnegative G and H, signed X), run on

@@ -1,3 +1,4 @@
+import { SidebarControls } from '@/lib/pageSidebar'
 import { useMemo } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Note } from '@/components/ChartFrame'
@@ -60,8 +61,11 @@ export function PeriodCharts({ data, ceil }: { data: Linearise; ceil: Ceil }) {
   const [season, setSeason] = useSeason()
   if (!p) return <ChartFrame id="wp-groups" title="The IMPROVE groups by period" provenance={PROV}><LoadState what="the groups by period" error={error} command={COMMAND} /></ChartFrame>
   return <>
-    <GroupsByPeriod p={p} season={season} setSeason={setSeason} />
-    <GroupYears p={p} season={season} setSeason={setSeason} />
+    <SidebarControls title="IMPROVE groups by period" charts={['wp-groups', 'wp-years']}>
+      <SeasonPick value={season} onChange={setSeason} />
+    </SidebarControls>
+    <GroupsByPeriod p={p} season={season} />
+    <GroupYears p={p} season={season} />
     <BendOverTime p={p} ceil={ceil} />
     <OtherGroupings p={p} ceil={ceil} />
     <SeasonAtAddis p={p} data={data} ceil={ceil} />
@@ -69,10 +73,10 @@ export function PeriodCharts({ data, ceil }: { data: Linearise; ceil: Ceil }) {
 }
 
 const SeasonPick = ({ value, onChange }: { value: Season; onChange: (s: Season) => void }) =>
-  <Segmented label="Months" value={value} options={SEASONS} onChange={onChange} optionLabel={(s) => SEASON_LABEL[s]} title="The months the groups are made from; the year map below follows" />
+  <Segmented label="Months" value={value} options={SEASONS} onChange={onChange} optionLabel={(s) => SEASON_LABEL[s]} title="Months included in both the grouped curves and the year map" />
 
 // ------------------------------------------------------------------ 1. the groups themselves
-function GroupsByPeriod({ p, season, setSeason }: { p: Periods; season: Season; setSeason: (s: Season) => void }) {
+function GroupsByPeriod({ p, season }: { p: Periods; season: Season }) {
   const cells = p.cells.filter((c) => c.season === season)
   const counts = useMemo<ScatterPoint[]>(() => cells.flatMap((c) => c.groups.map((g) => ({
     key: `${c.era}/${g.g}`, x: g.g + (c.era === 'old' ? 0.33 : 0.67), y: g.n, color: ERA_COLOR[c.era], r: 4, opacity: 0.95,
@@ -98,7 +102,7 @@ function GroupsByPeriod({ p, season, setSeason }: { p: Periods; season: Season; 
   return (
     <ChartFrame id="wp-groups" title="How the groups are made, and what each period puts in them — the two periods agree in November to June and part in July to October"
       subtitle={`Every filter goes into one of ${p.edges.length - 1} groups by the TOR EC on the previous filter at its site (left: edges in µg, the same for every period), so a filter's own TOR error cannot choose its group. Each group then gives one dot (right): the median TOR EC and the median HIPS optical depth of the filters in it. The curve goes through the dots; dashed is the straight line it starts on, so the gap between them is the bend.`}
-      controls={<SeasonPick value={season} onChange={setSeason} />} provenance={PROV}>
+      provenance={PROV}>
       <div className="plot-pair">
         <div style={PLOT}><ScatterPlot title="Filters in each group" points={counts} xLabel="Previous filter's TOR EC (µg): the group's edges" yLabel="Filters (log scale)" yScale="log" xDomain={[0, p.edges.length - 1]} yDomain={[100, 60000]} nice={false}
           xTicks={17} xFormat={(v: number) => (v % 2 === 0 && v < p.edges.length - 1 ? String(p.edges[v]) : '')} yFormat={(v: number) => ([100, 1000, 10000].includes(v) ? v.toLocaleString() : '')} maxSide={HALF} outside="pin" note={false} under={stems} /></div>
@@ -117,7 +121,7 @@ function GroupsByPeriod({ p, season, setSeason }: { p: Periods; season: Season; 
 }
 
 // ------------------------------------------------------------------ 2. every group, every year
-function GroupYears({ p, season, setSeason }: { p: Periods; season: Season; setSeason: (s: Season) => void }) {
+function GroupYears({ p, season }: { p: Periods; season: Season }) {
   const colours = useColourScheme('wp-years', 'sequential')
   const rows = p.years.filter((y) => y.season === season)
   const nG = p.edges.length - 1
@@ -128,7 +132,7 @@ function GroupYears({ p, season, setSeason }: { p: Periods; season: Season; setS
   return (
     <ChartFrame id="wp-years" title={`Every group in every year, with no fit — the darkest groups of July to October fall furthest, down to ${low ? fmt(low.v, 1) : '—'} m²/g in ${low?.year ?? '—'}`}
       subtitle={`Rows group filters by the previous filter’s TOR EC. Colour shows HIPS absorption per TOR EC in each group (median τ × 100 × ${p.area_cm2} ÷ median µg). If HIPS were proportional to EC, each column would be one colour from bottom to top; darker groups (top) reading lower is the bend. A column changing colour as a whole is a change of level that year, in HIPS or in TOR, not a bend. Groups under ${p.year_min_n} filters are empty.`}
-      controls={<SeasonPick value={season} onChange={setSeason} />} provenance={PROV}>
+      provenance={PROV}>
       <HeatMatrix ariaLabel="HIPS absorption per TOR EC by year and previous filter loading"
         rows={d3.range(nG).reverse().map(g => ({ key: String(g), label: edgeText(p.edges, g), mono: true }))}
         columns={rows.map(r => String(r.year))} rowHeader="TOR EC (µg)" colHeader="Year"

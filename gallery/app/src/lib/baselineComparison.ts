@@ -14,7 +14,7 @@ export interface BaselineSpectrum {
 }
 export interface HistoricalMask {
   mask: string; co2_low: number | null; co2_high: number | null; upper: number | null
-  n_channels: number; changed_vs_full: number; changed_vs_no_co2: number
+  n_channels: number; shared_with_full?: number; changed_vs_full: number; changed_vs_no_co2: number
 }
 /** Historical selection boundaries, reused only to control spectral display. */
 export function retainedWavenumber(wn: number, mask: HistoricalMask) {

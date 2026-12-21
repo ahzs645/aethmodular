@@ -15,7 +15,7 @@ import type { ControlsSide, StatsPlace } from '@/lib/chartDisplay'
 import { useExportRender } from '@/lib/exportRender'
 import { FrameSlotProvider, useFrameSlot } from '@/lib/frameControls'
 import { EmbedDrawnContext, useEmbedDraw } from '@/lib/embedChart'
-import { copyText, currentView, viewUrl } from '@/lib/views'
+import { copyText, currentView, isEmbedChart, viewUrl } from '@/lib/views'
 import { HOVER_CARD_ATTR, HoverCardContext } from '@/lib/highlight'
 
 // the option controls live in Controls.tsx; re-exported so the many imports from ChartFrame keep working
@@ -65,6 +65,7 @@ export function ChartFrame({
   source,
   about,
   evidence,
+  studyDetails,
   statsPlace,
   equations,
   controlsSide,
@@ -92,6 +93,8 @@ export function ChartFrame({
   about?: ReactNode
   /** Essential reference, population and evidence status; always visible and retained in exports. */
   evidence?: ReactNode
+  /** Source and method details for reading guides, exported figures and review decks. */
+  studyDetails?: ReactNode
   /** where this chart's fit statistics go in the single-chart view unless the viewer set it for this chart; else the shared setting */
   statsPlace?: StatsPlace
   /** where this chart's options sit unless the viewer set it for this chart; else the shared setting. A tile and the single-chart view keep their own placement */
@@ -175,20 +178,25 @@ export function ChartFrame({
   const tileNotes = compact && !tileExporting ? noteBox : null
   const tileStats = !compact || tileExporting ? null : fitMode === 'corner' ? statsBox : fitMode === 'beside' ? sideBox : null
   const [guideSlot, setGuideSlot] = useState<HTMLDivElement | null>(null)
-  const guide = howToRead && <ChartGuide needsCaption={!(rest || subtitle || tip || about || (info && provenance))} name={short} setSlot={setGuideSlot}>
+  const guide = howToRead && <ChartGuide needsCaption={!(rest || subtitle || tip || about || studyDetails || (info && provenance))} name={short} setSlot={setGuideSlot}>
     {rest && <p>{rest}</p>}
     {subtitle && <p>{subtitle}</p>}
+    {studyDetails && <p>{studyDetails}</p>}
     {tip && <div className="guide-detail">{tip}</div>}
     {about && <div className="guide-detail">{about}</div>}
     {info && provenance && <p className="provenance">{provenance}</p>}
   </ChartGuide>
+  const references = <>
+    {evidence && <p className="chart-evidence" data-export="text">{evidence}</p>}
+    {studyDetails && <p className="chart-evidence" data-export="text" hidden={!info && !tileExporting && !isEmbedChart()}>{studyDetails}</p>}
+  </>
   const plot = <GuideSlot.Provider value={guideSlot}>{children}</GuideSlot.Provider>
   if (compact) return (<HoverCardContext.Provider value={card}><FrameSlotProvider value={hoist.value}>
     <section className="panel compact" ref={ref} id={anchor} {...cardAttrs} {...displayAttrs}>
       <TileMenu name={short} extras={extras!} guide={guide}
         tip={tip} onNoteBox={setNoteBox} onStatsBox={setStatsBox} controls={side === 'top' ? allControls : null} export={exportable ? <ExportButton panelRef={ref} title={short} /> : null} onCopyRef={copyRef} copied={refCopied} />
       {info && hasInfo && <div className="compact-explanation"><strong>{short}</strong>{about}{subtitle && <p className="subtitle">{subtitle}</p>}{provenance && <p className="provenance">{provenance}</p>}</div>}
-      {evidence && <p className="chart-evidence" data-export="text">{evidence}</p>}
+      {references}
       <div className={`frame-body controls-${side}`}>
         {side !== 'top' && allControls && <div className="frame-controls">{allControls}</div>}
         {/* the same elements in every fit mode, so switching does not remount the chart; the column is empty unless beside */}
@@ -248,7 +256,7 @@ export function ChartFrame({
     {focused && <div className="focus-scrim" onClick={() => setFocused(false)} />}
     <section className={`panel${focused ? ' focused' : ''}`} ref={ref} id={anchor} {...(pageOnly ? {} : { 'data-frame': '', 'data-frame-title': short, 'data-frame-key': focusKey })} {...cardAttrs} {...displayAttrs}>{/* data-frame: a chart the single-chart view steps through (lib/singleView) */}
       {!headInColumn && head}
-      {evidence && <p className="chart-evidence" data-export="text">{evidence}</p>}
+      {references}
       {/* the fit statistics in single-chart view: at the head of an options column, else above the options row */}
       {inView && (!controls || side === 'top') && <SingleViewStats />}
       {/* the same elements whichever side the options are on: a different tree would remount the chart's

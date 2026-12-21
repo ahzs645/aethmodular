@@ -22,7 +22,7 @@ export const useStat = () => useSearchParam<Stat>('hl.stat', 'median_bc', STATS)
 /** the statistic, in Page options: one setting for every chart drawn on a site's median or mean BC */
 export function StatOptions() {
   const [stat, setStat] = useStat()
-  return <SidebarControls title="Site statistic">
+  return <SidebarControls title="Site statistic" charts={['hl-level', 'hl-decimals']}>
     <div role="group" aria-label="Site statistic"><Segmented value={stat} options={STATS} onChange={setStat} optionLabel={(o) => `${STAT_NAME[o]} BC`}
       title="The site statistic the level and decimals charts are drawn on. A mean leans on the darkest filters, where the ceiling matters most and the correction is least known, so it spreads further and loses more digits than a median." /></div>
   </SidebarControls>

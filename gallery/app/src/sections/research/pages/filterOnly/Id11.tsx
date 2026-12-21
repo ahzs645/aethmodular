@@ -33,7 +33,7 @@ function useId11(runs: SiteRun[], s: Settings, meta: MetaFile): [string, (v: str
 /** the site the two ID-11 charts are drawn for, in Page options: one setting for both */
 export function Id11SiteOptions({ runs, s, meta }: { runs: SiteRun[]; s: Settings; meta: MetaFile }) {
   const [site, setSite] = useId11(runs, s, meta)
-  return <SidebarControls title="ID-11 charts"><SitePick value={site} options={runs.map((r) => r.site)} onChange={setSite} /></SidebarControls>
+  return <SidebarControls title="ID-11 charts" charts={['fo-id11', 'fo-id11-support']}><SitePick value={site} options={runs.map((r) => r.site)} onChange={setSite} /></SidebarControls>
 }
 
 /** proportionality 06: OLS MAE and signed error on the common later ID-11 filters under both training choices */

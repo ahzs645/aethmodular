@@ -16,12 +16,10 @@ export interface Experiment { key: string; label: string; title: string
 
 export const EXPERIMENTS: Experiment[] = [
   { key: 'flag', area: 'protocol', label: '1–2 · What the flag sees', title: 'Ablation ladder, coverage curves and missed failures for the "impacted" flag' },
-  { key: 'plan', area: 'protocol', label: 'Test plan', title: 'The 22 Oct protocol review: every test, what it asks and where it stands' },
   { key: 'analogs', area: 'protocol', label: '3 · Loading-matched analogs', title: 'Calibration neighbours chosen by deposited mass as well as spectral shape' },
   { key: 'attribution', area: 'protocol', label: '4 · Attribution grid', title: 'Preprocessing × window × pool × k on the same filters, with interactions' },
   { key: 'selector', area: 'protocol', label: '5 · Error-predicting selector', title: 'Pick the model with the smallest predicted error, or abstain' },
   { key: 'forward', area: 'protocol', label: '6 · Earlier → later years', title: 'Train on 2020–22, test on 2023, against new-site and random splits' },
-  { key: 'fixes', area: 'protocol', label: 'Quick fixes', title: 'ETAD-0241/0248 identity and the February season calendar' },
   { key: 'lots', area: 'vibes', label: 'Lot-aware VIBES blanks', title: 'Filter lots in the VIBES blank background: held-out blanks by lot, added peaks, and the lot 241/241a fix (26 Oct)' },
   { key: 'season', area: 'protocol', label: 'Season or composition?', title: 'Addis FTIR EC by season against the TOR yardstick: how much the organic stand-in explains, and where in the spectrum the rest sits (3 Nov)' },
   { key: 'continuum', area: 'vibes', label: 'Continuum and the baseline', title: 'Existing-data closeout: baseline preservation, source-reference performance, seasonal structure and optical-response sensitivity' },
@@ -52,8 +50,20 @@ export function upgradeExperimentalLink() {
   const h = window.location.hash.replace(/^#/, '')
   if (!h) return
   const p = new URLSearchParams(h)
-  if (p.get('tab') !== 'experimental') return
   const xp = p.get('xp') ?? ''
+  // Bookmarks to retired protocol pages open the first remaining study.
+  if ((p.get('tab') === 'protocol' || p.get('tab') === 'experimental') && (xp === 'plan' || xp === 'fixes')) {
+    p.set('tab', 'protocol')
+    p.delete('xp')
+    const query = new URLSearchParams(window.location.search)
+    for (const key of ['chart', 'focus']) {
+      if (['xp-plan', 'xq-season', 'xq-etad'].includes(query.get(key) ?? '')) query.delete(key)
+    }
+    query.delete('xq-season.what')
+    window.history.replaceState(null, '', window.location.pathname + (query.size ? '?' + query : '') + '#' + p)
+    return
+  }
+  if (p.get('tab') !== 'experimental') return
   const moved = MOVED[xp]
   if (moved) { p.set('tab', moved.tab); p.set('aep', moved.aep); p.delete('xp') }
   else p.set('tab', areaOfExperiment(xp) ?? 'protocol')

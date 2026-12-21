@@ -228,7 +228,13 @@ export function ceilingBands(data: Linearise): { bands: Record<string, [number, 
 }
 
 export function CeilingOptions({ ceil, modified }: { ceil: Ceil; modified?: boolean }) {
-  return <SidebarControls title="Page correction" tabNote={`τ∞ ${fmt(ceil.ceiling, 2)}${modified ? ' · regrouped' : ''}`}>
+  return <SidebarControls title="Page correction" charts={[
+    'hl-bend', 'hl-derivation', 'hl-worked', 'hl-equations', 'hl-correction', 'hl-against-hips', 'hl-season', 'hl-reach', 'hl-decimals-filters',
+    'hc-ceiling', 'hc-addis-ceiling', 'hc-fabs', 'hc-cut', 'hw-site-curve', 'hw-recipe', 'hw-volume',
+    'hn-curve', 'hn-strips', 'hn-readings', 'hn-response', 'hn-levels', 'hn-check', 'hn-rules',
+    'wp-claims', 'wp-routes', 'wp-meet', 'wp-picture', 'wp-curves', 'wp-equations', 'wp-grid', 'wp-range',
+    'wp-time', 'wp-othergroups', 'wp-season-addis', 'wp-drain', 'wp-applied', 'wp-sites', 'wp-split', 'wp-factors',
+  ]} tabNote={`τ∞ ${fmt(ceil.ceiling, 2)}${modified ? ' · regrouped' : ''}`}>
     <div className="hips-settings" role="group" aria-label="Ceiling τ∞">{ceil.control}</div>
   </SidebarControls>
 }
@@ -836,7 +842,7 @@ export function useHipsSiteFilters(data: Linearise) {
   return { bySite, refById, sites, loaded: !!spartan }
 }
 
-export function AgainstHips({ data, ceil, cutDefault = '' }: { data: Linearise; ceil: Ceil; cutDefault?: string }) {
+export function AgainstHips({ data, ceil, cutDefault = '', siteInSidebar }: { data: Linearise; ceil: Ceil; cutDefault?: string; siteInSidebar?: boolean }) {
   const [view, setView] = useSearchParam<(typeof HIPS_VIEWS)[number]>('hl.hips', 'both', HIPS_VIEWS)
   // only the filters lighter than an optical depth (Ann, 19 Nov: the crossplot without the dark filters); 'all' keeps every filter
   const [cutText, setCut] = useSearchParam<string>('hl.hips.cut', cutDefault || 'all')
@@ -908,8 +914,8 @@ export function AgainstHips({ data, ceil, cutDefault = '' }: { data: Linearise; 
       subtitle={`${cut != null ? `Shown: only filters with HIPS optical depth τ below ${fmt(cut, 2)}, ${shown.length} of ${nAll}. ` : ''}${from != null ? `Corrected: only filters at or past τ ${fmt(from, 2)} (${shown.filter((f) => f.tau >= from).length} of ${shown.length}); lighter ones keep HIPS as measured${mode === 'excess' ? `, and each corrected filter takes only the part of its factor beyond the cut's (its factor ÷ ${fmt(correction(from, c), 2)}), so there is no step` : `, which puts a step of ×${fmt(correction(from, c), 2)} at the cut`}. ` : ''}The ${shown.length} ${siteName.split(',')[0]} filters keep the same ${yName} on the y-axis. In Both, each filter appears at its measured and linearised HIPS BC where available. The Deming fits use λ = ${lambda}${lambda === 1 && addis ? ' (the closure λ is for FTIR EC)' : lambda === 1 ? ' (the closure λ was set for Addis, so it is not reused here)' : ''}, with linearisation at the page’s selected ceiling.${addis ? '' : ` HIPS BC is the public Fabs ÷ MAC ${data.mac}, optical depth from Fabs × sampled volume.`}`}
       provenance={<>{PROVENANCE}{!addis && <> Other sites: <code>spartan_reference.json</code> (public FTIR EC, HIPS Fabs, sampled volume, PM2.5).</>}</>}
       controls={<>
-        <SitePicker as="select" {...sitePick.picker} optionLabel={(v) => { const s = sites.find((x) => x.code === v); return s ? `${s.name} (${s.n})` : v }}
-          title="The gallery's page site (psite): the other one-site charts on this page follow it" />
+        {!siteInSidebar && <SitePicker as="select" {...sitePick.picker} optionLabel={(v) => { const s = sites.find((x) => x.code === v); return s ? `${s.name} (${s.n})` : v }}
+          title="The gallery's page site (psite): the other one-site charts on this page follow it" />}
         <Segmented label="HIPS" value={view} options={HIPS_VIEWS} onChange={setView} optionLabel={(o) => o === 'measured' ? 'As measured' : o === 'linearised' ? 'Linearised' : 'Both'} />
         <MoreControls label={cut == null ? 'Filter options' : `Filters · τ < ${fmt(cut, 2)}`}>
           <Segmented label="Show" value={cut == null ? 'all' : 'below'} options={['all', 'below'] as const}

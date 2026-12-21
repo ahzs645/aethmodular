@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Segmented } from '@/components/ChartFrame'
 import { ExportState } from '@/components/ExportState'
-import { SidebarControls } from '@/lib/pageSidebar'
+import { SidebarControls, useForCharts } from '@/lib/pageSidebar'
 import { f2 } from '@/lib/format'
 import { usePrefs } from '@/lib/prefs'
 import { useSearchParam } from '@/lib/url'
@@ -48,13 +48,18 @@ export function Sources({ rows, meta }: SectionPageProps) {
   const p = AAE_PAIRS[pair]
   const offset = bccOffset(ma350Ratio(p.short, p.long), MA350_NM[p.short], MA350_NM[p.long])
   const pmfInView = !!pmf && rows.some((r) => r.code === pmf.site)
+  const showBasis = useForCharts('aeth-sources-aae-distribution', 'aeth-sources-class-shares')
   const { explain } = usePrefs()
 
   return (
     <>
-      <SidebarControls title="Sources">
+      <SidebarControls title="Absorption" charts={[
+        'aeth-sources-aae-distribution', 'aeth-sources-class-shares', 'aeth-sources-aae-timeline', 'aeth-sources-cross-section',
+        'aeth-sources-firmware', 'aeth-sources-pmf-vs-aae', 'aeth-sources-aae-burning', 'aeth-sources-method-by-source',
+        'aeth-sources-threshold-sweep', 'aeth-sources-residual',
+      ]}>
         <Segmented label="AAE pair" value={pair} options={AAE_PAIR_KEYS} onChange={setPair} title="Which two channels the AAE is taken between" />
-        <Segmented label="Basis" value={basis} options={BASES} onChange={setBasis} title="Every daily bin of the instrument record, or each filter's sampling window (follows the Filters panel)" />
+        {showBasis && <Segmented label="Basis" value={basis} options={BASES} onChange={setBasis} title="Every daily bin of the instrument record, or each filter's sampling window (follows the Filters panel)" />}
       </SidebarControls>
       {explain && <div className="panel">
         <p className="subtitle" style={{ margin: '0 0 4px' }}>

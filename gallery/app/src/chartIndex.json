@@ -5624,28 +5624,6 @@
    "file": "pages/experimental/FilterChecksStudy.tsx"
   },
   {
-   "title": "ETAD-0241 and ETAD-0248 — one exclusion, two filters on the same day",
-   "types": [
-    "Table"
-   ],
-   "id": "xq-etad",
-   "component": "Etad",
-   "tab": "protocol",
-   "page": "fixes",
-   "file": "pages/experimental/FixesStudy.tsx"
-  },
-  {
-   "title": "February: Dry or Belg? — the Addis seasonal slopes under both calendars",
-   "types": [
-    "Interval plot"
-   ],
-   "id": "xq-season",
-   "component": "SeasonSlopes",
-   "tab": "protocol",
-   "page": "fixes",
-   "file": "pages/experimental/FixesStudy.tsx"
-  },
-  {
    "title": "What the flag sees — short answers",
    "types": [
     "Summary"

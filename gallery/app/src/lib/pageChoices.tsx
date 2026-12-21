@@ -45,9 +45,9 @@ export function PageChoices({ defs, title = 'For every chart on this page', pane
 }
 
 /** the page's shared controls, wherever the page puts them (its panel, or a sidebar) */
-export function PageChoiceControls() {
+export function PageChoiceControls({ visible }: { visible?: Record<string, boolean> }) {
   const all = useContext(Ctx)
-  return <>{Object.entries(all).map(([k, e]) => <span key={k}>{e.render(e.value, e.set)}</span>)}</>
+  return <>{Object.entries(all).filter(([key]) => visible?.[key] !== false).map(([k, e]) => <span key={k}>{e.render(e.value, e.set)}</span>)}</>
 }
 
 /** the page's value for this chart, among the values the chart's data has */

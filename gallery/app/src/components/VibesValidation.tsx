@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useExport } from '@/lib/data'
 import { useChartOptions } from '@/lib/chartOptions'
 import type { Table } from '@/lib/table'
-import { SidebarControls } from '@/lib/pageSidebar'
+import { SidebarControls, useForCharts } from '@/lib/pageSidebar'
 import { BASELINE_COLOR, INK } from '@/lib/theme'
 import { ExportState } from '@/components/ExportState'
 import { Figure } from '@/components/Figure'
@@ -26,6 +26,7 @@ export function VibesValidation() {
 }
 
 function ValidationFigures({ data }: { data: Evidence }) {
+  const showSignal = useForCharts('vibes-validation-recovery', 'vibes-validation-errors', 'vibes-validation-traces')
   const options = useChartOptions('vibes-validation', [
     { key: 'signal', label: 'Known addition', persist: true, default: 'Power-law continuum',
       choices: ['Power-law continuum', 'Broad hump', 'Four diagnostic bands'] },
@@ -38,7 +39,9 @@ function ValidationFigures({ data }: { data: Evidence }) {
   const signalWhere = useMemo(() => ({ signal }), [signal])
   const spectrumWindow: [number, number] = window === 'Shared spline window' ? [4000, 1425] : [4000, 500]
   return <>
-    <SidebarControls title="VIBES signal check">{options.controls()}</SidebarControls>
+    <SidebarControls title="VIBES signal check" charts={['vibes-validation-recovery', 'vibes-validation-errors', 'vibes-validation-traces', 'vibes-validation-blanks']}>
+      {options.controls({ signal: showSignal })}
+    </SidebarControls>
     <SavedFigure bundle={data} table="recovery" kind="sweep" id="vibes-validation-recovery" x="amplitude" y="area_recovery"
       series="method" colors={COLORS} where={recoveryWhere} reference={1}
       aggregate={{ stat: 'median', interval: 'iqr' }} xLabel="Known addition scale (AU)" yLabel="Signed area recovery (1 = retained)"

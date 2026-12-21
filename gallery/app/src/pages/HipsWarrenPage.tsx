@@ -1,9 +1,9 @@
+import { SidebarControls } from '@/lib/pageSidebar'
 import { useMemo, useRef, type ReactNode } from 'react'
 import * as d3 from 'd3'
 import { XAxis, YAxis } from '@/components/Axes'
 import { ChartFrame, Empty, Note, ReadingNote } from '@/components/ChartFrame'
 import { ColorLegend } from '@/components/ColorLegend'
-import { Segmented } from '@/components/Controls'
 import { HipsFormulaGraph } from '@/components/HipsFormulaGraph'
 import { LoadState } from '@/components/ExportState'
 import { HeatCell } from '@/components/HeatCell'
@@ -89,6 +89,9 @@ interface Props { data: Linearise; w: Warren; drain: Drain | null; ceil: Ceil; m
 function Body(p: Props) {
   const site = useSiteSet(p.data)
   return <>
+    <SidebarControls title="Site comparisons" charts={['wp-grid', 'wp-applied', 'wp-sites', 'wp-mesh', 'wp-factors', 'hc-fabs', 'hl-against-hips']}>
+      <SitePicker as="select" {...site.pick.picker} optionLabel={siteOption(site.sites)} title="Site for the correction and filter comparisons" />
+    </SidebarControls>
     <ModelOptions m={p.models} />
     <CeilingOptions ceil={p.ceil} />
     <PageTour steps={WARREN_TOUR} name="the main charts" />
@@ -117,7 +120,7 @@ function Body(p: Props) {
     <Geometry data={p.data} />
     <Part>7. Where to start correcting, and the filters that need none</Part>
     <Factors {...p} site={site} />
-    <AgainstHips data={p.data} ceil={p.ceil} cutDefault={String(DEFAULT_CUT)} />
+    <AgainstHips siteInSidebar data={p.data} ceil={p.ceil} cutDefault={String(DEFAULT_CUT)} />
     <CutTable data={p.data} ceil={p.ceil} />
   </>
 }
@@ -397,11 +400,7 @@ function AppliedSite({ data, models, site }: Props & { site: SiteSet }) {
   return (
     <ChartFrame id="wp-applied" title={`Applied to ${site.name} — ${ten && none ? `Warren's published correction takes the intercept from ${signed(none.intercept, 1)} to ${signed(ten.intercept, 1)}, with no FTIR or TOR data behind it` : 'each correction, the same filters'}`}
       subtitle={`FTIR EC (y) against HIPS BC = Fabs ÷ ${data.mac} (x): grey as measured, coloured rings after the correction chosen in Page options (${chosen.label}). Deming, λ ${fmt(lambda, 2)}. The MAC for slope 1 is MAC ÷ slope; the intercept does not depend on it. A filter darker than the modelled deposit could ever read has no answer and drops out.`}
-      provenance={<>{PROVENANCE} {PAPER}.</>}
-      controls={<>
-        <SitePicker as="select" {...site.pick.picker} optionLabel={siteOption(site.sites)} title="The gallery's page site (psite): the other one-site charts on this page follow it" />
-        <Segmented label="Correction" value={models.key} options={models.models.map((m) => m.key)} onChange={models.setKey} optionLabel={(k) => models.models.find((m) => m.key === k)?.short ?? k} />
-      </>}>
+      provenance={<>{PROVENANCE} {PAPER}.</>}>
       {filters.length < 5 ? <Empty>Fewer than five filters with FTIR EC and HIPS at this site.</Empty> : <>
         <ScatterPlot points={points} xLabel="HIPS BC (µg/m³)" yLabel="FTIR EC (µg/m³)" xDomain={[0, limit]} yDomain={[0, limit]} nice={false} maxSide={SIDE} outside="pin" note={false} under={under} />
         <Key items={[{ label: 'As measured', color: COLORS.none, kind: 'dot' }, ...(models.key !== 'none' ? [{ label: chosen.label, color, kind: 'hollow' as const }] : []), { label: 'Deming fits', color: INK.text, kind: 'line' }, { label: '1:1', color: INK.identity, kind: 'dash' }]} />
@@ -468,8 +467,7 @@ function Mesh({ data, models, site }: Props & { site: SiteSet }) {
   return (
     <ChartFrame id="wp-mesh" title={`Our screen is not IMPROVE's, and it matters — many screens would take ${site.name}'s intercept to zero, at very different MACs`}
       subtitle={`${site.name}'s intercept (FTIR EC on HIPS BC) after correcting with a screen of any hole share and any amplitude α. Outlined cells leave less than 0.5 µg/m³. Only the share of holes and α enter the model: hole size does not, except through α, since small close holes and low flow blur the pattern. Empty cells are screens under which more than 5 % of the filters could not be as dark as they are. Click a cell to use that screen on the page.`}
-      provenance={<>{PROVENANCE} {PAPER}.</>}
-      controls={<SitePicker as="select" {...site.pick.picker} optionLabel={siteOption(site.sites)} title="The gallery's page site (psite)" />}>
+      provenance={<>{PROVENANCE} {PAPER}.</>}>
       <div ref={ref} style={{ position: 'relative' }}>
         <svg width={side + m.left + m.right} height={side + m.top + m.bottom} fontFamily={FONT.family} style={{ display: 'block', margin: '0 auto' }}>
           <g transform={`translate(${m.left},${m.top})`}>
@@ -580,8 +578,7 @@ function Factors({ data, w, models, site, ceil }: Props & { site: SiteSet }) {
   return (
     <ChartFrame id="wp-factors" title={`Where to start correcting — at τ ${w.cut} Warren's upper bound is ${fmt(100 * (at(full) - 1), 0)} %, and past τ ${fmt(w.limit_tau, 2)} there is none`}
       subtitle={`The factor each correction multiplies Fabs by, against the filter's optical depth, over the distribution of ${site.name}'s filters (grey). Warren's fully pixelated curve is the most IMPROVE's screen can do at any α: a filter at τ ${w.cut} cannot be lower than that because of the screen; past ${fmt(w.limit_tau, 2)} (absorptance ${IMPROVE_HOLES}) there is no such limit. Our curve sits above his limit until it crosses it, which is the part a screen cannot explain. SPARTAN's screen has its own limit, unknown.`}
-      provenance={<><code>{WARREN_FILE}</code>; {PAPER}.</>}
-      controls={<SitePicker as="select" {...site.pick.picker} optionLabel={siteOption(site.sites)} title="The gallery's page site (psite)" />}>
+      provenance={<><code>{WARREN_FILE}</code>; {PAPER}.</>}>
       <ScatterPlot points={[]} xLabel="HIPS optical depth τ" yLabel="Factor on Fabs" xDomain={[0, 1.8]} yDomain={[1, 4]} nice={false} maxSide={SIDE} note={false} under={under} />
       <Key items={list.map((m) => ({ label: m.label, color: COLORS[m.key], kind: m.key === 'full' ? 'dash' as const : 'line' as const }))} />
       <Readouts items={list.map((m) => ({ label: `At τ ${w.cut}, ${m.short}`, value: `× ${fmt(at(m), 2)}`, color: COLORS[m.key], sub: `at τ 0.97: × ${fmt(factorOf(m, 0.97), 2)}` }))} />

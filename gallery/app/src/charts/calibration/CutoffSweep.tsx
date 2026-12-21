@@ -92,7 +92,7 @@ export function CutoffSweep({ calib, selected, onSelect, cohort: sharedCohort, p
     { key: 'cohort', label: 'Cohort', style: 'select', default: rankedCohorts.includes('ocec') ? 'ocec' : rankedCohorts[0], choices: rankedCohorts.map((c) => ({ value: c, label: label(COHORT, c) })) },
     { key: 'mode', label: 'Cross-validation protocol', style: 'select', default: 'site_heldout',
       choices: modes.map((m) => ({ value: m, label: label(CV_PROTOCOL, m), when: (c: Record<string, unknown>) => swept({ cohort: c.cohort, mode: m }).length > 0 })) },
-    { key: 'target', label: 'Test set', style: 'select', default: 'addis',
+    { key: 'target', label: 'Evaluation site', style: 'select', default: 'addis',
       choices: targets.map((t) => ({ value: t, label: calib.targets[t]?.label ?? t, when: (c: Record<string, unknown>) => swept({ cohort: c.cohort, mode: c.mode, target: t }).length > 0 })) },
     { key: 'metric', axis: 'y', label: 'Test-set readout', style: 'select', default: 'Deming intercept', choices: TEST_METRICS.map((m) => ({ value: m, label: metricLabel(m) })) },
     { key: 'cvMetric', axis: 'y', label: 'Calibration cross-validation readout', style: 'select', default: 'cv_rmse', choices: (['cv_rmse', 'ho', 'rmsecv'] as const).map((m) => ({ value: m, label: CV_LABELS[m] })) },

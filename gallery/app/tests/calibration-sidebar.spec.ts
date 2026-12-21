@@ -103,7 +103,7 @@ test('a shared cohort updates saved configurations, sweeps and selection ranking
 })
 
 test('shared CV updates search plots while the exported run keeps its actual site-grouped protocol', async ({ page }) => {
-  await ready(page)
+  await ready(page, view.replace('chart=run-crossplot', 'chart=spec-curve'))
   await panel(page).getByRole('combobox', { name: 'Cohort', exact: true }).click()
   await page.getByRole('option', { name: 'Ethiopia-shaped smoke', exact: true }).click()
   const count = () => page.locator('#slope-trap .control').filter({ hasText: /^\d+ configurations$/ }).innerText()
@@ -123,7 +123,7 @@ test('shared CV updates search plots while the exported run keeps its actual sit
 })
 
 test('the VIP cohort is matched across searches and a missing protocol is reported without substituting results', async ({ page }) => {
-  await ready(page)
+  await ready(page, view.replace('chart=run-crossplot', 'chart=spec-curve'))
   await panel(page).getByRole('combobox', { name: 'Cohort', exact: true }).click()
   await page.getByRole('option', { name: 'Spectral analogs (VIP-weighted distance)', exact: true }).click()
   await expect(page.locator('#spec-curve [data-shared-calibration-filter]')).toContainText('Spectral analogs')

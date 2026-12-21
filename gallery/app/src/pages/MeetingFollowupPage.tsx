@@ -204,7 +204,10 @@ function MeetingView({ data, galleryRows, galleryMeta, viewRows, viewMeta, versi
       <PageChoices panel={false} defs={[{ key: 'baseline', urlKey: 'mbase', label: 'Baseline', default: 'AIRSpec', options: baselines,
         legacy: ['mrmethod', 'm3method', 'mmmethod', 'msmethod', 'mtmethod', 'mimethod', 'mcmethod', 'mgmethod'],
         render: (v, set) => <BaselinePicker value={v} onChange={set} /> }]}>
-      <SidebarControls title="For every chart on this page"><PageChoiceControls /></SidebarControls>
+      <SidebarControls title="Model comparison" charts={[
+        'season-transfer', 'component-frequency', 'one-separate-calibration-per-season-built-from-t', 'three-crossplots-per-season',
+        'mac-envelope', 'addis-by-season-all-improve-model', 'seasons-stitched', 'slope-vs-intercept', 'calibrations-compared', 'category-grid',
+      ]}><PageChoiceControls /></SidebarControls>
       <EstimatorViews>{method => <StartingPoint data={projectMeeting(data, method)} />}</EstimatorViews>
       <SeasonTransfer data={data} />
       <AnalogStability />

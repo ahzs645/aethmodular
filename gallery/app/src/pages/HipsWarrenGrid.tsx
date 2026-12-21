@@ -11,12 +11,11 @@ import {
   screenFactors, usable, type Best, type GapMetric,
 } from '@/lib/hipsModelGrid'
 import { CENTRAL_CEILING } from '@/lib/hipsLinearise'
-import { SitePicker } from '@/lib/siteFocus'
 import { INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
 import type { Ceil, Linearise } from '@/pages/HipsLinearisePage'
 import { Readouts } from '@/pages/hipsLineariseParts'
-import { C, siteOption, type Drain, type Models, type SiteSet } from '@/pages/HipsWarrenParts'
+import { C, type Drain, type Models, type SiteSet } from '@/pages/HipsWarrenParts'
 
 /**
  * The α × τ∞ picker on "Warren White's model and ours": a grid of White's screen amplitude α (rows, on IMPROVE's screen)
@@ -133,7 +132,6 @@ export function ModelGrid({ models, ceil, site, drain }: { data: Linearise; mode
         : `Rows: White's α on IMPROVE's screen (holes ${IMPROVE_HOLES}). Columns: our ceiling τ∞. Colour: White's thickness variance minus ours (2/τ∞): the early bend, reported τ ≈ true − variance × true² ÷ 2, so zero (white) is where both start to bend alike, whatever the site. Blue: ours bends earlier. The line is τ∞ = 2 ÷ White's variance; no pattern on IMPROVE's screen bends as early as τ∞ under ${fmt((2 * IMPROVE_HOLES) / (1 - IMPROVE_HOLES), 2)}. Click a cell to draw the page with that α and τ∞.`}
       provenance={<>Computed in the browser from <code>lib/hipsPattern.ts</code> (White et al. 2025, Eq. 15) and <code>lib/hipsLinearise.ts</code> (τ = x / (1 + x/τ∞)), on the page site's filters; <code>lib/hipsModelGrid.ts</code>.</>}
       controls={<>
-        <SitePicker as="select" {...site.pick.picker} optionLabel={siteOption(site.sites)} title="The gallery's page site (psite)" />
         <Segmented label="Colour" value={metric} options={GAP_METRICS} onChange={setMetric}
           optionLabel={(k) => (k === 'fabs' ? 'Corrected values' : 'Early bend')}
           title="Corrected values: how differently the two models correct this site's filters. Early bend: the difference in thickness variance, the same for every site." />

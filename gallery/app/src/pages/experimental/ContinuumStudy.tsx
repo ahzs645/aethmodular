@@ -1,3 +1,4 @@
+import { useForCharts } from '@/lib/pageSidebar'
 import { useMemo } from 'react'
 import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented, Select } from '@/components/ChartFrame'
 import { Legend, useLegend } from '@/components/Legend'
@@ -127,7 +128,7 @@ function Coverage({ d }: { d: ContinuumData }) {
   const aeth = unique(counted.filter((r) => Number.isFinite(num(r.aeth_ir))))
   return <ChartFrame id="xc-coverage"
       subtitle="Start with the number of physical filters. Compare counts with each measurement available before comparing methods. Repeat scans of the same filter count once." title="Physical filters in this comparison" source={source('Coverage')}
-    evidence={savedEvidence(d, `${included} counted physical Addis filters of ${total} in this export · ${all.length} rows · calendar belg_feb`)}>
+    studyDetails={savedEvidence(d, `${included} counted physical Addis filters of ${total} in this export · ${all.length} rows · February in Belg`)}>
     <BarRows rows={rows} axis={{ label: 'Independent physical filters' }} format={(n) => String(n)} />
     <Note>{hips} counted filters have HIPS-derived optical BC (MAC 10); {aeth} have an aethalometer comparison. {nOut} exported rows are outside the current inclusion rules. Repeated scans do not add independent filters. The full scan/exclusion ledger belongs to the release bundle; this is the exported cohort, not the separate 231-filter seasonal study.</Note>
   </ChartFrame>
@@ -194,13 +195,13 @@ const AETH_LABEL = 'Aethalometer IR BCc (µg/m³, MA350, same 24 h)'
 type View = 'pair' | 'all'
 
 function AddisBeforeAfter({ d }: { d: ContinuumData }) {
-  const mac = useMac()
   const models: string[] = d.settings?.models ?? []
   const [view, setView] = useSearchParam<View>('xc-addis.view', 'pair', ['pair', 'all'])
   const pickable = [...models, ...(d.settings?.fix_models ?? [])]
   const [before, setBefore] = useSearchParam<string>('xc-addis.before', BEFORE, pickable)
   const [after, setAfter] = useSearchParam<string>('xc-addis.after', AFTER, pickable)
   const [xk, setXk] = useSearchParam<XKey>('xc-addis.x', 'hips_bc', XKEYS)
+  const mac = useMac(useForCharts('xc-addis') && onMac(xk))
   const [brush, setBrush] = useCrossplotBrush()
   const lg = useLegend()
   const all = useMemo(() => rowsOf(d.addis_filters).map((r): Record<string, any> => ({ ...r, hips_bc: mac.bc(num(r.hips_bc)), hips_lin: mac.bc(num(r.hips_lin)) })), [d, mac])
@@ -222,8 +223,8 @@ function AddisBeforeAfter({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-addis" source={source('AddisBeforeAfter')} provenance={runLine(d)}
       title={`Addis before and after — FTIR EC against ${X_TITLE[xk]}`}
-      evidence={savedEvidence(d, `Exploratory target comparison · ${new Set(counted.map((r) => baseFilterId(String(r.filter_id)))).size} counted physical filters; plotted pairs depend on available values · belg_feb · ${xk === 'hips_bc' ? mac.label : xk === 'aeth_ir' ? 'MA350 IR BCc' : 'transferred model, not measured Addis TOR'}`)}
-      subtitle={`Each dot is an Addis filter, coloured by season (belg_feb). Every panel is on the same range with the dashed 1:1 line and a Deming fit (λ ${f2(lambda)}). Before is the production VIBES background, after is VIBES rerun on Colab on the PTFE-anchored spectra; pick any two models (the pickers also hold the 3 Nov intercept fixes), or show every baseline. Switch the x axis to the TOR yardstick to see what a TOR-trained model can be expected to reach, or to the aethalometer, a separate instrument, to see which one follows Addis's day-to-day BC: there the slope carries the aethalometer's own calibration, so read the intercept and the straightness, not the slope. HIPS, TOR response corrects HIPS with a curve fitted on IMPROVE TOR alone, without Addis, the aethalometer or FTIR; read its intercept, because its level assumes MAC 10 holds at Addis.`}
+      studyDetails={savedEvidence(d, `Exploratory target comparison · ${new Set(counted.map((r) => baseFilterId(String(r.filter_id)))).size} distinct filters. Each panel includes only filters with both measurements. February is in Belg. ${onMac(xk) ? mac.label + ' converts absorption to estimated black carbon.' : xk === 'aeth_ir' ? 'The comparison uses MA350 IR BCc.' : 'The comparison uses a transferred model. Addis lacks measured TOR.'}`)}
+      subtitle={`Each dot is an Addis filter, coloured by season (February in Belg). Every panel is on the same range with the dashed 1:1 line and a Deming fit (λ ${f2(lambda)}). Before is the production VIBES background, after is VIBES rerun on Colab on the PTFE-anchored spectra; pick any two models (the pickers also hold the 3 Nov intercept fixes), or show every baseline. Switch the x axis to the TOR yardstick to see what a TOR-trained model can be expected to reach, or to the aethalometer, a separate instrument, to see which one follows Addis's day-to-day BC: there the slope carries the aethalometer's own calibration, so read the intercept and the straightness, not the slope. HIPS, TOR response corrects HIPS with a curve fitted on IMPROVE TOR alone, without Addis, the aethalometer or FTIR; read its intercept, because its level assumes MAC 10 holds at Addis.`}
       controls={<>
         <Segmented label="Compare" value={view} options={['pair', 'all'] as const} optionLabel={(o) => o === 'pair' ? 'Before / after' : 'Every baseline'} onChange={setView} />
         {view === 'pair' && <>
@@ -242,8 +243,8 @@ function AddisBeforeAfter({ d }: { d: ContinuumData }) {
 }
 
 function AddisFits({ d }: { d: ContinuumData }) {
-  const m = useMac()
   const [xk, setXk] = useSearchParam<XKey>('xc-fits.x', 'hips_bc', XKEYS)
+  const m = useMac(useForCharts('xc-fits') && onMac(xk))
   const fits = rowsOf<Fit>(d.addis_fits).filter((r) => r.x === xk)
   const fixes = new Set<string>(d.settings?.fix_models ?? [])
   // saved at MAC 10: against HIPS, slope and ratio scale by MAC/10 and the intercept stays (lib/mac); the TOR yardstick has no MAC
@@ -257,7 +258,7 @@ function AddisFits({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-fits" source={source('AddisFits')} provenance={runLine(d)}
       title="Addis fits for every baseline"
-      evidence={savedEvidence(d, `Exploratory target comparison against ${X_TITLE[xk]} · model settings shown per candidate · absolute Addis EC accuracy unresolved`)}
+      studyDetails={savedEvidence(d, `Exploratory target comparison against ${X_TITLE[xk]} · model settings shown per candidate · absolute Addis EC accuracy unresolved`)}
       subtitle={`Deming fit of each model's Addis FTIR EC against ${xk === 'hips_bc' ? `HIPS BC (${m.label}; another MAC scales the slope and ratio, not the intercept)` : xk === 'hips_lin' ? `HIPS on the IMPROVE TOR response (${m.label}; read the intercept)` : xk === 'aeth_ir' ? 'the aethalometer IR BCc (λ 1; the slope and ratio carry the aethalometer\'s calibration, so only the intercept should be near its ideal 0; HIPS itself is the bold black row)' : 'the TOR yardstick (no MAC)'}, saved by the exporter on the filters that count. A model on the line has intercept 0, slope 1 and ratio 1. Hollow dots are the 3 Nov label-free intercept fixes.`}
       controls={<Segmented label="Against" value={xk} options={XKEYS} optionLabel={(o) => X_SHORT[o]} onChange={setXk} />}>
       <Forest rows={rows} labelWidth={340} panels={[{ key: 'intercept', label: 'Deming intercept (µg/m³)', ref: 0, fmt: coefSigned }, { key: 'slope', label: 'Deming slope', ref: 1, fmt: coef }, { key: 'ratio', label: 'median ratio', ref: 1, fmt: f2 }]} />
@@ -284,7 +285,7 @@ function ImproveBeforeAfter({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-improve" source={source('ImproveBeforeAfter')} provenance={runLine(d)}
       title="IMPROVE before and after — held-out heavy filters against TOR"
-      evidence={savedEvidence(d, `Source scatter diagnostic · IMPROVE TOR EC reference · saved predictions${d.settings?.source_refresh ? '; the refreshed source scoreboard is a separate evaluation' : ''}`)}
+      studyDetails={savedEvidence(d, `Source scatter diagnostic · IMPROVE TOR EC reference · saved predictions${d.settings?.source_refresh ? '; the refreshed source scoreboard is a separate evaluation' : ''}`)}
       subtitle={`IMPROVE filters with HIPS above 10 µg per filter (${n} drawn), each predicted by a model that never saw its site (5-fold by site), in µg per filter against TOR EC. The orange low-OC/EC filters are the ones that look most like Addis. A baseline change that helps Addis should not hurt these.`}
       controls={<>
         <Select label="Before" value={before} options={models} optionLabel={(o: string) => SHORT[o] ?? o} onChange={setBefore} />
@@ -321,7 +322,7 @@ function MatchedLoading({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-matched" source={source('MatchedLoading')} provenance={runLine(d)}
       title="Same loading, same composition — Addis against IMPROVE's own heavy filters"
-      evidence={savedEvidence(d, 'Exploratory source/target comparison · FTIR EC divided by HIPS-derived optical BC at MAC 10 · fixed 18 components')}
+      studyDetails={savedEvidence(d, 'Exploratory source/target comparison · FTIR EC divided by HIPS-derived optical BC at MAC 10 · fixed 18 components')}
       subtitle="Median FTIR EC ÷ HIPS BC (MAC 10) by HIPS loading per filter, k 18. IMPROVE is out of site. If Addis is just a heavy, low-OC/EC filter, the dashed Addis line should sit on the orange IMPROVE line. With raw and anchored baselines it nearly does; with production VIBES and the spline it falls far below."
       controls={<Select label="Models" value={show.join(',')} options={[...new Set(['vibes,vibes_anchorhp', 'raw,spline', 'vibes,anchored', 'vibes_deflate,vibes_anchorhp', show.join(',')])].filter(Boolean)}
         optionLabel={(o: string) => o.split(',').map((m) => SHORT[`${m} k18`] ?? m).join(' vs ')} onChange={setPicked} />}>
@@ -356,7 +357,7 @@ function Continuum({ d }: { d: ContinuumData }) {
   const addisShown = addisBins.filter((r) => r.n >= 5).reduce((sum, r) => sum + r.n, 0)
   const addisTotal = addisBins.reduce((sum, r) => sum + r.n, 0)
   return (
-    <ChartFrame id="xc-continuum" evidence={savedEvidence(d, `2–3 November study · fixed bin medians, n≥5 · ${addisShown}/${addisTotal} Addis bin members shown per preprocessing · injection control: 16 ambient parent filters, repeated across shapes/backgrounds; fit-failure counts unavailable in this export`)} source={source('Continuum')} provenance="run_transfer_diagnosis_20261102.py: saved continuum, noise and injection tables; separate from the later blank-parent control"
+    <ChartFrame id="xc-continuum" studyDetails={savedEvidence(d, `2–3 November study · fixed bin medians, n≥5 · ${addisShown}/${addisTotal} Addis bin members shown per preprocessing · injection control: 16 ambient parent filters, repeated across shapes/backgrounds; fit-failure counts unavailable in this export`)} source={source('Continuum')} provenance="run_transfer_diagnosis_20261102.py: saved continuum, noise and injection tables; separate from the later blank-parent control"
       title="The broad continuum each baseline keeps"
       subtitle={`Median absorbance (×10⁻³) in a band-free window (${win} cm⁻¹) by HIPS loading. Black carbon absorbs across the IR, so raw spectra rise with loading. The spline removes it by construction and production VIBES removes almost all of it. The PTFE-anchored backgrounds keep it while removing the PTFE and the lot offset. Each panel has its own y range.`}
       controls={<Segmented label="Window (cm⁻¹)" value={win} options={windows} onChange={setWin} />}>
@@ -395,7 +396,7 @@ function Sites({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-sites" source={source('Sites')} provenance={runLine(d)}
       title="Every SPARTAN site against the TOR yardstick"
-      evidence={savedEvidence(d, 'Exploratory target comparison · IMPROVE-derived inferred comparator, not direct target TOR measurements')}
+      studyDetails={savedEvidence(d, 'Exploratory target comparison · IMPROVE-derived inferred comparator, not direct target TOR measurements')}
       subtitle="Median FTIR EC ÷ (HIPS × IMPROVE TOR/HIPS at the filter's loading and OC/BC), sites with 15 or more filters. 1 = reads the way TOR would. Bishoftu, Jaipur, Bujumbura and Dhaka under-read under every baseline; Addis, Santiago and Pretoria move most from VIBES (before) to VIBES anchored (after). Where OC/BC is outside IMPROVE's range (Addis, Bishoftu, Dhaka, Abu Dhabi), read the yardstick as ±20 %."
       controls={<>
         <Segmented label="Show" value={set} options={['pair', 'all'] as const} optionLabel={(o) => o === 'pair' ? 'Before / after' : 'Every baseline'} onChange={setSet} />
@@ -421,7 +422,7 @@ function Windows({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-windows" source={source('Windows')} provenance={runLine(d)}
       title="Where in the spectrum Addis falls short"
-      evidence={savedEvidence(d, 'Exploratory spectral attribution · Addis minus matched IMPROVE · prediction contributions per HIPS-derived optical BC')}
+      studyDetails={savedEvidence(d, 'Exploratory spectral attribution · Addis minus matched IMPROVE · prediction contributions per HIPS-derived optical BC')}
       subtitle="Each model's prediction split into windows (coefficient × centred absorbance per µg HIPS, k 12): Addis minus matched IMPROVE filters (OC/EC < 2.5, HIPS 20–60 µg). Negative = Addis gets less EC from that window; every panel shares one axis. The aliphatic C–H stretch (3000–2800) is the largest deficit in every baseline; the anchored backgrounds recover part of it from the continuum windows (2800–2400, 4000–3700). Neighbouring windows offset each other, so read the pattern, not single bars."
       controls={<Segmented label="Show" value={set} options={['pair', 'all'] as const} optionLabel={(o) => o === 'pair' ? 'Before / after' : 'Every baseline'} onChange={setSet} />}>
       <Forest rows={rows} labelWidth={140} rowHeight={20} panels={models.map((m) => ({ key: m, label: SHORT[`${m} k18`] ?? m, ref: 0, fmt: (v: number) => v.toFixed(2), domain }))} />
@@ -436,7 +437,7 @@ const AETH_Y: [string, string][] = [['HIPS BC (MAC 10)', 'HIPS BC'], ['SPARTAN p
 const pct = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v * 100).toFixed(0)} %`
 
 function AethCheck({ d }: { d: ContinuumData }) {
-  const mac = useMac()
+  const mac = useMac(useForCharts('xc-aeth'))
   const pickable: string[] = [...(d.settings?.models ?? []), ...(d.settings?.fix_models ?? [])]
   const [after, setAfter] = useSearchParam<string>('xc-aeth.after', AFTER, pickable)
   const lg = useLegend()
@@ -463,7 +464,7 @@ function AethCheck({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-aeth" source={source('AethCheck')} provenance={`run_intercept_fixes_20261103.py stage aeth · MA350 IR BCc, overlap-weighted daily bins (≥ 12 h; export_aethalometer.py) · Deming λ ${f2(lambda)}`}
       title="Whose intercept is it? HIPS and FTIR against the Addis aethalometer"
-      evidence={savedEvidence(d, 'Exploratory target comparison · MA350 IR BCc optical comparator · absolute Addis EC accuracy unresolved')}
+      studyDetails={savedEvidence(d, 'Exploratory target comparison · MA350 IR BCc optical comparator · absolute Addis EC accuracy unresolved')}
       subtitle={`The same Addis filters against the MA350 aethalometer on its own inlet (IR BCc over each filter's 24 h). It is a third instrument, so it can say which of HIPS and FTIR follows the day-to-day BC. Its calibration differs, so read the intercept and whether the cloud is straight through the origin, not the slope. FTIR on the PTFE-anchored background runs through the origin; HIPS sits on a large positive intercept and rises half as fast. Production VIBES has the negative intercept that the anchored background removed.`}
       controls={<>
         <Select label="After" value={after} options={pickable} optionLabel={(o: string) => SHORT[o] ?? o} onChange={setAfter} />
@@ -523,7 +524,8 @@ function InterceptSweep({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-icpt" source={source('InterceptSweep')} provenance={`run_intercept_fixes_20261103.py · IMPROVE TOR EC only, 5-fold by site · channel pairs averaged · Addis HIPS never used to fit or choose`}
       title="Exploratory transfer candidates, by component count"
-      evidence={savedEvidence(d, 'Source: IMPROVE TOR; sweep heavy subset: HIPS-derived loading >20 µg, OC/EC <2.5. Target: optical comparators. Unverified EPO source metrics are withheld. Curves are exploratory, not independent model selection.')}
+      evidence="This sweep omits unverified EPO source scores."
+      studyDetails={savedEvidence(d, 'Source: IMPROVE TOR; sweep heavy subset: HIPS-derived loading >20 µg, OC/EC <2.5. Target: optical comparators. Curves are exploratory, not independent model selection.')}
       subtitle="Every candidate is trained on IMPROVE TOR EC only, on the PTFE-anchored VIBES spectra. EPO removes the IMPROVE spectral signatures of OC, other PM, Fe and K. di-PLS aligns IMPROVE's spectral covariance with the unlabeled Addis (or whole-network) spectra. Importance weights up-weight Addis-like IMPROVE filters. The masked models drop bands. Against HIPS the intercept only gets smaller by giving up level (low k, continuum only). Whenever the level is right, the HIPS slope is 1.9–2.2 and the intercept −5 to −6 µg/m³, whatever the method. Against the aethalometer every anchored model is already proportional from k 10 on (intercept within 5 % of the mean); production VIBES is not (−17 to −28 %)."
       controls={<>
         <Select label="Left" value={left} options={keys} optionLabel={(o: string) => METRIC[o].label} onChange={setLeft} />
@@ -557,7 +559,7 @@ function WindowGain({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-gain" source={source('WindowGain')} provenance="run_intercept_fixes_20261103.py stage attrib · Addis filters that count, µg/m³"
       title="Where the Addis day-to-day gain comes from"
-      evidence={savedEvidence(d, 'Exploratory target attribution · HIPS-derived optical BC or an IMPROVE-derived inferred comparator')}
+      studyDetails={savedEvidence(d, 'Exploratory target attribution · HIPS-derived optical BC or an IMPROVE-derived inferred comparator')}
       subtitle={`Each model's Addis prediction split into spectral windows (coefficient × centred absorbance). Each window's contribution is regressed on HIPS across the Addis filters, and the slopes add up to the model's OLS slope. Addis HIPS spans only about 3.4–6.8 µg/m³ (mean ${f2(d.settings?.hips_mean)}), so the intercept is the slope's mirror image: intercept ≈ −(slope − ratio) × mean. Production VIBES gets most of its extra gain from the PTFE bend and the edge of the C–F doublet (600–500, 1300–1250). On the anchored background, neighbouring windows trade large shares (O–H/N–H 3700–3400, C–H 3000–2800, 1600–1500 against 4000–3700 and 3400–3100): the continuum is read as differences between windows.`}
       controls={<>
         <Segmented label="Show" value={what} options={['slope_hips_bc', 'slope_tor_equiv', 'intercept_hips_bc'] as const} optionLabel={(o) => NAME[o]} onChange={setWhat} />
@@ -603,7 +605,7 @@ function HipsSaturation({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-hsat" source={source('HipsSaturation')} provenance={`run_intercept_fixes_20261103.py stage hips · Ls fitted on ${sat[0]?.sites ?? ''} (Ethiopia left out), site bootstrap`}
       title="Is it filter loading? What the sampled-volume test shows, and where it fails"
-      evidence={savedEvidence(d, 'Transferred optical-response sensitivity · Ethiopia omitted from response fitting · adjusted HIPS is not measured target TOR')}
+      studyDetails={savedEvidence(d, 'Transferred optical-response sensitivity · Ethiopia omitted from response fitting · adjusted HIPS is not measured target TOR')}
       subtitle={`A filter that drew more air at the same concentration carries more BC, so sampled volume can in principle separate loading from concentration. At heavy sites more air goes with a lower HIPS/FTIR, and a curve HIPS = true / (1 + true/Ls), fitted with Ethiopia left out, gives Ls ≈ ${Ls.toFixed(0)} µg per filter (80 % ${lo.toFixed(0)}–${hi.toFixed(0)}). Left: that curve against each site's HIPS compression. Right: Addis against HIPS linearised with each Ls. Read this as a what-if. The second table shows the volume signal comes mostly from Delhi and Bhaktapur, where volume moves with concentration and sampling period. Where volume is independent of concentration, the effect shrinks towards zero and Johannesburg shows none, so the close match at Addis can't be counted as proof.`}
       controls={<Segmented label="Right panel" value={what} options={['intercept', 'slope', 'hips_c_loglog_aeth'] as const} optionLabel={(o) => ({ intercept: 'intercept', slope: 'slope', hips_c_loglog_aeth: 'vs aethalometer' })[o]} onChange={setWhat} />}>
       <FacetGrid items={['sites', 'addis']} minCell={340} maxCols={2} itemKey={(k) => k} title={(k) => (k === 'sites' ? 'HIPS compression by site loading' : 'Addis against linearised HIPS, by Ls')} render={(k, w) => k === 'sites'
@@ -645,7 +647,7 @@ function HipsCurve({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-tau" source={source('HipsCurve')} provenance="run_intercept_fixes_20261103.py stage stress · HIPS_tau from Filter Data/unified_filter_dataset.pkl · MA350 IR BCc × volume"
       title="HIPS bends over: optical depth against the aethalometer, with Addis held out"
-      evidence={savedEvidence(d, 'Optical comparison · HIPS optical depth against MA350 IR BCc loading · Addis held out from this response fit')}
+      studyDetails={savedEvidence(d, 'Optical comparison · HIPS optical depth against MA350 IR BCc loading · Addis held out from this response fit')}
       subtitle={`HIPS optical depth τ (before any MAC) against BC per filter from the aethalometer, at the four sites with both. If HIPS were proportional, every site would lie on the dashed straight line. The solid curve was fitted on Beijing, Pasadena and Delhi only (τ = aL / (1 + aL/τ∞), τ∞ ${f2(sat?.p2)}), so Addis is a true prediction. It carries Addis far better than the line (${rel(sat?.addis_bias_log ?? NaN)} against ${rel(prop?.addis_bias_log ?? NaN)}), and it means the Addis "floor" could be the top of one shared curve rather than something only Addis does. It also shifts the earlier reading that the Addis relation is linear: that test used FTIR EC on x; with the aethalometer on x the quadratic wins (ΔAIC ${num(d.settings?.stress?.addis_tau_dAIC_quadratic_minus_linear).toFixed(1)}).`}>
       <div style={{ maxWidth: 560, margin: '0 auto' }}>
         <Crossplot points={points} title="HIPS optical depth vs aethalometer loading" xLabel="aethalometer BC (µg per filter)" yLabel="HIPS optical depth τ" fit={false} sameScale={false} grouping="none" maxSide={480}
@@ -790,7 +792,7 @@ function AethFlow({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-flow" source={source('AethFlow')} exportable={false} provenance="run_hips_response_20261103.py stage flow · Flow1 / Flow2 and spot BC from the daily aggregates, overlap-weighted to each filter"
       title="Can we trust the aethalometer? The flow check"
-      evidence={savedEvidence(d, 'MA350 flow and spot diagnostics · optical-comparator sensitivity')}
+      studyDetails={savedEvidence(d, 'MA350 flow and spot diagnostics · optical-comparator sensitivity')}
       subtitle="The MA350 flow split should be 1:3 (Flow2:Flow1, or 75:25). Beijing and Pasadena were moved from about 55:45 towards it, Delhi's ratio climbs through its record, and the Addis instrument (MA350-0238) stayed at 55:45. That is why this page uses BCc: the dual-spot compensated record is what's meant to carry the data across a split like this. So the test is whether BCc holds up, and it does. It removes about half of the flow effect inside Addis, and HIPS ÷ BCc stays flat across the fixes elsewhere. HIPS also stays compressed on BCc, spot 1 and spot 2 alike.">
       <table className="census-table">
         <thead><tr><th>Site</th><th>Filters</th><th>Flow1/Flow2 (10–90 %)</th><th>Flow1 share</th><th>Status</th><th>HIPS log-log: BCc · BC1 · BC2</th><th>Anchored FTIR log-log: BCc · BC1 · BC2</th></tr></thead>
@@ -833,7 +835,7 @@ function HipsNetwork({ d }: { d: ContinuumData }) {
   const heavy = [...sites].sort((a, b) => num(b.tau_median) - num(a.tau_median)).slice(0, 12)
   const R = d.settings?.response ?? {}
   return (
-    <ChartFrame id="xc-network" evidence={savedEvidence(d, `Selected, overlapping populations · IMPROVE response fits: ${fit.map((r) => `${r.n.toLocaleString('en-US')} filters / ${r.sites} sites`).join('; ')} · x = geometric-mean HIPS/reference optical depth · transferred model, not Addis TOR or an instrument reliability cutoff`)} source={source('HipsNetwork')} provenance={`run_hips_response_20261103.py stage network · within sites · bins on √(τ HIPS × τ reference), so neither side is selected on · shaded 90 %`}
+    <ChartFrame id="xc-network" studyDetails={savedEvidence(d, `Selected, overlapping populations · IMPROVE response fits: ${fit.map((r) => `${r.n.toLocaleString('en-US')} filters / ${r.sites} sites`).join('; ')} · x = geometric-mean HIPS/reference optical depth · transferred model, not Addis TOR or an instrument reliability cutoff`)} source={source('HipsNetwork')} provenance={`run_hips_response_20261103.py stage network · within sites · bins on √(τ HIPS × τ reference), so neither side is selected on · shaded 90 %`}
       title="HIPS response across selected IMPROVE and SPARTAN filters"
       subtitle={`Each curve is HIPS ÷ a reference at one optical depth, relative to its value at τ 0.2–0.3, compared within each site. The fit assumes an approximately flat low-depth response as its control. Above it, HIPS falls behind in both networks, against thermal TOR as well as FTIR. The black IMPROVE TOR curve uses no FTIR and no aethalometer. Fitted to that alone: the empirical response bends at the geometric-mean optical-depth coordinate ${num2(p?.tau0)} (80 % ${num2(p?.tau0_lo)}–${num2(p?.tau0_hi)}).`}>
       <SweepPlot series={[...series, ...resp]} xScale="log" xDomain={[.06, 2.4]} yDomain={[.3, 1.25]} reference={1} xLabel="optical depth τ (geometric mean of HIPS and the reference)" yLabel="HIPS ÷ reference, relative to τ 0.2–0.3" height={340} xMarkers={Number.isFinite(num(p?.tau0)) ? [{ at: num(p.tau0), label: 'Fitted bend' }] : []} dim={lg.dim} />
@@ -862,7 +864,8 @@ function TorTest({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-tortest" source={source('TorTest')} exportable={false} provenance="run_hips_response_20261103.py stage tor · Adama batch 54 · spectrum map provisional · real VIBES on the anchored spectra"
       title="Testing the pass rule: the TOR filters we actually hold"
-      evidence={savedEvidence(d, 'Adama date-paired TOR comparison · provisional spectrum map · pass rule remains a proposal')}
+      evidence="Provisional pairing. The pass rule is a proposal."
+      studyDetails={savedEvidence(d, 'Adama date-paired TOR comparison · provisional spectrum map · pass rule remains a proposal')}
       subtitle={`This saved export contains no Addis city TOR pairs. We hold ${T.adama_filters ?? 5} Adama pairs (a PTFE filter and a date-paired quartz TOR filter). Under the proposed rule they aren't a valid test: 0 of 5 reach ${T.gate_ug ?? 15} µg per filter (the heaviest is ${num2(T.adama_max_tor_ug, 1)} µg) and their OC/EC is about ${num2(T.adama_median_ocec, 1)}, not below 2.5. So the rule returns “not eligible”, which is the right answer. They're still worth reading as a low-loading check, and to inspect the proposal's scope.`}>
       <table className="census-table">
         <thead><tr><th>Date</th><th>PTFE</th><th>Flag</th><th>Optical depth</th><th>TOR EC</th><th>HIPS BC</th><th>Fabs ÷ TOR</th>{models.map((m) => <th key={m}>{m}</th>)}</tr></thead>
@@ -890,7 +893,7 @@ function SeasonAeth({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-season-aeth" source={source('SeasonAeth')} provenance="run_intercept_fixes_20261103.py stage stress · log y on log aethalometer + season · bars 90 %"
       title="Seasonal contrasts against the aethalometer"
-      evidence={savedEvidence(d, `Bega Oct–Jan; Belg Feb–May (reference); Kiremt Jun–Sep · fixed complete cases requiring inferred-comparator availability · saved per-model n: ${sea.map((r) => `${r.y} ${r.n}`).join("; ")} · optical comparison; 90% intervals transformed from the log scale`)}
+      studyDetails={savedEvidence(d, `Bega Oct–Jan; Belg Feb–May (reference); Kiremt Jun–Sep · fixed complete cases requiring inferred-comparator availability · saved per-model n: ${sea.map((r) => `${r.y} ${r.n}`).join("; ")} · optical comparison; 90% intervals transformed from the log scale`)}
       subtitle="The Season page measures the season effect against the TOR yardstick, which is built from HIPS. Since HIPS is compressed, that effect might have been a side effect of HIPS. So this repeats it with the aethalometer as the yardstick: after taking out each day's aethalometer BC, does a season still read high or low? FTIR does, and HIPS doesn't. This supports descriptive seasonal structure with a second optical comparator; it does not identify the cause or validate seasonal EC corrections.">
       <Forest rows={rows} labelWidth={240} panels={[{ key: 'bega', label: 'Bega vs Belg (%)', ref: 0, fmt: (v: number) => `${v.toFixed(0)} %`, domain: [-30, 30] }, { key: 'kiremt', label: 'Kiremt vs Belg (%)', ref: 0, fmt: (v: number) => `${v.toFixed(0)} %`, domain: [-30, 30] }]} />
       <Note summary="Intervals use rounded summaries. Fitted effects are unchanged.">Intervals use saved rounded summaries; fitted effects are unchanged. Lot check for anchored FTIR ÷ aethalometer: {lot.map((r) => `lot ${String(r.lot).replace('.0', '')} ${r.season} ${num2(r.ratio)} (n ${r.n})`).join(', ')}. Bega reads low in both lots.</Note>

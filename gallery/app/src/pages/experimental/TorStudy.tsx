@@ -1,3 +1,4 @@
+import { useForCharts } from '@/lib/pageSidebar'
 import { RangeBandMarks } from '@/components/RangeRows'
 import { useMemo, useRef, useState } from 'react'
 import { useColourScheme } from '@/lib/colourSchemes'
@@ -5,7 +6,8 @@ import * as d3 from 'd3'
 import { MapLineLayer, MapMarker, MarkerContent, type LngLatPoint } from '@pgmaps/geo-toolkit/map'
 import { greatCircleArc } from '@pgmaps/geo-toolkit/calculations'
 import { GeoMap, type GeoMapHandle } from '@/components/GeoMap'
-import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented, Toggle } from '@/components/ChartFrame'
+import { ChartFrame, Empty, ExplainOnly, Note, ReadingNote, Segmented, Toggle } from '@/components/ChartFrame'
+import { DataTable } from '@/components/DataTable'
 import { ColorLegend } from '@/components/ColorLegend'
 import { Legend, useLegend } from '@/components/Legend'
 import { XAxis } from '@/components/Axes'
@@ -132,7 +134,7 @@ function Findings({ d }: { d: TorData }) {
   const med = d.volume.find((v) => v.target === 'Addis median')
   const worst = [...d.seasons].sort((a, b) => b['published ÷ HIPS (median)'] - a['published ÷ HIPS (median)'])
   const adamaSeason = d.seasons.find((s) => s['Adama pairs'] > 0)?.season
-  const mac = useMac()
+  const mac = useMac(useForCharts('xd-findings'))
   const { nOut } = usePoints(d)
   return (
     <ExplainOnly>
@@ -221,15 +223,15 @@ const PLANE_MEASURE: Record<PlaneMeasure, { label: string; short: string; conc: 
 function LoadingPlane({ d }: { d: TorData }) {
   // every filter goes to the Scatter, which follows Filters → excluded itself; the medians and the band below take
   // the filters that count (usePoints), and the EC site medians are the run's unless a site lost a filter (useNetwork)
-  const { all: raw, nOut } = usePoints(d)
+  const { all: raw } = usePoints(d)
   const { network } = useNetwork(d)
   const isCounted = useCountedFilter()
   const lg = useLegend()
-  const mac = useMac()
   const [arrowParam, setArrow] = useSearchParam<'on' | 'off'>('xd-plane.arrow', 'off', ['on', 'off'])
   const [level, setLevel] = useSearchParam<'filter' | 'site'>('xd-plane.level', 'filter', ['filter', 'site'])
   const measures: PlaneMeasure[] = ['EC', 'HIPS', 'PM2.5']
   const [measure, setMeasure] = useSearchParam<PlaneMeasure>('xd-plane.measure', 'EC', measures)
+  const mac = useMac(useForCharts('xd-plane') && measure === 'HIPS')
   // HIPS BC: the run's column where it exported one (runs before 2026-10-28 did not), else the SPARTAN filters' HIPS Fabs
   // joined by filter id, loaded only when the measure is picked; either way at the reader's MAC
   const exported = useMemo(() => raw.some((p) => Number.isFinite(num(p[HIPS_COL]))), [raw])
@@ -244,7 +246,6 @@ function LoadingPlane({ d }: { d: TorData }) {
   const hipsPops = useMemo(() => new Set(pts.filter((p) => Number.isFinite(num(p[HIPS_COL]))).map((p) => p.population as string)), [pts])
   const M = measure === 'HIPS' ? { ...PLANE_MEASURE.HIPS, label: `HIPS BC (${mac.label})` } : PLANE_MEASURE[measure]
   const ec = measure === 'EC'
-  const arrow = ec && arrowParam === 'on'
   const pops = ['IMPROVE (TOR)', 'SPARTAN network', 'SPARTAN Addis', 'Adama pilot (TOR)']
   const rng = d3.randomLcg(7)
   const sample = (rows: Record<string, any>[], n: number) => rows.length <= n ? rows : rows.filter(() => rng() < n / rows.length)
@@ -272,12 +273,29 @@ function LoadingPlane({ d }: { d: TorData }) {
       rec: { id, source: 'Adama TOR study · loading plane', site: String(p.site), fields: [['population', POP_LABEL[pop]] as [string, string], ...[...PLANE_FIELDS, ...(hipsPops.size ? [HIPS_COL] : [])].map((k) => [k, p[k]] as [string, number | null])] } }
   }))
   const plot = level === 'site' ? sitePlot : filterPlot
-  // the target band: SPARTAN Addis's middle half per filter (EC: the notebook's own percentiles)
-  const T = d.target.find((t) => t.axis === 'EC µg/filter')!
-  const addisUg = counted.filter((p) => p.population === 'SPARTAN Addis').map(M.ug).filter(Number.isFinite).sort(d3.ascending)
-  const band: [number, number] = ec && !nOut ? [T['Addis p25'], T['Addis p75']] : [d3.quantileSorted(addisUg, 0.25) ?? NaN, d3.quantileSorted(addisUg, 0.75) ?? NaN]
-  const med = d.volume.find((v) => v.target === 'Addis median')!
-  const adama = d.network.find((r) => r.population === 'Adama pilot (TOR)')!
+  // Keep the full-precision study percentiles unless the Addis reference set changed.
+  // Recompute the volume targets with the same site medians as the plot (24 h pilot samples).
+  const addis = network.find(r => r.population === 'SPARTAN Addis')
+  const adama = network.find(r => r.population === 'Adama pilot (TOR)')
+  const unchanged = ec && !!addis && d.network.includes(addis)
+  const addisUg = unchanged ? [] : counted.filter(p => p.population === 'SPARTAN Addis').map(M.ug).filter(Number.isFinite).sort(d3.ascending)
+  const levels = [
+    ['Addis 25th percentile', 0.25], ['Addis median', 0.5], ['Addis 75th percentile', 0.75],
+  ] as const
+  const targets = levels.map(([target, q]) => ({
+    target, ug: unchanged ? d.volume.find(v => v.target === target)?.['EC µg/filter'] ?? NaN : d3.quantileSorted(addisUg, q) ?? NaN,
+  }))
+  const band = [targets[0].ug, targets[2].ug]
+  const volumes = ec && adama && addis && adama.ec_ugm3 > 0 && addis.ec_ugm3 > 0 && adama.volume > 0 && targets.every(t => Number.isFinite(t.ug))
+    ? targets.map(({ target, ug }) => {
+      const saved = unchanged && d.network.includes(adama) ? d.volume.find(v => v.target === target) : undefined
+      const volume = saved?.["volume at Adama's median EC (m³)"] ?? ug / adama.ec_ugm3
+      const multiple = volume / adama.volume
+      return { target, ug, volume, multiple, hours: saved?.['hours at the Adama flow rate'] ?? 24 * multiple,
+        addisVolume: saved?.['volume at SPARTAN Addis median EC (m³)'] ?? ug / addis.ec_ugm3 }
+    }) : []
+  const med = volumes[1]
+  const canDrawArrow = med && shown.includes('Adama pilot (TOR)') && shown.includes('SPARTAN Addis')
   const xD = M.xD, yD: [number, number] = [0.5, 60]
   return (
     <ChartFrame id="xd-plane" source={source('LoadingPlane')} provenance={runLine(d)}
@@ -286,7 +304,7 @@ function LoadingPlane({ d }: { d: TorData }) {
       controls={<>
         <Segmented label="Measure" value={measure} options={measures} onChange={setMeasure} optionLabel={(o) => ({ EC: 'EC', HIPS: 'HIPS BC', 'PM2.5': 'PM2.5' }[o])} />
         <Segmented label="Points" value={level} options={['filter', 'site'] as const} onChange={setLevel} optionLabel={(o) => (o === 'filter' ? 'Each filter' : 'Site medians')} />
-        {ec && <Toggle label="Volume needed" checked={arrow} onChange={(v) => setArrow(v ? 'on' : 'off')} title="Arrow from the Adama pilot up to the volume that would load a filter like SPARTAN Addis's median, at Adama's own EC concentration" />}
+        {canDrawArrow && <Toggle label="Volume needed" checked={arrowParam === 'on'} onChange={(v) => setArrow(v ? 'on' : 'off')} title="Arrow from the Adama pilot up to the volume that would load a filter like SPARTAN Addis's median, at Adama's own EC concentration" />}
       </>}>
       <Scatter points={plot} xLabel={`${M.label} concentration (µg/m³)`} yLabel="sampled volume (m³)" xLog yLog maxSide={420} xDomain={xD} yDomain={yD}
         under={({ x, y }) => {
@@ -304,24 +322,29 @@ function LoadingPlane({ d }: { d: TorData }) {
                 fontSize={9.5} fill={INK.muted} stroke={INK.panel} strokeWidth={3} paintOrder="stroke">{ug} µg/filter</text></g> })}
           </g>
         }}
-        over={!arrow ? undefined : ({ x, y }) => {
-          const x0 = x(adama.ec_ugm3), y0 = y(adama.volume), y1 = y(Math.min(yD[1], med["volume at Adama's median EC (m³)"]))
+        over={!adama || !canDrawArrow || arrowParam !== 'on' ? undefined : ({ x, y }) => {
+          const x0 = x(adama.ec_ugm3), y0 = y(adama.volume), y1 = y(Math.min(yD[1], med.volume))
           return <g pointerEvents="none">
             <defs><marker id="xd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill={ADAMA} /></marker></defs>
             <line x1={x0} y1={y0 - 8} x2={x0} y2={y1} stroke={ADAMA} strokeWidth={2} markerEnd="url(#xd-arrow)" />
-            <text x={x0 + 6} y={(y0 + y1) / 2} fontSize={10.5} fontWeight={600} fill={ADAMA} stroke={INK.panel} strokeWidth={3} paintOrder="stroke">≈ {Math.round(med["volume at Adama's median EC (m³)"])} m³ needed ({f2(med["volume at Adama's median EC (m³)"] / adama.volume)}× today)</text>
+            <text x={x0 + 6} y={(y0 + y1) / 2} fontSize={10.5} fontWeight={600} fill={ADAMA} stroke={INK.panel} strokeWidth={3} paintOrder="stroke">≈ {Math.round(med.volume)} m³ needed ({f2(med.multiple)}× today)</text>
           </g>
         }} />
       <Legend {...lg.props} items={pops.map((p) => ({ label: POP_LABEL[p], color: POP_COLOR[p] }))} />
       {measure === 'HIPS' && !exported && ref.loading && <Note>Loading the SPARTAN filters' HIPS Fabs…</Note>}
-      {!ec && missing.length > 0 && !(measure === 'HIPS' && !exported && ref.loading) && <Note>No {M.label} {measure === 'HIPS' ? 'for' : 'in this run for'} {missing.map((p) => POP_LABEL[p]).join(', ')}, so {missing.length > 1 ? 'they are' : 'it is'} not on this plane{measure === 'HIPS' ? ' (the Adama pilot has no HIPS, and this run did not export the IMPROVE filters\' HIPS Fabs)' : ''}; the table below is EC per filter.</Note>}
-      <table className="census-table" style={{ marginTop: 6 }}>
-        <thead><tr><th>Target EC per filter</th><th>µg</th><th>Volume at Adama's EC</th><th>× today's Adama volume</th><th>Hours at the Adama flow</th><th>Volume at SPARTAN Addis's EC</th></tr></thead>
-        <tbody>{d.volume.map((v) => <tr key={v.target}><td>{v.target}</td><td>{f2(v['EC µg/filter'])}</td><td>{f2(v["volume at Adama's median EC (m³)"])} m³</td>
-          <td>{f2(v["volume at Adama's median EC (m³)"] / v['Adama volume now (m³)'])}×</td><td>{Math.round(v['hours at the Adama flow rate'])} h</td><td>{f2(v['volume at SPARTAN Addis median EC (m³)'])} m³</td></tr>)}</tbody>
-      </table>
-      <Note explain>At SPARTAN Addis's own median EC concentration (if the Addis city site resembles it), the volumes in the last column apply. Longer sampling at the same flow reaches the same loading; a 24 h sample at the Adama flow is about {f2(adama.volume)} m³.</Note>
-      {nOut > 0 && <Note>{ec ? 'The band and any site that lost a filter are' : 'The band and the site medians are'} taken from the filters that count under Filters → excluded{ec ? '; the other sites, the arrow and the table are the run\'s' : ''}.</Note>}
+      {!ec && missing.length > 0 && !(measure === 'HIPS' && !exported && ref.loading) && <Note>No {M.label} {measure === 'HIPS' ? 'for' : 'in this run for'} {missing.map((p) => POP_LABEL[p]).join(', ')}, so {missing.length > 1 ? 'they are' : 'it is'} not on this plane{measure === 'HIPS' ? ' (the Adama pilot has no HIPS, and this run did not export the IMPROVE filters\' HIPS Fabs)' : ''}.</Note>}
+      {ec && (med && adama ? <>
+        <DataTable rows={volumes} rowKey={v => v.target} columns={[
+          { key: 'target', label: 'Target EC per filter', value: v => v.target },
+          { key: 'mass', label: 'µg', num: true, value: v => f2(v.ug) },
+          { key: 'volume', label: 'Volume at Adama’s EC', num: true, value: v => f2(v.volume) + ' m³' },
+          { key: 'multiple', label: '× Adama volume', num: true, value: v => f2(v.multiple) + '×' },
+          { key: 'hours', label: 'Hours at Adama flow', num: true, value: v => Math.round(v.hours) + ' h' },
+          { key: 'addis', label: 'Volume at Addis’s EC', num: true, value: v => f2(v.addisVolume) + ' m³' },
+        ]} />
+        <ReadingNote>For each Addis EC loading percentile, divide the mass by the median EC concentration at each site.
+          The Adama sampler collects {f2(adama.volume)} m³ in 24 hours at the median flow.</ReadingNote>
+      </> : <Empty>Volume targets require EC measurements from both Adama and Addis.</Empty>)}
     </ChartFrame>
   )
 }
@@ -329,7 +352,7 @@ function LoadingPlane({ d }: { d: TorData }) {
 function SeasonPanel({ d }: { d: TorData }) {
   // the run's ratios and Deming fit are against HIPS BC at MAC 10: at the reader's MAC the ratio and the slope
   // scale by MAC/10 and the intercept stays (lib/mac)
-  const mac = useMac()
+  const mac = useMac(useForCharts('xd-season'))
   const k = (v: number) => mac.slope(v) as number
   const rows = d.seasons.map((s) => ({
     key: s.season, label: `${s.season}${s['Adama pairs'] ? `  ← all ${s['Adama pairs']} Adama pairs` : ''}`, color: s['Adama pairs'] ? ADAMA : ADDIS_ALL, bold: s['Adama pairs'] > 0,
@@ -707,9 +730,8 @@ function PilotPairs({ d }: { d: TorData }) {
   return (
     <ChartFrame id="xd-pilot" source={source('PilotPairs')} provenance={runLine(d)}
       title="The Adama pilot pairs — FTIR against TOR, with the draft tolerance"
-      subtitle="The five Adama quartz/PTFE date-candidate pairs (hollow: flagged for a start offset or a volume mismatch). Shaded: the draft per-pair tolerance |FTIR − TOR| ≤ max(0.5 µg/m³, 30 % of TOR). No line is fitted to five pairs; the table scores them. A pilot, not the test: identities and sampler equivalence are unconfirmed."
+      subtitle={`The ${pts.length} candidate dates compare ${refk} on quartz with FTIR on PTFE. Hollow points mark ${d.adama_pairs.filter(p => p.flag).map(p => p.date + ' (' + p.flag + ')').join(' and ') || 'no flagged dates'}. Shading shows the proposed tolerance |FTIR − TOR| ≤ max(0.5 µg/m³, 30 % of TOR). Filter identities and sampler equivalence remain unconfirmed.`}
       controls={<><Segmented label="FTIR" value={model} options={models} onChange={setModel} /><Segmented label="TOR" value={refk} options={['ECTR', 'ECTT'] as const} onChange={setRefk} /></>}>
-      <p className="experiment-note">{pts.length} candidate dates · {refk} on quartz vs FTIR on PTFE · different filters. Hollow points flag {d.adama_pairs.filter(p => p.flag).map(p => String(p.date) + ' (' + String(p.flag) + ')').join(' and ')}.</p>
       <Crossplot points={pts} title="" xLabel={`TOR EC, ${refk} (µg/m³)`} yLabel={`FTIR EC, ${model} (µg/m³)`} fit={false} maxSide={400}
         background={(x, y) => { const [lo, hi] = x.domain(), xs = d3.range(lo, hi + (hi - lo) / 120, (hi - lo) / 60)
           const area = d3.area<number>().x((v) => x(v)).y0((v) => y(Math.max(0, v - Math.max(0.5, 0.3 * v)))).y1((v) => y(v + Math.max(0.5, 0.3 * v)))(xs)

@@ -38,7 +38,7 @@ export function PredictionDiagnostics({ bundle, table, id, mac, group, filterIdC
   const lead = <span className="control hint" title={controls ? 'One choice for the three charts of this group, in Page options' : undefined}>{[group, ...chosen].join(' · ')}</span>
   const common = { bundle: prepared, table, filterIdColumn, lead }
   return <>
-    {controls && <SidebarControls title={group}>{controls}</SidebarControls>}
+    {controls && <SidebarControls title={group} charts={[`${id}-agreement`, `${id}-loading`, `${id}-distance`]}>{controls}</SidebarControls>}
     <SavedFigure {...common} kind="crossplot" id={`${id}-agreement`} x="observed" y="predicted" color="season" colors={ANALYSIS_SEASON_COLOR}
       xLabel={`Observed HIPS Fabs/${mac} (µg/m³)`} yLabel="Predicted EC (µg/m³)" title="Per-filter optical agreement" />
     <SavedFigure {...common} kind="scatter" id={`${id}-loading`} x="observed" y="residual" color="season" refY={[0]} colors={ANALYSIS_SEASON_COLOR}

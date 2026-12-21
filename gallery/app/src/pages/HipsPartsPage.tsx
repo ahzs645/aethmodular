@@ -14,6 +14,7 @@ import { median, quantile } from '@/lib/stats'
 import { rowsOf } from '@/lib/table'
 import { INK } from '@/lib/theme'
 import { useFirstSampleSite } from '@/lib/gallerySamples'
+import { SidebarControls } from '@/lib/pageSidebar'
 import { SitePicker, usePageSite } from '@/lib/siteFocus'
 import { SPEC_MEETINGS } from '@/meetings'
 import { useLineariseExport, AgainstHips, Bend, CeilingOptions, COMMAND, CorrectionCurve, CorrectionPlot, Limits, PROVENANCE, SeasonLot, SIDE, WORKFLOW, Worked, pathOf, range, useCeiling, type Ceil, type Linearise } from '@/pages/HipsLinearisePage'
@@ -74,6 +75,7 @@ const Part = ({ children }: { children: string }) => <h2 className="meeting-sect
 export function HipsPartsPage() {
   const { data, error } = useLineariseExport()
   const ceil = useCeiling(data)
+  const points = usePoints()
   if (error || !data) return (
     <ChartFrame id="hw-missing" title="HIPS on dark filters, part by part" provenance={WORKFLOW}>
       <LoadState what="the linearisation export" error={error} command={COMMAND} />
@@ -85,6 +87,9 @@ export function HipsPartsPage() {
     <PageToc>
       <CeilingOptions ceil={ceil} />
       <StatOptions />
+      {points.all.length > 0 && <SidebarControls title="Filter loading" charts={['hw-volume', 'hw-site-curve']}>
+        {points.control}
+      </SidebarControls>}
       <Figure kind="table" id="hw-parts" title="HIPS reads low on dark filters, part by part — where it is seen, what linearising does, Addis, and every SPARTAN site"
         subtitle={`One curve, measured on IMPROVE against thermal EC (ceiling ${band}), read backwards on each filter. The ceiling in Page options drives every interactive chart on this page.`}
         columns={[{ key: 'part', label: 'Part' }, { key: 'question', label: 'Question' }, { key: 'shows', label: 'What it shows' }]}
@@ -117,7 +122,7 @@ export function HipsPartsPage() {
 
       <Part>4. Every SPARTAN site: one curve, applied to each filter; a site's numbers are rebuilt from its filters</Part>
       <PerSiteRecipe data={data} />
-      <SiteOnCurve data={data} ceil={ceil} />
+      <SiteOnCurve sample={points} data={data} ceil={ceil} />
       <Borrow from={PROCEDURE} figures={[{ id: 'hp-points', about: 'correct' }]} />
       <Borrow from={SEASONS} figures={[{ id: 'hs-levels', about: 'levels' }]} />
       <Borrow from={NETWORK} figures={[{ id: 'h1111-sites', about: 'sites' }, { id: 'h1111-replay', about: 'volume' }]} />
@@ -130,7 +135,7 @@ export function HipsPartsPage() {
       <Downsides data={data} ceil={ceil} />
       <SiteDecimals />
       <FilterDecimals data={data} ceil={ceil} />
-      <VolumeReplay data={data} ceil={ceil} />
+      <VolumeReplay sample={points} data={data} ceil={ceil} />
       <Borrow from={NETWORK} figures={[{ id: 'h1111-options', about: 'decision' }]} />
     </PageToc>
   )
@@ -222,8 +227,8 @@ function Downsides({ data, ceil }: { data: Linearise; ceil: Ceil }) {
  * volume and read forward again (hips_loading.at_volume), and the site's median filter is drawn against volume. The
  * marks are SPARTAN's three volumes; the readouts give the correction that would be left at each.
  */
-function VolumeReplay({ data, ceil }: { data: Linearise; ceil: Ceil }) {
-  const { bundle, error, rows, site, control } = usePoints()
+function VolumeReplay({ data, ceil, sample }: { data: Linearise; ceil: Ceil; sample: ReturnType<typeof usePoints> }) {
+  const { bundle, error, rows, site } = sample
   const c = ceil.ceiling
   const lo = data.ceilings.find((k) => k.key === 'lo')!.tau_inf, hi = data.ceilings.find((k) => k.key === 'hi')!.tau_inf
   const usable = useMemo(() => rows.filter((r) => r.tau < c), [rows, c])
@@ -251,8 +256,7 @@ function VolumeReplay({ data, ceil }: { data: Linearise; ceil: Ceil }) {
   return (
     <ChartFrame id="hw-volume" title="Less air, lighter filter — the same air at a lower sampled volume needs a smaller, better-known correction"
       subtitle="Expected under-read of the site's median filter against the volume of air drawn through it. Line: the median filter; band: the middle half of its filters. Dots: SPARTAN's three volumes, 1.8, 3.6 and 7.2 m³. Lines at a fifth (use, linearised) and three tenths (shape only beyond)."
-      provenance={<>{PROVENANCE} Per-filter rows: <code>meetings/{PROCEDURE}.json</code>, table <code>points</code>; the replay is <code>hips_loading.at_volume</code>.</>}
-      controls={control}>
+      provenance={<>{PROVENANCE} Per-filter rows: <code>meetings/{PROCEDURE}.json</code>, table <code>points</code>; the replay is <code>hips_loading.at_volume</code>.</>}>
       <ScatterPlot points={points} xLabel="Sampled volume (m³)" yLabel="Expected under-read, median filter" xDomain={[0, 8]} yDomain={[0, 0.6]} nice={false}
         yFormat={(v: number) => `${Math.round(100 * v)} %`} maxSide={SIDE} outside="pin" note={false} refY={[0.2, 0.3]} under={under} />
       <Readouts items={[
@@ -270,8 +274,8 @@ function VolumeReplay({ data, ceil }: { data: Linearise; ceil: Ceil }) {
  * on the Addis chart of part 2); choosing a site only changes where the dots fall. Rows: the 11 Nov procedure's
  * per-filter table (hips-procedure-20261111, table "points"); the factor is recomputed here at the chosen ceiling.
  */
-function SiteOnCurve({ data, ceil }: { data: Linearise; ceil: Ceil }) {
-  const { bundle, error, all, rows, control } = usePoints()
+function SiteOnCurve({ data, ceil, sample }: { data: Linearise; ceil: Ceil; sample: ReturnType<typeof usePoints> }) {
+  const { bundle, error, all, rows } = sample
   const c = ceil.ceiling
   const lo = data.ceilings.find((k) => k.key === 'lo')!.tau_inf, hi = data.ceilings.find((k) => k.key === 'hi')!.tau_inf
   const colors = bundle?.colors ?? {}
@@ -294,8 +298,7 @@ function SiteOnCurve({ data, ceil }: { data: Linearise; ceil: Ceil }) {
   return (
     <ChartFrame id="hw-site-curve" title="One site's filters on the curve — the curve is shared; a site differs only in where its filters fall on it"
       subtitle="Correction factor 1 / (1 − τ/τ∞) against each filter's measured optical depth (Fabs × its sampled volume ÷ 353). Choose a site, darkest first. The line and its band are the same for every site."
-      provenance={<>{PROVENANCE} Per-filter rows: <code>meetings/{PROCEDURE}.json</code>, table <code>points</code>.</>}
-      controls={control}>
+      provenance={<>{PROVENANCE} Per-filter rows: <code>meetings/{PROCEDURE}.json</code>, table <code>points</code>.</>}>
       <CorrectionPlot points={points} ceiling={c} lo={lo} hi={hi} median={med} medianLabel={`median τ ${fmt(med, 2)} → × ${fmt(correction(med, c), 2)}`} />
       <Key items={[{ label: `chosen ceiling ${fmt(c, 2)}`, color: LINEAR, kind: 'line' }, { label: `ceiling ${fmt(lo, 2)} to ${fmt(hi, 2)} (90 %)`, color: LINEAR, kind: 'faded' },
         ...statuses.map((s) => ({ label: s, color: colors[s] ?? INK.muted, kind: 'dot' as const }))]} />

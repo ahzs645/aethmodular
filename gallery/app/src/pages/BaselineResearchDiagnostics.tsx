@@ -3,7 +3,7 @@ import { useExport } from '@/lib/data'
 import { useSearchParam } from '@/lib/url'
 import { ExportState } from '@/components/ExportState'
 import * as d3 from 'd3'
-import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented } from '@/components/ChartFrame'
+import { ChartFrame, ExplainOnly, Note, ReadingNote, Segmented, Select } from '@/components/ChartFrame'
 import { baselineName } from '@/lib/labels'
 import { BarRows } from '@/components/BarRows'
 import { INK, baselineColor } from '@/lib/theme'
@@ -94,7 +94,7 @@ function ApplicabilityViews({data}:{data:ApplicabilityData}) {
   </>
 }
 
-export function RegionContribution({data,sample}:{data:BaselineData;sample:string}) {
+export function RegionContribution({data,sample,onSample}:{data:BaselineData;sample:string;onSample?:(id:string)=>void}) {
   const COLOR = useBaselineColors()
   const ref=useRef<HTMLDivElement>(null);const lg=useLegend()
   const row=data.contributions.find(r=>r.cohort==='full_pool'&&r.sample_id===sample) as BaselineContribution|undefined
@@ -106,7 +106,9 @@ export function RegionContribution({data,sample}:{data:BaselineData;sample:strin
   const terms=[['spectra',COLOR.VIBES,'Corrected spectra'],['coefficients',COLOR.AIRSpec,'EC coefficients']] as const
   const series:SweepSeries[]=terms.filter(([,,label])=>lg.show(label)).map(([key,color,label])=>({id:key,label,color,group:label,bar:true,fill:1,
     points:entries.map(e=>({x:e.name,y:e[key],tip:[`${e.name} ${key}: ${f(e[key],3)} µg/filter`]}))}))
-  return <ChartFrame title="What moves this prediction?" subtitle="An exact algebraic split of VIBES minus the spline baseline EC prediction for the selected inspected case. Terms depend on both frozen models.">
+  return <ChartFrame title="What moves this prediction?"
+    controls={onSample && <Select label="Inspection case" value={sample} options={data.spectra.map(r => r.sample_id)} onChange={onSample} />}
+    subtitle="An exact algebraic split of VIBES minus the spline baseline EC prediction for the selected inspected case. Terms depend on both frozen models.">
     <Note explain>{sample}. Each interval has a change from corrected spectra and a change from fitted EC coefficients. A separate intercept and centering term contributes {f(row.intercept_and_centering_delta,3)} µg/filter.</Note>
     <div ref={ref} className="chart-wrap" role="img" aria-label="Prediction difference decomposed by spectral region and model coefficient">
       <SweepPlot series={series} xScale="point" yDomain={yDomain} reference={0} height={298} barWidth={.78} dim={lg.dim} xLabel="Wavenumber (cm⁻¹)" yLabel="Δ prediction (µg/filter)"/>

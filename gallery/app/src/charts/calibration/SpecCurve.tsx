@@ -1,3 +1,4 @@
+import { MoreControls } from '@/components/Controls'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { loadJson, useLoaded } from '@/lib/data'
 import * as d3 from 'd3'
@@ -352,8 +353,7 @@ export function SpecCurve({
         <>
           {controls}
           {o.controls()}
-          {file && <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', width: '100%' }}>
-            <strong className="control">Filters</strong>
+          {file && <MoreControls label={filtered ? 'Chart filters · active' : 'Chart filters'}>
             {!cohort && categorySelect('co', 'Cohort', COHORT)}
             <Select label="Cohort size" value={filters.cut} options={[ALL, ...(file.cut.includes(null) ? [NO_CUTOFF] : []), ...numericOptions('cut')]}
               onChange={value => setFilter('cut', value)} optionLabel={value => value === ALL ? 'All' : value === NO_CUTOFF ? 'Complete cohort (no cutoff)' : `${value} filters`}
@@ -364,7 +364,7 @@ export function SpecCurve({
             <Select label="PLS factors" value={filters.k} options={[ALL, ...numericOptions('k')]} onChange={value => setFilter('k', value)} optionLabel={value => value === ALL ? 'All' : value} />
             {file.categories.lot.length > 1 && categorySelect('lot', 'Calibration lot', LOT_LABELS, 'Any')}
             {filtered && <button type="button" className="btn quiet" onClick={resetFilters}>Reset filters</button>}
-          </div>}
+          </MoreControls>}
           {evaluated.error && <span className="control" style={{ color: 'var(--danger)' }}>Red-dot rule: {evaluated.error}</span>}
           {file && <span className="control">{m.toLocaleString()} of {availableCount.toLocaleString()} shown · {passCount.toLocaleString()} saved guardrail passers{showDots && (dots !== 'guardrails' || previewing) && ` · ${matchCount.toLocaleString()} red dots${previewing ? ' (preview)' : ''}`}{availableCount < f.n && ` · ${(f.n - availableCount).toLocaleString()} archived configurations hidden`}</span>}
           {(cohort || protocol) && <span className="control" data-shared-calibration-filter="">

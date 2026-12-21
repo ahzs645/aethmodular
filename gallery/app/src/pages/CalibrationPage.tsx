@@ -32,7 +32,7 @@ import { useCountedFilter } from '@/lib/markedRows'
 import { INK } from '@/lib/theme'
 import { usePrefs } from '@/lib/prefs'
 import { useSearchParam } from '@/lib/url'
-import { SidebarControls } from '@/lib/pageSidebar'
+import { SidebarControls, useForCharts } from '@/lib/pageSidebar'
 import { useSidePanelOpen, useSidePanelView } from '@/hooks/useSidePanel'
 import { trim } from '@/lib/format'
 import { calibrationSubset, cohortConfig, cohortPreset } from '@/lib/calibrationChoices'
@@ -220,6 +220,12 @@ export function CalibrationPage({ calib, runs: savedRuns, meta, knownIds, season
     return out
   }, [runs])
 
+  // Search protocols cannot change a saved fit. The run view has its own evaluation site.
+  const search = useForCharts('spec-curve', 'cutoff-sweep', 'slope-trap')
+  const savedSite = useForCharts('cv-curve', 'run-crossplot', 'run-series', 'split-check')
+  const configuration = useForCharts('cohort-composition') || savedSite
+  const cohortScope = useForCharts('k-sweep', 'cross-site', 'spectra-dumbbell', 'selection-ranking',
+    'cross-site-multiples', 'cross-site-table', 'cross-site-ordering') || configuration || search
   if (!calib && !runs) {
     return (
       <ChartFrame title="Calibration" exportable={false}>
@@ -232,16 +238,16 @@ export function CalibrationPage({ calib, runs: savedRuns, meta, knownIds, season
 
   return (
     <>
-    <SidebarControls title="Shared selections" tab="Calibration" tabNote={target ? runs?.targets[target]?.code : undefined}>
+    {cohortScope && <SidebarControls title="Shared selections" tab="Calibration" tabNote={savedSite && target ? runs?.targets[target]?.code : undefined}>
       <Select label="Cohort" value={cohort} options={['', ...cohorts]} onChange={selectCohort} optionLabel={value => value ? label(COHORT, value) : 'Per-chart choices'} />
-      {protocols.length > 0 && <Select label="Cross-validation protocol" value={protocol} options={['', ...protocols]} onChange={setProtocol} optionLabel={value => value ? label(CV_PROTOCOL, value) : 'Per-chart choices'} />}
-      <p className="chart-note">Cohort narrows searches, sweeps, transfer and saved configurations. Cross-validation updates the specification curve, cutoff sweep and slope/intercept plot.</p>
-      {runs && <><Select label="Configuration" value={preset?.key ?? ''} options={availablePresets.map(p => p.key)} onChange={setPresetKey}
-        optionLabel={key => { const p = presets.find(p => p.key === key); return p ? presetName(p) : key }} />
-      <Select label="Test set" value={target ?? ''} options={targetIds} onChange={setTargetId} optionLabel={id => runs.targets[id]?.label ?? id} />
-      <p className="chart-note">Configuration drives the cross-validation curve, crossplot, dated series, blind-half check and cohort composition.</p></>}
-      <p className="chart-note">PLS-factor sweeps, the dumbbell, heatmap and saved-run diagnostics use their exported site-grouped CV.</p>
-    </SidebarControls>
+      {search && protocols.length > 0 && <Select label="Cross-validation protocol" value={protocol} options={['', ...protocols]} onChange={setProtocol}
+        optionLabel={value => value ? label(CV_PROTOCOL, value) : 'Per-chart choices'} />}
+      {runs && configuration && <>
+        <Select label="Configuration" value={preset?.key ?? ''} options={availablePresets.map(p => p.key)} onChange={setPresetKey}
+          optionLabel={key => { const p = presets.find(p => p.key === key); return p ? presetName(p) : key }} />
+        {savedSite && targetIds.length > 1 && <Select label="Test set" value={target ?? ''} options={targetIds} onChange={setTargetId} optionLabel={id => runs.targets[id]?.label ?? id} />}
+      </>}
+    </SidebarControls>}
     <PageToc>
       {calib && (
         <>

@@ -83,7 +83,7 @@ function BlanksView({ d }: { d: BlanksData }) {
       render: (v, set) => <BankPicker value={v} banks={banks} labels={d.bank_labels} ranks={Object.fromEntries(banks.map((b) => [b, d.banks[b].rank]))} onChange={set} /> }]}>
     <PageToc>
       {/* the bank is a page-wide switch: in the sidebar; the findings are explanation (Explain on) */}
-      <SidebarControls title="For every chart on this page"><PageChoiceControls /></SidebarControls>
+      <SidebarControls title="Background spectra" charts={['blanks-inventory', 'blanks-pca', 'blanks-outliers', 'blanks-components', 'blanks-capture']}><PageChoiceControls /></SidebarControls>
       <ExplainOnly><Findings d={d} /></ExplainOnly>
       <Inventory d={d} />
       <RawSpectra d={d} />

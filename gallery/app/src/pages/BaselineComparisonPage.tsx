@@ -48,6 +48,7 @@ export function BaselineComparisonPage({ mac, demingLambda }: { mac: number; dem
   const subset = site !== 'All sites' || band !== 'All loadings'
   const interval = data.groups.find(g => g.cohort === cohort && g.dimension === 'overall')!
   const spectrum = data.spectra.find(r => r.sample_id === sample) ?? data.spectra[0]
+  const fullMask = data.historical_masks.find(r => r.mask === 'full')
   const masks = data.historical_masks.filter(r => ['full','no_co2','no_co2_max3600','no_co2_max3500'].includes(r.mask))
   // one calibration cohort for the benchmark and the paired diagnostics, set in the sidebar
   const cohortChoice: PageChoiceDef = { key: 'cohort', urlKey: 'r70cohort', label: 'Calibration cohort', default: 'full_pool', options: ['full_pool', 'locked800'], legacy: ['vfcohort'],
@@ -62,7 +63,8 @@ export function BaselineComparisonPage({ mac, demingLambda }: { mac: number; dem
   </>
   if(!showArchived) return <BaselineRankProvider rank={70}><PageChoices panel={false} defs={[cohortChoice]}><PageToc>
     {archiveControl}
-    <SidebarControls><PageChoiceControls /></SidebarControls>
+    <SidebarControls title="Prediction benchmarks" charts={['completed-vibes-rmse', 'completed-vibes-intervals', 'rank70-paired',
+      'test-errors-by-ec-loading', 'which-method-is-closer-for-each-filter', 'loading-band-differences', 'site-and-loading-pattern']}><PageChoiceControls /></SidebarControls>
     <VibesValidation />
     <ExplainOnly><FullRangeVibesStatus /></ExplainOnly>
     <FullRangeVibesResults />
@@ -105,7 +107,7 @@ export function BaselineComparisonPage({ mac, demingLambda }: { mac: number; dem
     <BaselineExternalPilot mac={mac} demingLambda={demingLambda} />
     <ChartFrame title="Earlier spectral cuts changed analog membership" exportable={false}>
       <Note explain>Historical AIRSpec analog-selection experiment, 10 September. All Addis target group, 500 selected unique filters. This is a separate experiment from the paired AIRSpec/VIBES benchmark above.</Note>
-      <div style={{ overflowX: 'auto' }}><table className="census-table"><thead><tr><th>Selection mask</th><th>Matching channels</th><th>Replaced vs no mask / 500</th><th>PLS channels</th></tr></thead><tbody>{masks.map(m => <tr key={m.mask}><td>{maskName(m.mask)}</td><td>{m.n_channels}</td><td>{m.changed_vs_full}</td><td>2002</td></tr>)}</tbody></table></div>
+      <div style={{ overflowX: 'auto' }}><table className="census-table"><thead><tr><th>Selection mask</th><th>Matching channels</th><th>Replaced vs no mask{fullMask?.shared_with_full != null && ' / ' + fullMask.shared_with_full}</th><th>PLS channels</th></tr></thead><tbody>{masks.map(m => <tr key={m.mask}><td>{maskName(m.mask)}</td><td>{m.n_channels}</td><td>{m.changed_vs_full}</td><td>{fullMask?.n_channels ?? '—'}</td></tr>)}</tbody></table></div>
       <Note explain>The primary mask excluded 1800–2500 inclusive. Upper-cut variants retained values ≤3600 or ≤3500. The 1850-start sensitivity variants are retained in the downloadable data. This historical table has no paired masked EC outcome; the executed notebook panel above reports new site-restricted analog selections on a common test population.</Note>
       <FixedSetNote what="the 10 September analog-selection experiment's 500 filters" />
     </ChartFrame>
@@ -324,10 +326,9 @@ function PairedViews({ file, rank, keys }: { file: string; rank: number; keys: P
   const selected = data.spectra.find(r => r.sample_id === sample) ?? data.spectra[0]
   const interval = data.groups.find(r => r.cohort === cohort && r.dimension === 'overall')!
   return <>
-    <SidebarControls title="Paired diagnostics">
+    <SidebarControls title="Paired diagnostics" charts={['rank70-paired', 'test-errors-by-ec-loading', 'which-method-is-closer-for-each-filter', 'site-and-loading-pattern']}>
       <Select label="Test site" value={sites.includes(site) ? site : 'All sites'} options={sites} onChange={setSite} />
       <Select label="Training-defined loading band" value={band} options={LOADING_BANDS} onChange={setBand} />
-      <Select label="Decomposition inspection case" value={selected.sample_id} options={data.spectra.map(r=>r.sample_id)} onChange={setSample} />
     </SidebarControls>
     <ChartFrame id="rank70-paired"
       subtitle="Compare both predictions on the same physical filters. Both models use the shared 4000–1425 cm⁻¹ channels. Negative VIBES minus spline error differences favour VIBES." title="Completed rank 70 · paired EC diagnostics" exportable={false}>
@@ -339,7 +340,7 @@ function PairedViews({ file, rank, keys }: { file: string; rank: number; keys: P
       <FixedSetNote what="the frozen paired IMPROVE test filters of this benchmark" />
     </ChartFrame>
     <PairedPlots data={data} rows={rows} cohort={cohort} onInspect={setSample} />
-    <RegionContribution data={data} sample={selected.sample_id} />
+    <RegionContribution data={data} sample={selected.sample_id} onSample={setSample} />
     <SiteBandPattern rows={rows} cohort={cohort} />
     <BlankSpread data={data} />
   </>

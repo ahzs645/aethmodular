@@ -132,7 +132,14 @@ test('the actual export shows verified source counts when available and retains 
   await readableSourceOnPhone(page, testInfo, 'source-phone-active')
   await page.goto('/?view=single&chart=xc-addis#tab=vibes&xp=continuum')
   await expect(page.locator('#xc-addis .chart-evidence')).toContainText(`Saved study export ${savedDate(payload)}`, { timeout: 45000 })
-  await expect(page.locator('#xc-addis .chart-evidence')).toContainText('Exploratory target comparison')
+  await expect(page.locator('#xc-addis .chart-evidence')).toBeHidden()
+  await page.evaluate(() => localStorage.setItem('aeth-gallery:how-to-read', '1'))
+  await page.reload()
+  await page.locator('#xc-addis .guide-trigger').click()
+  const guide = page.getByRole('dialog', { name: 'How to read this chart' })
+  await expect(guide).toContainText(`Saved study export ${savedDate(payload)}`)
+  await expect(guide).toContainText('February is in Belg')
+  await expect(guide).toContainText('distinct filters')
 })
 
 test('six-figure review reopens in a fresh context and completes a seven-page PDF download', async ({ page, browser, context }, testInfo) => {

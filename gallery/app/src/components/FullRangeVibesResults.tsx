@@ -44,7 +44,7 @@ export function FullRangeVibesResults() {
   const scores = methods.flatMap(m => data.scores.filter(s => s.cohort === cohort && s.method === m).slice(0, 1))
   const intervals = methods.filter(m => m !== 'AIRSpec').flatMap(m => data.intervals.filter(s => s.cohort === cohort && s.method === m).slice(0, 1))
   return <>
-    <SidebarControls title="Benchmark"><Toggle label="Include preliminary and archived variants" checked={extras === 'show'} onChange={v => setExtras(v ? 'show' : 'hide')} /></SidebarControls>
+    <SidebarControls title="Benchmark" charts={['completed-vibes-benchmark', 'completed-vibes-rmse', 'completed-vibes-intervals']}><Toggle label="Include preliminary and archived variants" checked={extras === 'show'} onChange={v => setExtras(v ? 'show' : 'hide')} /></SidebarControls>
     {/* what the benchmark compares is explanation; its numbers are in the charts below */}
     <ExplainOnly><ChartFrame id="completed-vibes-benchmark" title="Completed VIBES · EC prediction benchmark" exportable={false}>
       <p>Same {scores[0]?.n_train.toLocaleString() ?? '–'} calibration filters and {scores[0]?.n_test.toLocaleString() ?? '–'} held-out IMPROVE filters for every variant. PLS factors are selected using calibration-site cross-validation only.</p>

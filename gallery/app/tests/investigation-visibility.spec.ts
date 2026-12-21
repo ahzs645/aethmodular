@@ -24,16 +24,26 @@ test('investigation area cards show the listed pages in the current build', asyn
   }
   await page.keyboard.press('Escape')
 
-  const plan = cards.getByRole('button', { name: 'Test plan', exact: true })
-  await expect(plan).toBeVisible()
-  await plan.click()
-  await expect(page).toHaveURL(/tab=protocol.*xp=plan/)
-  await expect(page.locator('[data-chart-key="xp-plan"]')).toBeVisible()
+  for (const name of ['Test plan', 'Quick fixes']) {
+    await expect(cards.getByRole('button', { name, exact: true })).toHaveCount(0)
+  }
+  await cards.getByRole('button', { name: /What the flag sees/ }).click()
+  await expect(page).toHaveURL(/tab=protocol/)
+  await expect(page.locator('#xflag-ladder')).toBeVisible()
 
   if (!publicBuild) {
     await page.goto('/?investigations.view=areas#tab=investigations')
     await cards.getByRole('button', { name: 'Index', exact: true }).click()
     await expect(page).toHaveURL(/tab=research.*aep=index/)
     await expect(page.locator('[data-chart-key="research-index"]')).toBeVisible()
+  }
+})
+
+test('retired protocol links open the first remaining study and keep unrelated settings', async ({ page }) => {
+  for (const [tab, xp, chart] of [['protocol', 'plan', 'xp-plan'], ['experimental', 'fixes', 'xq-season']]) {
+    await page.goto('/?investigations.order=date&focus=' + chart + '#tab=' + tab + '&xp=' + xp)
+    await expect(page.locator('#xflag-ladder')).toBeVisible()
+    await expect(page).toHaveURL(/investigations.order=date.*#tab=protocol/)
+    await expect(page).not.toHaveURL(/xp=(plan|fixes)|focus=/)
   }
 })
