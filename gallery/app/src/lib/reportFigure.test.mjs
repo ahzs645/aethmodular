@@ -34,3 +34,13 @@ test('advanced scientific copies keep bins, weights, limits and missing cells', 
   assert.equal(intervals.marksOnly,true)
   for(const kind of ['custom','table']) assert.equal(canEditFigure({kind}),false)
 })
+
+test('the first and last interval labels survive a dense report copy', () => {
+  const rows = Array.from({length: 20}, (_, i) => ({name: 'Site '+(i+1), v:i, lo:i-1, hi:i+1}))
+  const copy=reportFigure({title:'Interval study',kind:'intervals',row:'name',
+    panels:[{label:'Range',value:'v',lo:'lo',hi:'hi'}]},rows,colour)
+  assert.equal(copy.ticks.length,12)
+  assert.equal(copy.ticks[0].label,'Site 1')
+  assert.equal(copy.ticks.at(-1).label,'Site 20')
+  assert.equal(copy.panels[0].series[0].points.length,20)
+})

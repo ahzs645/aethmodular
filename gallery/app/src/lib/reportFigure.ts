@@ -3,6 +3,12 @@ import type { FigureSpec } from '../components/Figure'
 import { ecdf } from './stats.ts'
 import { densities, summarize, uniq, num, type Row, type Value } from './table.ts'
 
+// Bound printed label density without dropping either end of an ordered selection.
+function reportTicks<T>(ticks: T[]): T[] {
+  if (ticks.length <= 12) return ticks
+  return Array.from({ length: 12 }, (_, i) => ticks[Math.round(i * (ticks.length - 1) / 11)])
+}
+
 /** A separate, editable copy of selected measurements. Keep the original interactive figure intact. */
 export function canEditFigure(spec: FigureSpec) {
   return spec.kind!=='custom' && spec.kind!=='table'
@@ -105,7 +111,7 @@ function scienceCopy(spec:Science, rows:Row[], colour:(key:Value)=>string,title:
        return {x,y:num(r?.mid),range:band(num(r?.lo),num(r?.hi)),note:ticks[x].label}
      })}
    })}))
-   return readAnalysis({...base,xLabel:spec.row,panels,ticks:ticks.filter((_,i)=>i%Math.ceil(ticks.length/12)===0)})
+   return readAnalysis({...base,xLabel:spec.row,panels,ticks:reportTicks(ticks)})
  }
  const spectrum=spec.kind==='spectrum'
  const xKey=spectrum?spec.wn:spec.x
@@ -130,5 +136,5 @@ function scienceCopy(spec:Science, rows:Row[], colour:(key:Value)=>string,title:
    })
  }).filter(s=>s.points.length)
  return readAnalysis({...base,xLabel,options:{title,description:spectrum?'Selected spectrum in ascending wavenumber. Annotations remain in the gallery.':'Original Y values on a linear axis. Fit and overlay controls remain in the gallery.'},
-   panels:[{label:unit,unit,series}],ticks:xKind==='point'?categories.map((label,value)=>({label:String(label),value})).filter((_,i)=>i%Math.ceil(categories.length/12)===0):undefined})
+   panels:[{label:unit,unit,series}],ticks:xKind==='point'?reportTicks(categories.map((label,value)=>({label:String(label),value}))):undefined})
 }
