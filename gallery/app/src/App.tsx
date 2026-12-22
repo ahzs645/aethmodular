@@ -22,8 +22,6 @@ import { ExperimentProvider } from '@/components/ExperimentGuide'
 import { EXPERIMENTS } from '@/lib/experiments'
 import { InvestigationsPage } from '@/pages/InvestigationsPage'
 import { combineInvestigationHistories } from '@/lib/investigationHistory'
-import { SeriesNote } from '@/components/SeriesNote'
-import type { SeriesPage } from '@/lib/pageSeries'
 import { PageTitle } from '@/lib/pageTitle'
 import { AreaHeader, HUB_TAB, type AreaPage, type InvestigationArea } from '@/components/AreaHeader'
 import { SiteBubbleMap, SpartanCompositionMap } from '@/charts/map/lazy'
@@ -1378,8 +1376,6 @@ export default function App() {
     window.scrollTo(0, 0)
   }
   const titleParts = [current ? current.topic ?? current.label : null, current?.group, area?.label ?? TABS.find((t) => t.key === tab)?.label]
-  /** a page of an area this build offers (lib/pageSeries) */
-  const findPage = (p: SeriesPage) => AREAS.find((a) => a.tab === p.tab)?.pages.find((x) => x.key === p.page)
   const nav = (
     <nav className="nav" aria-label="Pages">
       <NavMenu groups={navGroups(tab, builderEnabled)} tab={tab} onPick={i => visit(i.tab, i.tab === tab && area ? current?.key : i.page)} />
@@ -1751,7 +1747,6 @@ export default function App() {
         {netData.error && (NETWORK_TABS as readonly string[]).includes(tab) && <div className="network-data-error" role="alert"><strong>The selected network data could not be loaded.</strong> {netData.error}
           <button className="btn" type="button" onClick={() => setNetwork('focus')}>Open bundled focus sites</button></div>}
         <LinkProblem />
-        <SeriesNote tab={tab} page={current?.key} find={findPage} onOpen={visit} />
         {current?.title && <ExplainOnly><p className="area-description">{current.title}</p></ExplainOnly>}
         {tab === 'custom' && <SectionPage sec={sec} setSec={setSec} isTab={isOpenable} />}
         {tab === HUB_TAB && <InvestigationsPage studyCount={studies.length} areas={HUB_AREAS} history={INVESTIGATION_HISTORY} questionRecords={research.questionRecords} canOpen={isOpenable} onOpen={(t, p) => visit(t, p ?? AREAS.find((a) => a.tab === t)?.pages[0]?.key)} />}

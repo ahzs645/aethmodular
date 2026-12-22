@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { comparableUnits } from './axes.ts'
 import { fitAxisTitle } from './axisTitle.ts'
-import { PAGE_SERIES, seriesOf } from './pageSeries.ts'
 import { textWidth } from './fitLabel.ts'
 
 test('a pair is a method comparison when its units match, or are mass against absorption', () => {
@@ -20,12 +19,3 @@ test('an axis title keeps one line where it fits, takes two where it does not, a
   assert.deepEqual(fitAxisTitle(undefined, 100), { text: undefined, wrap: false })
 })
 
-test('a page belongs to one series, as its main page, a dated record or a study', () => {
-  for (const s of PAGE_SERIES) {
-    assert.equal(seriesOf(s.main.tab, s.main.page)?.role, 'main')
-    for (const r of s.records) assert.equal(seriesOf(r.tab, r.page)?.role, 'record')
-    const keys = [s.main, ...s.records, ...s.studies].map((p) => `${p.tab}:${p.page}`)
-    assert.equal(new Set(keys).size, keys.length)
-  }
-  assert.equal(seriesOf('correlation'), null)
-})

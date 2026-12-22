@@ -296,6 +296,3 @@ Set after a walk through every public page at 390 and 1440 px.
   least 32 px (`pointer: coarse` in `styles.css`).
 - **Contents list**: shown by itself on a page with eight or more entries;
   `toc=shown` and `toc=hidden` in the URL still decide.
-- **A question told over several pages** has one main page. List the pages in
-  `lib/pageSeries`: the main page then links to its dated records, and each
-  record says which page to start with.
