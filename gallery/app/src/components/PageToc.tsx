@@ -88,7 +88,7 @@ export function PageToc({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className={`toc-layout${entries.length > 1 && showNavigation ? ' has-toc' : ''}`}>
+    <div className={`toc-layout${entries.length > 1 && showNavigation ? ' has-toc' : ''}${sectioned ? ' has-sections' : ''}`}>
       <div ref={mainRef} style={{ minWidth: 0 }}>
         {entries.length > 1 && (showNavigation || !header) && (
           <div ref={jumpRef} className="toc-controls" style={{ top }}>

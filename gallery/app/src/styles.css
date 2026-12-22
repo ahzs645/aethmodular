@@ -170,7 +170,8 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .panel .frame-about { margin: 8px 0 2px; font-size: calc(14px * var(--text-scale)); font-weight: normal; }
 .meeting-section-title { margin: 34px 4px 10px; padding-top: 16px; border-top: 2px solid var(--ink-border); font-size: calc(21px * var(--text-scale)); line-height: 1.25; }
 /* on a page with sections, a chart's own name is one step below its section's title */
-.toc-layout:has(.meeting-section-title) .panel .frame-head h2:not(.single-head) { font-size: calc(15px * var(--text-scale)); }
+/* a class from components/PageToc, not :has(): that restyled every chart on each change, seconds on a long page */
+.toc-layout.has-sections .panel .frame-head h2:not(.single-head) { font-size: calc(15px * var(--text-scale)); }
 /* what kind of page this is and where to start (components/SeriesNote) */
 .series-note { margin: 0 0 14px; font-size: calc(13px * var(--text-scale)); color: var(--ink-muted); line-height: 1.6; }
 .series-note strong { color: var(--ink-text); }
@@ -180,20 +181,6 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .series-link { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-align: left; cursor: pointer; }
 .series-link > span { color: var(--ink-muted); }
 .series-link:hover, .series-link:focus-visible { text-decoration: underline; }
-/* the introduction on the landing page (components/GalleryIntro) */
-.intro { margin: 0 0 18px; padding: 14px 18px; background: var(--ink-panel); border: 1px solid var(--ink-border); border-radius: 10px; font-size: calc(13.5px * var(--text-scale)); line-height: 1.55; }
-.intro-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.intro h2 { margin: 0; font-size: calc(18px * var(--text-scale)); }
-.intro p { margin: 6px 0 0; max-width: 86ch; }
-.intro-starts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin: 12px 0; }
-.intro-starts button { display: grid; gap: 2px; padding: 9px 12px; text-align: left; font: inherit; color: var(--ink-text); background: none; border: 1px solid var(--ink-border); border-radius: 8px; cursor: pointer; }
-.intro-starts button:hover, .intro-starts button:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
-.intro-starts strong { color: var(--accent); }
-.intro-starts span, .intro-sources, .intro-line { color: var(--ink-muted); font-size: calc(12.5px * var(--text-scale)); }
-.intro-sources { margin: 0; padding-left: 18px; }
-.intro-line { margin: 0 0 12px; }
-:is(.intro, .intro-line) a { color: var(--accent); }
-html[data-single="1"] :is(.intro, .intro-line) { display: none; }
 .panel .provenance { margin: 7px 0 0; font-size: calc(11.5px * var(--text-scale)); color: var(--ink-muted); font-family: var(--mono); }
 /* Controls follow the chart's room, including when the Samples dock takes part of the window. */
 .panel[data-chart-key] { container: chart-frame / inline-size; }

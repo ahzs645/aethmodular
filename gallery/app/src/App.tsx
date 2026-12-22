@@ -22,7 +22,6 @@ import { ExperimentProvider } from '@/components/ExperimentGuide'
 import { EXPERIMENTS } from '@/lib/experiments'
 import { InvestigationsPage } from '@/pages/InvestigationsPage'
 import { combineInvestigationHistories } from '@/lib/investigationHistory'
-import { GalleryIntro } from '@/components/GalleryIntro'
 import { SeriesNote } from '@/components/SeriesNote'
 import type { SeriesPage } from '@/lib/pageSeries'
 import { PageTitle } from '@/lib/pageTitle'
@@ -1381,11 +1380,6 @@ export default function App() {
   const titleParts = [current ? current.topic ?? current.label : null, current?.group, area?.label ?? TABS.find((t) => t.key === tab)?.label]
   /** a page of an area this build offers (lib/pageSeries) */
   const findPage = (p: SeriesPage) => AREAS.find((a) => a.tab === p.tab)?.pages.find((x) => x.key === p.page)
-  const introStarts = [
-    ...(findPage({ tab: 'meeting', page: 'hips-parts' }) ? [{ label: 'HIPS on dark filters', about: 'The main finding so far, part by part', open: () => visit('meeting', 'hips-parts') }] : []),
-    ...(isTab('calibration') ? [{ label: 'Calibration', about: 'How FTIR EC is calibrated, and how each choice moves it', open: () => visit('calibration') }] : []),
-    ...(isTab(HUB_TAB) ? [{ label: 'Investigations', about: 'Every question, by date and topic', open: () => visit(HUB_TAB) }] : []),
-  ]
   const nav = (
     <nav className="nav" aria-label="Pages">
       <NavMenu groups={navGroups(tab, builderEnabled)} tab={tab} onPick={i => visit(i.tab, i.tab === tab && area ? current?.key : i.page)} />
@@ -1757,7 +1751,6 @@ export default function App() {
         {netData.error && (NETWORK_TABS as readonly string[]).includes(tab) && <div className="network-data-error" role="alert"><strong>The selected network data could not be loaded.</strong> {netData.error}
           <button className="btn" type="button" onClick={() => setNetwork('focus')}>Open bundled focus sites</button></div>}
         <LinkProblem />
-        {tab === LANDING_TAB && !isEmbed() && SHARE_TABS.length === 0 && <GalleryIntro starts={introStarts} />}
         <SeriesNote tab={tab} page={current?.key} find={findPage} onOpen={visit} />
         {current?.title && <ExplainOnly><p className="area-description">{current.title}</p></ExplainOnly>}
         {tab === 'custom' && <SectionPage sec={sec} setSec={setSec} isTab={isOpenable} />}
