@@ -128,7 +128,7 @@ export function Exclusion({ c, data }: { c: Charcoal; data: SpectralExport }) {
   const marked = c.marked.map((s) => scorePoint(s, s.rChar, s.rRaw, c.colorOf(s.season), 'r_char', 'r_raw'))
   const strip = (key: string, label: string, set: Scored[], color: string): IntervalRow => {
     const d = spread(set.map((s) => s.delta))
-    return { key, label, note: `n=${d.n}`, marks: [[{ mid: d.mid, lo: d.lo, hi: d.hi, color }]], tip: [label, `median delta ${fmt(d.mid, 3)} (IQR ${fmt(d.lo, 3)} to ${fmt(d.hi, 3)})`, `share raw > char ${pct(headline(set).rawWins)}`] }
+    return { key, label, note: `n = ${d.n}`, marks: [[{ mid: d.mid, lo: d.lo, hi: d.hi, color }]], tip: [label, `median delta ${fmt(d.mid, 3)} (IQR ${fmt(d.lo, 3)} to ${fmt(d.hi, 3)})`, `share raw > char ${pct(headline(set).rawWins)}`] }
   }
   const saved = [...rows(data, 'headline_07'), ...rows(data, 'rules_07')]
   const table = [

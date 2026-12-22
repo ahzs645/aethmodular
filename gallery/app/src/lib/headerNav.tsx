@@ -1,12 +1,12 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { revealDockTabs } from './scrollDirection'
 import { useSearchParam } from '@/lib/url'
 
 /**
  * State the header shares with the page below it.
- * - The "On this tab" contents sidebar (components/PageToc): hidden unless the URL says
- *   toc=shown; its Show / Hide button sits in the header beside Views, offered only while the
- *   tab has a contents list.
+ * - The "On this tab" contents sidebar (components/PageToc): shown on a long page and hidden on a short one, unless
+ *   the URL says toc=shown or toc=hidden; its Show / Hide button sits in the header beside Views, offered only while
+ *   the tab has a contents list.
  * - Navigation for the ⌘K search (components/CommandPalette): open a tab or meeting page and
  *   scroll to a chart once it has drawn (or, one chart at a time, show it: SHOW_CHART_EVENT).
  */
@@ -16,7 +16,9 @@ interface HeaderNav {
   setTocShown: (v: boolean) => void
   /** the tab has a contents list (PageToc with more than one section) */
   tocPresent: boolean
-  setTocPresent: (v: boolean) => void
+  /** the reader's choice (the URL), or 'auto': the page's length decides (PageToc) */
+  tocChoice: 'auto' | 'shown' | 'hidden'
+  setToc: (v: { present: boolean; long: boolean }) => void
   /** `group`: the header menu's group the tab sits in (components/NavMenu), for the search's sections */
   tabs: { key: string; label: string; title?: string; group?: string; pages?: readonly { key: string; label: string }[] }[]
   meetings: { key: string; label: string; title?: string }[]
@@ -31,10 +33,12 @@ export function HeaderNavProvider({ tabs, meetings, open, children }: {
   open: (tab: string, meeting?: string, page?: string) => void
   children: ReactNode
 }) {
-  const [toc, setToc] = useSearchParam<'shown' | 'hidden'>('toc', 'hidden', ['shown', 'hidden'])
-  const [tocPresent, setTocPresent] = useState(false)
+  const [choice, setChoice] = useSearchParam<'auto' | 'shown' | 'hidden'>('toc', 'auto', ['auto', 'shown', 'hidden'])
+  const [page, setPage] = useState({ present: false, long: false })
+  const setToc = useCallback((v: { present: boolean; long: boolean }) => setPage((p) => (p.present === v.present && p.long === v.long ? p : v)), [])
   const value = useMemo<HeaderNav>(() => ({
-    tocShown: toc === 'shown', setTocShown: (v) => setToc(v ? 'shown' : 'hidden'), tocPresent, setTocPresent,
+    tocShown: choice === 'shown' || (choice === 'auto' && page.long), setTocShown: (v) => setChoice(v === page.long ? 'auto' : v ? 'shown' : 'hidden'),
+    tocPresent: page.present, tocChoice: choice, setToc,
     tabs, meetings,
     goTo: (t) => {
       // told before the tab switches, so the single-chart view (lib/singleView) can wait for the chart on the new page
@@ -42,7 +46,7 @@ export function HeaderNavProvider({ tabs, meetings, open, children }: {
       open(t.tab, t.meeting, t.page)
       if (t.id || t.title) scrollToChart(t)
     },
-  }), [toc, setToc, tocPresent, tabs, meetings, open])
+  }), [choice, setChoice, page, setToc, tabs, meetings, open])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

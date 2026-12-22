@@ -122,7 +122,7 @@ export function TestWeights({ runs, s, meta }: { runs: SiteRun[]; s: Settings; m
           const series: SweepSeries[] = [{ id: 'w', label: 'share', color, width: 0, r: 0, points: g.map((b) => ({ x: b.block, y: share(b), tip: [b.block, `${fmt(share(b), 1)} % of evaluated filters`, `n ${b.testN}`] })) }]
           return <SweepPlot series={series} xScale="point" width={w} height={210} xFormat={shortQ} yLabel="Share of evaluated filters (%)" include={[0, Math.max(...g.map(share), 0) * 1.18]}
             background={barLayer(g.map((b) => ({ x: b.block, y: share(b), color })))}
-            children={({ x, y }) => <g>{g.map((b) => <text key={b.block} x={(x as ScalePoint<string>)(b.block) ?? 0} y={y(share(b)) - 4} textAnchor="middle" fontSize={9.5} fill={INK.muted}>{fmt(share(b), 0)}%</text>)}</g>} />
+            children={({ x, y }) => <g>{g.map((b) => <text key={b.block} x={(x as ScalePoint<string>)(b.block) ?? 0} y={y(share(b)) - 4} textAnchor="middle" fontSize={9.5} fill={INK.muted}>{fmt(share(b), 0)} %</text>)}</g>} />
         }} />}
       <FoExcludedNote s={s} />
     </ChartFrame>

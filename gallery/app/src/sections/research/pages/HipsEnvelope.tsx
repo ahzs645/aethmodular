@@ -40,7 +40,7 @@ const val = (e: Envelope, k: (typeof SCREEN)[number]['key']): number | null => (
 /** quantile marks for a strip row: median dot, IQR whisker (or p05–p95 when `wide`) */
 const qrow = (key: string, label: string, values: (number | null)[], color: string, hollow = false, wide = false): IntervalRow => {
   const v = values.filter((x): x is number => x !== null && Number.isFinite(x))
-  return { key, label, note: `n=${v.length}`, labelColor: color, marks: [[{ mid: quantile(v, 0.5), lo: quantile(v, wide ? 0.05 : 0.25), hi: quantile(v, wide ? 0.95 : 0.75), color, shape: hollow ? 'hollow' : 'dot' }]],
+  return { key, label, note: `n = ${v.length}`, labelColor: color, marks: [[{ mid: quantile(v, 0.5), lo: quantile(v, wide ? 0.05 : 0.25), hi: quantile(v, wide ? 0.95 : 0.75), color, shape: hollow ? 'hollow' : 'dot' }]],
     tip: [label, `median ${fmt(quantile(v, 0.5), 3)}`, `p05 ${fmt(quantile(v, 0.05), 3)} · p25 ${fmt(quantile(v, 0.25), 3)} · p75 ${fmt(quantile(v, 0.75), 3)} · p95 ${fmt(quantile(v, 0.95), 3)}`, `n ${v.length}`] }
 }
 
@@ -128,7 +128,7 @@ export function HipsEnvelope({ rows: viewRows, meta }: SectionPageProps) {
   const loadPanels = [{ k: 'ecLoad', label: 'EC (µg/cm²)' }, { k: 'ocLoad', label: 'OC (µg/cm²)' }, { k: 'pmLoad', label: 'PM2.5 (µg/cm²)' }, { k: 'bcLoad', label: 'HIPS BC (µg/cm²)' }] as const
   const loadRows: IntervalRow[] = envSites.map((s) => {
     const es = env.filter((e) => e.row.site === s)
-    return { key: s, label: s, labelColor: colorOfSite(s), note: `n=${es.length}`, marks: loadPanels.map((p) => qrow('', '', es.map((e) => e[p.k]), colorOfSite(s), false, true).marks[0]) }
+    return { key: s, label: s, labelColor: colorOfSite(s), note: `n = ${es.length}`, marks: loadPanels.map((p) => qrow('', '', es.map((e) => e[p.k]), colorOfSite(s), false, true).marks[0]) }
   })
   // 3. fit modes
   const fits = envSites.map((s) => {
@@ -208,7 +208,7 @@ export function HipsEnvelope({ rows: viewRows, meta }: SectionPageProps) {
       </ChartFrame>
 
       <ChartFrame id="he-loading" title="Mass per area — what is on the filter, not in the air"
-        subtitle="Surface loading = mass on the filter / deposit area: FTIR's own mass for EC and OC, concentration × sampled volume for PM2.5 (the gallery's date-matched value) and for HIPS BC (Fabs / MAC). Median with p05–p95 by site."
+        subtitle="Surface loading = mass on the filter / deposit area: FTIR's own mass for EC and OC, concentration × sampled volume for PM₂.₅ (the gallery's date-matched value) and for HIPS BC (Fabs / MAC). Median with p05–p95 by site."
         provenance={`${ENVELOPE_NB} (§2 mass-per-area envelope)`}>
         {loadRows.length ? <IntervalStrip blocks={[{ key: 'load', rows: loadRows }]} panels={loadPanels.map((p) => ({ label: p.label }))} labelWidth={110} noteWidth={50} minPanelWidth={180} />
           : <Empty>No filter in view has HIPS Fabs and FTIR EC together: pick a site with both under Samples.</Empty>}

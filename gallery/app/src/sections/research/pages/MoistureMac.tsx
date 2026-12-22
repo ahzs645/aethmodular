@@ -67,7 +67,7 @@ export function MoistureMac({ rows: viewRows, meta: viewMeta }: SectionPageProps
 
   const byStratum = (value: (p: MacPoint<FilterRow>) => number): IntervalRow[] => strata.map((s) => {
     const v = trimmed.filter((p) => stratumOf(p.r) === s.name).map(value)
-    return { key: s.name, label: s.label, note: `n=${v.length}`, labelColor: s.color,
+    return { key: s.name, label: s.label, note: `n = ${v.length}`, labelColor: s.color,
       marks: [[{ mid: quantile(v, 0.5), lo: quantile(v, 0.25), hi: quantile(v, 0.75), color: s.color }]], tip: [s.label, `median ${fmt(quantile(v, 0.5), 2)}`, `IQR ${fmt(quantile(v, 0.25), 2)} – ${fmt(quantile(v, 0.75), 2)}`, `n ${v.length}`] }
   })
 

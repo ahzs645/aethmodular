@@ -49,7 +49,7 @@ export function SeasonalSpread({ s, meta, screen }: { s: Series; meta: MetaFile;
     key: g.key, title: g.label, color: g.color === INK.text ? undefined : g.color,
     rows: CHANNELS.map((c) => {
       const st = summarize(g.days.map((d) => d.bc[c]))
-      return { key: c, label: channelName(c, meta), labelColor: channelColor(c), marks: [marks(st, channelColor(c))], note: st ? `n=${st.n}` : '', tip: st ? statsTip(`${g.label} · ${channelName(c, meta)}`, st) : undefined }
+      return { key: c, label: channelName(c, meta), labelColor: channelColor(c), marks: [marks(st, channelColor(c))], note: st ? `n = ${st.n}` : '', tip: st ? statsTip(`${g.label} · ${channelName(c, meta)}`, st) : undefined }
     }),
   })), [s.days, meta, s.inst.site])
   return (
@@ -77,7 +77,7 @@ export function SeasonalSpreadBySite({ series, meta, screen, channel }: {
       key: s.inst.code, title: s.inst.site, color: instColor(meta, s.inst),
       rows: seasonGroups(s.days, meta, s.inst.site).map((g) => {
         const st = summarize(g.days.map((d) => d.bc[channel]))
-        return { key: g.key, label: g.label, labelColor: g.color === INK.text ? undefined : g.color, marks: [marks(st, instColor(meta, s.inst), k)], note: st ? `n=${st.n}` : '',
+        return { key: g.key, label: g.label, labelColor: g.color === INK.text ? undefined : g.color, marks: [marks(st, instColor(meta, s.inst), k)], note: st ? `n = ${st.n}` : '',
           tip: st ? statsTip(`${s.inst.site} · ${g.label} · ${channel}`, st) : undefined }
       }),
     }

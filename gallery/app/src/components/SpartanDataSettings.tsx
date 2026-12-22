@@ -26,7 +26,7 @@ export function SpartanDataSettings() {
         <button type="button" className={source === 'live' ? 'active' : ''} aria-pressed={source === 'live'} onClick={() => setSpartanSource('live')}>Live from SPARTAN</button>
       </div>
     </fieldset>
-    <p>Updates public PM2.5 filter chemistry for your selected SPARTAN sites on chart tabs. Lab HIPS, functional groups and spectra use the bundled files.</p>
+    <p>Updates public PM₂.₅ filter chemistry for your selected SPARTAN sites on chart tabs. Lab HIPS, functional groups and spectra use the bundled files.</p>
     <p>{status?.active ? count ? `Selected: ${status.codes.join(', ')}.` : 'Choose SPARTAN sites in Filters.' : 'Select SPARTAN on a chart tab to load live chemistry.'}</p>
     {source === 'live' && status?.active && count > 0 && <>
       <p role="status" aria-live="polite">{status.loading ? 'Loading selected sites…' : status.error ? `Using bundled data: ${status.error}` : `${live} of ${count} sites loaded live${live < count ? '; remaining sites use bundled data' : ''}.`}</p>

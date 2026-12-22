@@ -47,7 +47,7 @@ export function BinHist({ series, width, height = 200, xLabel, share = false, ma
       tip: (i, v) => [label, `${fmt(edges[i], 2)} to ${fmt(edges[i + 1], 2)}${i === 0 && h.below ? ' (and below)' : i === last && h.above ? ' (and above)' : ''}`, share ? pct(v) : `${v}`] })
   })
   return <SweepPlot series={sweep} xScale="linear" xDomain={[lo, hi]} width={width} height={height} title={title} xLabel={xLabel} yLabel={share ? 'Share' : 'Count'}
-    include={[0]} yFormat={(v) => (share ? `${Math.round(100 * v)}%` : Number.isInteger(v) ? d3.format('~s')(v) : '')}
+    include={[0]} yFormat={(v) => (share ? `${Math.round(100 * v)} %` : Number.isInteger(v) ? d3.format('~s')(v) : '')}
     xMarkers={markers.map((mk) => ({ ...mk, color: mk.color ?? INK.text }))}
     background={({ x, ih }) => bands.map((b, i) => { const sx = x as (v: number) => number
       return <rect key={i} x={sx(b.lo)} width={Math.max(0, sx(b.hi) - sx(b.lo))} height={ih} fill={b.color} fillOpacity={0.14} /> })} />
@@ -352,7 +352,7 @@ export function MinuteWindows({ sites, names, meta, rows }: { sites: Record<stri
           const base = w[`${ch}_9am`][i], v = w[`${ch}_${a}`][i]
           return inView.has(id) && finite(base) && finite(v) && base !== 0 ? [(100 * (v - base)) / base] : []
         })
-        return { key: a, label: ALT_LABEL[a], note: `n=${d.length}`, marks: [[{ mid: quantile(d, 0.5), lo: quantile(d, 0.025), hi: quantile(d, 0.975), color: INK.muted, faint: true, r: 0 },
+        return { key: a, label: ALT_LABEL[a], note: `n = ${d.length}`, marks: [[{ mid: quantile(d, 0.5), lo: quantile(d, 0.025), hi: quantile(d, 0.975), color: INK.muted, faint: true, r: 0 },
           { mid: quantile(d, 0.5), lo: quantile(d, 0.25), hi: quantile(d, 0.75), color: a === 'window' ? INK.accent : INK.text }]],
           tip: [`${names[code]} · ${ALT_LABEL[a]} against the 9am day (${ch})`, `${d.length} filters · median ${fmt(quantile(d, 0.5), 1)} %, IQR ${fmt(quantile(d, 0.25), 1)} to ${fmt(quantile(d, 0.75), 1)} %`,
             `|Δ| > 10 %: ${d.filter((x) => Math.abs(x) > 10).length} · > 25 %: ${d.filter((x) => Math.abs(x) > 25).length}`] }

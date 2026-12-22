@@ -78,7 +78,7 @@ export function WindSpeedConcentration({ rows, meta, field, wspdField, pickField
           xLabel={withUnit(wspdField, { [wspdField]: 'm/s' })} yLabel={withUnit(f, meta.field_units)} /> :
           <Empty>{allSeries.length ? 'Select a site in the legend to show its measurements.' :
             `No site has a wind-speed bin with at least ${MIN_N} paired measurements of ${f} and ${wspdField}.`}</Empty>}
-        <Legend items={allSeries.map((s) => ({ label: s.name, color: s.color, shape: 'line' as const, detail: `n=${s.n}` }))}
+        <Legend items={allSeries.map((s) => ({ label: s.name, color: s.color, shape: 'line' as const, detail: `n = ${s.n}` }))}
           {...lg.props} />
       </div>
     </ChartFrame>

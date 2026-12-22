@@ -168,13 +168,42 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .panel h2 { margin: 0; font-size: calc(17px * var(--text-scale)); }
 .panel .subtitle { margin: 5px 0 0; font-size: calc(13px * var(--text-scale)); color: var(--ink-muted); line-height: 1.45; }
 .panel .frame-about { margin: 8px 0 2px; font-size: calc(14px * var(--text-scale)); font-weight: normal; }
-.meeting-section-title { margin: 26px 4px 10px; font-size: calc(20px * var(--text-scale)); }
+.meeting-section-title { margin: 34px 4px 10px; padding-top: 16px; border-top: 2px solid var(--ink-border); font-size: calc(21px * var(--text-scale)); line-height: 1.25; }
+/* on a page with sections, a chart's own name is one step below its section's title */
+.toc-layout:has(.meeting-section-title) .panel .frame-head h2:not(.single-head) { font-size: calc(15px * var(--text-scale)); }
+/* what kind of page this is and where to start (components/SeriesNote) */
+.series-note { margin: 0 0 14px; font-size: calc(13px * var(--text-scale)); color: var(--ink-muted); line-height: 1.6; }
+.series-note strong { color: var(--ink-text); }
+.series-note summary { cursor: pointer; }
+.series-list { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; }
+.series-list > span:first-child { color: var(--ink-text); min-width: 92px; }
+.series-link { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-align: left; cursor: pointer; }
+.series-link > span { color: var(--ink-muted); }
+.series-link:hover, .series-link:focus-visible { text-decoration: underline; }
+/* the introduction on the landing page (components/GalleryIntro) */
+.intro { margin: 0 0 18px; padding: 14px 18px; background: var(--ink-panel); border: 1px solid var(--ink-border); border-radius: 10px; font-size: calc(13.5px * var(--text-scale)); line-height: 1.55; }
+.intro-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.intro h2 { margin: 0; font-size: calc(18px * var(--text-scale)); }
+.intro p { margin: 6px 0 0; max-width: 86ch; }
+.intro-starts { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin: 12px 0; }
+.intro-starts button { display: grid; gap: 2px; padding: 9px 12px; text-align: left; font: inherit; color: var(--ink-text); background: none; border: 1px solid var(--ink-border); border-radius: 8px; cursor: pointer; }
+.intro-starts button:hover, .intro-starts button:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.intro-starts strong { color: var(--accent); }
+.intro-starts span, .intro-sources, .intro-line { color: var(--ink-muted); font-size: calc(12.5px * var(--text-scale)); }
+.intro-sources { margin: 0; padding-left: 18px; }
+.intro-line { margin: 0 0 12px; }
+:is(.intro, .intro-line) a { color: var(--accent); }
+html[data-single="1"] :is(.intro, .intro-line) { display: none; }
 .panel .provenance { margin: 7px 0 0; font-size: calc(11.5px * var(--text-scale)); color: var(--ink-muted); font-family: var(--mono); }
 /* Controls follow the chart's room, including when the Samples dock takes part of the window. */
 .panel[data-chart-key] { container: chart-frame / inline-size; }
 .frame-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
 .frame-head > div:first-child { flex: 1 1 auto; min-width: 0; }
 .frame-head h2:not(.single-head):has(+ .frame-readout) { display: inline; margin-right: 10px; }
+.frame-finding { margin: 3px 0 0; max-width: 90ch; font-size: calc(13px * var(--text-scale)); line-height: 1.45; color: var(--ink-muted); }
+.meeting-section-title[data-first] { margin-top: 4px; padding-top: 0; border-top: 0; }
+.meeting-section-title.has-finding { margin-bottom: 2px; }
+.section-finding { margin: 0 4px 12px; max-width: 90ch; font-size: calc(14px * var(--text-scale)); line-height: 1.5; color: var(--ink-muted); }
 .frame-readout { display: inline-block; color: var(--ink-muted); font-size: calc(12px * var(--text-scale)); font-variant-numeric: tabular-nums; }
 .frame-actions { display: flex; gap: 4px; flex-shrink: 0; }
 .frame-controls {
@@ -234,6 +263,15 @@ code { font-family: var(--mono); font-size: 0.92em; }
   .frame-controls .control:has(> .btn + .btn) > .btn { flex: auto; padding-inline: 6px; }
   .frame-controls :is(.combobox-trigger, .seg > button, .btn, .toggle, .scrub-field),
   .frame-controls .grouping-picker :is(.btn, .combobox-trigger) { min-height: 32px; }
+}
+/* on a phone, three settings or more fold behind a Chart options button, so the chart is on the first screen;
+   buttons that act (zoom, reset, review, Keep) and readouts stay in the row, and a chart that already has
+   a Chart options button of its own (MoreControls) does not get a second */
+.frame-options-btn { display: none; }
+@media (max-width: 640px) {
+  .frame-body:not(:has(> .frame-controls > .more-controls)):has(> .frame-controls > :is(.control:not(.matrix-subset), .combobox-control, .toggle, .grouping-picker, .option-node) ~ :is(.control:not(.matrix-subset), .combobox-control, .toggle, .grouping-picker, .option-node) ~ :is(.control:not(.matrix-subset), .combobox-control, .toggle, .grouping-picker, .option-node)) > .frame-options-btn { display: inline-flex; align-items: center; min-height: 36px; margin-bottom: 10px; }
+  .frame-body:not(:has(> .frame-controls > .more-controls)):has(> .frame-controls > :is(.control:not(.matrix-subset), .combobox-control, .toggle, .grouping-picker, .option-node) ~ :is(.control:not(.matrix-subset), .combobox-control, .toggle, .grouping-picker, .option-node) ~ :is(.control:not(.matrix-subset), .combobox-control, .toggle, .grouping-picker, .option-node)) > .frame-controls[data-folded] > :is(.control:not(.matrix-subset), .combobox-control, .toggle, .grouping-picker),
+  .frame-body:not(:has(> .frame-controls > .more-controls)):has(> .frame-controls > :is(.control:not(.matrix-subset), .combobox-control, .toggle, .grouping-picker, .option-node) ~ :is(.control:not(.matrix-subset), .combobox-control, .toggle, .grouping-picker, .option-node) ~ :is(.control:not(.matrix-subset), .combobox-control, .toggle, .grouping-picker, .option-node)) > .frame-controls[data-folded] > .option-node:not(:has(.matrix-subset)):has(:is(.control:not(.matrix-subset), .combobox-control, .toggle, .grouping-picker)) { display: none; }
 }
 /* the options in a column beside the chart (ChartFrame's layout button): stacked one per line, the
    chart keeps the rest of the width and re-measures itself. Narrow cards keep the row above. */
@@ -836,7 +874,8 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
 .brush-hint { font-size: calc(11px * var(--text-scale)); color: var(--ink-muted); }
 
 @media (max-width: 640px) {
-  .container { padding: 0 14px 40px; }
+  /* room under the last chart for the bar of Samples / Plot / Page buttons */
+  .container { padding: 0 14px 72px; }
   .subset .row-label { width: 100%; }
 }
 
@@ -871,14 +910,15 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
   .side-dock { top: auto; bottom: 0; width: 100%; height: 90vh; height: 90dvh; transform: translateY(100%); }
   .side-dock.open { transform: none; }
   .subset-panel { border-radius: 16px 16px 0 0; border: 0; border-top: 1px solid var(--ink-border); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.16); }
-  .side-dock-tab { top: auto !important; left: 50%; bottom: calc(100% + 18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); transition: opacity 0.15s, transform 0.15s; }
+  /* the panel buttons are a bar along the foot of the screen: solid, so nothing shows through or between them */
+  .side-dock-tab { top: auto !important; left: 0; right: 0; bottom: 100%; padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: center; background: var(--ink-panel); border-top: 1px solid var(--ink-border); transition: opacity 0.15s, transform 0.15s; }
   .side-dock.open .side-dock-tab { opacity: 0; pointer-events: none; }
   /* while the reader scrolls down they step aside, so they never sit on the chart being read (lib/scrollDirection) */
-  html[data-scroll="down"] .side-dock:not(.open) .side-dock-tab:not(:has(:focus-visible)) { opacity: 0; transform: translate(-50%, 24px); pointer-events: none; }
+  html[data-scroll="down"] .side-dock:not(.open) .side-dock-tab:not(:has(:focus-visible)) { opacity: 0; transform: translateY(100%); pointer-events: none; }
   .side-dock-tabs { flex-direction: row; gap: 6px; max-width: calc(100vw - 16px); }
   .side-dock-tabs .subset-tab { padding-inline: 12px; min-width: 0; }
   .side-dock-tabs .subset-tab-count { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .subset-tab { flex-direction: row; padding: 9px 16px; border: 1px solid var(--ink-border); border-radius: 22px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16); }
+  .subset-tab { flex-direction: row; padding: 8px 16px; border: 1px solid var(--ink-border); border-radius: 22px; box-shadow: none; }
   .subset-tab-label, .subset-tab-count { writing-mode: horizontal-tb; transform: none; }
 }
 @media (max-width: 460px) {
@@ -903,7 +943,7 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
 .drawer-section { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .drawer-scroll { width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
 .drawer-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.drawer-scroll > .placement { min-width: 440px; }
+.drawer-scroll > .placement { min-width: 400px; }
 .drawer-section h3 { margin: 0 0 4px; font-size: calc(13px * var(--text-scale)); }
 
 .spectrum-modal {
@@ -942,7 +982,7 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
 .hips-readings tr.sub th { text-transform: none; letter-spacing: 0; font-weight: 500; padding-top: 2px; }
 .hips-readings td { font-family: var(--mono); font-size: calc(11px * var(--text-scale)); }
 .placement th { text-align: left; font-size: calc(10.5px * var(--text-scale)); color: var(--ink-muted); font-weight: 600; padding: 6px 4px 3px; }
-.placement td { padding: 3px 4px; vertical-align: middle; border-top: 1px solid var(--ink-grid); }
+.placement td { font-size: calc(12px * var(--text-scale)); padding: 3px 4px; vertical-align: middle; border-top: 1px solid var(--ink-grid); }
 .placement tr.hot td { background: var(--accent-soft); }
 .placement tr.link { cursor: pointer; }
 .placement tr.link:hover td { background: var(--ink-hover); }
@@ -1009,6 +1049,8 @@ html:not([data-explain="1"]) .reference-guide { display: none; }
   font: inherit; font-size: calc(12px * var(--text-scale)); line-height: 1.35; color: var(--ink-muted);
 }
 .toc-link:hover { color: var(--ink-text); }
+.toc-section:not(:first-child) { margin-top: 8px; }
+.toc-section .toc-link { color: var(--ink-text); font-weight: 600; }
 .toc-link.active { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
 
 /* A pair of scatterplots has to measure its card before drawing, including after it stacks. */
@@ -2676,4 +2718,15 @@ html[data-single='1'] .configuration-section[data-single-path] { border: 0; bord
 .spectrum-library small { font-size: 11px; color: var(--ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 640px) {
   .spectrum-fit, .spectrum-regions summary, .spectrum-regions .btn, .spectrum-regions .select { min-height: 34px; padding: 8px; }
+}
+
+@media (max-width: 640px) { .brush-bar { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); } }
+/* fingers: marks that a mouse picks out easily get a target of at least 32 px (a phone or tablet) */
+@media (pointer: coarse) {
+  .legend-item:is(.clickable, .hoverable) { min-height: 32px; padding-inline: 4px; }
+  .legend { gap: 2px 10px; }
+  .panel-expand-inline, .panel-expand-float { min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; }
+  .panel-expand-inline { margin: -6px -4px -6px 0; }
+  /* an axis title is one line of 12 px text: an unseen outline widens what a finger can hit */
+  .axis-pick text { stroke: transparent; stroke-width: 18px; pointer-events: all; }
 }

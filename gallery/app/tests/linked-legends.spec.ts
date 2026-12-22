@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { showOptions } from './phoneOptions'
 
 test('peak timing shares one legend across lines and ratios, including the last series', async ({ page }) => {
   await page.goto('/?aeom=median#tab=aethalometer&net=focus')
@@ -112,6 +113,7 @@ for (const [tab, id] of [['experimental&xp=lots', 'xl-spectra'], ['calibration',
     const box = await pointer.boundingBox()
     await pointer.hover({ position: { x: box!.width * 0.525, y: box!.height / 2 } })
     await expect(page.getByRole('tooltip')).toContainText('—')
+    await showOptions(chart)
     await chart.getByRole('radio', { name: 'Stacked', exact: true }).click()
     await page.reload()
     await expect(toggle).toHaveText('Scroll view')

@@ -13,6 +13,15 @@ const unitKey = (u: string) => prettyUnit(baseUnit(u).replace(/\s+/g, '')).toLow
 /** a pair measured in the same unit (both unitless counts as the same); one with a unit and one without differ */
 export const sameUnits = (a?: string | null, b?: string | null) => (!a && !b) || (!!a && !!b && unitKey(a) === unitKey(b))
 
+const CARBON_UNIT = /^(?:µg|ng)\/m³$|^µg\/filter$|^mm⁻¹$/
+/**
+ * Whether two axes can share an errors-in-both-variables fit (Deming, York): two measurements of the same kind, or
+ * an absorption against a mass (HIPS Fabs against EC, whose slope is the MAC). Deming weighs the two axes' errors
+ * against each other, which means nothing for a mass against a temperature: that pair's default is OLS.
+ */
+export const comparableUnits = (a?: string | null, b?: string | null) =>
+  sameUnits(a, b) || (!!a && !!b && CARBON_UNIT.test(unitKey(a)) && CARBON_UNIT.test(unitKey(b)))
+
 /**
  * The axes policy for one pair of fields: a 1:1 line and one shared span only mean something when x and y are in the
  * same unit. Otherwise (Fabs in Mm⁻¹ against EC in µg/m³, a temperature against a mass) the identity line goes and

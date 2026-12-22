@@ -1,3 +1,4 @@
+import { chemNode } from '@/lib/format'
 import type { ReactNode } from 'react'
 import { loadJson, useDerived } from '@/lib/data'
 import { useExportSites } from '@/lib/exportSites'
@@ -33,9 +34,9 @@ export function SiteDot({ site, color }: { site?: string; color?: string }) {
   return <span className="table-site-dot" aria-hidden="true" style={{ backgroundColor: fill || INK.muted }} />
 }
 
-/** Only a site column gets a dot. Counts, model names and arbitrary text stay untouched. */
+/** Only a site column gets a dot. Counts and model names get none; text is read through chemText. */
 export function tableCell(column: ReactNode, value: ReactNode) {
-  if (typeof column !== 'string' || !/^(?:(?:paper|archived) )?site$/i.test(column) || typeof value !== 'string' || !value || value === '—') return value
+  if (typeof column !== 'string' || !/^(?:(?:paper|archived) )?site$/i.test(column) || typeof value !== 'string' || !value || value === '—') return chemNode(value) as ReactNode
   // The historical Addis tables distinguish the ETAD instrument at Jacros from Central.
   const site = value === 'Jacros' && column !== 'Site' ? 'ETAD' : value
   return <><SiteDot site={site} />{value}</>

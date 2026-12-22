@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { showOptions } from './phoneOptions'
 
 test.use({ reducedMotion: 'reduce' })
 const tor = '#tab=protocol&xp=tor'
@@ -17,6 +18,7 @@ for (const width of [320, 930]) {
     await expect(plot).toHaveCount(0)
     const median = rows.nth(1).getByRole('cell')
     const initial = await median.nth(2).innerText()
+    await showOptions(chart)
     await toggle.check()
     await expect(chart.locator('#xd-arrow')).toHaveCount(1)
     await chart.getByRole('radio', { name: 'HIPS BC', exact: true }).click()

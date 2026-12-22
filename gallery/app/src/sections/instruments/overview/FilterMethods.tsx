@@ -49,7 +49,7 @@ export function FilterMethods({ s, meta }: { s: Series; meta: MetaFile }) {
     key: g.key, title: g.title, color: g.color,
     rows: FILTER_METHODS.map((m) => {
       const st = summarize(g.rows.map((r) => val(r, m.field)))
-      return { key: m.key, label: m.label, labelColor: m.color, marks: [marks(st, m.color)], note: st ? `n=${st.n}` : '', tip: st ? tipOf(`${g.title} · ${m.label}`, st) : undefined }
+      return { key: m.key, label: m.label, labelColor: m.color, marks: [marks(st, m.color)], note: st ? `n = ${st.n}` : '', tip: st ? tipOf(`${g.title} · ${m.label}`, st) : undefined }
     }),
   })), [rows, seasons])
   const weekBlocks = useMemo<IntervalBlock[]>(() => FILTER_METHODS.map((m) => {
@@ -58,8 +58,8 @@ export function FilterMethods({ s, meta }: { s: Series; meta: MetaFile }) {
     const w = compareWeekend(wd, we)
     const a = summarize(wd), b = summarize(we)
     return { key: m.key, title: m.label, color: m.color, rows: [
-      { key: 'wd', label: 'Mon–Fri', marks: [marks(a, INK.accent), []], note: a ? `n=${a.n}` : '', tip: a ? tipOf(`${m.label} · Mon–Fri`, a) : undefined },
-      { key: 'we', label: 'Sat–Sun', marks: [marks(b, INK.negative), []], note: b ? `n=${b.n}` : '', tip: b ? tipOf(`${m.label} · Sat–Sun`, b) : undefined },
+      { key: 'wd', label: 'Mon–Fri', marks: [marks(a, INK.accent), []], note: a ? `n = ${a.n}` : '', tip: a ? tipOf(`${m.label} · Mon–Fri`, a) : undefined },
+      { key: 'we', label: 'Sat–Sun', marks: [marks(b, INK.negative), []], note: b ? `n = ${b.n}` : '', tip: b ? tipOf(`${m.label} · Sat–Sun`, b) : undefined },
       { key: 'fx', label: 'Weekend vs weekdays', strong: true, marks: [[], w ? [{ mid: w.change, lo: w.lo, hi: w.hi, color: m.color, shape: 'diamond' as const, r: 5 }] : []],
         note: w ? (w.p < 0.001 ? 'p < 0.001' : `p = ${fmt(w.p, 2)}`) : '', tip: w ? [`${m.label}: weekend ${signed(w.change, 1)} % of the weekday mean`, `95 % ${signed(w.lo, 1)} to ${signed(w.hi, 1)}, Welch p = ${fmt(w.p, 3)}`] : undefined },
     ] }

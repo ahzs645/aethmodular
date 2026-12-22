@@ -48,7 +48,7 @@ export function BaselineFilterScatter({ rows }: LabChartProps) {
   const codes = [...new Set(plotted.counted.map(r => r.code))]
   return <ChartFrame id="baseline-lab-filters" title="Filters and optical disagreement"
     source={`${LAB_SOURCE}/Filters.tsx › BaselineFilterScatter`}
-    subtitle="Physical PM2.5 filters in Samples. Click a point to open its spectrum below. Filled points use direct Fabs; hollow points use public HIPS BC."
+    subtitle="Physical PM₂.₅ filters in Samples. Click a point to open its spectrum below. Filled points use direct Fabs; hollow points use public HIPS BC."
     tip={<><p>The y axis is existing FTIR EC minus HIPS BC, not independent EC error. Spectral predictors also contribute to the existing FTIR estimator. No filter is excluded for disagreeing with HIPS.</p><p>Baseline sensitivity is an exploratory smoother comparison on the packed common grid. It is not an uncertainty interval or the native AIRSpec parameter experiment.</p></>}
     controls={<><LabSiteSelect data={data} value={site} onChange={setSite} /><LabSourceSelect value={source} onChange={setSource} />
       <Select label="Diagnostic" value={field} options={X_FIELDS} onChange={setField} optionLabel={axisLabel} /></>}>
@@ -108,7 +108,7 @@ export function BaselineSelectedSpectrum({ rows }: LabChartProps) {
   return <ChartFrame id="baseline-lab-spectrum" title="Raw, removed and signed spectra"
     source={`${LAB_SOURCE}/Filters.tsx › BaselineSelectedSpectrum`}
     subtitle="Select any exported physical filter in Samples, or a field blank or undated native sample of a site in view. Original scans remain separate from the physical-filter mean."
-    tip={<><p>Raw and corrected absorbance retain their sign and scale. The removed trace is raw minus the matching correction. Packed clipped/normalized AIRSpec display spectra are never used for this subtraction.</p>{loaded.data?.notes?.map((note, i) => <p key={i}>{note}</p>)}</>}
+    tip={<><p>Raw and corrected absorbance retain their sign and scale. The removed trace is raw minus the matching correction. Packed clipped/normalised AIRSpec display spectra are never used for this subtraction.</p>{loaded.data?.notes?.map((note, i) => <p key={i}>{note}</p>)}</>}
     controls={<><Select label="Filter" value={id} options={options ?? [id]} onChange={setId}
       optionLabel={key => { const f = data?.filters.find(r => r.id === key); return `${key}${f?.type && f.type !== 'PM2.5' ? ` · ${f.type}` : ''}` }} />
       <Segmented label="Signal" value={effectiveView} options={VIEWS} onChange={setView} optionLabel={v => v === 'corrected' ? 'Signed corrected' : v === 'removed' ? 'Removed' : 'Raw'} />

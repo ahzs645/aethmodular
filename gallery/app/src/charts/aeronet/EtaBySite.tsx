@@ -46,7 +46,7 @@ export function EtaBySite({ rows, meta }: { rows: FilterRow[]; meta: MetaFile })
       const rho = spearman(g.pm, g.aod, { minN: 5 })
       const maia = maiaLine(summary?.maia[g.code])
       return {
-        key: g.key, label: g.label, strong: g.strong, note: `n=${g.etas.length}`,
+        key: g.key, label: g.label, strong: g.strong, note: `n = ${g.etas.length}`,
         marks: [[{ mid, lo, hi, color: g.color }], [{ mid: rho, color: g.color, shape: rho !== null && rho < 0.3 ? 'hollow' : 'dot' }]],
         tip: [g.key === g.site ? g.site : `${g.site} · ${g.label}`,
           `median η ${fmt(mid, 0)} µg/m³ per unit AOD (IQR ${fmt(lo, 0)}–${fmt(hi, 0)})`,
@@ -75,16 +75,16 @@ export function EtaBySite({ rows, meta }: { rows: FilterRow[]; meta: MetaFile })
   const maiaHere = [...new Set(rows.map((r) => r.code))].filter((c) => summary?.maia[c])
   return (
     <ChartFrame id="aeronet-eta" source="gallery/app/src/charts/aeronet/EtaBySite.tsx"
-      title={`PM2.5 / AOD by ${view === 'Site' ? 'site' : nSites === 1 ? 'season' : 'site and season'} — η, the conversion from column AOD to surface PM2.5`}
-      subtitle={`η = filter PM2.5 ÷ AOD 500 (the mean of the AERONET retrievals inside the filter's sampling window), µg/m³ per unit AOD: median and interquartile range, at least ${MIN_N} filters each. Satellite PM2.5 retrievals, MAIA's included, turn AOD into surface PM2.5 through this ratio, so a site or season where it moves is where they have to model it. Right: how closely PM2.5 follows AOD (Spearman ρ; hollow below 0.3, where η says little). AOD is a daylight, clear-sky mean; PM2.5 covers the whole window.`}
-      provenance={`AERONET Version 3 ${summary ? `Level ${summary.level}` : ''} (export_aeronet.py) over SPARTAN filter PM2.5; the same ratio per site and season, all filters, in aeronet/sites_summary.json (export_aeronet_sites.py). ◎: a SPARTAN site inside a MAIA target area (research/maia/inventory/spartan_sites.csv).`}
+      title={`PM₂.₅ / AOD by ${view === 'Site' ? 'site' : nSites === 1 ? 'season' : 'site and season'} — η, the conversion from column AOD to surface PM₂.₅`}
+      subtitle={`η = filter PM₂.₅ ÷ AOD 500 (the mean of the AERONET retrievals inside the filter's sampling window), µg/m³ per unit AOD: median and interquartile range, at least ${MIN_N} filters each. Satellite PM₂.₅ retrievals, MAIA's included, turn AOD into surface PM₂.₅ through this ratio, so a site or season where it moves is where they have to model it. Right: how closely PM₂.₅ follows AOD (Spearman ρ; hollow below 0.3, where η says little). AOD is a daylight, clear-sky mean; PM₂.₅ covers the whole window.`}
+      provenance={`AERONET Version 3 ${summary ? `Level ${summary.level}` : ''} (export_aeronet.py) over SPARTAN filter PM₂.₅; the same ratio per site and season, all filters, in aeronet/sites_summary.json (export_aeronet_sites.py). ◎: a SPARTAN site inside a MAIA target area (research/maia/inventory/spartan_sites.csv).`}
       controls={o.controls()}>
       {any ? <IntervalStrip blocks={blocks} labelWidth={narrow ? 130 : view === 'Site' ? 190 : 210} minPanelWidth={narrow ? 150 : 260} noteWidth={narrow ? 42 : 50} rowHeight={view === 'Site' ? 22 : 20}
         panels={[
           { label: 'η = PM2.5 / AOD 500 (µg/m³ per unit AOD)', heading: 'Conversion η', format: (v) => fmt(v, 0) },
           { label: 'Spearman ρ, PM2.5 against AOD 500', heading: 'Does PM2.5 follow AOD?', reference: 0, domain: [-1, 1], stems: false, format: (v) => fmt(v, 1) },
         ]} />
-        : <Empty>No site or season in view has {MIN_N} filters with both a PM2.5 mass and an AERONET AOD 500 inside the window.</Empty>}
+        : <Empty>No site or season in view has {MIN_N} filters with both a PM₂.₅ mass and an AERONET AOD 500 inside the window.</Empty>}
       {maiaHere.length > 0 && <Note>◎ In a MAIA target area: {maiaHere.map((c) => `${meta.sites.find((s) => s.code === c)?.name ?? c} (${summary!.maia[c].target}, ${summary!.maia[c].type})`).join(' · ')}.</Note>}
     </ChartFrame>
   )

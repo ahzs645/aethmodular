@@ -107,7 +107,7 @@ export function Filter({ volume, ideal, deposit, ...view }: View & Sample & { de
     <Disc {...view} deposit={deposit} L={L} />
     <span>τ {fmt(tau,3)}</span>
     <strong>{fmt(reported,1)} <small>Mm⁻¹</small></strong>
-    <span>{fmt(100*transmission,1)}% transmitted</span>
+    <span>{fmt(100*transmission,1)} % transmitted</span>
   </div>
 }
 

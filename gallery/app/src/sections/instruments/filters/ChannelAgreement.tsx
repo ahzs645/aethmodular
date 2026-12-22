@@ -51,7 +51,7 @@ export function ChannelAgreement({ rows, sites, extra, wavelengths, ch, onChanne
         const nm = wavelengths[c]
         return {
           key: `${s.code}|${c}`, label: `${c} (${nm} nm)`, selected: c === ch, strong: c === ch,
-          note: `n=${vsFabs?.n ?? vsEc?.n ?? 0}`, onClick: () => onChannel(c),
+          note: `n = ${vsFabs?.n ?? vsEc?.n ?? 0}`, onClick: () => onChannel(c),
           marks: [
             [...(vsFabs ? [{ mid: vsFabs.r2, color: s.color }] : []), ...(atnFabs ? [{ mid: atnFabs.r2, color: s.color, shape: 'hollow' as const }] : [])],
             vsEc ? [{ mid: vsEc.r2, color: s.color }] : [],
@@ -59,9 +59,9 @@ export function ChannelAgreement({ rows, sites, extra, wavelengths, ch, onChanne
           ],
           tip: [`${s.name} · ${c} (${nm} nm)`,
             ...(c === NEAREST_TO_HIPS ? [`the closest channel to HIPS (${HIPS_NM} nm)`] : []),
-            `r² BCc vs HIPS Fabs ${fmt(vsFabs?.r2, 3)} (n=${vsFabs?.n ?? 0})`,
-            ...(hasAtn ? [`r² ATN vs HIPS Fabs ${fmt(atnFabs?.r2, 3)} (n=${atnFabs?.n ?? 0})`] : []),
-            `r² BCc vs FTIR EC ${fmt(vsEc?.r2, 3)} (n=${vsEc?.n ?? 0})`,
+            `r² BCc vs HIPS Fabs ${fmt(vsFabs?.r2, 3)} (n = ${vsFabs?.n ?? 0})`,
+            ...(hasAtn ? [`r² ATN vs HIPS Fabs ${fmt(atnFabs?.r2, 3)} (n = ${atnFabs?.n ?? 0})`] : []),
+            `r² BCc vs FTIR EC ${fmt(vsEc?.r2, 3)} (n = ${vsEc?.n ?? 0})`,
             q ? `BCc ÷ HIPS BC: median ${fmt(q.mid, 2)} (IQR ${fmt(q.lo, 2)}–${fmt(q.hi, 2)})` : 'BCc ÷ HIPS BC: too few filters',
             c === ch ? 'the page\'s channel' : 'click to use this channel on the page'],
         }

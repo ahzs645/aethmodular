@@ -111,8 +111,8 @@ function Effects({ d }: { d: SeasonData }) {
   }))
   return (
     <ChartFrame id="xs-effects" source={source('Effects')} provenance={runLine(d)}
-      title="How much of the season effect the organic measures absorb"
-      subtitle="OLS of log(FTIR EC / TOR yardstick) on season and covariates, relative to Bega, with 95 % intervals. Residual mass (PM2.5 − ammonium sulfate − soil − BC) doesn't use the spectrum. It roughly halves the Kiremt effect with a coefficient in IMPROVE's range. FTIR OC (hollow) removes all of it but needs a coefficient 2–5× IMPROVE's."
+      title="The season effect and the organic measures" finding="How much of the season effect the organic measures absorb"
+      subtitle="OLS of log(FTIR EC / TOR yardstick) on season and covariates, relative to Bega, with 95 % intervals. Residual mass (PM₂.₅ − ammonium sulfate − soil − BC) doesn't use the spectrum. It roughly halves the Kiremt effect with a coefficient in IMPROVE's range. FTIR OC (hollow) removes all of it but needs a coefficient 2–5× IMPROVE's."
       controls={<Segmented label="Model" value={model} options={models} optionLabel={label} onChange={setModel} />}>
       <Forest rows={rows} labelWidth={280} panels={[{ key: 'Belg', label: 'Belg vs Bega (%)', ref: 0, fmt: (v) => signed(v, 0) }, { key: 'Kiremt', label: 'Kiremt vs Bega (%)', ref: 0, fmt: (v) => signed(v, 0) }]} />
       <FixedSetNote what={FIXED} />
@@ -161,7 +161,7 @@ function Improve({ d }: { d: SeasonData }) {
   }))
   return (
     <ChartFrame id="xs-improve" source={source('Improve')} provenance={runLine(d)}
-      title="IMPROVE: FTIR over-reads EC as organics rise (independent TOR OC)"
+      title="FTIR error against organics on IMPROVE" finding="FTIR over-reads EC as organics rise (independent TOR OC)"
       subtitle="Coefficient of log TOR OC in log(out-of-site FTIR EC / TOR EC) at fixed loading, IMPROVE filters with TOR EC 2–150 µg and HIPS > 5 µg (95 % intervals). Every baseline has it; training balanced by OC/EC halves it. Addis's residual-mass coefficient (0.26–0.32) is in this range."
     >
       <Forest rows={rows} labelWidth={200} panels={Object.entries(COV).map(([k, l]) => ({ key: k, label: `per log OC, ${l}`, ref: 0, fmt: (v) => v.toFixed(2) }))} />
@@ -197,7 +197,7 @@ function Checks({ d }: { d: SeasonData }) {
   return (
     <ChartFrame id="xs-checks" source={source('Checks')} title="Composition by season, leave one season out, and Bishoftu" exportable={false}>
       <table className="census-table">
-        <thead><tr><th>Season</th><th>Filters</th><th>HIPS (µg)</th><th>FTIR OC / BC</th><th>Residual mass / BC</th><th>PM2.5 (µg/m³)</th><th>SO4 (µg/m³)</th><th>nsK (µg/m³)</th></tr></thead>
+        <thead><tr><th>Season</th><th>Filters</th><th>HIPS (µg)</th><th>FTIR OC / BC</th><th>Residual mass / BC</th><th>PM₂.₅ (µg/m³)</th><th>SO4 (µg/m³)</th><th>nsK (µg/m³)</th></tr></thead>
         <tbody>{comp.map((r) => <tr key={r.season}><td>{r.season}</td><td>{r.n}</td><td>{f2(r.hips_ug)}</td><td>{f2(r.oc_over_bc)}</td><td>{f2(r.rm_over_bc)}</td><td>{f2(r.pm25_ugm3)}</td><td>{f2(r.so4_ugm3)}</td><td>{f2(r.nsk_ugm3)}</td></tr>)}</tbody>
       </table>
       <table className="census-table">

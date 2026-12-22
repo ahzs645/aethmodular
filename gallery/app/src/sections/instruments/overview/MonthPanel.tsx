@@ -41,7 +41,7 @@ export function MonthPanel({ series, seasons, stat, width, height = 240, title, 
     points: MONTH_NAME.map((name, i) => {
       const v = se.months[i], season = seasonOf(i + 1)
       return { x: name, y: v ? mid(v) : null, lo: v ? lo(v) : null, hi: v ? hi(v) : null,
-        tip: [`${name}${season ? ` · ${seasonOnly(season.name)}` : ''}`, v ? `${se.label}: ${stat === 'mean' ? `${fmt(v.mean, digits)} ± ${fmt(v.sd, digits)}` : `${fmt(v.median, digits)} [${fmt(v.q25, digits)}–${fmt(v.q75, digits)}]`} (n=${v.n})` : `${se.label}: no days`] }
+        tip: [`${name}${season ? ` · ${seasonOnly(season.name)}` : ''}`, v ? `${se.label}: ${stat === 'mean' ? `${fmt(v.mean, digits)} ± ${fmt(v.sd, digits)}` : `${fmt(v.median, digits)} [${fmt(v.q25, digits)}–${fmt(v.q75, digits)}]`} (n = ${v.n})` : `${se.label}: no days`] }
     }),
   }))
   // the season calendar shaded behind the months and as a strip above them

@@ -53,7 +53,7 @@ export function ClassShares({ rows, meta, daily, pair, basis, regions }: {
   const narrow = width < 560
   const barRows = useMemo<BarRow[]>(() => bars.map((b) => ({
     key: b.key, label: b.label, title: b.strong ? b.site : `${b.site} · ${b.label}`, labelColor: b.strong ? b.color : INK.text, labelWeight: b.strong ? 600 : 400,
-    group: b.key.split('|')[0], valueLabel: null, note: narrow ? undefined : `n=${b.s.n} · med ${f2(b.s.median)}`,
+    group: b.key.split('|')[0], valueLabel: null, note: narrow ? undefined : `n = ${b.s.n} · med ${f2(b.s.median)}`,
     segments: CLASSES.map((c) => ({ key: c, value: b.s.shares[c], color: CLASS_COLOR[c], opacity: b.strong ? 0.95 : 0.8, label: pct(b.s.shares[c]),
       tip: [`${b.site}${b.strong ? '' : ` · ${b.label}`}`, `${c}: ${pct(b.s.shares[c])} of ${b.s.n}`, `median AAE ${f2(b.s.median)}`] })),
   })), [bars, narrow])

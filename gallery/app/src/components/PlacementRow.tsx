@@ -19,7 +19,7 @@ export function PlacementRow({ label, p, unit, color, referenceLabel, hot = fals
     <tr className={hot ? 'hot' : ''}>
       <td className="f" title={title}>{label}</td>
       <td className="v">{fmt(p.v, 3)} <span className="u">{unit}</span></td>
-      <td className="strip" title={`${referenceLabel}: min ${fmt(p.min, 2)} · q1 ${fmt(p.q1, 2)} · median ${fmt(p.med, 2)} · q3 ${fmt(p.q3, 2)} · max ${fmt(p.max, 2)} · n=${p.n}${outside ? ` · filter is ${outside} the reference range; dot shown at the edge` : ''}`}>
+      <td className="strip" title={`${referenceLabel}: min ${fmt(p.min, 2)} · q1 ${fmt(p.q1, 2)} · median ${fmt(p.med, 2)} · q3 ${fmt(p.q3, 2)} · max ${fmt(p.max, 2)} · n = ${p.n}${outside ? ` · filter is ${outside} the reference range; dot shown at the edge` : ''}`}>
         <span className="track" />
         <span className="iqr" style={{ left: `${s(p.q1)}%`, width: `${Math.max(1, s(p.q3) - s(p.q1))}%` }} />
         <span className="med" style={{ left: `${s(p.med)}%` }} />

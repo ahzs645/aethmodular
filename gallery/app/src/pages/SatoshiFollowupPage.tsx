@@ -236,7 +236,7 @@ function Overlap({ data }: { data: SatoshiData }) {
       <Key items={[{ label: 'Spline baseline only', color: PART_COLOR['spline only'], kind: 'bar' }, { label: 'Both baselines', color: sharedColor(), kind: 'bar' }, { label: 'VIBES baseline only', color: PART_COLOR['VIBES only'], kind: 'bar' }]} />
       <table className="census-table" style={{ marginTop: 10 }}>
         <thead><tr><th>{group}</th><th>Filters</th><th>Sites</th><th>TOR EC median (90th) µg/m³</th><th>EC loading median, µg</th><th>TOR OC/EC median</th><th>Fabs / TOR EC median, m²/g</th><th>Lot 251</th><th>Most common sites</th></tr></thead>
-        <tbody>{props.map((p) => <tr key={p.part}><td style={{ color: PART_COLOR[p.part], fontWeight: 600 }}>{p.part}</td><td>{p.n}</td><td>{p.n_sites}</td><td>{f2(p.tor_ec_median)} ({f2(p.tor_ec_p90)})</td><td>{f2(p.loading_median_ug)}</td><td>{f2(p.oc_ec_median)}</td><td>{f2(p.mac_ratio_median)}</td><td>{pct(p.lot251_fraction)}</td><td>{p.top_sites}</td></tr>)}</tbody>
+        <tbody>{props.map((p) => <tr key={p.part}><td style={{ color: PART_COLOR[p.part], fontWeight: 600 }}>{p.part}</td><td>{p.n}</td><td>{p.n_sites}</td><td>{f2(p.tor_ec_median)} ({f2(p.tor_ec_p90)})</td><td>{f2(p.loading_median_ug)}</td><td>{f2(p.oc_ec_median)}</td><td>{f2(p.mac_ratio_median)}</td><td>{pct(p.lot251_fraction)}</td>{/* wide enough that the site list never sets the height of a row it is scrolled out of on a phone */}<td style={{ minWidth: 260 }}>{p.top_sites}</td></tr>)}</tbody>
       </table>
       <OverlapScatter data={data} mask={mask} group={group} />
       <Note explain>The agreed 1 Oct region changes the VIBES analogs themselves: it keeps {changed.map((c, i) => <span key={c.group}>{i ? ', ' : ''}{c.shared} ({shortSeason(c.group)})</span>)} of the 500 VIBES analogs selected as presented. Ranks of the shared filters barely agree between baselines (Spearman ρ {f2(d3.min(rows, (r) => r.shared_rank_spearman))} to {f2(d3.max(rows, (r) => r.shared_rank_spearman))}).</Note>
@@ -753,7 +753,7 @@ function BlankEffect({ d }: { d: Oct1Data }) {
   const ref0 = metric === 'intercept' ? 0 : 1
   return (
     <ChartFrame id="satoshi-blank-effect" source="gallery/app/src/pages/SatoshiFollowupPage.tsx › BlankEffect"
-      title={`Do more blanks change the answer? One separate calibration per season, built from that season's 500 IMPROVE analogs (agreed 1 Oct region) — Deming ${metric}`}
+      title={`The effect of more blanks — Deming ${metric}`} finding={`Do more blanks change the answer? One separate calibration per season, built from that season's 500 IMPROVE analogs (agreed 1 Oct region)`}
       subtitle="Each baseline selects its own analogs and is calibrated with 100 site-disjoint 80/20 splits (k by site-grouped cross-validation). Filled dots: Addis test set, FTIR EC vs Fabs / MAC 10. Hollow dots: the held-out IMPROVE analog sites, FTIR EC vs TOR EC. Whiskers: 10th–90th percentile over splits.">
       <AxisChoices noun="readouts" x={[metric, (v) => setMetric(v as (typeof OCT1_METRICS)[number])]} options={OCT1_METRICS.map((m) => ({ key: m, label: `Deming ${m}`, group: 'Readout', roles: ['x'] }))}>
       <IntervalStrip labelWidth={220} panels={[{ label: `Deming ${metric}${metric === 'intercept' ? ' (µg/m³)' : ''}`, reference: ref0, pick: true }]}
@@ -783,7 +783,7 @@ function BlankModels({ d }: { d: Oct1Data }) {
   return (
     <ChartFrame id="satoshi-blank-models"
       subtitle="Read across a model row to compare performance at the IMPROVE test sites and the Addis groups. Compare rows within the same group to isolate the change of model." source="gallery/app/src/pages/SatoshiFollowupPage.tsx › BlankModels"
-      title="The standard all-IMPROVE model and the protocol-split analog calibrations on each blank bank" exportable={false}>
+      title="Each calibration on each blank bank" finding="The standard all-IMPROVE model and the protocol-split analog calibrations on each blank bank" exportable={false}>
       <table className="census-table">
         <thead><tr><th>Standard model (lot 251)</th><th>k</th><th>IMPROVE test sites</th>{d.groups.map((g) => <th key={g}>Addis: {g}</th>)}<th>VIP² in 1050–1425</th></tr></thead>
         <tbody>{banks.map((b) => { const id = `standard|${b}`; return <tr key={b}><td style={{ color: BANK_COLOR[b], fontWeight: 600 }}>{BANK_SHORT[b]}</td><td>{ladderAt(d, id, 'IMPROVE test sites')?.k}</td><td>{cell(ladderAt(d, id, 'IMPROVE test sites'))}</td>{d.groups.map((g) => <td key={g}>{cell(ladderAt(d, id, 'Addis test set', g))}</td>)}<td>{vip(id)}</td></tr> })}</tbody>
@@ -854,7 +854,7 @@ function FingerprintGroups({ d }: { d: Oct1Data }) {
       <Key items={[...summ.map((s) => ({ label: `cluster ${s.cluster} (n ${s.n}, median Fabs/10 ${f2(s.ec_fabs10_median)})`, color: CLUSTER_COLORS[(s.cluster - 1) % 4] })), { label: 'outside the clustering region', color: INK.shade, kind: 'bar' as const }]} />
       {t && <Note>{shortSeason(season)}: {t.k} clusters, silhouette {f2(t.silhouette)} vs {f2(t.silhouette_null_p95)} for structureless data ({t.structure_beyond_null ? 'more distinct than chance' : t.min_cluster < 5 ? `the best split only isolates ${t.min_cluster} outlier filter${t.min_cluster > 1 ? 's' : ''}` : 'no more distinct than chance'}). Clusters differ in HIPS EC p {pfmt(t.kruskal_p_ec)}, in the standard model's error p {pfmt(t.kruskal_p_residual)}, in Al (dust) p {pfmt(t.kruskal_p_Al)}. PC1 vs EC Spearman ρ {f2(t.pc1_spearman_ec)}.</Note>}
       <table className="census-table" style={{ marginTop: 8 }}>
-        <thead><tr><th>Cluster ({shortSeason(season)})</th><th>n</th><th>Fabs/10 median</th><th>Percentile in all Addis</th><th>Std. model error</th><th>Nitrate</th><th>Sulfate</th><th>K⁺</th><th>Al (ng/m³)</th><th>PM2.5</th></tr></thead>
+        <thead><tr><th>Cluster ({shortSeason(season)})</th><th>n</th><th>Fabs/10 median</th><th>Percentile in all Addis</th><th>Std. model error</th><th>Nitrate</th><th>Sulfate</th><th>K⁺</th><th>Al (ng/m³)</th><th>PM₂.₅</th></tr></thead>
         <tbody>{summ.map((s) => <tr key={s.cluster}><td style={{ color: CLUSTER_COLORS[(s.cluster - 1) % 4], fontWeight: 600 }}>{s.cluster}</td><td>{s.n}</td><td>{f2(s.ec_fabs10_median)}</td><td>{Math.round(s.ec_pct_all_addis_median)}</td><td>{signed(s.residual_median)}</td><td>{f2(s.nitrate_median)}</td><td>{f2(s.sulfate_median)}</td><td>{f2(s.K_ion_median)}</td><td>{Math.round(s.Al_median)}</td><td>{f2(s.PM25_median)}</td></tr>)}</tbody>
       </table>
       <table className="census-table" style={{ marginTop: 8 }}>

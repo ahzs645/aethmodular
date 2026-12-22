@@ -172,7 +172,7 @@ export function CoverageCheck({ file, site, split }: Omit<Props, 'shade'>) {
     const v = cov[k].filter((x, i) => x != null && inGroup(g, covSeason[i])).map(Number).sort(d3.ascending)
     const q = (p: number) => (v.length ? d3.quantileSorted(v, p)! : null)
     return { key: `${g.name}-${k}`, label: k === 'ratio_mean' ? 'from daily means' : 'from daily medians',
-      note: `n=${v.length}`, marks: [[{ mid: q(0.5), lo: q(0.25), hi: q(0.75), color: g.color }]],
+      note: `n = ${v.length}`, marks: [[{ mid: q(0.5), lo: q(0.25), hi: q(0.75), color: g.color }]],
       tip: [`${g.name}, ${k === 'ratio_mean' ? 'mean' : 'median'} of the day / of its AERONET hours`, `median ${fmt(q(0.5), 3)} (IQR ${fmt(q(0.25), 3)}–${fmt(q(0.75), 3)})`, `${v.length} days`] }
   }) }))
   return (

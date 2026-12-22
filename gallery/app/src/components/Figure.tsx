@@ -48,7 +48,10 @@ import { TABLEAU } from '@/lib/palettes'
  */
 export type FormatName = 'f2' | 'f3' | 'coef' | 'pct' | 'pct1' | 'int' | 'text' | 'percent'
 interface Base {
+  /** what the chart is about, in a few words */
   title: string
+  /** what it shows, always drawn under the title */
+  finding?: string
   subtitle?: string
   tip?: string
   /** anchor id; also the prefix of this figure's URL keys */
@@ -241,7 +244,7 @@ export function Figure(props: FigureSpec & { about?: ReactNode; provenance?: Rea
   return (
     <ChartFrame id={id} equations={spec.equations && <Suspense fallback={<p>Loading equations…</p>}>
       <FigureEquations kind={spec.equations} settings={Object.fromEntries((spec.choose ?? []).map(c => [c.column, String(o.values[c.column])]))} />
-    </Suspense>} title={spec.title} subtitle={guidance} tip={spec.tip} controls={controls} about={props.about} provenance={props.provenance}
+    </Suspense>} title={spec.title} finding={spec.finding} subtitle={guidance} tip={spec.tip} controls={controls} about={props.about} provenance={props.provenance}
       exportable={spec.kind !== 'table'} source={bundle ? `gallery/app/src/meetings/${bundle.id}.meeting.ts › ${id}${spec.table ? `; data: table "${spec.table}" in gallery/app/public/data/meetings/${bundle.id}.json, from ${bundle.generated_from}` : ''}` : undefined}>
       {body}
       {spec.note && (!spec.noteAlways || spec.noteSummary !== undefined
@@ -278,7 +281,7 @@ function CrossplotFigure({ spec, rows, marked = [] }: { spec: Extract<FigureSpec
     const etad = byMedia && raw !== undefined ? byMedia.get(mediaKey(raw)) : undefined
     const idv = etad ?? raw
     return [{ x, y, color: spec.color ? color(r[spec.color]) : INK.text, id: idv, open: etad ? () => openSample(etad) : undefined,
-      tip: [...(etad ? [`${etad} · MediaId ${mediaKey(raw)}`] : idv ? [idv] : []), ...(spec.tipColumns ?? (spec.color ? [spec.color] : [])).flatMap((c) => tipLine(c, r[c])), `${spec.xLabel}: ${f2(x)}`, `${spec.yLabel}: ${f2(y)}`] }]
+      tip: [...(etad ? [`${etad} · filter ID ${mediaKey(raw)}`] : idv ? [idv] : []), ...(spec.tipColumns ?? (spec.color ? [spec.color] : [])).flatMap((c) => tipLine(c, r[c])), `${spec.xLabel}: ${f2(x)}`, `${spec.yLabel}: ${f2(y)}`] }]
   })
   const facets = facetsOf(rows, spec.facet)
   const sameScale = spec.sameScale ?? true
@@ -375,7 +378,7 @@ function SweepFigure({ spec, rows }: { spec: Extract<FigureSpec, { kind: 'sweep'
   const build = (rs: Row[]): SweepSeries[] => names.filter(lg.show).map((name) => {
     const sr = spec.series ? rs.filter((r) => String(r[spec.series!]) === name) : rs
     const pts = spec.aggregate
-      ? summarize(sr, [spec.x], spec.y, spec.aggregate).map((s) => ({ x: toX(s[spec.x] as Value), y: s.mid, lo: s.lo, hi: s.hi, tip: [name, `${spec.xLabel}: ${s[spec.x]}`, `${spec.yLabel}: ${f2(s.mid)} (${f2(s.lo)} to ${f2(s.hi)}), n=${s.n}`] }))
+      ? summarize(sr, [spec.x], spec.y, spec.aggregate).map((s) => ({ x: toX(s[spec.x] as Value), y: s.mid, lo: s.lo, hi: s.hi, tip: [name, `${spec.xLabel}: ${s[spec.x]}`, `${spec.yLabel}: ${f2(s.mid)} (${f2(s.lo)} to ${f2(s.hi)}), n = ${s.n}`] }))
       : sr.map((r) => ({ x: toX(r[spec.x]), y: num(r[spec.y]), lo: spec.lo ? num(r[spec.lo]) : null, hi: spec.hi ? num(r[spec.hi]) : null }))
     return { id: name, label: name, color: color(name), points: pts, interval: spec.interval ?? 'band', group: name }
   })
@@ -435,7 +438,7 @@ function HistogramFigure({ spec, rows }: { spec: Extract<FigureSpec, { kind: 'hi
   return <>
     <SweepPlot series={series} xScale={spec.log ? 'log' : 'linear'} xLabel={spec.xLabel} yLabel={spec.log ? 'Density (per log₁₀ unit)' : 'Density'} include={[0]} height={spec.height ?? 260} dim={lg.dim}
       xMarkers={(spec.medians ?? true) ? d.series.filter((s) => s.median != null && lg.show(s.key)).map((s) => ({ at: s.median!, label: `median ${f2(s.median)}`, color: color(s.key) })) : []} />
-    <Legend {...lg.props} items={names.map((n) => ({ label: n, color: color(n), shape: 'line' as const, detail: `n=${(counts.get(n) ?? 0).toLocaleString()}` }))} note="each curve integrates to 1, so populations of different sizes compare" />
+    <Legend {...lg.props} items={names.map((n) => ({ label: n, color: color(n), shape: 'line' as const, detail: `n = ${(counts.get(n) ?? 0).toLocaleString()}` }))} note="each curve integrates to 1, so populations of different sizes compare" />
   </>
 }
 
@@ -447,7 +450,9 @@ function HeatmapFigure({ spec, rows, context }: { context?: string; spec: Extrac
   const vals = [...byCell.values()].filter((v): v is number => v != null)
   const dom = spec.domain ?? (spec.ramp === 'sequential' ? (d3.extent(vals) as [number, number]) : [-1, 1] as [number, number])
   // the palette is picked from the colour ramp below (kept in the URL as <id>.palette), as on every correlation chart
-  const colours = useColourScheme(spec.id ?? 'figure-heatmap', spec.ramp === 'sequential' ? 'sequential' : 'diverging')
+  // a scale from −1 to 1 is a correlation, drawn blue for positive as everywhere else (lib/colourSchemes useCorrelationColours)
+  const colours = useColourScheme(spec.id ?? 'figure-heatmap', spec.ramp === 'sequential' ? 'sequential' : 'diverging', 'Gallery',
+    { reversed: spec.ramp !== 'sequential' && dom[0] === -1 && dom[1] === 1 })
   const ramp = colours.stops
   const scale = useMemo(() => d3.scaleLinear<string>().domain(ramp.map((_, i) => dom[0] + (i / (ramp.length - 1)) * (dom[1] - dom[0]))).range(ramp).clamp(true),
     [ramp.join(), dom[0], dom[1]]) // eslint-disable-line react-hooks/exhaustive-deps

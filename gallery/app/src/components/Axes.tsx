@@ -1,6 +1,7 @@
 import { estimatorText, useEstimator } from '@/lib/regressionPrefs'
-import { chemText } from '@/lib/format'
-import { useCallback, useId, useRef, useState, type ReactNode, type ComponentProps } from 'react'
+import { chemText, minus } from '@/lib/format'
+import { fitAxisTitle } from '@/lib/axisTitle'
+import { useCallback, useId, useMemo, useRef, useState, type ReactNode, type ComponentProps } from 'react'
 import { XAxis as PlotX, YAxis as PlotY } from '@ahzs645/graph-kit/react/Axes'
 export { OrientedPlotLayer, YGrid } from '@ahzs645/graph-kit/react/Axes'
 import { AxisFieldPopover, useAxisFields, type AxisRole } from '@/components/AxisFieldPopover'
@@ -13,12 +14,35 @@ function useAxisLabel(label?: string) {
   return label && chemText(estimatorText(label, method))
 }
 
-export function XAxis(props: Omit<ComponentProps<typeof PlotX>, 'AxisTitle'>) {
-  return <PlotX {...props} label={useAxisLabel(props.label)} AxisTitle={AxisTitle} />
+/** tick numbers print a true minus, as every number in the text does; the memo keeps graph-kit from re-fitting the ticks */
+function useTickFormat(format?: (v: any) => string) {
+  return useMemo(() => (v: any) => minus(format ? format(v) : String(v)), [format])
+}
+
+/** the axis's drawn length in px, from its scale's range */
+const axisLength = (scale: { range: () => unknown[] }) => { const r = scale.range() as number[]; return Math.abs(r[1] - r[0]) }
+
+/**
+ * An axis title is one line while it fits its axis (lib/axisTitle), and two when it does not: on a phone a
+ * title written for a wide plot ran off both edges of the chart. The x title moves up a little so its second
+ * line stays inside the bottom margin.
+ */
+export function XAxis({ wrapDy = 29, ...props }: Omit<ComponentProps<typeof PlotX>, 'AxisTitle'> & {
+  /** the first line of a title broken over two; more than the default only where the chart makes room for it */
+  wrapDy?: number
+}) {
+  const label = useAxisLabel(props.label)
+  const title = fitAxisTitle(label, axisLength(props.scale))
+  const wrap = props.wrapLabel || title.wrap
+  const format = useTickFormat(props.format)
+  return <PlotX {...props} format={format} label={title.text} wrapLabel={wrap} labelDy={title.wrap && !props.rotate ? (wrapDy > 29 ? wrapDy : Math.min(props.labelDy ?? 40, wrapDy)) : props.labelDy} AxisTitle={AxisTitle} />
 }
 
 export function YAxis(props: Omit<ComponentProps<typeof PlotY>, 'AxisTitle'>) {
-  return <PlotY {...props} label={useAxisLabel(props.label)} AxisTitle={AxisTitle} />
+  const label = useAxisLabel(props.label)
+  const title = fitAxisTitle(label, axisLength(props.scale))
+  const format = useTickFormat(props.format)
+  return <PlotY {...props} format={format} label={title.text} wrapLabel={props.wrapLabel || title.wrap} AxisTitle={AxisTitle} />
 }
 
 /** An axis title that, when the axis shows a shared field, opens the field picker on click or Enter. */
@@ -43,7 +67,7 @@ export function AxisTitle({ pick, children }: { pick?: AxisRole; children: React
   const open = (el: Element) => { tip.hide(); setAnchor(el) }
   return (
     <>
-      <g ref={titleRef} className="axis-pick" role="button" tabIndex={0} aria-haspopup="dialog" aria-expanded={!!anchor} aria-label={`Change the ${pick === 'field' ? 'measurement' : `${pick} axis`}: ${field}`} aria-describedby={tip.active ? tipId : undefined}
+      <g ref={titleRef} className="axis-pick" role="button" tabIndex={0} aria-haspopup="dialog" aria-expanded={!!anchor} aria-label={`Change the ${pick === 'field' ? 'measurement' : `${pick} axis`}: ${chemText(field)}`} aria-describedby={tip.active ? tipId : undefined}
         onMouseEnter={e => { if (!anchor) tip.show(e, help) }} onMouseLeave={tip.hide}
         onFocus={e => { if (!anchor && e.currentTarget.matches(':focus-visible')) tip.show(e, help) }} onBlur={tip.hide}
         onClick={(e) => open(e.currentTarget)} onKeyDown={(e) => {

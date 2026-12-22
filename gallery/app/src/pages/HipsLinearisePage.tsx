@@ -450,7 +450,7 @@ export function Bend({ data, ceil, improveDefault = 'groups', derivation = false
       : bothNetworks ? 'The bend — HIPS optical depth against EC on the filter, IMPROVE and SPARTAN'
       : 'The bend — HIPS optical depth against FTIR EC on the filter, SPARTAN'}
       subtitle={!canonical
-        ? `The IMPROVE curves and the τ construction are drawn on EC against optical depth only. IMPROVE's groups carry TOR EC loading, τ and Fabs ÷ EC, so they show on EC against τ or Fabs ÷ EC; PM2.5, iron and Fabs are SPARTAN's (each filter's concentration × its sampled volume). Click an axis title to change it.${showSpartan ? ` ${spartanDescription}` : ''}`
+        ? `The IMPROVE curves and the τ construction are drawn on EC against optical depth only. IMPROVE's groups carry TOR EC loading, τ and Fabs ÷ EC, so they show on EC against τ or Fabs ÷ EC; PM₂.₅, iron and Fabs are SPARTAN's (each filter's concentration × its sampled volume). Click an axis title to change it.${showSpartan ? ` ${spartanDescription}` : ''}`
         : bothNetworks
         ? `The grey dots and reference curves come from IMPROVE thermal EC (TOR). SPARTAN is overlaid at its FTIR-derived EC loading for visual comparison. ${spartanDescription}`
         : showSpartan ? `${spartanDescription} Optical depth uses measured HIPS Fabs and sampled volume. The reference is IMPROVE's, as on the IMPROVE view: the dashed blue line is the proportional response (a = ${fmt(a, 4)} µg⁻¹), the orange curve the fitted saturating response, the dashed orange line its ceiling, and the shaded band the Addis filters' τ range. Move the measured τ to trace the conversion to linearised τ.`
@@ -518,7 +518,7 @@ export function Bend({ data, ceil, improveDefault = 'groups', derivation = false
         ]} />
         {showSpartan && missingNote('drawn in grey')}
       </>}
-      {showImprove && !improveHasAxes && !showSpartan && <Empty>IMPROVE's groups carry TOR EC loading, optical depth and Fabs ÷ EC only. Choose SPARTAN or Both for PM2.5, iron or Fabs, or click an axis title to go back.</Empty>}
+      {showImprove && !improveHasAxes && !showSpartan && <Empty>IMPROVE's groups carry TOR EC loading, optical depth and Fabs ÷ EC only. Choose SPARTAN or Both for PM₂.₅, iron or Fabs, or click an axis title to go back.</Empty>}
       {showSpartan && (!spartan ? <LoadState what="SPARTAN filter measurements" error={spartanError} /> : spartanMarks.length === 0 && <Empty>{showSpartanGroups
         ? 'No eligible SPARTAN sample pairs at this site. Choose Individual filters to see its measurements.'
         : 'No paired SPARTAN FTIR EC, HIPS Fabs and sampled volume measurements.'}</Empty>)}
@@ -571,7 +571,7 @@ function CurveEquation({ a, ceiling, tau, unsaturated, showSpartan, derivation }
     At <Tex>{String.raw`\tau = ${fmt(tau, 2)}`}</Tex> the expected under-read is {Math.round(100 * underRead(tau, ceiling))} %
     {Number.isFinite(k) ? ` and the correction is × ${fmt(k, 2)}.` : '. There is no finite positive correction at or above the ceiling.'}</p>
     <p>The slope of the inverse, <Tex>{String.raw`1/(1 - \tau/\tau_\infty)^2`}</Tex>, gives the noise amplification.
-    At 70% of the ceiling, noise is amplified about 11 times. Change the ceiling in Page options.
+    At 70 % of the ceiling, noise is amplified about 11 times. Change the ceiling in Page options.
     {derivation && <> <button type="button" className="link-btn" aria-expanded={derivation.open} aria-controls="hl-derivation" onClick={derivation.onToggle}>
       {derivation.open ? 'Hide the derivation' : 'Show the derivation, step by step'}</button></>}</p>
   </div>
@@ -788,7 +788,7 @@ export function CorrectionCurve({ data, ceil }: { data: Linearise; ceil: Ceil })
   const at = (k: number) => median(shown.map((f) => correction(f.tau, k)).filter(Number.isFinite))
   const heaviest = shown.reduce((m, f) => (f.tau > m.tau ? f : m), shown[0])
   return (
-    <ChartFrame id="hl-correction" equations={<EquationGraph data={data} ceil={ceil} local />} title="The correction is small for light filters and large for Addis — correction factor against measured optical depth, every Addis filter with a sampled volume"
+    <ChartFrame id="hl-correction" equations={<EquationGraph data={data} ceil={ceil} local />} title="The size of the correction — correction factor against measured optical depth, every Addis filter with a sampled volume" finding="The correction is small for light filters and large for Addis"
       subtitle={`τ_lin / τ = 1 / (1 − τ/τ∞) against measured τ. The dots are the ${shown.length} Addis filters with a published FTIR EC. Click a dot to open its filter record. Most SPARTAN sites sit to the left of 0.5, where the factor is under 1.3; Addis sits where the curve steepens. Drag the handle on the curve (or focus it and use the arrow keys) to pull the curve to another ceiling; on release every chart on the page follows.`}
       provenance={PROVENANCE}>
       <CorrectionPlot points={points} ceiling={c} lo={lo} hi={hi} median={med} medianLabel={`Addis median τ ${fmt(med, 2)} → × ${fmt(mc, 2)}`} lightBox over={puck.over} />
@@ -912,7 +912,7 @@ export function AgainstHips({ data, ceil, cutDefault = '', siteInSidebar }: { da
     <ChartFrame id="hl-against-hips" equations={<EquationGraph data={data} ceil={ceil} local />} title={story ? 'Stretch the HIPS axis back out and the negative intercept disappears — SPARTAN published FTIR EC against HIPS BC, Addis Ababa'
       : `Stretch the HIPS axis back out — ${yKey === 'ftir' ? 'SPARTAN published FTIR EC' : 'PM2.5 mass'} against HIPS BC, ${siteName}`}
       subtitle={`${cut != null ? `Shown: only filters with HIPS optical depth τ below ${fmt(cut, 2)}, ${shown.length} of ${nAll}. ` : ''}${from != null ? `Corrected: only filters at or past τ ${fmt(from, 2)} (${shown.filter((f) => f.tau >= from).length} of ${shown.length}); lighter ones keep HIPS as measured${mode === 'excess' ? `, and each corrected filter takes only the part of its factor beyond the cut's (its factor ÷ ${fmt(correction(from, c), 2)}), so there is no step` : `, which puts a step of ×${fmt(correction(from, c), 2)} at the cut`}. ` : ''}The ${shown.length} ${siteName.split(',')[0]} filters keep the same ${yName} on the y-axis. In Both, each filter appears at its measured and linearised HIPS BC where available. The Deming fits use λ = ${lambda}${lambda === 1 && addis ? ' (the closure λ is for FTIR EC)' : lambda === 1 ? ' (the closure λ was set for Addis, so it is not reused here)' : ''}, with linearisation at the page’s selected ceiling.${addis ? '' : ` HIPS BC is the public Fabs ÷ MAC ${data.mac}, optical depth from Fabs × sampled volume.`}`}
-      provenance={<>{PROVENANCE}{!addis && <> Other sites: <code>spartan_reference.json</code> (public FTIR EC, HIPS Fabs, sampled volume, PM2.5).</>}</>}
+      provenance={<>{PROVENANCE}{!addis && <> Other sites: <code>spartan_reference.json</code> (public FTIR EC, HIPS Fabs, sampled volume, PM₂.₅).</>}</>}
       controls={<>
         {!siteInSidebar && <SitePicker as="select" {...sitePick.picker} optionLabel={(v) => { const s = sites.find((x) => x.code === v); return s ? `${s.name} (${s.n})` : v }}
           title="The gallery's page site (psite): the other one-site charts on this page follow it" />}
@@ -983,7 +983,7 @@ export function NetworkExponents({ data }: { data: Linearise }) {
   const chile = data.network.filter((s) => s.code.startsWith('CL'))
   return (
     <ChartFrame id="hl-network" title="The same curve predicts the pattern across SPARTAN — exponent b in HIPS ∝ FTIR EC^b, by site median optical depth"
-      subtitle="If FTIR EC and HIPS were both proportional to EC, HIPS would rise as FTIR EC to the power 1. The darker a site's filters, the more the IMPROVE curve says that exponent should drop below 1. The measured exponent uses PM2.5 mass as the instrumental variable, so random error in FTIR does not flatten it; bars are its 95 % interval."
+      subtitle="If FTIR EC and HIPS were both proportional to EC, HIPS would rise as FTIR EC to the power 1. The darker a site's filters, the more the IMPROVE curve says that exponent should drop below 1. The measured exponent uses PM₂.₅ mass as the instrumental variable, so random error in FTIR does not flatten it; bars are its 95 % interval."
       provenance={PROVENANCE}
       controls={<Segmented label="Sites" value={view} options={SITE_VIEWS} onChange={setView}
         optionLabel={(o) => (o === 'clear' ? `Interval under ${CLEAR_WIDTH} (${data.network.filter((s) => s.hi - s.lo < CLEAR_WIDTH).length})` : `All (${data.network.length})`)} />}>

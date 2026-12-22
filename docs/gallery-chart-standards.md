@@ -262,3 +262,40 @@ Follow-ups (31 Oct 2026, after the unify merges):
   carry no stylesheet, the PDF's off-screen copy sits in `[data-print]`, which
   the CSS skips, and `lib/export` still maps colours read from the page (HTML
   legend text, dark ramp cells) back to their light step.
+
+### Reading rules (22 Dec 2026)
+
+Set after a walk through every public page at 390 and 1440 px.
+
+- **Titles**: a chart's `title` names its topic in a few words. What the chart
+  shows goes in `finding` (`ChartFrame`, `Figure`, meeting specs), which is
+  always drawn under the title. Text after " — " in a title is explanation and
+  is not shown on the public site, so never put the finding there. A section
+  title is one sentence, "3. Season: winter at Santiago …";
+  `components/SectionTitle` shows the part before the first colon or question
+  mark as the heading and the rest under it. Number sections "1.", not "Step 1."
+  or "01 ·". The search index carries the finding.
+- **Numbers**: a true minus (−0.5), a space before the percent sign (20 %) and
+  spaces in n = 31. `lib/format` does this for `fmt`, `f2`, `pct`, …, and
+  `chemText` for text that arrives from data. Chart titles, axes, tooltips,
+  tables, matrices and Markdown already pass through `chemText`.
+- **Names**: FTIR EC, not EC (FTIR); PM₂.₅; analogs, not look-alikes. Keys, URL
+  values and data fields keep their old spelling.
+- **Correlation colours**: blue is positive and red negative, on every chart. A
+  matrix of r or ρ takes `useCorrelationColours` (or a `Figure` heatmap with
+  domain [−1, 1]); other diverging scales keep their own direction.
+- **Fits**: two measurements of the same quantity get Deming; two different
+  quantities (EC against temperature) get OLS. `PairFits`
+  (`lib/regressionPrefs`) decides from the units (`comparableUnits` in
+  `lib/axes`) and only replaces the default, never a reader's choice.
+- **Axis titles** wrap to two lines when they are longer than the axis, then
+  are cut (`lib/axisTitle`, inside `XAxis` / `YAxis`). Tick numbers print a true
+  minus there too.
+- **Phones**: three or more settings fold behind a Chart options button (buttons that act stay in view), the side
+  panel's buttons are a bar at the foot of the screen, and touch targets are at
+  least 32 px (`pointer: coarse` in `styles.css`).
+- **Contents list**: shown by itself on a page with eight or more entries;
+  `toc=shown` and `toc=hidden` in the URL still decide.
+- **A question told over several pages** has one main page. List the pages in
+  `lib/pageSeries`: the main page then links to its dated records, and each
+  record says which page to start with.

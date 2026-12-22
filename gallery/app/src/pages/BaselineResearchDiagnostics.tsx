@@ -71,7 +71,7 @@ function ApplicabilityViews({data}:{data:ApplicabilityData}) {
       const n = group.filter(r => r[key] > 95).length
       const value = group.length ? 100 * n / group.length : null
       return { key: population.label + method, group: population.label, label: labelOf(method), value, color: COLOR[method],
-        valueLabel: `${f(value, 1)}%`, tip: [`${population.label} · ${labelOf(method)}`, `${n} of ${group.length} spectra above the training 95th percentile`] }
+        valueLabel: `${f(value, 1)} %`, tip: [`${population.label} · ${labelOf(method)}`, `${n} of ${group.length} spectra above the training 95th percentile`] }
     }))
   return <>
     <ChartFrame title="Distance from training spectra" controls={diagnosticControl}

@@ -144,7 +144,7 @@ function Findings({ d }: { d: FlagData }) {
     <ExplainOnly>
       <ChartFrame id="xflag-findings" title="What the flag sees — short answers" exportable={false}>
         <FindingsList note={<>{runNote(d)}. These are statements about held-out IMPROVE sites against TOR; at SPARTAN there is no TOR, so the Addis rows say where Addis sits, not how wrong it is.{nOut > 0 ? ` The SPARTAN numbers leave out the ${nOut} filter${nOut === 1 ? '' : 's'} Filters → excluded takes out.` : ''}</>}>
-          <li><strong>Measured loading alone</strong> (weighed PM2.5 µg per filter) separates impacted IMPROVE filters with AUC {f2(load?.AUC)}; the spectral distance alone (T² + Q) reaches {f2(dist?.AUC)}{dist ? ` (${signed(dist['gain over loading'])} vs loading, 95 % ${signed(dist['gain lo'])} to ${signed(dist['gain hi'])})` : ''}. {distAdds ? 'Distance carries information beyond a scale.' : 'Distance on its own is no better than a scale.'}</li>
+          <li><strong>Measured loading alone</strong> (weighed PM₂.₅ µg per filter) separates impacted IMPROVE filters with AUC {f2(load?.AUC)}; the spectral distance alone (T² + Q) reaches {f2(dist?.AUC)}{dist ? ` (${signed(dist['gain over loading'])} vs loading, 95 % ${signed(dist['gain lo'])} to ${signed(dist['gain hi'])})` : ''}. {distAdds ? 'Distance carries information beyond a scale.' : 'Distance on its own is no better than a scale.'}</li>
           <li><strong>Within one loading decile</strong> the distance's AUC has median {f2(median(withinDist))} (range {f2(d3.min(withinDist))}–{f2(d3.max(withinDist))}). {(median(withinDist) ?? 0.5) < 0.6 ? 'Among filters of similar loading it barely ranks errors.' : 'It still ranks errors among filters of similar loading.'}</li>
           <li><strong>The best flag usable at SPARTAN</strong> is "{d.settings.BEST}": AUC {f2(best?.AUC)}, {signed(best?.['gain over loading'])} over loading (95 % {signed(best?.['gain lo'])} to {signed(best?.['gain hi'])}).{hips ? ` Adding HIPS lifts it to ${f2(hips.AUC)}, but HIPS is half of the FTIR–HIPS disagreement at SPARTAN, so that rung is circular there.` : ''}</li>
           <li><strong>Flagging {pct(d.settings.FLAG_RATE)}</strong> of IMPROVE catches {pct(caughtShare)} of impacted filters and lets {d.counts.missed.toLocaleString()} through. The missed ones sit at median loading percentile {pct100(miss?.['loading percentile (median)'])} and distance percentile {pct100(miss?.['distance percentile (median)'])} (caught: {pct100(caught?.['loading percentile (median)'])} and {pct100(caught?.['distance percentile (median)'])}); {pct(miss?.['under-predicted share'])} of them are under-predicted.</li>
@@ -232,7 +232,7 @@ function BlindSpotMap({ d }: { d: FlagData }) {
   return (
     <ChartFrame id="xflag-map" source={source('BlindSpotMap')} provenance={runNote(d)}
       title="Blind-spot map — where the flag looks and where failures hide"
-      subtitle={`Every held-out IMPROVE filter placed by its loading (weighed PM2.5 µg, percentile in IMPROVE) and its spectral distance from the calibration (the larger of its T² and Q percentiles). Cells: share of filters there that are impacted, or share of those failures that the "${d.settings.BEST}" flag catches at a ${pct(d.settings.FLAG_RATE)} flag rate. Red dots are the failures it lets through. Rings are SPARTAN filters on the same scales; the strip on the right holds filters heavier than any IMPROVE filter.`}
+      subtitle={`Every held-out IMPROVE filter placed by its loading (weighed PM₂.₅ µg, percentile in IMPROVE) and its spectral distance from the calibration (the larger of its T² and Q percentiles). Cells: share of filters there that are impacted, or share of those failures that the "${d.settings.BEST}" flag catches at a ${pct(d.settings.FLAG_RATE)} flag rate. Red dots are the failures it lets through. Rings are SPARTAN filters on the same scales; the strip on the right holds filters heavier than any IMPROVE filter.`}
       tip={<>Distances for SPARTAN come from the PLS fitted on all of IMPROVE, compared with the held-out-site distances of IMPROVE filters (the yardstick for a new site). A spectrum-only flag cannot see a failure that sits where most filters are fine; if SPARTAN rings fall among red dots in pale-green cells, a spectral warning will stay quiet there.</>}
       controls={<>
         <Segmented label="Cells" value={cellMetric} options={['Failure rate', 'Catch rate'] as const} onChange={setCellMetric} />
@@ -262,7 +262,7 @@ function BlindSpotMap({ d }: { d: FlagData }) {
             })}
             <rect x={size} y={0} width={beyondW} height={size} fill={INK.empty} />
             <text transform={`translate(${size + beyondW / 2},${size / 2}) rotate(-90)`} textAnchor="middle" fontSize={10} fill={INK.muted}>heavier than any IMPROVE filter</text>
-            <XAxis scale={x} y={size} label="Loading percentile in IMPROVE (weighed PM2.5 per filter)" labelDy={38} tickCount={6} />
+            <XAxis scale={x} y={size} label="Loading percentile in IMPROVE (weighed PM₂.₅ per filter)" labelDy={38} tickCount={6} />
             <YAxis scale={y} x={0} label="Spectral distance percentile (max of T², Q)" tickCount={6} labelX={-46} />
             <g>
               {pts.map((i) => {
@@ -351,7 +351,7 @@ function WithinLoading({ d }: { d: FlagData }) {
   return (
     <ChartFrame id="xflag-within" source={source('WithinLoading')} provenance={runNote(d)}
       title="Distance at fixed loading — does T²/Q rank errors among filters of similar loading?"
-      subtitle="IMPROVE split into ten loading deciles (weighed PM2.5 µg per filter). Inside each decile, the AUC of each score for telling impacted from fine filters. A score that only tracks loading falls to 0.5 here (dashed line); one that sees something else stays above it."
+      subtitle="IMPROVE split into ten loading deciles (weighed PM₂.₅ µg per filter). Inside each decile, the AUC of each score for telling impacted from fine filters. A score that only tracks loading falls to 0.5 here (dashed line); one that sees something else stays above it."
       tip={<>Loading alone still varies a little within a decile, so its AUC is not exactly 0.5. The table below the chart shows how the base rate of impacted filters changes with loading.</>}>
       <SweepPlot series={series} xDomain={[0.5, 10.5]} yLabel="AUC inside the decile" xLabel="Loading decile (1 = lightest)" reference={0.5} height={300} dim={lg.dim}
         xFormat={(v) => String(Math.round(+v))} yFormat={(v) => f2(v)} />
@@ -359,7 +359,7 @@ function WithinLoading({ d }: { d: FlagData }) {
       <table className="census-table" style={{ marginTop: 6 }}>
         <thead><tr><th>Loading decile</th>{deciles.map((w) => <th key={w['loading decile']}>{w['loading decile']}</th>)}</tr></thead>
         <tbody>
-          <tr><td>Median PM2.5 µg</td>{deciles.map((w) => <td key={w['loading decile']}>{Math.round(w['median PM2.5 µg'])}</td>)}</tr>
+          <tr><td>Median PM₂.₅ µg</td>{deciles.map((w) => <td key={w['loading decile']}>{Math.round(w['median PM2.5 µg'])}</td>)}</tr>
           <tr><td>Impacted share</td>{deciles.map((w) => <td key={w['loading decile']}>{pct(w['impacted share'])}</td>)}</tr>
         </tbody>
       </table>
@@ -497,7 +497,7 @@ function SpartanSites({ d }: { d: FlagData }) {
   return (
     <ChartFrame id="xflag-spartan" source={source('SpartanSites')} provenance={runNote(d)}
       title="SPARTAN sites through the same flag — which ones it would mark"
-      subtitle={`The best SPARTAN-usable flag ("${d.settings.BEST}"), refitted on all of IMPROVE, applied to every SPARTAN PM2.5 filter (sites with at least 10). Flagged share uses the risk cut that flags ${pct(d.settings.FLAG_RATE)} of IMPROVE; loading and distance are percentiles in IMPROVE, as on the map. There is no TOR here: a high share means "looks like IMPROVE's failures", not "is wrong".`}
+      subtitle={`The best SPARTAN-usable flag ("${d.settings.BEST}"), refitted on all of IMPROVE, applied to every SPARTAN PM₂.₅ filter (sites with at least 10). Flagged share uses the risk cut that flags ${pct(d.settings.FLAG_RATE)} of IMPROVE; loading and distance are percentiles in IMPROVE, as on the map. There is no TOR here: a high share means "looks like IMPROVE's failures", not "is wrong".`}
       controls={<Segmented label="Sort by" value={sortBy} options={['Flagged', 'Loading', 'Distance'] as const} onChange={setSortBy} />}>
       <MetricBarRows rows={rows} columns={[
         { label: 'Flagged', max: Math.max(0.2, d3.max(rows, r => r.flagged) ?? 1), value: s => s.flagged, color: INK.negative, format: pct },
@@ -508,7 +508,7 @@ function SpartanSites({ d }: { d: FlagData }) {
         tip: [`${s.site} (${s.code.replace('*', '')})`, `${s.n} filters · ${pct(s.flagged)} flagged · median risk ${f2(s.risk)}`,
           `median loading pct ${f2(s.load)} · ${pct(s.beyond)} heavier than any IMPROVE filter`, `median distance pct ${f2(s.dist)}`],
       })} />
-      <Note summary="Loading and distance are IMPROVE percentiles. Grey extensions show the share above the maximum loading.">The flag uses the IMPROVE {pct(d.settings.FLAG_RATE)} risk cut. A dash under loading means the site has no weighed PM2.5 for most filters: the flag still scores those filters, it just cannot use their mass.</Note>
+      <Note summary="Loading and distance are IMPROVE percentiles. Grey extensions show the share above the maximum loading.">The flag uses the IMPROVE {pct(d.settings.FLAG_RATE)} risk cut. A dash under loading means the site has no weighed PM₂.₅ for most filters: the flag still scores those filters, it just cannot use their mass.</Note>
       <ExcludedNote count={nOut} />
     </ChartFrame>
   )

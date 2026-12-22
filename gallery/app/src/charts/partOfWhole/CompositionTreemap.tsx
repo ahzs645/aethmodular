@@ -403,7 +403,7 @@ export function CompositionTreemap({ rows: allRows, meta, initialGrouping = 'per
   const showDominance = !!dominantOf && !overTime && mode === 'Stacked bars'
   const dominated = (rs: FilterRow[]) => rs.filter((r) => (dominantOf?.(r)?.share ?? 0) >= thr).length
   const dominance = showDominance ? {
-    footer: (b: Bar) => `${dominated(b.rows)} > ${o.values.above}%`,
+    footer: (b: Bar) => `${dominated(b.rows)} > ${o.values.above} %`,
     kidTip: (b: Bar, name: string) => [
       `dominant on ${b.rows.filter((r) => dominantOf!(r)?.label === name).length} of ${b.nRows} filters`,
       ...(share ? [`above ${o.values.above} % on ${b.rows.filter((r) => (share(r, name) ?? 0) >= thr).length} of ${b.nRows}`] : []),
@@ -458,7 +458,7 @@ export function CompositionTreemap({ rows: allRows, meta, initialGrouping = 'per
                         {twoLevel && root.children?.map((fam: any) => (
                           <g key={fam.data.name} pointerEvents="none">
                             <rect x={fam.x0} y={fam.y0} width={Math.max(0, fam.x1 - fam.x0)} height={Math.max(0, fam.y1 - fam.y0)} fill={familyColor(fam.data.name)} fillOpacity={0.1 * famDimOf(fam.data.name)} stroke={familyColor(fam.data.name)} strokeOpacity={0.5 * famDimOf(fam.data.name)} rx={3} />
-                            {fam.x1 - fam.x0 > 60 && <text x={fam.x0 + 5} y={fam.y0 + 12} fontSize={10} fontWeight={600} fill={familyColor(fam.data.name)} fontFamily={FONT.family}>{fam.data.name} · {fmt(((fam.value ?? 0) / total) * 100, 0)}%</text>}
+                            {fam.x1 - fam.x0 > 60 && <text x={fam.x0 + 5} y={fam.y0 + 12} fontSize={10} fontWeight={600} fill={familyColor(fam.data.name)} fontFamily={FONT.family}>{fam.data.name} · {fmt(((fam.value ?? 0) / total) * 100, 0)} %</text>}
                           </g>
                         ))}
                         {root.leaves().map((leaf: any, i) => {
@@ -482,7 +482,7 @@ export function CompositionTreemap({ rows: allRows, meta, initialGrouping = 'per
                                 </text>
                               )}
                               {label && withPct && (
-                                <text x={leaf.x0 + 5} y={leaf.y0 + 4 + label.size + label.lines.length * label.lineHeight + 1} fontSize={Math.min(9.5, label.size)} fill={inkOnFill(color(leaf.data.name))} fillOpacity={0.85} fontFamily={FONT.mono} pointerEvents="none">{fmt(pct, 1)}%</text>
+                                <text x={leaf.x0 + 5} y={leaf.y0 + 4 + label.size + label.lines.length * label.lineHeight + 1} fontSize={Math.min(9.5, label.size)} fill={inkOnFill(color(leaf.data.name))} fillOpacity={0.85} fontFamily={FONT.mono} pointerEvents="none">{fmt(pct, 1)} %</text>
                               )}
                             </g>
                           )
@@ -619,8 +619,8 @@ function StackedBars({ bars, grouped, pct, families, famMarks, solid, val, dim, 
   const maxTotal = d3.max(bars, (b) => d3.sum(kidsOf(b), val)) ?? 1
   const y = d3.scaleLinear().domain([0, pct ? 1 : maxTotal || 1]).range([innerH, 0]).nice()
   const yLabel = pct ? `share of visible ${itemNoun} total (%)` : `${statistic} concentration (${units})`
-  const tick = (t: number) => pct ? `${Math.round(t * 100)}%` : fmt(t, 1)
-  const famText = (v: number, total: number) => (pct ? `${Math.round((v / total) * 100)}%` : fmt(v, 1))
+  const tick = (t: number) => pct ? `${Math.round(t * 100)} %` : fmt(t, 1)
+  const famText = (v: number, total: number) => (pct ? `${Math.round((v / total) * 100)} %` : fmt(v, 1))
   return (
     <div className="chart-scroll" role="region" aria-label="Stacked bars"><svg width={plotWidth} height={innerH + margin.top + margin.bottom} className="animated">
       <g transform={`translate(${margin.left},${margin.top})`}>
@@ -654,7 +654,7 @@ function StackedBars({ bars, grouped, pct, families, famMarks, solid, val, dim, 
                 return (
                   <g key={k.name} opacity={dim(k)} {...tip.bind(() => [k.name, `${where} · ${k.family}`, `${fmt(val(k), 3)} ${units}`, `${fmt(share, 1)} % of the ${totalNoun} ${fmt(total, 1)} ${units}`, `${mass ? `PM2.5 ${fmt(bar.pm25_mean, 1)} µg/m³ · ` : ''}n = ${k.n} of ${bar.nRows} filters`, ...(dominance?.kidTip(bar, k.name) ?? []), ...(kidSource?.(bar, k.name) ?? [])])}>
                     <rect x={bx} y={y(y1)} width={bw} height={Math.max(0, h)} fill={color(k.name)} fillOpacity={solid ? 1 : 0.88} stroke={INK.panel} strokeWidth={0.6} />
-                    {h > 13 && bw > 70 && <text x={bx + bw / 2} y={y(y1) + h / 2} dy="0.35em" textAnchor="middle" fontSize={9.5} fill={inkOnFill(color(k.name))} fontFamily={FONT.family} pointerEvents="none">{k.name} {pct ? `${fmt(share, 0)}%` : fmt(val(k), 1)}</text>}
+                    {h > 13 && bw > 70 && <text x={bx + bw / 2} y={y(y1) + h / 2} dy="0.35em" textAnchor="middle" fontSize={9.5} fill={inkOnFill(color(k.name))} fontFamily={FONT.family} pointerEvents="none">{k.name} {pct ? `${fmt(share, 0)} %` : fmt(val(k), 1)}</text>}
                   </g>
                 )
               })}
@@ -669,7 +669,7 @@ function StackedBars({ bars, grouped, pct, families, famMarks, solid, val, dim, 
                   <rect x={bx} y={innerH + 3} width={bw} height={3} fill={bar.barColor} rx={1}><title>{bar.label}</title></rect>
                   <text x={bx + bw / 2} y={innerH + 17} textAnchor="middle" fontSize={10.5} fontWeight={600} fill={INK.text} fontFamily={FONT.family}>{wrapCategory(seasonName, x.step() - 10).map((line, i) => <tspan x={bx + bw / 2} dy={i ? 13 : 0} key={i}>{line}</tspan>)}</text>
                   {seasonMonths && <text x={bx + bw / 2} y={innerH + 47} textAnchor="middle" fontSize={9} fill={INK.muted} fontFamily={FONT.family}>{seasonMonths}</text>}
-                  <text x={bx + bw / 2} y={innerH + 60} textAnchor="middle" fontSize={9} fill={INK.muted} fontFamily={FONT.mono}>{pct ? `n=${bar.nRows}` : fmt(total, 1)}{dominance ? ` · ${dominance.footer(bar)}` : ''}</text>
+                  <text x={bx + bw / 2} y={innerH + 60} textAnchor="middle" fontSize={9} fill={INK.muted} fontFamily={FONT.mono}>{pct ? `n = ${bar.nRows}` : fmt(total, 1)}{dominance ? ` · ${dominance.footer(bar)}` : ''}</text>
                 </>
               ) : (
                 <>

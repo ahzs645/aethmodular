@@ -202,7 +202,7 @@ function RawSpectra({ d }: { d: BlanksData }) {
       controls={<><Segmented label="Show" value={mode} options={SPEC_MODES} optionLabel={(v) => v === 'median & IQR' ? 'Median + IQR' : 'Every blank'} onChange={setMode} /><Segmented label="Range" value={range} options={RANGES} onChange={setRange} /></>}>
       <SpectrumPlot series={series} bands={bands} window={dom} yDomain={yDom} height={340} yLabel="Absorbance (raw)" regions={SHADES}
         hover={every ? 'nearest' : 'none'} dim={lg.dim} />
-      <Legend {...lg.props} items={groups.map((g) => ({ label: g, color: GROUP_COLOR[g], shape: 'line' as const, detail: `n=${d.groups[g].n}` }))} />
+      <Legend {...lg.props} items={groups.map((g) => ({ label: g, color: GROUP_COLOR[g], shape: 'line' as const, detail: `n = ${d.groups[g].n}` }))} />
     </ChartFrame>
   )
 }
@@ -225,7 +225,7 @@ function Variability({ d }: { d: BlanksData }) {
       controls={<><Segmented label="Blanks" value={mode} options={VAR_MODES} onChange={setMode} /><Segmented label="Range" value={range} options={RANGES} onChange={setRange} /></>}>
       <SpectrumPlot series={groups.filter(lg.show).map((g) => ({ id: g, wn: d.bin_wn, y: d.groups[g][key], color: GROUP_COLOR[g], width: 1.7, group: g }))}
         window={dom} yDomain={[0, d3.max(vals) ?? 0.01]} yLabel="SD of absorbance" regions={SHADES} hover="none" dim={lg.dim} />
-      <Legend {...lg.props} items={groups.map((g) => ({ label: g, color: GROUP_COLOR[g], shape: 'line' as const, detail: `n=${d.groups[g].n}` }))} />
+      <Legend {...lg.props} items={groups.map((g) => ({ label: g, color: GROUP_COLOR[g], shape: 'line' as const, detail: `n = ${d.groups[g].n}` }))} />
     </ChartFrame>
   )
 }
@@ -470,7 +470,7 @@ function Capture({ d }: { d: BlanksData }) {
         xLabel="Blank components (k)" yLabel="Share inside blank subspace" yFormat={(v) => `${Math.round(100 * v)} %`}
         xMarkers={[{ at: B.rank, label: `chosen rank ${B.rank}`, color: BANK_COLOR[bank] }]}
         chosen={pops.map((p) => ({ series: p, x: B.rank }))} />
-      <Legend items={POPS.map((p) => ({ label: p, color: POP_COLOR[p], shape: 'line' as const, detail: `n=${B.capture[p]?.n ?? 0}` }))} />
+      <Legend items={POPS.map((p) => ({ label: p, color: POP_COLOR[p], shape: 'line' as const, detail: `n = ${B.capture[p]?.n ?? 0}` }))} />
       <FixedSetNote what="the export's IMPROVE and Addis sample spectra, summarised by the exporter (the blanks have no exclusions)" />
     </ChartFrame>
   )

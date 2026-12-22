@@ -14,7 +14,7 @@ export function CharcoalDiagnostics({ data }: { data: SpectralExport }) {
     <SavedFigure bundle={data} table="pca_scores" kind="scatter" id="mlc-pca" x="PC1" y="PC2" color="population" filterIdColumn="id"
       tipColumns={['population', 'collection', 'temp_c', 'sample', 'season_label']}
       xLabel="PC1 score" yLabel="PC2 score" title="Charcoal PCA with Addis projected into the archive model"
-      subtitle="PCA fitted to the temperature-labelled charcoal archive. Common window 1430–3500 cm⁻¹; detrended and SNV-normalized. Addis projections show the raw and spline-baselined treatments." />
+      subtitle="PCA fitted to the temperature-labelled charcoal archive. Common window 1430–3500 cm⁻¹; detrended and SNV-normalised. Addis projections show the raw and spline-baselined treatments." />
     <SavedFigure bundle={data} table="typology_scores" kind="scatter" id="mlc-typology-pca" x="PC1" y="PC2" color="source" filterIdColumn="id"
       tipColumns={['source', 'cluster', 'temp_c', 'sample']}
       choose={[{ column: 'analysis', label: 'PCA fit' }]} xLabel="PC1 score" yLabel="PC2 score" title="Spectral typology in its fitted PCA space" />

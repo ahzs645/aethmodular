@@ -35,7 +35,7 @@ test('held-month scores and PMF tracers follow the pointed cell and active adjus
   await hover(page, cells(tracers).nth(2), 'Aeth BC · Charcoal', '0.45')
   const limits = page.locator('#oc-limits')
   await expect(limits).toContainText('1.25')
-  await radio(limits, '90%')
+  await radio(limits, '90 %')
   await expect(limits).toContainText('1.14')
   await page.reload()
   await expect(limits).toContainText('1.14')

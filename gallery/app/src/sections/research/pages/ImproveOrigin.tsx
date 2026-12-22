@@ -57,7 +57,7 @@ export function ImproveOrigin({ rows: viewRows, meta }: SectionPageProps) {
       <ChartFrame id="io-intercepts" title="Does IMPROVE HIPS read a nonzero Fabs at EC = 0? — the intercept over five fit ranges"
         subtitle={`OLS of HIPS Fabs on quartz TOR EC over ${data.bridge_n.toLocaleString()} IMPROVE filters at ${data.bridge_sites} sites (run_ftir_26.py's join), with a 95 % site-cluster bootstrap interval. The dashed line is the Addis intercept C = ${c} Mm⁻¹ the notebook measures against; every IMPROVE intercept is a few per cent of it at most.`}
         provenance={`${FTIR26} (Part 1)`}>
-        <IntervalStrip blocks={[{ key: 'i', rows: iv.map((r) => ({ key: r.range, label: r.range, note: `n=${r.n.toLocaleString()}`,
+        <IntervalStrip blocks={[{ key: 'i', rows: iv.map((r) => ({ key: r.range, label: r.range, note: `n = ${r.n.toLocaleString()}`,
           marks: [[{ mid: r.intercept, lo: r.ci_lo, hi: r.ci_hi, color: INK.accent }]], tip: [r.range, `intercept ${fmt(r.intercept, 3)} Mm⁻¹ [${fmt(r.ci_lo, 3)}, ${fmt(r.ci_hi, 3)}]`, `slope ${fmt(r.slope, 2)} m²/g`, `${fmt(100 * (r.share_of_addis_c ?? NaN), 1)} % of the Addis C`, `${r.sites} sites`] })) }]}
           panels={[{ label: 'Fabs at EC = 0 (Mm⁻¹)', reference: 0, marker: { value: c, label: `Addis C ${c}` } }]} labelWidth={260} noteWidth={80} />
         <DataTable rows={iv} rowKey={(r) => r.range} columns={[
@@ -85,7 +85,7 @@ export function ImproveOrigin({ rows: viewRows, meta }: SectionPageProps) {
         <Grid>
           <SweepPlot series={curves.map(([m, pts]) => ({ id: m, label: m, color: MODEL_COLOR[m] ?? INK.muted, marks: false, points: pts }))} xLabel="TOR EC (µg/m³)" yLabel="Predicted Fabs (Mm⁻¹)" include={[0]} title="Fitted curves" />
           <IntervalStrip blocks={[{ key: 's', rows: [
-            { key: 'shift', label: 'High − low half intercept (Mm⁻¹)', note: `n=${shift.length}`, marks: [[{ mid: quantile(shift, 0.5), lo: quantile(shift, 0.25), hi: quantile(shift, 0.75), color: INK.accent }]] },
+            { key: 'shift', label: 'High − low half intercept (Mm⁻¹)', note: `n = ${shift.length}`, marks: [[{ mid: quantile(shift, 0.5), lo: quantile(shift, 0.25), hi: quantile(shift, 0.75), color: INK.accent }]] },
           ] }]} panels={[{ label: 'Per-site shift, median and IQR', reference: 0 }]} labelWidth={200} noteWidth={50} minPanelWidth={180} />
         </Grid>
         <Key items={curves.map(([m]) => ({ label: m, color: MODEL_COLOR[m] ?? INK.muted, kind: 'line' as const }))} />
@@ -97,7 +97,7 @@ export function ImproveOrigin({ rows: viewRows, meta }: SectionPageProps) {
       </ChartFrame>
 
       <ChartFrame id="io-blank" title="SPARTAN samples outside their blanks' R1 range — the whole shipped HIPS batch, by Fabs quintile"
-        subtitle={`For every SPARTAN PM2.5 sample in SPARTAN_HIPS_Batch1-51, the field blanks read on the same lot and calibration coefficients give an R1 range. ${n(q.sample_filters)?.toLocaleString() ?? '—'} samples, ${n(q.blank_rows) ?? '—'} blank rows, ${n(q.calibration_sets_with_blanks) ?? '—'} calibration sets with blanks; ${fmt(q.sample_blank_domain_coverage_pct, 1)} % of samples have one. The HIPS operating envelope page repeats this on the filters in view.`}
+        subtitle={`For every SPARTAN PM₂.₅ sample in SPARTAN_HIPS_Batch1-51, the field blanks read on the same lot and calibration coefficients give an R1 range. ${n(q.sample_filters)?.toLocaleString() ?? '—'} samples, ${n(q.blank_rows) ?? '—'} blank rows, ${n(q.calibration_sets_with_blanks) ?? '—'} calibration sets with blanks; ${fmt(q.sample_blank_domain_coverage_pct, 1)} % of samples have one. The HIPS operating envelope page repeats this on the filters in view.`}
         provenance={`${FTIR37} (hips_blank_domain)`}>
         <SweepPlot series={[{ id: 'b', label: 'below the blank R1 range', color: INK.negative, points: data.blank_domain.bins.map((b) => ({ x: n(b.Fabs_median) ?? 0, y: n(b.below_blank_pct), tip: [`Fabs ${fmt(b.Fabs_min, 1)}–${fmt(b.Fabs_max, 1)} Mm⁻¹`, `${fmt(b.below_blank_pct, 1)} % below, ${fmt(b.outside_blank_pct, 1)} % outside`, `median R1 position ${fmt(b.r1_position_median, 2)}`, `n ${b.n}`] })) },
           { id: 'o', label: 'outside it', color: INK.muted, dash: '5 4', points: data.blank_domain.bins.map((b) => ({ x: n(b.Fabs_median) ?? 0, y: n(b.outside_blank_pct) })) }]}

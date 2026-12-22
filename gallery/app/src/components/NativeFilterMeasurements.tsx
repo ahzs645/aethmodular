@@ -71,7 +71,7 @@ export function NativeFilterMeasurements({ id }: { id: string }) {
   const series = t ? { raw: t.raw, airspec, vibes } : {}
   const names = { ...NAMES,
     airspec: airspecHere ? 'Corrected, spline baseline (solved in this browser)' : NAMES.airspec,
-    vibes: frozenVibes ? 'Corrected, VIBES (frozen Addis run, 10 cm⁻¹ bins)' : vibesLocal ? 'Corrected, VIBES (solved in this browser)' : NAMES.vibes }
+    vibes: frozenVibes ? 'Corrected, VIBES (saved Addis run, 10 cm⁻¹ bins)' : vibesLocal ? 'Corrected, VIBES (solved in this browser)' : NAMES.vibes }
   const toggle = (k: TraceKey) => setPicked(cur => cur.includes(k) ? (cur.length > 1 ? cur.filter(x => x !== k) : cur) : [...cur.filter(x => has[x]), k])
   const plot = (large = false) => t && <SpectrumPlot spec={{ series }} shown={shown} names={names} colors={COLORS} expanded={large}
     plotLabel={`${shown.map(k => LABEL[k]).join(' and ')} FTIR spectrum`} roundWindow={false}
@@ -97,7 +97,7 @@ export function NativeFilterMeasurements({ id }: { id: string }) {
           ? <Combobox label="" title="FTIR analysis" value={String(analysis.analysis_id)} onChange={(v) => setChoice({ base, analysis: v })}
             options={analyses.map(a => ({ key: String(a.analysis_id), label: `Analysis ${a.analysis_id} · ${fmtDate(a.analysis_date)}` }))} />
           : <>Analysis {analysis.analysis_id} · {fmtDate(analysis.analysis_date)}</>}
-        {' · '}QC {analysis.qc || '—'}{pm10 && <> · <strong>PM10 filter</strong></>}</span>}
+        {' · '}QC {analysis.qc || '—'}{pm10 && <> · <strong>PM₁₀ filter</strong></>}</span>}
     </div>
     {error ? <p role="alert">The spectrum could not be loaded: {error}</p>
       : !native ? <p className="ftir-meta">{state.data ? 'No native spectrum for this site in this export.' : 'Loading…'}</p>
@@ -105,7 +105,7 @@ export function NativeFilterMeasurements({ id }: { id: string }) {
         ? 'The native FTIR archive holds this filter only as a blank scan, so there is no sample spectrum to draw.'
         : 'This filter is not in the native FTIR archive, so there is no spectrum to draw; its measurements come from the public data.'}</p>
       : <>
-        {pm10 && <p className="ftir-meta">The archive holds this filter as PM10, not PM2.5: its own spectrum is shown, but it sits outside every PM2.5 comparison.</p>}
+        {pm10 && <p className="ftir-meta">The archive holds this filter as PM₁₀, not PM₂.₅: its own spectrum is shown, but it sits outside every PM₂.₅ comparison.</p>}
         {reviewNote && <p className="ftir-meta">{reviewNote}</p>}
         {current.error ? <p role="alert">Spectrum could not be loaded: {current.error}</p> : t ? <>{traces}{plot()}</> : <p className="ftir-meta">Loading this filter’s spectrum…</p>}
         {provenance && shown.includes('vibes') && <p className="ftir-meta" title={provenance.detail}>{provenance.line}</p>}

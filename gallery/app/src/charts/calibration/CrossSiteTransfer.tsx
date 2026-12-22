@@ -1,3 +1,4 @@
+import { textWidth } from '@/lib/fitLabel'
 import { RegressionBand } from '@/components/RegressionOverlay'
 import { IdentityLine, RefLine } from '@/components/RefLines'
 import { confidence, monthBlocks } from '@/lib/regressionCI'
@@ -41,7 +42,7 @@ const SPECTRA_SHAPE: Record<string, d3.SymbolType> = { raw: d3.symbolCircle, air
 const TRANSFER_TIP = (
   <>
     <p>Every calibration here is trained on IMPROVE filters with thermal (TOR) EC, then applied unchanged to each SPARTAN site. No SPARTAN site has thermal EC, so the site readouts compare the prediction with HIPS Fabs ÷ MAC, an optical equivalent. They show how the calibration transfers, not EC accuracy at the site.</p>
-    <p>A slope mixes the site's true MAC with calibration error, so read the intercept ordering before the slopes. Score OOD is the share of site filters beyond the training 95th percentile in the model's score space (Reggente 2016). Q OOD is the share with unmodelled spectral variation beyond that percentile. Above {EXTRAP_FLAG}% the site is partly outside the training domain.</p>
+    <p>A slope mixes the site's true MAC with calibration error, so read the intercept ordering before the slopes. Score OOD is the share of site filters beyond the training 95th percentile in the model's score space (Reggente 2016). Q OOD is the share with unmodelled spectral variation beyond that percentile. Above {EXTRAP_FLAG} % the site is partly outside the training domain.</p>
     <p>For citation, the per-filter weighted York fits in research/ftir_ec_phase3/OFFSET_ADJUDICATION_2026-08-23.md supersede these Deming numbers. The HIPS diagnostics chart on this tab shows them for ocec-450 × Spline baseline.</p>
     <p>The sidebar selects the displayed estimator. Saved York views use constant errors with the saved Deming ratio. The IMPROVE cross-validation row reports R² and RMSE only.</p>
   </>
@@ -316,11 +317,13 @@ function SiteMultiples({ runs, siteRuns, mac, at, controls, presetLabel, gallery
               })() : null
               const flagged = (run.extrap_pct ?? 0) > EXTRAP_FLAG
               const color = t?.color ?? INK.neutral
+              const oodText = `score OOD ${fmt(run.extrap_pct, 1)} %${flagged ? ' · partly out of domain' : ''}`
+              const fitText = `${fitName} ${fitLine(fit?.slope, fit?.intercept, 3)} · R² ${fmt(fit?.m.R2 ?? null, 2)}`
               return (
                 <svg key={run.target} width={S + m.l + m.r} height={S + m.t + m.b} fontFamily={FONT.family}>
                   <text x={m.l} y={14} fontSize={12.5} fontWeight={600} fill={color}>{t?.site ?? run.target}<tspan fill={INK.muted} fontWeight={400}>{`  ${t?.code ?? ''} · n = ${pts[k].length}`}</tspan></text>
-                  <text x={m.l} y={29} fontSize={10.5} fill={flagged ? INK.warn : INK.muted}>
-                    {`score OOD ${fmt(run.extrap_pct, 1)} %${flagged ? ' · partly out of domain' : ''}`}
+                  <text x={Math.max(2, Math.min(m.l, S + m.l + m.r - textWidth(oodText, 10.5)))} y={29} fontSize={10.5} fill={flagged ? INK.warn : INK.muted}>
+                    {oodText}
                   </text>
                   <g transform={`translate(${m.l},${m.t})`}>
                     <rect width={S} height={S} fill="none" stroke={flagged ? '#f59e0b' : 'none'} strokeDasharray="4 3" />
@@ -355,9 +358,9 @@ function SiteMultiples({ runs, siteRuns, mac, at, controls, presetLabel, gallery
                       {seg && <svg width={S} height={S} overflow="hidden" pointerEvents="none"><RegressionBand stats={st} method={estimator} color={fitStyle.color} x={x} y={y} domain={x.domain()} /></svg>}
                       {seg && <line {...seg} pointerEvents="none" stroke={fitStyle.color} strokeWidth={1.8} strokeDasharray={fitStyle.dash} />}
                     </TransferPoints>
-                    {savedPair && <text x={S / 2} y={S + 36} textAnchor="middle" fontSize={11} fontFamily={FONT.mono} fill={fitStyle.color}
+                    {savedPair && <text x={Math.min(S / 2, S + m.r - textWidth(fitText, 11, 400, FONT.mono) / 2)} y={S + 36} textAnchor="middle" fontSize={11} fontFamily={FONT.mono} fill={fitStyle.color}
                       {...(showCI ? tip.bind(ci ? [ci.description, `slope [${fmt(ci.slope[0], 3)}, ${fmt(ci.slope[1], 3)}]`, `intercept [${fmt(ci.intercept[0], 3)}, ${fmt(ci.intercept[1], 3)}]`] : ['95% CI unavailable: too few filters']) : {})}>
-                      {`${fitName} ${fitLine(fit?.slope, fit?.intercept, 3)} · R² ${fmt(fit?.m.R2 ?? null, 2)}`}
+                      {fitText}
                     </text>}
                   </g>
                 </svg>
@@ -502,6 +505,17 @@ function OrderingAcrossCalibrations({ runs, sites, presetKey, mac, at, onPick }:
   const y = d3.scaleBand().domain(sites).range([0, ih]).padding(0.3)
   const spectra = [...new Set(runs.presets.map((p) => p.spectra))]
   const cohorts = [...new Set(runs.presets.map((p) => p.cohort))]
+  // the key flows onto as many lines as the width needs
+  const keyItems = [...cohorts.map((c) => ({ key: `c:${c}`, text: c.replace('_', ' '), mark: <circle cx={5} cy={-4} r={5} fill={cohortColor(c)} /> })),
+    ...spectra.map((sp) => ({ key: `s:${sp}`, text: label(PREPROCESSING, sp), mark: <path d={d3.symbol().type(SPECTRA_SHAPE[sp] ?? d3.symbolTriangle).size(55)() ?? ''} transform="translate(5,-4)" fill={INK.muted} /> }))]
+  let kx = 0, kLine = 0
+  const keyAt = keyItems.map((it) => {
+    const w = 14 + textWidth(it.text, 11) + 16
+    if (kx > 0 && 8 + kx + w > width) { kx = 0; kLine++ }
+    const at = { x: kx, y: kLine * 18 }
+    kx += w
+    return at
+  })
 
   return (
     <ChartFrame
@@ -514,7 +528,7 @@ function OrderingAcrossCalibrations({ runs, sites, presetKey, mac, at, onPick }:
         {/* the readout is what the x axis shows: picked from its title (components/AxisChoices) */}
         <AxisChoices noun="readouts" x={[metric, (v) => setMetric(v as (typeof DOT_METRICS)[number])]}
           options={DOT_METRICS.map((m) => ({ key: m, label: m === 'R²' ? 'Test set R²' : `Test set Deming ${m}`, group: 'Readout', roles: ['x'] }))}>
-        <svg width={width} height={ih + 96} fontFamily={FONT.family}>
+        <svg width={width} height={ih + 86 + kLine * 18} fontFamily={FONT.family}>
           <g transform={`translate(${left},12)`}>
             <XAxis scale={x} y={ih} label={`Test set ${metric === 'R²' ? 'R²' : `Deming ${metric}`}${metric === 'intercept' ? ' (µg/m³)' : ''} · MAC ${mac}`} pick="x" gridHeight={ih} />
             {ref !== null && <RefLine orient="v" at={x(ref)} from={0} to={ih} />}
@@ -548,16 +562,8 @@ function OrderingAcrossCalibrations({ runs, sites, presetKey, mac, at, onPick }:
               )
             })}
           </g>
-          <g transform={`translate(${left},${ih + 66})`} fontSize={11} fill={INK.text}>
-            {cohorts.map((c, i) => (
-              <g key={c} transform={`translate(${i * 105},0)`}><circle cx={5} cy={-4} r={5} fill={cohortColor(c)} /><text x={14}>{c.replace('_', ' ')}</text></g>
-            ))}
-            {spectra.map((sp, i) => (
-              <g key={sp} transform={`translate(${cohorts.length * 105 + 20 + i * 125},0)`}>
-                <path d={d3.symbol().type(SPECTRA_SHAPE[sp] ?? d3.symbolTriangle).size(55)() ?? ''} transform="translate(5,-4)" fill={INK.muted} />
-                <text x={14}>{label(PREPROCESSING, sp)}</text>
-              </g>
-            ))}
+          <g transform={`translate(${kLine ? 8 : Math.min(left, Math.max(8, width - kx))},${ih + 74})`} fontSize={11} fill={INK.text}>
+            {keyItems.map((it, i) => <g key={it.key} transform={`translate(${keyAt[i].x},${keyAt[i].y})`}>{it.mark}<text x={14}>{it.text}</text></g>)}
           </g>
         </svg>
         </AxisChoices>

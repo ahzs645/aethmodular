@@ -59,7 +59,7 @@ const ceilings = (r: { tau_inf: number; bend_lo: number; bend_hi: number }) => `
 export function PeriodCharts({ data, ceil }: { data: Linearise; ceil: Ceil }) {
   const { data: p, error } = usePeriods()
   const [season, setSeason] = useSeason()
-  if (!p) return <ChartFrame id="wp-groups" title="The IMPROVE groups by period" provenance={PROV}><LoadState what="the groups by period" error={error} command={COMMAND} /></ChartFrame>
+  if (!p) return <ChartFrame id="wp-groups" title="How the groups are made" finding="What each period puts in them" provenance={PROV}><LoadState what="the groups by period" error={error} command={COMMAND} /></ChartFrame>
   return <>
     <SidebarControls title="IMPROVE groups by period" charts={['wp-groups', 'wp-years']}>
       <SeasonPick value={season} onChange={setSeason} />
@@ -184,7 +184,7 @@ function OtherGroupings({ p, ceil }: { p: Periods; ceil: Ceil }) {
         tip: [rs[0].label, SEASON_LABEL[s], ...rs.map((r) => `${r.era === 'old' ? '2008–2016' : '2017–2025'}: ${ceilings(r)}, typical miss ${pct(r.rms_log)}`)] }
     }) }))
   return (
-    <ChartFrame id="wp-othergroups" title="Grouping the filters another way does not remove the July to October bend, or make the two periods of November to June differ"
+    <ChartFrame id="wp-othergroups" title="The bend by other groupings" finding="Grouping the filters another way does not remove the July to October bend, or make the two periods of November to June differ"
       subtitle="The strength of the bend 1/τ∞ when filters are grouped by the filter one, two or three samples before, by the next one, or by their own TOR EC, for the same two periods. Only the last sorts filters by the TOR error itself, which makes any bend look stronger, so it is drawn faintly." provenance={PROV}>
       <IntervalStrip blocks={blocks} panels={[{ label: 'Strength of the bend, 1/τ∞', domain: [0, 1], marker: { value: 1 / ceil.ceiling, label: `page ${fmt(ceil.ceiling, 2)}` } }]} labelWidth={200} rowHeight={28} />
       <Key items={[{ label: '2008–2016', color: ERA_COLOR.old, kind: 'dot' }, { label: '2017–2025', color: ERA_COLOR.new, kind: 'dot' }]} />

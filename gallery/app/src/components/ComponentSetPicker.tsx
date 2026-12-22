@@ -96,7 +96,7 @@ export function ComponentSetPicker({ value, onChange, sets, bases, editor, showi
   return (
     <span className="grouping-picker">
       <Combobox label="Components" value={current ? value : (options[0]?.key ?? '')} options={options} minWidth={170} onChange={onChange}
-        title="What the bars stack: SPARTAN's reconstruction (sums to PM2.5) or the measured species, a ready-made set or your own (+)" />
+        title="What the bars stack: SPARTAN's reconstruction (sums to PM₂.₅) or the measured species, a ready-made set or your own (+)" />
       <span className="grouping-actions">
         <button type="button" className="btn icon-btn" title="A new set of yours, starting from what is showing: components, names, order, colours and legend" aria-label="New component set"
           onClick={() => editor.open({ ...showing, id: newSetId(), name: '' }, 'new', hiddenNote)}>
@@ -248,7 +248,7 @@ function ComponentSetDialog({ start, mode, note, bases, standardColor, onSave, o
         </section>
         <section className="grouping-form">
           {offered.length > 1 && <Segmented label="Basis" value={draft.basis} options={offered} optionLabel={(b) => BASIS_LABEL[b]} onChange={switchBasis}
-            title="SPARTAN reconstruction: the twelve components of SPARTAN's figure, which sum to each filter's PM2.5. Measured species: FTIR carbon, ions and elements as measured. One set takes one basis: the reconstruction's dust already holds the crustal elements, and its sodium is the sea-salt split" />}
+            title="SPARTAN reconstruction: the twelve components of SPARTAN's figure, which sum to each filter's PM₂.₅. Measured species: FTIR carbon, ions and elements as measured. One set takes one basis: the reconstruction's dust already holds the crustal elements, and its sodium is the sea-salt split" />}
           <label className="grouping-name"><span className="combobox-label">Set name</span>
             <input className="select" value={draft.name} placeholder={name} onChange={(e) => set({ name: e.target.value })} />
           </label>

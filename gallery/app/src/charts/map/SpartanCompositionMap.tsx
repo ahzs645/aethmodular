@@ -110,7 +110,7 @@ export function SpartanCompositionMap() {
     `${s.name} (${s.code})`,
     `${s.n} filters with a mass balance · ${s.first} → ${s.last}`,
     `PM2.5 ${fmt(s.pm, 1)} µg/m³ (mean)`,
-    ...s.slices.map((sl) => `  ${sl.label}: ${fmt(sl.value, 2)} µg/m³ · ${fmt(sl.value / s.pm * 100, 1)}%`),
+    ...s.slices.map((sl) => `  ${sl.label}: ${fmt(sl.value, 2)} µg/m³ · ${fmt(sl.value / s.pm * 100, 1)} %`),
     ...(s.missing.oc ? [`${s.missing.oc} filters without FTIR OC: their organic carbon is in the residual`] : []),
     ...(s.missing.bc ? [`${s.missing.bc} filters without BC: counted in the residual`] : []),
   ]
@@ -135,22 +135,22 @@ export function SpartanCompositionMap() {
   const groupTip = (g: (typeof groups)[number]) => [
     `${g.members.length} sites grouped at this zoom (click to zoom in)`,
     `PM2.5 ${fmt(g.pm, 1)} µg/m³ (mean of the site means)`,
-    ...g.slices.map((sl) => `  ${sl.label}: ${fmt(sl.value, 2)} µg/m³ · ${fmt(sl.value / g.pm * 100, 1)}%`),
+    ...g.slices.map((sl) => `  ${sl.label}: ${fmt(sl.value, 2)} µg/m³ · ${fmt(sl.value / g.pm * 100, 1)} %`),
     ...[...g.members].sort((a, b) => b.pm - a.pm).map((s) => `  ${city(s.name)} (${s.code}): ${fmt(s.pm, 1)} µg/m³`),
   ]
 
   return (
     <ChartFrame id="spartan-composition-map" source="gallery/app/src/charts/map/SpartanCompositionMap.tsx"
-      title="SPARTAN PM2.5 composition — every site's mean reconstructed mass, as in SPARTAN's network figure"
-      subtitle="Each donut is one site: the centre is its mean PM2.5 (µg/m³ at 35% RH) over the filters with SPARTAN's mass balance, the slices are SPARTAN's reconstruction of that mass (counter-clockwise from the top in the legend's order). Map: each donut sits on its site and grows with PM2.5; sites that would overlap share one donut (their mean, with a count badge) until you zoom in or click it. Figure: the donuts ring the world as in SPARTAN's figure, a line running to each site. Hover a donut for the values; point at a legend entry to pick out that component everywhere."
+      title="SPARTAN PM₂.₅ composition — every site's mean reconstructed mass, as in SPARTAN's network figure"
+      subtitle="Each donut is one site: the centre is its mean PM₂.₅ (µg/m³ at 35 % RH) over the filters with SPARTAN's mass balance, the slices are SPARTAN's reconstruction of that mass (counter-clockwise from the top in the legend's order). Map: each donut sits on its site and grows with PM₂.₅; sites that would overlap share one donut (their mean, with a count badge) until you zoom in or click it. Figure: the donuts ring the world as in SPARTAN's figure, a line running to each site. Hover a donut for the values; point at a legend entry to pick out that component everywhere."
       provenance={data ? `${data.source}. ${data.note} (spartan_composition.json, gallery/data/export_spartan_composition.py)` : undefined}
       controls={o.controls()}
-      tip={<>Water is not published by SPARTAN: it is what remains of SPARTAN's &lsquo;Residual Matter with OC&rsquo; balance once the other slices are taken out (median 2% of PM2.5). Sodium and chloride split SPARTAN&rsquo;s sea salt (2.54 × sea-salt sodium). Older filters without FTIR OC keep that mass in the residual, as in SPARTAN&rsquo;s balance. Blue and grey dots mark data recency here, not SPARTAN&rsquo;s operating status.</>}>
+      tip={<>Water is not published by SPARTAN: it is what remains of SPARTAN's &lsquo;Residual Matter with OC&rsquo; balance once the other slices are taken out (median 2 % of PM₂.₅). Sodium and chloride split SPARTAN&rsquo;s sea salt (2.54 × sea-salt sodium). Older filters without FTIR OC keep that mass in the residual, as in SPARTAN&rsquo;s balance. Blue and grey dots mark data recency here, not SPARTAN&rsquo;s operating status.</>}>
       <div ref={wrapRef} className="chart-wrap" data-export-fixed-colours={sliceColour.range().join(' ')}>
         {error || !sites.length ? <LoadState what="SPARTAN composition" error={error}
           failed={<>Could not load the composition ({error}). Run <code>uv run python gallery/data/export_spartan_composition.py</code>.</>} /> : view === 'Map' ? <>
           <GeoMap ref={mapRef} height={fitted ?? 520} frame={points} frameOptions={{ pad: 0.05, minSpan: 60 }} frameKey="network"
-            label={`SPARTAN PM2.5 composition at ${sites.length} sites`}>
+            label={`SPARTAN PM₂.₅ composition at ${sites.length} sites`}>
             <ZoomWatch onZoom={setZoom} />
             {/* smallest last, so it stays clickable over a big neighbour */}
             {[...groups].sort((a, b) => b.radius - a.radius).map((g) => {
@@ -160,7 +160,7 @@ export function SpartanCompositionMap() {
               return <MapDonutMarker key={g.key} longitude={g.lon} latitude={g.lat}
                 counts={reversed.map((sl) => sl.value)} colors={reversed.map((sl) => sl.color)}
                 radius={g.radius} innerRatio={0.56} label={fmt(g.pm, 0)}
-                title={lone ? `${lone.name}: PM2.5 ${fmt(lone.pm, 1)} µg/m³` : `${g.members.length} sites: mean PM2.5 ${fmt(g.pm, 1)} µg/m³`}
+                title={lone ? `${lone.name}: PM₂.₅ ${fmt(lone.pm, 1)} µg/m³` : `${g.members.length} sites: mean PM₂.₅ ${fmt(g.pm, 1)} µg/m³`}
                 centerColor={INK.panel} textColor={INK.text} shadow={false}
                 emphasizedBand={emphasized >= 0 ? emphasized : null}
                 onMouseEnter={(e) => tip.show(asReactMouse(e), lone ? tipLines(lone) : groupTip(g))} onMouseLeave={tip.hide}
@@ -189,7 +189,7 @@ export function SpartanCompositionMap() {
             colors={data?.slices.map((sl) => sliceColour(sl.key)) ?? []}
             emphasized={hover ? data?.slices.findIndex((sl) => sl.label === hover) ?? null : null}
             landColor={INK.panel} landStroke={INK.axis} panelColor={INK.panel} textColor={INK.text} leaderColor={ACTIVE} mutedColor={RETIRED}
-            fontFamily={FONT.family} label={`SPARTAN PM2.5 composition at ${sites.length} sites`}
+            fontFamily={FONT.family} label={`SPARTAN PM₂.₅ composition at ${sites.length} sites`}
             empty={<Empty>Too many sites to ring this map at this width.</Empty>}
             itemProps={(it) => { const s = bySite.get(it.id)!; return { 'data-export-site': s.name, ...tip.bind(() => tipLines(s)) } as SVGProps<SVGGElement> }} />
           <Legend items={[

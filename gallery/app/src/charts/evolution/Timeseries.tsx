@@ -176,7 +176,7 @@ export function Timeseries({ rows, meta, field }: { rows: FilterRow[]; meta: Met
                 {panel.title && chartLabel(panel.title) && (
                   <p className="facet-title">
                     <span className="swatch" style={{ background: panel.color }} /> {chartLabel(panel.title!)}
-                    <span style={{ color: 'var(--ink-muted)', fontWeight: 400, fontFamily: 'var(--mono)', fontSize: 11 }}>n={pts.length}</span>
+                    <span style={{ color: 'var(--ink-muted)', fontWeight: 400, fontFamily: 'var(--mono)', fontSize: 11 }}>n = {pts.length}</span>
                   </p>
                 )}
                 <svg width={width} height={panelH}>

@@ -43,7 +43,7 @@ export function PythonPmf({ rows, meta }: SectionPageProps) {
       <p>What each chart answers: <strong>1</strong> what the five profiles look like and how much the bootstrap moves them; <strong>2</strong> how each factor varies filter by filter
         over time; <strong>3</strong> whether any factor count stands out; <strong>4</strong> why the misfit has a floor and where in the spectrum it sits; <strong>5</strong> how well
         the factors predict held-out total OM; <strong>6</strong> how each new factor tracks the archived KF factor it resembles; <strong>7</strong> how the factors correlate with
-        the gallery's HIPS BC, FTIR EC/OC/OM and PM2.5 of the same filters; <strong>8</strong> whether the factors survive changes of loss, blank treatment, baseline and cohort;
+        the gallery's HIPS BC, FTIR EC/OC/OM and PM₂.₅ of the same filters; <strong>8</strong> whether the factors survive changes of loss, blank treatment, baseline and cohort;
         <strong> 9</strong> which filters the PMF holds, and where that disagrees with the gallery's exclusions. Charts 2, 5, 6 and 7 follow Samples (sites, dates, seasons), Filters → excluded and your hand
         exclusions (their statistics are recomputed on the filters in view that count, and equal the package's when every filter counts), and chart 9 lists the filters in view; charts 1, 3, 4 and 8 are the package's saved fits.
         One case picker in Page options (cohort × loss/preparation) drives charts 1, 2, 4, 6 and 7; chart 6 is Addis only, since the archived solution is. Chart 7b uses its own controls and the saved full Addis robust fit.</p>

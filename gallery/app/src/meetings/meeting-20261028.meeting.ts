@@ -11,7 +11,7 @@ export default {
   label: 'Oct 28, 2026',
   date: '2026-10-28',
   short: 'Dry and Belg calibration errors',
-  title: 'Why Dry and Belg fail, and why the look-alikes err differently: the AAAR to-do list',
+  title: 'Why Dry and Belg fail, and why the analogs err differently: the AAAR to-do list',
   command: 'cd research/ftir_hips_chem && ~/anaconda3/bin/python workflows/run_meeting_20261028.py && ../../.venv/bin/python ../../gallery/data/export_meeting_20261028.py',
   allFilters: {
     id: 'meeting-20261028-all',
@@ -22,12 +22,12 @@ export default {
   sections: [
     {
       id: 'ocec',
-      title: '1 and 9. Calibration filters chosen by OC/EC, and urban IMPROVE sites',
+      title: '1. Calibration filters chosen by OC/EC, and urban IMPROVE sites (items 1 and 9)',
       text: '@ocec',
       figures: [
         {
           kind: 'intervals', id: 'm1028-cals', table: 'cals', ...seasonalCalibration,
-          title: 'Addis slope and intercept by season, for five ways of choosing the IMPROVE calibration filters',
+          title: 'Addis slope and intercept by season', finding: 'For five ways of choosing the IMPROVE calibration filters',
           subtitle: 'Each calibration is fitted on baseline-corrected spectra with the poster’s protocol (site-held-out k; the urban set uses the AQRC app’s interleaved CV because six sites are too few to group). Deming FTIR EC vs HIPS-derived optical BC (Fabs / MAC 10 m²/g) on the 189 poster filters (exploring with Samples → filter set: All filters, every Addis filter with HIPS).',
         },
         {
@@ -95,13 +95,13 @@ export default {
       text: '@mac',
       figures: [
         {
-          kind: 'table', id: 'm1028-mac', table: 'mac', title: 'The MAC each season would need, and the look-alikes’ own',
-          subtitle: 'Look-alike MAC: median Fabs / TOR EC of that season’s 500 IMPROVE look-alikes (m²/g). Slopes and intercepts are Deming FTIR EC vs Fabs / MAC.',
+          kind: 'table', id: 'm1028-mac', table: 'mac', title: 'The MAC each season would need, and the analogs’ own',
+          subtitle: 'Analog MAC: median Fabs / TOR EC of that season’s 500 IMPROVE analogs (m²/g). Slopes and intercepts are Deming FTIR EC vs Fabs / MAC.',
           columns: [
             { key: 'season', label: 'Season' }, { key: 'calibration', label: 'Calibration' },
             { key: 'slope at MAC 10', format: 'f2' }, { key: 'intercept at MAC 10', format: 'f2' }, { key: 'MAC for slope 1', format: 'f2' },
-            { key: 'look-alike MAC (Fabs / TOR EC)', label: 'look-alike MAC', format: 'f2' },
-            { key: 'slope at look-alike MAC', format: 'f2' }, { key: 'intercept at look-alike MAC', format: 'f2' },
+            { key: 'look-alike MAC (Fabs / TOR EC)', label: 'analog MAC', format: 'f2' },
+            { key: 'slope at look-alike MAC', label: 'slope at analog MAC', format: 'f2' }, { key: 'intercept at look-alike MAC', label: 'intercept at analog MAC', format: 'f2' },
           ],
         },
       ],
@@ -117,7 +117,7 @@ export default {
         },
         {
           kind: 'crossplot', id: 'm1028-highwn-si', table: 'highwn_points', x: 'Si', y: 'highwn', color: 'season', fit: false, sameScale: false, idColumn: 'MediaId', maxSide: 380,
-          title: 'The residual follows Si', xLabel: 'SPARTAN Si (µg/m³)', yLabel: '3600–4000 cm⁻¹ band (10⁻³ per m³)',
+          title: 'The 3600–4000 cm⁻¹ residual against silicon', finding: 'The residual follows Si', xLabel: 'SPARTAN Si (µg/m³)', yLabel: '3600–4000 cm⁻¹ band (10⁻³ per m³)',
         },
       ],
     },
@@ -150,13 +150,13 @@ export default {
       figures: [
         {
           kind: 'sweep', id: 'm1028-dark', table: 'dark_bins', x: 'loading', y: 'ratio', lo: 'lo', hi: 'hi', series: 'group',
-          title: 'TOR EC / (HIPS Fabs / 10) against HIPS-derived optical BC on the filter, IMPROVE library',
+          title: 'TOR EC per unit of HIPS BC on dark filters', finding: 'TOR EC / (HIPS Fabs / 10) against HIPS-derived optical BC on the filter, IMPROVE library',
           subtitle: 'OP = 0: TOR’s optical pyrolysis (reflectance) reads zero. Median and interquartile range per loading bin (bins with at least 10 filters).',
           xLabel: 'HIPS-derived optical BC on the filter (µg, MAC 10)', yLabel: 'TOR / HIPS', xScale: 'log', reference: 1, interval: 'whisker',
           variants: [LOG_AXIS],
         },
         {
-          kind: 'table', id: 'm1028-dark-share', table: 'dark_share', title: 'How often the look-alikes are OP-zero filters',
+          kind: 'table', id: 'm1028-dark-share', table: 'dark_share', title: 'How often the analogs are OP-zero filters',
           columns: [
             { key: 'set', label: 'Filters' }, { key: 'n', format: 'int' }, { key: 'OP = 0 share', format: 'pct' },
             { key: 'median TOR EC / (HIPS/10)', label: 'median TOR / (HIPS/10)', format: 'f2' },
@@ -172,14 +172,14 @@ export default {
         {
           kind: 'spectrum', id: 'm1028-vip-raw', table: 'vip', wn: 'wn', y: 'vip', series: 'model',
           where: { model: ['raw, SPARTAN-like (k 18)', 'baseline-corrected, all IMPROVE (k 8)'] },
-          title: 'VIP: raw SPARTAN-like calibration vs the all-IMPROVE baseline-corrected one',
+          title: 'What two calibrations read as EC (VIP)', finding: 'Raw SPARTAN-like calibration vs the all-IMPROVE baseline-corrected one',
           subtitle: 'Variable importance in projection; 1 is the average. The baseline-corrected calibration only sees 1425–4000 cm⁻¹.',
           yLabel: 'VIP', window: [4000, 500], hover: 'readout', regions: ['ptfe'], zeroLine: false,
         },
         {
           kind: 'spectrum', id: 'm1028-vip-seasons', table: 'vip', wn: 'wn', y: 'vip', series: 'model',
           where: { model: ['Dry look-alikes', 'Belg look-alikes', 'Kiremt look-alikes', '500 lowest OC/EC'] },
-          title: 'VIP of the season-specific look-alike calibrations and the low-OC/EC one',
+          title: 'What the season-specific calibrations read as EC (VIP)', finding: 'VIP of the season-specific analog calibrations and the low-OC/EC one',
           yLabel: 'VIP', window: [4000, 1425], hover: 'readout', zeroLine: false,
         },
         {
@@ -196,7 +196,7 @@ export default {
         {
           kind: 'heatmap', id: 'm1028-speciation', table: 'speciation', row: 'population', column: 'species', value: 'median share of PM2.5',
           ramp: 'sequential', format: 'pct', domain: [0, 0.35], valueLabel: 'median share of PM2.5',
-          title: 'Composition as a share of PM2.5',
+          title: 'Composition as a share of PM₂.₅',
           subtitle: 'IMPROVE from the validated FED archive (SO4f, NO3f, OCf, ECf, SOILf, MF) for the library filters. Addis: SPARTAN sulfate, nitrate and OC, HIPS-derived optical BC (MAC 10), soil from the IMPROVE formula on SPARTAN Al, Si, Ca, Fe, Ti.',
         },
         {
@@ -214,7 +214,7 @@ export default {
       text: '@blh',
       figures: [
         {
-          kind: 'table', id: 'm1028-blh', table: 'blh', title: 'Addis by season: concentration, and concentration × boundary-layer height',
+          kind: 'table', id: 'm1028-blh', table: 'blh', title: 'Addis by season', finding: 'Concentration, and concentration × boundary-layer height',
           subtitle: 'ERA5 boundary-layer height averaged over each filter’s sampling window; medians per season.',
           columns: [
             { key: 'quantity', label: 'Quantity' }, { key: 'season', label: 'Season' }, { key: 'BLH m', label: 'BLH (m)', format: 'int' },

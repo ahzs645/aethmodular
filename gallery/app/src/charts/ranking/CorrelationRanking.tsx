@@ -203,11 +203,12 @@ export function CorrelationRanking({ rows, meta, target }: { rows: FilterRow[]; 
 
   // `full`: a native <title> with the whole name when it is clipped, only where the row has no gallery tooltip
   const fieldLabel = (f: string, labelW: number, cy: number, muted: boolean, full = true) => {
-    const cut = clip(f, labelW)
+    const name = chemText(f)
+    const cut = clip(name, labelW)
     return (
       <text x={-10} y={cy} dy="0.32em" textAnchor="end" fontSize={11.5} fill={muted ? INK.muted : INK.text} fontFamily={FONT.family}
         fontWeight={hoverField === f ? 600 : undefined}>
-        {cut !== f && full ? <><title>{f}</title>{cut}</> : cut}
+        {cut !== name && full ? <><title>{name}</title>{cut}</> : cut}
       </text>
     )
   }
@@ -217,7 +218,7 @@ export function CorrelationRanking({ rows, meta, target }: { rows: FilterRow[]; 
   if (view === 'One site') {
     const shown = ranked.filter((d) => lg.show(kindOf(d)))
     count = ranked.length
-    // right gutter holds the "0.939 · n=190" annotation, which used to run off the canvas for the top-ranked rows
+    // right gutter holds the "0.939 · n = 190" annotation, which used to run off the canvas for the top-ranked rows
     const LABEL_GUTTER = 96
     const labelW = labelWidth(shown.map((d) => d.field), Math.max(110, width * 0.36))
     const innerW = Math.max(120, width - labelW - MARGIN.right - LABEL_GUTTER)
@@ -243,7 +244,7 @@ export function CorrelationRanking({ rows, meta, target }: { rows: FilterRow[]; 
                 </>}
                 {fieldLabel(d.field, labelW, cy, d.trivial, false)}
                 <text x={x(Number.isFinite(val(d)) ? Math.max(0, val(d)) : 0) + 10} y={cy} dy="0.32em" fontSize={10.5} fill={INK.muted} fontFamily={FONT.mono}>
-                  {Number.isFinite(val(d)) ? fmt(val(d), 3) : '–'} · n={d.n}
+                  {Number.isFinite(val(d)) ? fmt(val(d), 3) : '–'} · n = {d.n}
                 </text>
               </g>
             )

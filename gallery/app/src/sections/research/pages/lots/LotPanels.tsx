@@ -102,7 +102,7 @@ export function LotPanels({ exp, lots, id, prefix, defaults, figure }: {
 
   const improveBand = (s: [number, number]): { band: SpectrumBand; line: SpectrumSeries } => ({
     band: { id: 'improve', wn, lo: exp.improve.deriv_p05.slice(...s), hi: exp.improve.deriv_p95.slice(...s), color: INK.muted, opacity: 0.12 },
-    line: { id: 'improve-mean', wn, y: exp.improve.deriv_mean.slice(...s), color: INK.muted, label: `IMPROVE mean (n=${exp.improve.n})`, dash: '4 3', width: 1.2 },
+    line: { id: 'improve-mean', wn, y: exp.improve.deriv_mean.slice(...s), color: INK.muted, label: `IMPROVE mean (n = ${exp.improve.n})`, dash: '4 3', width: 1.2 },
   })
   const ref = view === 'deriv' && improve === 'on' ? improveBand([from, to]) : null
   const window: [number, number] | undefined = region === 'full' ? undefined : [exp.regions[region][1], exp.regions[region][0]]
@@ -129,9 +129,9 @@ export function LotPanels({ exp, lots, id, prefix, defaults, figure }: {
           {layout === 'site' && <p className="subtitle" style={{ margin: '8px 0 2px', fontWeight: 600 }}>{g.label}</p>}
           <Grid min={320}>
             {g.sub.map((s) => {
-              const series: SpectrumSeries[] = s.lots.map((l) => ({ id: `${g.key}-${s.key}-${l.lot}`, wn, y: l.mid, color: lotColor(l.lot, lotOrder.indexOf(l.lot)), label: `lot ${l.lot} (n=${l.n})`, width: 2.2 }))
+              const series: SpectrumSeries[] = s.lots.map((l) => ({ id: `${g.key}-${s.key}-${l.lot}`, wn, y: l.mid, color: lotColor(l.lot, lotOrder.indexOf(l.lot)), label: `lot ${l.lot} (n = ${l.n})`, width: 2.2 }))
               const bands: SpectrumBand[] = q ? s.lots.filter((l) => l.n >= 2).map((l) => ({ id: `${g.key}-${s.key}-${l.lot}-b`, wn, lo: l.lo, hi: l.hi, color: lotColor(l.lot, lotOrder.indexOf(l.lot)), opacity: 0.15 })) : []
-              return <SpectrumPlot key={s.key} title={<>{s.title}: {s.lots.length ? s.lots.map((l) => `lot ${l.lot} n=${l.n}`).join(', ') : 'no filters'}</>}
+              return <SpectrumPlot key={s.key} title={<>{s.title}: {s.lots.length ? s.lots.map((l) => `lot ${l.lot} n = ${l.n}`).join(', ') : 'no filters'}</>}
                 series={ref ? [ref.line, ...series] : series} bands={ref ? [ref.band, ...bands] : bands} window={window}
                 yLabel={v.unit} hover="readout" zeroLine={view === 'deriv'} height={290} />
             })}
@@ -139,7 +139,7 @@ export function LotPanels({ exp, lots, id, prefix, defaults, figure }: {
         </div>)}
       <Key items={[...lotOrder.map((l, i) => ({ label: `lot ${l}`, color: lotColor(l, i), kind: 'line' as const })),
         ...(q ? [{ label: `${BAND_LABEL[band]} of filters`, color: INK.muted, kind: 'faded' as const }] : []),
-        ...(ref ? [{ label: `IMPROVE mean and 5–95 % (n=${exp.improve.n})`, color: INK.muted, kind: 'dash' as const }] : [])]} />
+        ...(ref ? [{ label: `IMPROVE mean and 5–95 % (n = ${exp.improve.n})`, color: INK.muted, kind: 'dash' as const }] : [])]} />
       <LotNote lots={lots} of={(m) => m.lot !== null && onInstrument(m, inst)} />
       {noLot > 0 && <Note>{noLot} filter{noLot === 1 ? '' : 's'} shown {noLot === 1 ? 'has' : 'have'} no lot in the source (Addis spectra the lot map does not cover) and {noLot === 1 ? 'is' : 'are'} left out.</Note>}
     </ChartFrame>

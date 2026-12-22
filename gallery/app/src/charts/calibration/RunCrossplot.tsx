@@ -86,7 +86,7 @@ export function RunCrossplot({ run, runs, meta, knownIds, lambda10: lambdaProp, 
       title: 'all = every evaluation filter with a reference (the default); fixed = the filters with a deployed EC (Addis: the original study table\'s 190, 189 without the excluded PM10 filter)' },
     // only groups that are not seasons take the set's colours: no picker when every group is a season
     { key: 'colours', node: () => groupColours.others.length > 0 ? colours.picker : null },
-    { key: 'n', node: () => <span className="control">n = {pts.length}{nOut ? ` (${nOut} excluded)` : ''}{run.extrap_pct !== null ? ` · score OOD ${run.extrap_pct}%` : ''}{run.q_residual_pct !== null ? ` · Q OOD ${run.q_residual_pct}%` : ''}</span> },
+    { key: 'n', node: () => <span className="control">n = {pts.length}{nOut ? ` (${nOut} excluded)` : ''}{run.extrap_pct !== null ? ` · score OOD ${run.extrap_pct} %` : ''}{run.q_residual_pct !== null ? ` · Q OOD ${run.q_residual_pct} %` : ''}</span> },
   ], { hasDeployed, hasFixed, isFabs })
   const xmode = o.values.x as (typeof XMODES)[number]
   const evalSet = o.values.set as (typeof SETS)[number]
@@ -258,7 +258,7 @@ export function RunCrossplot({ run, runs, meta, knownIds, lambda10: lambdaProp, 
             </div>
           </div>
         )}
-        <Legend items={groups.map((g) => ({ label: g, color: color(g), detail: `n=${run.eval.group.filter((x) => x === g).length}` }))} {...legendProps} note="dashed grey = 1:1 · regression fits selected in the sidebar" />
+        <Legend items={groups.map((g) => ({ label: g, color: color(g), detail: `n = ${run.eval.group.filter((x) => x === g).length}` }))} {...legendProps} note="dashed grey = 1:1 · regression fits selected in the sidebar" />
         <ExcludedNote count={split.marked.length} drawn />
         {tip.node}
       </div>

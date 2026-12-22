@@ -10,7 +10,8 @@ const bundle = JSON.parse(fs.readFileSync(new URL('../../public/data/meetings/ca
 const rows = (name) => { const t = bundle.tables[name], keys = Object.keys(t); return t[keys[0]].map((_, i) => Object.fromEntries(keys.map((k) => [k, t[k][i]]))) }
 const f2 = (v) => v.toFixed(2)
 const line = (s, i) => `${f2(s)}x ${i >= 0 ? '+' : '−'} ${f2(Math.abs(i))}`
-const says = (text) => assert.ok(spec.includes(text), `the page says "${text}"`)
+// in a title or in its finding, where the same phrase may open the sentence: the case is free, the numbers are not
+const says = (text) => assert.ok(spec.toLowerCase().includes(text.toLowerCase()), `the page says "${text}"`)
 const LINEARISED = 'Linearised, ceiling 2.26', ALL = 'All IMPROVE filters'
 
 test('every table and text key the page names is in its bundle, and every default it names is a value there', () => {
@@ -41,7 +42,7 @@ test('the titles carry the sweep\'s numbers', () => {
 
   const b10 = rows('best_10'), bu = rows('best_urban')
   assert.equal(b10[0].Spectra, 'Raw spectra'); assert.equal(b10[0]['Training set'], 'Thermal EC 15 µg or more')
-  says(`Closest at MAC 10: raw spectra trained on heavy filters only, ${line(b10[0].slope, b10[0].intercept)}`)
+  says(`title: 'Closest at MAC 10', finding: 'Raw spectra trained on heavy filters only, ${line(b10[0].slope, b10[0].intercept)}`)
   const plain = rows('plain')[0]
   assert.ok(b10[0].error / plain.error > 4, 'more than four times the IMPROVE error of the plain raw model')
   says(`raw spectra reach ${line(bu[0].slope, bu[0].intercept)}, and seven of the first eight are raw spectra`)

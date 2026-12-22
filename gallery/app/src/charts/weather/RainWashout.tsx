@@ -139,7 +139,7 @@ function WashoutPanel({ p, pw, h, meta, field, prcpField, selected, tip, axisPic
                 <line x1={cx - bw / 2} x2={cx + bw / 2} y1={y(c.box.median)} y2={y(c.box.median)} stroke={INK.text} strokeWidth={2} />
               </g>}
               <text x={cx} y={ih + 14} textAnchor="middle" fontSize={9.5} fill={INK.muted}>{c.key.split(' (')[0]}</text>
-              <text x={cx} y={ih + 27} textAnchor="middle" fontSize={9} fill={INK.muted} fontFamily={FONT.mono}>n={c.members.length}</text>
+              <text x={cx} y={ih + 27} textAnchor="middle" fontSize={9} fill={INK.muted} fontFamily={FONT.mono}>n = {c.members.length}</text>
             </g>
           )
         })}

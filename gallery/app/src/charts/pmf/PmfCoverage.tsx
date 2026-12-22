@@ -8,6 +8,7 @@ import { useTooltip } from '@/hooks/useTooltip'
 import { fieldCoverage, matchPmf } from '@/lib/pmfCoverage'
 import { pickerName } from '@/lib/pmfGroups'
 import { FONT, INK } from '@/lib/theme'
+import { clipText, labelGutter } from '@/lib/fitLabel'
 import { pct } from '@/lib/format'
 import type { FilterRow, MetaFile, PmfFile, PmfRow } from '@/lib/types'
 import { useSearchParam } from '@/lib/url'
@@ -18,8 +19,6 @@ import { siteCodeColor } from '@/lib/siteColours'
 type Status = 'shown' | 'hidden' | 'none'
 const NO_PMF_COLOR = '#bbbbbb'
 const LANE = 18
-const LABEL_W = 150
-const COUNT_W = 76
 
 /**
  * ETAD_Factor_Analysis c11–13: which of the PMF site's filters the PMF solution covers. One lane of every filter
@@ -57,7 +56,11 @@ export function PmfCoverage({ pmf, rows, meta }: { pmf: PmfFile; rows: PmfRow[];
 
   const site = pmf.site_name
   const laneList = [{ field: null as string | null, label: `All ${site} filters`, all: view.n.all, pmf: view.n.pmf }, ...(lanes === '1' ? view.cov.map((c) => ({ ...c, label: pickerName(c.field) })) : [])]
-  const iw = Math.max(240, width - LABEL_W - COUNT_W - 8)
+  // both text columns are measured, and the names give way on a phone, so the counts at the right are never cut off
+  const labelMax = width < 480 ? 104 : 150
+  const labelW = labelGutter(laneList.map((l) => l.label), { size: 11.5, weight: 600, pad: 12, max: labelMax })
+  const countW = labelGutter(laneList.map((l) => `${l.pmf}/${l.all}`), { family: FONT.mono, pad: 16 })
+  const iw = Math.max(80, width - labelW - countW)
   const ext = d3.extent(view.filters, (f) => new Date(`${f.date.slice(0, 10)}T00:00:00Z`)) as [Date, Date] | [undefined, undefined]
   const x = d3.scaleUtc().domain(ext[0] ? [d3.utcMonth.floor(ext[0]), d3.utcMonth.ceil(ext[1]!)] : [new Date(0), new Date(1)]).range([0, iw])
   const H = laneList.length * LANE + 8
@@ -77,14 +80,14 @@ export function PmfCoverage({ pmf, rows, meta }: { pmf: PmfFile; rows: PmfRow[];
       <div ref={wrapRef} className="chart-wrap">
         {!data ? <Empty>Loading the filters…</Empty> : !view.filters.length ? <Empty>No {site} filters in the export.</Empty> : <>
           <svg width={width} height={H + 34} fontFamily={FONT.family}>
-            <g transform={`translate(${LABEL_W},4)`}>
+            <g transform={`translate(${labelW},4)`}>
               {view.range && <rect x={xOf(view.range[0])} width={Math.max(1, xOf(view.range[1]) - xOf(view.range[0]))} y={0} height={H - 8} fill={color} opacity={0.08} />}
               {laneList.map((l, i) => {
                 const fs = laneFilters(l.field)
                 const y0 = i * LANE
                 return (
                   <g key={l.label} transform={`translate(0,${y0})`}>
-                    <text x={-8} y={LANE / 2 + 4} textAnchor="end" fontSize={i === 0 ? 11.5 : 11} fontWeight={i === 0 ? 600 : 400} fill={INK.text}>{l.label}</text>
+                    <text x={-8} y={LANE / 2 + 4} textAnchor="end" fontSize={i === 0 ? 11.5 : 11} fontWeight={i === 0 ? 600 : 400} fill={INK.text}>{clipText(l.label, labelW - 12, { size: i === 0 ? 11.5 : 11, weight: i === 0 ? 600 : 400 })}</text>
                     <line x1={0} x2={iw} y1={LANE / 2} y2={LANE / 2} stroke={INK.grid} />
                     {(['none', 'hidden', 'shown'] as const).map((st) => (
                       <path key={st} d={fs.filter((f) => view.status(f) === st).map((f) => `M${xOf(f.date).toFixed(1)},${3}V${LANE - 3}`).join('')}
@@ -96,7 +99,7 @@ export function PmfCoverage({ pmf, rows, meta }: { pmf: PmfFile; rows: PmfRow[];
                       onMouseMove={(e) => {
                         if (!fs.length) return
                         const f = fs[bisect(fs, d3.pointer(e.nativeEvent, e.currentTarget)[0])]
-                        tip.show(e, [f.id, `${f.site} · ${f.date.slice(0, 10)}`, l.field ? `${l.field}: measured` : `${l.pmf} of ${l.all} filters with a PMF day`, label[view.status(f)]])
+                        tip.show(e, [l.label, f.id, `${f.site} · ${f.date.slice(0, 10)}`, l.field ? `${l.field}: measured` : `${l.pmf} of ${l.all} filters with a PMF day`, label[view.status(f)]])
                       }}
                       onMouseLeave={tip.hide} />
                   </g>

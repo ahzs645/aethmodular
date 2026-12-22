@@ -70,7 +70,7 @@ export function SatoshiSpectra({ membership, groups, region }: { membership: Col
   </ChartFrame>
   return <SpectraTraces id="satoshi-spectra" source="gallery/app/src/components/SatoshiSpectra.tsx"
     meta={activeMeta} traces={loaded.data.traces} target={selection.target} targetFilters={selection.filters}
-    targetLabel={`${group} · frozen Addis test set`} topFilters={selection.shown} compare={null}
+    targetLabel={`${group} · Addis test set`} topFilters={selection.shown} compare={null}
     mask={region === 'oct1' ? 'oct1' : 'no_co2_max3600'} hoverFilter={null} pinned={pinned >= 0 ? pinned : null}
     onPin={onPin} method={baselineLabel(baseline)} regionParam="satSpecIgnored" scoreLabel="r to median Addis spectrum"
     pinInstructions="Hover a trace to identify it; click to pin it and open its filter details. Ranks compare each analog with the median Addis spectrum."

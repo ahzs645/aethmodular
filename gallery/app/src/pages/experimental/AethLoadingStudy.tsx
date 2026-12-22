@@ -215,7 +215,7 @@ function Explain({ m }: { m: Loading }) {
   }, [flow])
   return (
     <ExplainOnly>
-      <ChartFrame id="xk-findings" title="How the MA350 corrects for loading, and what Kyan changed" exportable={false}>
+      <ChartFrame id="xk-findings" title="How the MA350 corrects for loading" finding="What Kyan changed" exportable={false}>
         <FindingsList note={<>{runLine(m)}. Kyan Shlipak’s numbers for Jacros IR (EC_BC deck): median K {m.d.settings.kyan.median}, BC–ATN {m.d.settings.kyan.bc_atn}, FTIR residual {m.d.settings.kyan.residual}. The tape-advance check is added here; it is not in his deck.</>}>
           <li><strong>The tape darkens.</strong> ATN = 100·ln(I₀/I). BC comes from how fast ATN rises: b<sub>ATN</sub> = (A/Q)·ΔATN/Δt, BC1 = b<sub>ATN</sub>/σ.</li>
           <li><strong>The loading effect.</strong> On a dark spot the same air raises ATN less, so BC1 reads low as ATN1 climbs, then jumps back up when the tape advances to a clean spot.</li>
@@ -416,7 +416,7 @@ function Diurnal({ m }: { m: Loading }) {
   ]
   return (
     <ChartFrame id="xk-diurnal" equations={<LoadingEquations m={m} local />} source={source('Diurnal')} provenance={runLine(m)}
-      title="Hour of day: the loading correction scales the day, it doesn’t reshape it"
+      title="Hour of day" finding="The loading correction scales the day, it doesn’t reshape it"
       subtitle={`Compare the mean ${m.ch} BC at the same local hour across methods. Check whether correction changes the timing of the peaks or only their height.`}>
       <SweepPlot series={series} xLabel="hour of day (local)" yLabel="µg/m³" xDomain={[0, 23]} height={240} />
     </ChartFrame>
@@ -453,7 +453,7 @@ function SameAsHips({ m }: { m: Loading }) {
   ]
   return (
     <ChartFrame id="xk-hips" equations={<LoadingEquations m={m} local />} source={source('SameAsHips')} provenance={runLine(m)}
-      title="The same idea as the HIPS correction: how much of each new bit of soot still registers"
+      title="The share of new soot that still registers" finding="The idea behind the HIPS correction: how much of each new bit of soot still registers"
       subtitle={`Both instruments read less of each new increment as the deposit darkens. For the aethalometer that share is 1 − k·ATN1, up to the 99th percentile of ATN1 here (${fmt(atnTop, 0)}). For HIPS it is the slope of the reported optical depth against the true one. The x axes are not the same quantity: ATN includes the tape’s own multiple scattering, and HIPS removes scattering with its reflectance reading, so compare shapes, not values.${m.mode === 'instrument' ? ' The aethalometer line uses the median K while the page is on the instrument’s own K.' : ''}`}>
       <SweepPlot series={series} xLabel="darkness: ATN1/100 (aethalometer), reported τ (HIPS)" yLabel="share of a new increment registered" yDomain={[0, 1.05]} xDomain={[0, T]} height={260} />
     </ChartFrame>

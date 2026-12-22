@@ -37,7 +37,7 @@ export function PilotRecordView({ data, record, row, color }: { data: PilotFilte
   const campaign = data.campaigns[record.campaign]
   return (
     <section className="drawer-section">
-      <h3>{record.campaign === 'Adama' ? 'Adama pilot (CSU AMOD, quartz TOR pair)' : 'Frozen external pilot · Bishoftu'}</h3>
+      <h3>{record.campaign === 'Adama' ? 'Adama pilot (CSU AMOD, quartz TOR pair)' : 'External pilot · Bishoftu'}</h3>
       {(record.partner || record.flags.length > 0 || record.spectrum_map === 'provisional') && <p className="chart-note" style={{ display: 'block', margin: '4px 0 8px' }}>
         {record.flags.map((f) => <span key={f} className="badge danger" style={{ marginRight: 6 }}>{f}</span>)}
         {record.spectrum_map === 'provisional' && <span className="badge" style={{ marginRight: 6 }} title={campaign?.note}>provisional spectrum map</span>}
@@ -63,7 +63,7 @@ export function PilotRecordView({ data, record, row, color }: { data: PilotFilte
       })}
       <p className="chart-note" style={{ display: 'block' }}>
         Bars place this filter against {reference.label.replace(/^SPARTAN Addis/, 'the SPARTAN Addis filters')} ({reference.n}), for the measurements they share; the rest are this filter's values only.
-        {' '}{[...record.notes, campaign?.note].filter(Boolean).join(' ')} Frozen run {data.frozen_run_signature.slice(0, 8)}, VIBES background rank {data.background_rank}.
+        {' '}{[...record.notes, campaign?.note].filter(Boolean).join(' ')} Saved run {data.frozen_run_signature.slice(0, 8)}, VIBES background rank {data.background_rank}.
       </p>
     </section>
   )

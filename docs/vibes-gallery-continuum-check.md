@@ -40,7 +40,7 @@ The MAP audit now replays every fit that has parameters to replay and counts the
 
 ## Gallery changes and connections
 
-Open **Calibration → Baselines**, or `/#tab=baseline&net=focus` in the local app.
+Open **Calibration → Spline vs VIBES**, or `/#tab=baseline&net=focus` in the local app.
 
 - One set of URL-backed **signal and window controls**, in the left sidebar, drives recovery curves, individual-filter error points, blank-residual distributions and spectral overlays.
 - `Figure`, `SavedFigure`, `SpectrumPlot`, `ScatterPlot`, `SweepPlot`, `Legend`, `lib/data` and the shared exclusion/identity helpers provide the rendering and behaviour.

@@ -18,7 +18,7 @@ export function HipsFormulaGraph(props: Omit<ComponentProps<typeof FormulaGraph>
     const tau = measured ? outputs.tau! : example
     const k = correction(tau, ceiling)
     const valid = Number.isFinite(k)
-    const pct = (v: number) => (100 * v).toFixed(1) + '%'
+    const pct = (v: number) => (100 * v).toFixed(1) + ' %'
     return <>
       <div className="eq-inputs">
         {measured

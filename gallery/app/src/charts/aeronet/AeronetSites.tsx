@@ -77,7 +77,7 @@ export function ScaleHeightStrip({ rows, meta, by = 'site', onSite }: {
       const { median: mid, q1: lo, q3: hi } = g.box
       const color = by === 'site' ? siteColor(meta, g.name) : seasonColor(meta, g.name)
       return {
-        key: g.name, label: by === 'site' ? g.name : seasonOnly(g.name), note: `n=${g.hs.length}`, onClick: by === 'site' && onSite ? () => onSite(g.code) : undefined,
+        key: g.name, label: by === 'site' ? g.name : seasonOnly(g.name), note: `n = ${g.hs.length}`, onClick: by === 'site' && onSite ? () => onSite(g.code) : undefined,
         marks: [[{ mid, lo, hi, color }]],
         tip: [g.name, `median H ${fmt(mid ?? null, 0)} m (IQR ${fmt(lo ?? null, 0)}–${fmt(hi ?? null, 0)})`, `${g.hs.length} filters with AAOD 675 and Fabs`],
       }

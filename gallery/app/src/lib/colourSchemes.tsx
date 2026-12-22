@@ -119,17 +119,24 @@ export function schemeStops(kind: SchemeKind, name: string, reverse = false): st
   return reverse ? stops.reverse() : stops
 }
 
-export function useColourScheme(chartId: string, kind: SchemeKind, fallback = 'Gallery') {
+export function useColourScheme(chartId: string, kind: SchemeKind, fallback = 'Gallery', { reversed = false }: { reversed?: boolean } = {}) {
   // ramps have their own dark steps, which CSS cannot map (a cell's colour is interpolated): redraw on a switch
   useTheme()
   // and on the reader saving, editing or deleting a palette of their own
   useCustomPalettes()
   const names = paletteChoices(kind, fallback)
   const [name, setName] = useSearchParam<string>(`${chartId}.palette`, fallback, names)
-  const [rev, setRev] = useSearchParam<string>(`${chartId}.reverse`, '0', ['0', '1'])
+  const [rev, setRev] = useSearchParam<string>(`${chartId}.reverse`, reversed ? '1' : '0', ['0', '1'])
   const reverse = rev === '1' && !(kind === 'categorical' && hasNamedColours(name))
   const stops = schemeStops(kind, name, reverse)
   const scheme: SchemeChoice = { kind, names, value: name, reverse, onChange: (n, r) => { setName(n); setRev(kind === 'categorical' && hasNamedColours(n) ? '0' : r ? '1' : '0') } }
   const picker = <ColourSchemePicker {...scheme} />
   return { name, reverse, stops, scheme, picker }
 }
+
+/**
+ * The scheme of a matrix of correlations (r, ρ): blue is positive and red negative, as every ranked bar, line and
+ * legend of the gallery draws a correlation (INK.positive / INK.negative). The diverging palettes themselves run the
+ * other way, blue for low, which stays right for a difference or an anomaly; use useColourScheme for those.
+ */
+export const useCorrelationColours = (chartId: string) => useColourScheme(chartId, 'diverging', 'Gallery', { reversed: true })

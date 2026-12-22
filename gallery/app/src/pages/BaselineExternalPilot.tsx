@@ -133,7 +133,7 @@ export function BaselineExternalPilot({ mac, demingLambda, completed = false }: 
     <AllFilterScatter rows={siteRows} mode="optical" method={opticalMethod} onMethod={setOpticalMethod} site={opticalSite} onSite={setOpticalSite} mac={mac} demingLambda={demingLambda} />
     <AllFilterScatter rows={siteRows} mode="spectral" method={spectralMethod} onMethod={setSpectralMethod} site={spectralSite} onSite={setSpectralSite} mac={mac} demingLambda={demingLambda} />
 
-    <ChartFrame title="Bishoftu versus Addis at near-equal HIPS Fabs" subtitle="Five unique lot-251, October–December pairs within 20% optical-loading caliper; dates differ by year." controls={<BaselinePicker as="select" label="Frozen correction" value={method} options={METHODS} backgroundRank={completed ? 70 : null} onChange={(v) => setMethod(v as Method)} />}>
+    <ChartFrame title="Bishoftu versus Addis at near-equal HIPS Fabs" subtitle="Five unique lot-251, October–December pairs within 20 % optical-loading caliper; dates differ by year." controls={<BaselinePicker as="select" label="Frozen correction" value={method} options={METHODS} backgroundRank={completed ? 70 : null} onChange={(v) => setMethod(v as Method)} />}>
       <div className="chart-wrap" role="img" aria-label={`${method} predicted EC for five Addis and Bishoftu optical-loading-matched pairs`}>
         <ScatterPlot points={pairPoints} yBands={data.matched.map(r => ({ key: r.bishoftu_filter_id, label: `${r.bishoftu_filter_id} / ${r.addis_filter_id}` }))} xDomain={[0, max * 1.16]} nice={false}
           height={data.matched.length * 39} margin={{ top: 14, right: 40, bottom: 46, left: 188 }} xTicks={5} xFormat={(v) => fmt(+v, 1)} density="sparse" note={false}

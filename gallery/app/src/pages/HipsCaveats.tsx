@@ -87,7 +87,7 @@ export function ImproveReach({ data, ceil }: { data: Linearise; ceil: Ceil }) {
   }
   const loss = 1 - darkest.fabs_over_ec / lightest.fabs_over_ec
   return (
-    <ChartFrame id="hl-reach" title={`IMPROVE's darker filters read ${pct(loss)} lower per unit of EC, and ${pct(beyond / taus.length)} of Addis filters are darker than any of them — HIPS absorption per unit of thermal EC against optical depth, IMPROVE 2005–2025`}
+    <ChartFrame id="hl-reach" title="The loss on IMPROVE's darker filters — HIPS absorption per unit of thermal EC against optical depth, IMPROVE 2005–2025" finding={`IMPROVE's darker filters read ${pct(loss)} lower per unit of EC, and ${pct(beyond / taus.length)} of Addis filters are darker than any of them`}
       subtitle={`Each grey dot is the median of one IMPROVE group (${primary.samples.toLocaleString()} samples at ${primary.sites} sites); size ∝ samples. Height is HIPS absorption per unit of thermal (TOR) EC on the filter: a HIPS that kept up would stay level. The blue line is the fitted response at the chosen ceiling, solid where IMPROVE has filters and dashed where it does not. The bars along the bottom count the Addis filters at each optical depth (their height is a count, not a value on the left axis). Shaded: darker than IMPROVE's darkest group.`}
       provenance={SOURCE}
       controls={<Select label="IMPROVE group" value={selected?.key ?? 'none'} options={['none', ...points.map((p) => p.key)]} onChange={pickGroup}
@@ -135,7 +135,7 @@ export function LevelChoices({ data }: { data: Linearise }) {
   const least = levels.reduce((m, l) => (l.v < m.v ? l : m), levels[0]), most = levels.reduce((m, l) => (l.v > m.v ? l : m), levels[0])
   const central = rows[0]
   return (
-    <ChartFrame id="hl-level" title={`The Addis ${name.toLowerCase()} runs from ${writeAt(least.v, 0)} to ${writeAt(most.v, 0)} µg/m³ with the ceiling and the MAC chosen — HIPS BC linearised with each IMPROVE population's ceiling`}
+    <ChartFrame id="hl-level" title="The Addis level by ceiling and MAC — HIPS BC linearised with each IMPROVE population's ceiling" finding={`The Addis ${name.toLowerCase()} runs from ${writeAt(least.v, 0)} to ${writeAt(most.v, 0)} µg/m³ with the ceiling and the MAC chosen`}
       subtitle={`One row per set of IMPROVE samples the ceiling can be fitted on. Filled: the Addis ${name.toLowerCase()} linearised with that ceiling and kept at MAC ${data.mac} m²/g, as SPARTAN reports BC. Hollow: the same at that population's own light-filter MAC (Fabs ÷ thermal EC on its lightest filters), the figure to hold against an EC. Bars: that ceiling's own 90 % interval. The dashed line is the value as reported.`}
       provenance={SOURCE}>
       <IntervalStrip blocks={[{ key: 'p', rows: rows.map((r) => ({

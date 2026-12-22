@@ -13,7 +13,7 @@ import { PMF_PAPER_COLOURS } from './palettes.ts'
  *   Second Dry  1 Oct – 17 Dec 2023   (~0.1 mm/day)
  * Samples are every third day, so the cut points sit between sample dates: a date is in the
  * season whose start (month-day) it has reached. On pmf.json this gives First Dry 18, Less Rainy
- * 17, More Rainy 45, Second Dry 22: Second Dry matches the paper's n=22; its First Dry n=17 is one
+ * 17, More Rainy 45, Second Dry 22: Second Dry matches the paper's n = 22; its First Dry n = 17 is one
  * fewer than the export's 18 (2023-02-10 sits two days after 02-08, off the every-third-day
  * cadence, perhaps a filter the paper left out). Stacking order and colours are its Figure 7's.
  */

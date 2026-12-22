@@ -128,7 +128,7 @@ export function BlankLines({ rows }: SectionPageProps) {
   const MARKS: { c: Exclude<Construction, 'deployed'>; color: string; shape: 'dot' | 'hollow' | 'square' }[] = [
     { c: 'line_lin', color: BLANK_LINE_COLOR.line_lin, shape: 'hollow' }, { c: 'line_quad', color: BLANK_LINE_COLOR.line_quad, shape: 'dot' }, { c: 'lot_quad', color: BLANK_LINE_COLOR.lot_quad, shape: 'square' }]
   const expRows: IntervalRow[] = sitesHere.map((s, i) => ({
-    key: s.code, label: nameOf(s.code), labelColor: siteOfCode.get(s.code)?.color, note: `n=${s.n}`,
+    key: s.code, label: nameOf(s.code), labelColor: siteOfCode.get(s.code)?.color, note: `n = ${s.n}`,
     tip: [nameOf(s.code), `${s.n} samples on a fitted line (${s.nUnfit} on an unfitted one)`, `${pct(s.below)} % below, ${pct(s.above)} % above its own line's blank R1 range`,
       ...MARKS.map((m) => `${CONSTRUCTION_LABEL[m.c]}: median |ΔFabs| ${fmt(s.med[m.c], 2)}, p90 ${fmt(s.p90[m.c], 2)} Mm⁻¹`)],
     marks: [MARKS.map((m, j) => ({ mid: s.med[m.c], color: m.color, shape: m.shape, dy: (j - 1) * 6 })),

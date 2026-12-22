@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { showOptions } from './phoneOptions'
 
 const original = '/?view=single&chart=netrank&netrank.minN=100&netrank.scale=Log#tab=ranking&ssites=ETAD&f=EC+%28FTIR%29+%2F+PM2.5+mass'
 const marks = (page: Page) => page.locator('#netrank [data-network-site]')
@@ -84,7 +85,7 @@ test('the y-axis picker replaces Notebook view, offers all six site ratios, and 
     await expect(network(page, 'IMPROVE').first()).toBeVisible()
   }
   await page.reload()
-  await expect(quantityAxis(page)).toHaveAttribute('aria-label', 'Change the measurement: Iron / PM2.5 mass')
+  await expect(quantityAxis(page)).toHaveAttribute('aria-label', 'Change the measurement: Iron / PM₂.₅ mass')
   await page.screenshot({ path: '../../tmp/network-rank-desktop.png', animations: 'disabled' })
 })
 
@@ -103,14 +104,14 @@ test('the shared axis picker defines custom ratios and provides recovery for uns
   await chooseQuantity(page, 'Alkane CH')
   await expect(page.locator('#netrank')).toContainText('cannot be ranked')
   await page.locator('#netrank').getByRole('combobox', { name: 'Measurement', exact: true }).click()
-  await page.getByRole('option', { name: /^Iron \/ EC \(FTIR\)/ }).click()
-  await expect(quantityAxis(page)).toHaveAttribute('aria-label', 'Change the measurement: Iron / EC (FTIR)')
+  await page.getByRole('option', { name: /^Iron \/ FTIR EC/ }).click()
+  await expect(quantityAxis(page)).toHaveAttribute('aria-label', 'Change the measurement: Iron / FTIR EC')
 })
 
 test('legacy notebook links remain clickable and active-site labels draw above every mark in dark mode', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('aeth-gallery:theme', 'dark'))
   await ready(page, original.replace('?', '?netrank.quantity=fe_ec&'))
-  await expect(quantityAxis(page)).toHaveAttribute('aria-label', 'Change the measurement: Iron / EC (FTIR)')
+  await expect(quantityAxis(page)).toHaveAttribute('aria-label', 'Change the measurement: Iron / FTIR EC')
   const labels = page.locator('#netrank [data-active-site-labels]')
   await expect(labels).toContainText('Addis Ababa')
   await expect(labels).toHaveAttribute('pointer-events', 'none')
@@ -129,6 +130,7 @@ test('clustered active-site names stay apart and inside the plot on linear/log s
   const labels = page.locator('#netrank [data-site-label]')
   for (const width of [1440, 860, 390]) {
     await page.setViewportSize({ width, height: 1000 })
+    await showOptions(page.locator('#netrank'))
     for (const scale of ['Log', 'Linear']) {
       await page.getByRole('radio', { name: scale, exact: true }).click()
       await expect(labels).toHaveCount(4)
@@ -181,6 +183,7 @@ test('SPARTAN-only works without the IMPROVE quantiles; small screens use the st
   await page.setViewportSize({ width: 390, height: 844 })
   await page.route('**/data/improve_site_quantiles.json', r => r.abort())
   await ready(page, '/?view=single&chart=netrank&netrank.networks=spartan#tab=ranking&ssites=ETAD&f=EC+%28FTIR%29')
+  await showOptions(page.locator('#netrank'))
   await page.getByRole('combobox', { name: 'Site details', exact: true }).click()
   await page.getByRole('searchbox', { name: 'Search Site details' }).fill('Addis')
   await page.getByRole('option', { name: /Addis.*ETAD/ }).click()

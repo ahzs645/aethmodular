@@ -187,7 +187,7 @@ export function NetworkRankPlacement({ rows, meta, field: selectedField, improve
       <p>Each ratio is computed on the same filter before taking site quantiles. {scopeText} IMPROVE uses fixed exported quantiles and does not follow the gallery's dates, seasons or exclusions.</p>
       <p>Active stars always use the current Samples filters and colours, including in the other network's comparison mode. Background minimum counts do not hide an active site with a valid value. Its own background dot is replaced; a site's filtered median is placed among the comparison sites other than itself.</p>
       {needsImprove && ref && <p>{ref.populations[pop].rule}. {ref.note} {ref.data_use}</p>}
-      <p>Notebook choices: fAbs/EC, OC/EC, OC/fAbs, iron/fAbs, iron/EC and iron/PM2.5. The older ChemSpec “thermal” duplication is superseded. Iron/PM2.5 is a fraction here (multiply by 100 for percent). HIPS BC uses the selected MAC, {m.mac} m²/g.</p>
+      <p>Notebook choices: fAbs/EC, OC/EC, OC/fAbs, iron/fAbs, iron/EC and iron/PM₂.₅. The older ChemSpec “thermal” duplication is superseded. Iron/PM₂.₅ is a fraction here (multiply by 100 for percent). HIPS BC uses the selected MAC, {m.mac} m²/g.</p>
     </>}
     controls={<>{o.controls()}{!blocked && ranked.length > 0 && <Combobox label="Site details" value="" search
       options={[{ key: '', label: 'Choose a site…' }, ...ranked.map(s => ({ key: keyOf(s), label: `${s.name} (${s.code})`, group: s.network, hint: rankText(s) }))]}
@@ -226,7 +226,7 @@ export function NetworkRankPlacement({ rows, meta, field: selectedField, improve
             ...(needsImprove ? [{ label: 'IMPROVE', color: IMPROVE_GREY, shape: 'dot' as const, detail: `${improve.length} sites` }] : []),
             ...(needsSpartan ? [{ label: 'SPARTAN', color: INK.accent, shape: 'dot' as const, detail: `${spartan.length} of ${spIndex?.sites.length ?? 0} sites${o.values.colours === 'site' ? ' · site colours' : ''}` }] : []),
           ]} {...lg.props} note={needsSpartan ? scopeText : 'IMPROVE uses fixed exported site quantiles.'} />
-          <Legend items={active.map(s => ({ label: s.name, color: s.color, shape: 'diamond' as const, detail: `active · n=${s.n}` }))}
+          <Legend items={active.map(s => ({ label: s.name, color: s.color, shape: 'diamond' as const, detail: `active · n = ${s.n}` }))}
             note="Active Samples sites stay visible in every comparison mode and keep their Samples colours." />
           {noSpartanBackground && <p className="chart-note">No other SPARTAN sites in the background: every SPARTAN site in view is an active star. Set SPARTAN sites to All sites to rank against the rest of the SPARTAN network.</p>}
           {missingActive.length > 0 && <p className="chart-note">Active sites without a valid {field} value under this filter population: {missingActive.join(', ')}.</p>}

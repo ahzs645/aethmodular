@@ -72,7 +72,7 @@ function Findings({ d, byLot }: { d: LotData; byLot: { series: string; lot: stri
           <li>Held-out field blanks of lots {others.join(', ')} already correct cleanly with it (median PTFE-band residue {others.map((l) => res(v('b87', l))).join(' / ')}), including lot 250, which it never saw. Lots 241/241a do not ({res(v('b87', '241'))} / {res(v('b87', '241a'))}).</li>
           <li>With the other lot-241/241a blanks in the bank, each held-out lot-241/241a blank drops to {res(v('lot241_spartan_r70', '241'))} / {res(v('lot241_spartan_r70', '241a'))}, as clean as the other lots. Nine lot-251 blanks instead (the control) do not help ({res(v('ctrl251_r70', '241'))} / {res(v('ctrl251_r70', '241a'))}): the gain is the lot, not the count.</li>
           <li>The rank must stay at 70. One lot-241 blank (AUMN-0007-7) has a shape no other blank shares; it drops the one-SE rank to ~32, which halves the gain and doubles the residue on the other lots.</li>
-          <li>Small added peaks come back as well on lots 241/241a as on the rest once their blanks are in the bank. The {d.settings.applied.by_type['PM2.5']} lot-241/241a PM2.5 spectra change a lot (typically ~70 % of their corrected signal, mostly the PTFE band), so their VIBES traces now use this background; nothing else changed.</li>
+          <li>Small added peaks come back as well on lots 241/241a as on the rest once their blanks are in the bank. The {d.settings.applied.by_type['PM2.5']} lot-241/241a PM₂.₅ spectra change a lot (typically ~70 % of their corrected signal, mostly the PTFE band), so their VIBES traces now use this background; nothing else changed.</li>
         </FindingsList>
       </ChartFrame>
     </ExplainOnly>
@@ -225,8 +225,8 @@ function Pm25({ d }: { d: LotData }) {
   const dom: [number, number] = [d3.min(all)! / 1.5, d3.max(all)! * 1.5]
   return (
     <ChartFrame id="xl-pm25" source={source('Pm25')} provenance={runLine(d)}
-      title="Lot 241/241a PM2.5 filters — how far the new background moves each spectrum"
-      subtitle={`RMS difference between the corrections (new minus current) against the size of the current corrected spectrum, ${counted.length} PM2.5 analyses${nOut ? ` (${nOut} left out by Filters → excluded)` : ''} (log axes). Median change ${Math.round(100 * med)} % of the signal, mostly the PTFE band. The diagonal marks a change as large as the signal. Click a filter to open its record; its drawer now shows the new VIBES trace.`}>
+      title="Lot 241/241a PM₂.₅ filters — how far the new background moves each spectrum"
+      subtitle={`RMS difference between the corrections (new minus current) against the size of the current corrected spectrum, ${counted.length} PM₂.₅ analyses${nOut ? ` (${nOut} left out by Filters → excluded)` : ''} (log axes). Median change ${Math.round(100 * med)} % of the signal, mostly the PTFE band. The diagonal marks a change as large as the signal. Click a filter to open its record; its drawer now shows the new VIBES trace.`}>
       <Scatter points={points} xLabel="current corrected spectrum, RMS" yLabel="change in the correction, RMS" xLog yLog maxSide={380} xDomain={dom} yDomain={dom}
         under={({ x, y }) => <IdentityLine x1={x(dom[0])} y1={y(dom[0])} x2={x(dom[1])} y2={y(dom[1])} />} />
       <Legend items={Object.entries(lotColor).map(([l, c]) => ({ label: `lot ${l}`, color: c }))} />

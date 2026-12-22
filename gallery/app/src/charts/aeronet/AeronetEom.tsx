@@ -75,7 +75,7 @@ export function AeronetEom({ rows, meta }: { rows: FilterRow[]; meta: MetaFile }
             render: ({ width, height }) => steps.length === 0 ? <Empty>Fewer than 5 filters in view have {bc} and AOD 500.</Empty>
               : <SweepPlot series={sweep} xScale="point" width={width} height={height ?? 316} xLabel="Bottom % of BC / AOD excluded" yLabel={`Pearson r with ${bc}`}
                   xFormat={(v) => `Ex${v}`} include={[0, 0.2]} reference={0}
-                  children={({ x }) => steps.map((s) => <text key={s.excluded} x={(x as d3.ScalePoint<string>)(String(s.excluded)) ?? 0} y={-2} textAnchor="middle" fontSize={10} fill={INK.muted}>n={s.n}</text>)} /> },
+                  children={({ x }) => steps.map((s) => <text key={s.excluded} x={(x as d3.ScalePoint<string>)(String(s.excluded)) ?? 0} y={-2} textAnchor="middle" fontSize={10} fill={INK.muted}>n = {s.n}</text>)} /> },
         ]} legend={<Legend items={COLUMN.map((c) => ({ label: c.label, color: c.color }))}>
           <span className="legend-item u">points in (a, b) coloured by {col.by}</span>
         </Legend>} />

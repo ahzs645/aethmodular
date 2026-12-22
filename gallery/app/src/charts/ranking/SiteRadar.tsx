@@ -122,7 +122,7 @@ export function SiteRadar({ rows, meta }: { rows: FilterRow[]; meta: MetaFile })
               const half = Math.PI / Math.max(3, species.length) - Math.PI / 2
               return (
                 <text key={`t${v}`} x={cx + radial(v) * Math.cos(half)} y={cy + radial(v) * Math.sin(half)} dy="0.35em" textAnchor="middle" fontSize={9.5} fill={INK.muted} fontFamily={FONT.mono} stroke={INK.panel} strokeWidth={3} paintOrder="stroke">
-                  {norm === '÷ pooled median' ? `${v}×` : `${Math.round(v * 100)}%`}
+                  {norm === '÷ pooled median' ? `${v}×` : `${Math.round(v * 100)} %`}
                 </text>
               )
             })}

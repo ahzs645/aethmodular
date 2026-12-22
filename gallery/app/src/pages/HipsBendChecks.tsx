@@ -1,3 +1,4 @@
+import { SectionTitle } from '@/components/SectionTitle'
 import { useMemo } from 'react'
 import { ChartFrame, Empty, Note, ReadingNote } from '@/components/ChartFrame'
 import { Segmented } from '@/components/Controls'
@@ -33,7 +34,6 @@ import {
  * that brings each fit to slope 1. Account: docs/hips-bend-checks-2026-11-20.md.
  */
 
-const Part = ({ children }: { children: string }) => <h2 className="meeting-section-title">{children}</h2>
 const ADDIS = 'ETAD'
 const DELHI = 'INDH'
 /** a 20 % expected under-read at the central ceiling: the cut used in the meeting */
@@ -69,22 +69,22 @@ export function HipsChecksPage() {
       <CeilingOptions ceil={ceil} modified={!grouping.isPublished} />
       <GroupingOptions choice={grouping} ceil={ceil} />
       <SiteOptions data={data} />
-      <Part>1. The bend on every IMPROVE filter, not only the group medians</Part>
+      <SectionTitle>1. The bend on every IMPROVE filter, not only the group medians</SectionTitle>
       <Bend data={data} ceil={ceil} improveDefault="filters" />
       <BendFits data={data} />
-      <Part>2. How the ceiling is decided, and how much the grouping matters</Part>
+      <SectionTitle>2. How the ceiling is decided, and how much the grouping matters</SectionTitle>
       <CeilingDecided data={data} ceil={ceil} choice={grouping} />
       <CeilingSweep data={data} choice={grouping} />
       <CeilingLeverage choice={grouping} />
-      <Part>3. Is the ceiling defensible: every other way of estimating it, and what each does to Addis</Part>
+      <SectionTitle>3. Is the ceiling defensible: every other way of estimating it, and what each does to Addis</SectionTitle>
       <CeilingMethods data={data} />
       <AddisAtCeiling data={data} ceil={ceil} />
-      <Part>4. The same curve in the units HIPS reports: Fabs against EC</Part>
+      <SectionTitle>4. The same curve in the units HIPS reports: Fabs against EC</SectionTitle>
       <BendInFabs data={data} ceil={ceil} />
-      <Part>5. Addis and Delhi with only the filters below an optical-depth cut</Part>
+      <SectionTitle>5. Addis and Delhi with only the filters below an optical-depth cut</SectionTitle>
       <AgainstHips siteInSidebar data={data} ceil={ceil} cutDefault={String(DEFAULT_CUT)} />
       <CutTable data={data} ceil={ceil} />
-      <Part>6. From the 19 Nov meeting</Part>
+      <SectionTitle>6. From the 19 Nov meeting</SectionTitle>
       <MeetingNotes data={data} />
     </PageToc>
   )
@@ -185,7 +185,7 @@ export function BendInFabs({ data, ceil }: { data: Linearise; ceil: Ceil }) {
   const siteFabsTop = Math.max(1, ...filters.map((f) => f.hips_bc * data.mac)) * 1.05
   const bend = (volume: number) => 0.2 * c * fabsPerTau(volume)
   return (
-    <ChartFrame id="hc-fabs" title="In Fabs the bend sits at a filter loading, not a concentration — IMPROVE bends near 5 Mm⁻¹, a SPARTAN site at its own, far higher Fabs"
+    <ChartFrame id="hc-fabs" title="The bend in Fabs — IMPROVE bends near 5 Mm⁻¹, a SPARTAN site at its own, far higher Fabs" finding="In Fabs the bend sits at a filter loading, not a concentration"
       subtitle={`HIPS Fabs (Mm⁻¹) against EC (µg/m³): IMPROVE against TOR EC, every filter shaded (log count) with its group medians at the median volume; ${siteName.split(',')[0]} against FTIR EC, one dot per filter. Fabs = τ × 100 × ${DEPOSIT_AREA_CM2} cm² ÷ V, so the same curve in τ becomes a different curve in Fabs at each sampled volume: drawn in orange at each panel's median volume, with the dashed blue proportional response (${fmt(u, 1)} m²/g, light filters). On the right, the dotted grey line is IMPROVE's curve at IMPROVE's volume.`}
       provenance={<><code>hips_linearise/improve_density.json</code>; {PROVENANCE}</>}
     >

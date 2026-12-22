@@ -129,7 +129,7 @@ export function SeasonalMLChecks(_props: LabChartProps) {
     tip: [row.test_label, `${famLabel(data, row.family)} · ${repLabel(data, row.representation)}`,
       `Accuracy ${pct(row.accuracy, 0)}${finite(row.balanced_accuracy) ? ` · balanced ${pct(row.balanced_accuracy, 0)}` : ''}`,
       `${row.n_train} training (lot ${row.lots_train}) · ${row.n_test} test (lot ${row.lots_test})`,
-      ...Object.entries(row).filter(([k]) => k.startsWith('recall__')).map(([k, v]) => `${k.slice(8)} recall ${pct(v as number, 0)} (n=${(row as unknown as Record<string, number>)[`n__${k.slice(8)}`]})`)] }))
+      ...Object.entries(row).filter(([k]) => k.startsWith('recall__')).map(([k, v]) => `${k.slice(8)} recall ${pct(v as number, 0)} (n = ${(row as unknown as Record<string, number>)[`n__${k.slice(8)}`]})`)] }))
   const counts = data?.lots.counts ?? []
   const lotIds = unique(counts.map(row => row.lot_group)).sort()
   const cycleSeason = unique(counts.map(row => `${row.cycle_end}|${row.season}`))

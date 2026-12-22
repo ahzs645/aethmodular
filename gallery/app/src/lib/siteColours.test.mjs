@@ -51,7 +51,7 @@ test('shared constants: months, units, lots and preprocessing colours', () => {
   assert.equal(prettyUnit('ug/m3 per ug/m3'), 'µg/m³ per µg/m³')
   assert.equal(prettyUnit(undefined), '')
   assert.equal(prettyUnit('%'), '%')
-  assert.equal(withUnit('EC (FTIR)', { 'EC (FTIR)': 'ug/m3' }), 'EC (FTIR) (µg/m³)')
+  assert.equal(withUnit('EC (FTIR)', { 'EC (FTIR)': 'ug/m3' }), 'FTIR EC (µg/m³)')
   assert.equal(lotColor(251), lotColor('251'))
   assert.equal(lotColor('999'), LOT_UNKNOWN)
   // shared names agree with the baseline colours; the workbook's vibes is the current (rank-70) VIBES

@@ -86,7 +86,7 @@ export function HipsYork({ runs }: { runs: CalibRunsFile }) {
             }) }]} />
           </AxisChoices>
         )}
-        <Legend items={VARIANTS.map((v) => ({ label: VARIANT_LABEL[v], color: VARIANT_COLOR[v] }))} {...lg.props} note={showCI ? "bars = approximate 95% normal CI (±1.96 SE); missing SE has no bar" : "fit uncertainty hidden"} />
+        <Legend items={VARIANTS.map((v) => ({ label: VARIANT_LABEL[v], color: VARIANT_COLOR[v] }))} {...lg.props} note={showCI ? "bars = approximate 95 % normal CI (±1.96 SE); missing SE has no bar" : "fit uncertainty hidden"} />
         {runs.hips.blanks && (
           <table className="placement" style={{ maxWidth: 720 }}>
             <thead><tr><th>lot</th><th>deployed blank line (intercept, slope)</th><th>n blanks</th><th>rms lin / quad</th><th>R1 range</th><th>τ₀ mean ± sd</th></tr></thead>

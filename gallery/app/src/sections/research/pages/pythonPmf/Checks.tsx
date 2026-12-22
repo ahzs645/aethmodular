@@ -12,7 +12,7 @@ import { Crossplot, type CrossPoint } from '@/components/Crossplot'
 import { Figure } from '@/components/Figure'
 import { HeatMatrix } from '@/components/HeatMatrix'
 import { Key } from '@/components/Key'
-import { useColourScheme } from '@/lib/colourSchemes'
+import { useCorrelationColours } from '@/lib/colourSchemes'
 import { fmt } from '@/lib/format'
 import { useMac } from '@/lib/mac'
 import { ExcludedNote, FixedSetNote, useCountedFilter, useExclusionSplit, useKnownFilter, useMarkedRows } from '@/lib/markedRows'
@@ -159,7 +159,7 @@ export function Archived({ data, c, archived }: { data: PythonPmfExport; c: PmfC
 interface Variable { key: string; label: string; short: string; value: (r: FilterRow) => number | null; saved?: string }
 
 function Matrix({ rows, cols, cell, picked, onPick }: { rows: string[]; cols: Variable[]; cell: (f: number, v: Variable) => { r: number | null; n: number; saved: number | null }; picked: [number, string]; onPick: (f: number, v: string) => void }) {
-  const colours = useColourScheme('ppmf-matrix', 'diverging')
+  const colours = useCorrelationColours('ppmf-matrix')
   const color = d3.scaleQuantize<string>().domain([-1, 1]).range(colours.stops)
   return <HeatMatrix rows={rows.map((name, i) => ({ key: name, color: FACTOR_COLOR[i] }))} rowLabelSize={11.5} columns={cols.map((c) => ({ key: c.key, label: c.short, title: c.label }))}
     color={color} cellWidth={[60, 120]} cellHeight={30} gap={2} colLabels="horizontal" onCell={(i, j) => onPick(i + 1, cols[j].key)}
@@ -232,7 +232,7 @@ export function Measurements({ data, c, rows: viewRows, meta }: { data: PythonPm
             { key: `${v.key}-s`, label: `${v.key === 'bc' ? 'HIPS Fabs' : 'gravimetric PM2.5'} r saved`, num: true, value: (f: number) => fmt(savedOf(f, v), 3) },
           ]),
         ]} />
-        <ReadingNote>On the package's 102, HIPS Fabs (and so BC) gives the package's r exactly. PM2.5 differs slightly: the gallery's PM2.5 mass differs from the package's gravimetric values on eight July–August 2023 filters (ETAD-0094 to ETAD-0104, by up to 1 µg/m³). {BASIS_NOTE}</ReadingNote></>}
+        <ReadingNote>On the package's 102, HIPS Fabs (and so BC) gives the package's r exactly. PM₂.₅ differs slightly: the gallery's PM₂.₅ mass differs from the package's gravimetric values on eight July–August 2023 filters (ETAD-0094 to ETAD-0104, by up to 1 µg/m³). {BASIS_NOTE}</ReadingNote></>}
       </>}
       <ExcludedNote count={joined.marked.length} drawn />
     </ChartFrame>

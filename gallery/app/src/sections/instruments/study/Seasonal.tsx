@@ -23,7 +23,7 @@ export function AddisStudySeasons(_props: { meta: MetaFile }) {
   const rows = useMemo<BarRow[]>(() => (calendar?.seasons ?? []).map((s) => ({
     key: s.id, label: s.label, color: seasonColour(calendar!, s.id),
     value: metric === 'coverage' ? s.coverage_percent : metric === 'median' ? s.median_bc_ug_m3 : s.mean_bc_ug_m3,
-    note: `n=${hoursLabel(s.valid_hours)} h`, tip: [s.label, ...summaryTip(s)],
+    note: `n = ${hoursLabel(s.valid_hours)} h`, tip: [s.label, ...summaryTip(s)],
   })), [calendar, metric])
   if (!data || !calendar) return <StudyLoading id={ID} title={TITLE} error={error} />
 

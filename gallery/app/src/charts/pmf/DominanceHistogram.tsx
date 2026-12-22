@@ -61,7 +61,7 @@ export function DominanceHistogram({ pmf, rows: inView }: { pmf: PmfFile; rows: 
       controls={<><Segmented label="Bars" value={colour} options={COLOURS} onChange={setColour} title="One colour, as the notebook; or each bar split by the source that dominates its days" />{stacked && colours.picker}</>}>
       {rows.length < 3 ? <Empty>Too few PMF days in view ({rows.length}).</Empty> : <div data-export-fixed-colours={stacked ? sourceColour.range().join(' ') : undefined}>
         <FacetGrid items={panels} minCell={300} maxCols={2} title={(p) => p.title}
-          note={(p) => `n=${p.n} · mean ${percent(p.mean, 1)} · median ${percent(p.median, 1)}`}
+          note={(p) => `n = ${p.n} · mean ${percent(p.mean, 1)} · median ${percent(p.median, 1)}`}
           render={(p, w, _i, cell) => <DominancePanel days={p.days} counts={p.counts} width={w} height={cell.height} axis={p.axis} stacked={stacked} sources={labels.map((s) => s.label)} colourOf={sourceColour} solid={solid} />} />
         <Key items={stacked ? labels.map((s) => ({ label: s.label, color: sourceColour(s.label), kind: 'square' as const })) : [{ label: 'PMF days', color: INK.accent, kind: 'square' }, { label: 'dominance thresholds', color: INK.negative, kind: 'dash' }]} />
       </div>}

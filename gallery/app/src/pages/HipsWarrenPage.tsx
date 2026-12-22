@@ -1,3 +1,4 @@
+import { SectionTitle } from '@/components/SectionTitle'
 import { SidebarControls } from '@/lib/pageSidebar'
 import { useMemo, useRef, type ReactNode } from 'react'
 import * as d3 from 'd3'
@@ -46,7 +47,6 @@ import {
  * Model in lib/hipsPattern.ts; data from
  * gallery/data/export_hips_warren.py. Account: docs/hips-warren-model-2026-11-24.md.
  */
-const Part = ({ children }: { children: string }) => <h2 className="meeting-section-title">{children}</h2>
 const PAPER = <>White et al. (2025, JAWMA 75, 209–232), Eq. 15 and 18; h = {IMPROVE_HOLES} from McDade, Dillner and Indresand (2009)</>
 const COLORS = C
 
@@ -95,30 +95,30 @@ function Body(p: Props) {
     <ModelOptions m={p.models} />
     <CeilingOptions ceil={p.ceil} />
     <PageTour steps={WARREN_TOUR} name="the main charts" />
-    <Part>1. What we can say, and how firmly</Part>
+    <SectionTitle>1. What we can say, and how firmly</SectionTitle>
     <Claims {...p} />
-    <Part>2. How Warren got there, and how we got there</Part>
+    <SectionTitle>2. How Warren got there, and how we got there</SectionTitle>
     <RouteCharts data={p.data} w={p.w} ceil={p.ceil} />
-    <Part>3. Why a dark filter reads low: the same explanation for both models</Part>
+    <SectionTitle>3. Why a dark filter reads low: the same explanation for both models</SectionTitle>
     <Picture {...p} />
     <Curves {...p} />
     <CurveEquations ceil={p.ceil} data={p.data} />
     <ModelGrid {...p} site={site} />
-    <Part>4. The evidence on IMPROVE, inside Warren's trusted samples</Part>
+    <SectionTitle>4. The evidence on IMPROVE, inside Warren's trusted samples</SectionTitle>
     <Bend data={p.data} ceil={p.ceil} improveDefault="filters" />
     <BendFits data={p.data} />
     <BendInFabs data={p.data} ceil={p.ceil} />
     <TrustedSamples w={p.w} ceil={p.ceil} />
     <PeriodCharts data={p.data} ceil={p.ceil} />
     {PRIVATE_BUILD && p.drain && <DrainDiscs drain={p.drain} ceil={p.ceil} />}
-    <Part>5. Applied: what each correction does to a site</Part>
+    <SectionTitle>5. Applied: what each correction does to a site</SectionTitle>
     <AppliedSite {...p} site={site} />
     <SiteStrip {...p} site={site} />
-    <Part>6. Our screen is not IMPROVE's</Part>
+    <SectionTitle>6. Our screen is not IMPROVE's</SectionTitle>
     <Mesh {...p} site={site} />
     <Split {...p} />
     <Geometry data={p.data} />
-    <Part>7. Where to start correcting, and the filters that need none</Part>
+    <SectionTitle>7. Where to start correcting, and the filters that need none</SectionTitle>
     <Factors {...p} site={site} />
     <AgainstHips siteInSidebar data={p.data} ceil={p.ceil} cutDefault={String(DEFAULT_CUT)} />
     <CutTable data={p.data} ceil={p.ceil} />
@@ -263,7 +263,7 @@ function Curves({ data, w, ceil, models, drain }: Props) {
   const fits = w.fits, best = Math.min(...fits.map((f) => f.aic))
   const freeH = fits.find((f) => f.key === 'free_h')!
   return (
-    <ChartFrame id="wp-curves" equations={<CurveEquations data={data} ceil={ceil} local />} title="Ours is the same kind of curve as Warren's, bent further, with every month in, than IMPROVE's own screen can bend it — early on it is the more extreme, past τ 1 it is the gentler"
+    <ChartFrame id="wp-curves" equations={<CurveEquations data={data} ceil={ceil} local />} title="Our curve beside Warren's — early on it is the more extreme, past τ 1 it is the gentler" finding="Ours is the same kind of curve as Warren's, bent further, with every month in, than IMPROVE's own screen can bend it"
       subtitle={`Left: the optical depth HIPS reports against the true one, for each model; the shaded band is our ceiling's 90 % interval. Right: how far the IMPROVE group medians (TOR EC, filters of the standard ${fmt(3.53, 2)} cm² area) sit from each model once its absorption per EC is fitted. The thickness variance is one number for the early bend of any of them: reported τ ≈ true − variance × true² ÷ 2.`}
       provenance={<><code>{WARREN_FILE}</code> (<code>gallery/data/export_hips_warren.py</code>); {PAPER}.</>}>
       <div className="plot-pair">
@@ -337,7 +337,7 @@ function DrainDiscs({ drain, ceil }: { drain: Drain; ceil: Ceil }) {
   }, [drain])
   return (
     <ChartFrame id="wp-drain" title={`The direct test at Phoenix — with a drain disc the dark filters read × ${fmt(drain.dark.ratio, 2)} the routine ones; α = ${WHITE_ALPHA} expects × ${fmt(inverse((x) => twoZone(x, WHITE_ALPHA))(1.4) / 1.4, 1)} at τ 1.4`}
-      subtitle={`Two IMPROVE samplers side by side. For part of the record one had a porous disc between filter and screen, meant to give an even deposit (White et al. 2025, section 5); window inferred as ${drain.window[0]} to ${drain.window[1]}. Left: collocated over routine Fabs (so a difference in flow drops out) against the routine filter's optical depth. Right: the same ratio for dark winter pairs (both about τ 1 or more), winter by winter, with the interquartile range, beside PM2.5 mass and TOR EC. If the disc's deposit is even, a correct model passes through the coloured dots.`}
+      subtitle={`Two IMPROVE samplers side by side. For part of the record one had a porous disc between filter and screen, meant to give an even deposit (White et al. 2025, section 5); window inferred as ${drain.window[0]} to ${drain.window[1]}. Left: collocated over routine Fabs (so a difference in flow drops out) against the routine filter's optical depth. Right: the same ratio for dark winter pairs (both about τ 1 or more), winter by winter, with the interquartile range, beside PM₂.₅ mass and TOR EC. If the disc's deposit is even, a correct model passes through the coloured dots.`}
       provenance={<>Private: <code>research/hips_drain_disc/pairs.json</code>, not in the public build or the repository. FED Fabs; filters tagged in UC Davis comments. {drain.note}</>}>
       <div className="plot-pair">
         <div style={{ flex: '1 1 300px', minWidth: 0, maxWidth: HALF + 80 }}><ScatterPlot title="Every pair" points={points} xLabel="Optical depth, routine filter" yLabel="Fabs, collocated ÷ routine" xDomain={[0, 2]} yDomain={[0.6, 2.8]} nice={false} maxSide={HALF} outside="pin" note={false} refY={[1]}
@@ -541,7 +541,7 @@ function Geometry({ data }: { data: Linearise }) {
     { key: 'v', label: 'Flow per area (L/min/cm²)', value: (r) => fmt(r.face, 2), num: true }, { key: 'h', label: 'Hole share', value: (r) => r.h, num: true }, { key: 'd', label: 'Holes', value: (r) => r.hole }, { key: 's', label: 'Pattern seen', value: (r) => r.seen },
   ]
   return (
-    <ChartFrame id="wp-geometry" title="Air moves through a SPARTAN filter far slower than through IMPROVE's — a reason to expect less pattern, not more"
+    <ChartFrame id="wp-geometry" title="Air speed through each filter — a reason to expect less pattern, not more" finding="Air moves through a SPARTAN filter far slower than through IMPROVE's"
       subtitle={`White et al. (2025, p. 225) tie the pattern to how hard the air presses the membrane onto the screen. Addis draws ${fmt(v, 1)} m³ on its median filter (taken over 24 hours).`}
       provenance={<>White et al. (2025), Table 2, Fig. 7 and 13; Addis volume from <code>hips_linearise/linearise.json</code>.</>}>
       <DataTable rows={rows} columns={columns} rowKey={(r) => r.net} highlight={(r) => r.net.startsWith('SPARTAN')} />

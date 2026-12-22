@@ -120,7 +120,7 @@ export function Recurrence({ c, data }: { c: Charcoal; data: SpectralExport }) {
           bars={monthly.map((m) => {
             const nbRate = num(saved.find((r) => r.month === m.month)?.rate ?? null)
             return { key: String(m.month), label: MONTHS[m.month - 1], value: m.n ? m.rate : null, signed: dryMonths.has(m.month) ? -1 : 1,
-              note: `n=${m.n}${nbRate != null ? ` · nb ${pct(nbRate)}` : ''}`, tip: [MONTHS[m.month - 1], `${pct(m.rate)} of ${m.n} filters`] }
+              note: `n = ${m.n}${nbRate != null ? ` · nb ${pct(nbRate)}` : ''}`, tip: [MONTHS[m.month - 1], `${pct(m.rate)} of ${m.n} filters`] }
           })} />
         <ReadingNote>Red bars: months of the {c.dryName} season under the calendar in use; blue: the rest.</ReadingNote>
       </>}

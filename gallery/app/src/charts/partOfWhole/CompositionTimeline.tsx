@@ -273,7 +273,7 @@ export function CompositionTimeline({ rows, sites, species, color, dim, pct, sha
               </g>
               <YAxis scale={y} x={0} gridWidth={innerW} wrapLabel
                 label={stream ? `${units} (baseline free)` : pct ? `share of shown ${itemNoun}` : units}
-                format={(v: number) => (pct ? `${Math.round(v * 100)}%` : String(v))} />
+                format={(v: number) => (pct ? `${Math.round(v * 100)} %` : String(v))} />
               {bySeason
                 ? <g data-season-axis={seasonOrder}>
                   {segs.map((g, k) => <g key={k} data-season-block={g.label} data-season-year={g.year} data-season-start={new Date(g.d0).toISOString().slice(0, 10)} data-season-end={new Date(g.d1).toISOString().slice(0, 10)}>

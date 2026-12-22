@@ -173,11 +173,11 @@ export function SpectraTraces({ meta, traces, target, topFilters, compare, mask,
           </svg></SpectrumViewport>
         )}
         <Legend {...lg.props} items={[
-          { label: BACK, color: useGroup ? groupGrey() : TOP_GREY, shape: 'line', detail: `n=${drawn?.back.length ?? 0}` },
+          { label: BACK, color: useGroup ? groupGrey() : TOP_GREY, shape: 'line', detail: `n = ${drawn?.back.length ?? 0}` },
           ...[...d3.rollup(drawn?.tgt ?? [], (v) => v.length, (t) => tKey(t.f))]
             .sort((p, q) => seasonOrder(p[0]) - seasonOrder(q[0]))
             .map(([label, n]) => ({
-            label, color: tColor((drawn!.tgt.find((t) => tKey(t.f) === label))!.f), shape: 'line' as const, detail: `n=${n}`,
+            label, color: tColor((drawn!.tgt.find((t) => tKey(t.f) === label))!.f), shape: 'line' as const, detail: `n = ${n}`,
           })),
         ]} />
         {pinned != null && (

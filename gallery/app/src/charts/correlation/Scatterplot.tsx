@@ -3,7 +3,7 @@ import { styleBrush } from '@/lib/brush'
 import { seasonsForSite } from '@/siteSeasons'
 import { IdentityLine, RefLine } from '@/components/RefLines'
 import { RegressionLines, RegressionGroupLines, useRegressionSummary } from '@/components/RegressionOverlay'
-import { useRegressions, fitsFor } from '@/lib/regressionPrefs'
+import { PairFits, useRegressions, fitsFor } from '@/lib/regressionPrefs'
 import { fitGroupingOption, useChartOptions, type OptionContext } from '@/lib/chartOptions'
 import { groupedRegressions, type FitGrouping, type RegressionGroup } from '@/lib/siteRegression'
 import { memo, useCallback, useEffect, useId, useMemo, useRef } from 'react'
@@ -62,6 +62,12 @@ function valueScale(values: number[], stops: string[]) {
   return d3.scaleSequential(d3.interpolateRgbBasis(ramp)).domain([lo, hi === lo ? lo + 1 : hi]).clamp(true)
 }
 
+interface ScatterplotProps {
+  rows: FilterRow[]; meta: MetaFile; xField: string; yField: string; axes: AxesOpts
+  /** another tab reusing the crossplot (Weather) names it for what it shows */
+  id?: string; title?: string
+}
+
 /**
  * The crossplot family — 281 of the 827 figures in this repo, by far the
  * largest single group (see gallery/census/CENSUS.md), plus the 123 that
@@ -86,11 +92,10 @@ function valueScale(values: number[], stops: string[]) {
  * The 1:1 toggle and the axes mode live in the subset bar so the hexbin and
  * the connected scatter below draw the same frame.
  */
-export function Scatterplot({ rows, meta, xField, yField, axes: axesIn, id = 'scatter', title = 'Scatterplot — the crossplot family' }: {
-  rows: FilterRow[]; meta: MetaFile; xField: string; yField: string; axes: AxesOpts
-  /** another tab reusing the crossplot (Weather) names it for what it shows */
-  id?: string; title?: string
-}) {
+export function Scatterplot(props: ScatterplotProps) {
+  return <PairFits xUnit={props.meta.field_units?.[props.xField]} yUnit={props.meta.field_units?.[props.yField]}><ScatterplotView {...props} /></PairFits>
+}
+function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatter', title = 'Scatterplot — the crossplot family' }: ScatterplotProps) {
   // a 1:1 line and one shared span only where x and y share a unit; otherwise each axis floats to its own range
   const axes = useMemo(() => axesForUnits(axesIn, meta.field_units?.[xField], meta.field_units?.[yField]), [axesIn, meta.field_units, xField, yField])
   const details = useDashboardDetails()
@@ -291,7 +296,7 @@ export function Scatterplot({ rows, meta, xField, yField, axes: axesIn, id = 'sc
         : pmfColouring ? (meta.pmf_groups ?? []).map((g) => ({ name: g.name, color: g.color })) : meta.sites).map((s) => ({
         label: s.name,
         color: colorBy === 'Value' && !pmfColouring ? INK.neutral : s.color,
-        detail: `n=${rows.filter((r) => groupOf(r) === s.name && typeof r[xField] === 'number' && typeof r[yField] === 'number').length}`,
+        detail: `n = ${rows.filter((r) => groupOf(r) === s.name && typeof r[xField] === 'number' && typeof r[yField] === 'number').length}`,
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [colorBy, pmfColouring, meta, rows, xField, yField, grp, drawable, noBand]
@@ -619,7 +624,7 @@ const ScatterPanel = memo(function ScatterPanel({
         <p className="facet-title" data-export-site={title ?? undefined} data-export-color={titleColor}>
           {/* the site's colour only means something when the points carry it */}
           {siteColoring && <span className="swatch" style={{ background: titleColor }} />} {title}
-          <span style={{ color: 'var(--ink-muted)', fontWeight: 400, fontFamily: 'var(--mono)', fontSize: 11 }}>n={points.length}</span>
+          <span style={{ color: 'var(--ink-muted)', fontWeight: 400, fontFamily: 'var(--mono)', fontSize: 11 }}>n = {points.length}</span>
         </p>
       )}
       {legend && legend.length > 0 && (

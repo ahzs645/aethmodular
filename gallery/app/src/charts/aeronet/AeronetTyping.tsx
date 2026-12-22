@@ -142,7 +142,7 @@ export function AeronetTyping({ rows, meta }: { rows: FilterRow[]; meta: MetaFil
                         <td style={{ padding: '2px 6px', fontFamily: FONT.mono, textAlign: 'right' }}>{s.n}</td>
                         {CAZORLA_CLASSES.map((c) => {
                           const share = (s.counts.get(c) ?? 0) / s.n
-                          return <td key={c} style={{ padding: '2px 4px', textAlign: 'right', fontFamily: FONT.mono, background: share ? `rgba(33,113,181,${0.08 + share * 0.6})` : undefined }}>{share ? `${Math.round(share * 100)}%` : '·'}</td>
+                          return <td key={c} style={{ padding: '2px 4px', textAlign: 'right', fontFamily: FONT.mono, background: share ? `rgba(33,113,181,${0.08 + share * 0.6})` : undefined }}>{share ? `${Math.round(share * 100)} %` : '·'}</td>
                         })}
                       </tr>
                     ))}</tbody>

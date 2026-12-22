@@ -125,6 +125,8 @@ export function RangeRows({ rows, series, bandNames = ['5–95 %', '25–75 %'],
           const dom: [number, number] = !vals.length ? (r.log ? [1, 10] : [0, 1]) : ext[0] === ext[1] ? (r.log ? [ext[0] / 2, ext[0] * 2] : [ext[0] - 1, ext[0] + 1]) : ext
           const x = (r.log ? d3.scaleLog() : d3.scaleLinear()).domain(dom).range([0, pw]).nice()
           const bandSeries = series.find((s) => s.kind === 'band')
+          // under its axis, a verdict starts at the axis, or further left when it would run off the right edge
+          const verdictLen = r.verdict ? textWidth(r.verdict.text, 10.5, 600) + 8 + textWidth(r.verdict.detail ?? '', 9.5) : 0
           return <g key={r.key}>
             <text x={labelW - 10} y={cy} dy="0.32em" textAnchor="end" fontSize={11.5} fontWeight={600} fill={INK.text}>{r.label}</text>
             {r.unit && <text x={labelW - 10} y={cy + 13} dy="0.32em" textAnchor="end" fontSize={9.5} fill={INK.muted}>{r.unit}</text>}
@@ -149,7 +151,7 @@ export function RangeRows({ rows, series, bandNames = ['5–95 %', '25–75 %'],
                   }} />
               </g>
             </g>
-            {r.verdict && <g transform={stacked ? `translate(${labelW},${cy + 34})` : `translate(${labelW + pw + 14},${cy})`}>
+            {r.verdict && <g transform={stacked ? `translate(${Math.max(4, Math.min(labelW, labelW + pw + 12 - verdictLen))},${cy + 34})` : `translate(${labelW + pw + 14},${cy})`}>
               <text dy="0.32em" fontSize={10.5} fontWeight={600} fill={r.verdict.color}>{r.verdict.text}</text>
               {r.verdict.detail && <text x={stacked ? textWidth(r.verdict.text, 10.5, 600) + 8 : 0} y={stacked ? 0 : 13} dy="0.32em" fontSize={9.5} fill={INK.muted}>{r.verdict.detail}</text>}
             </g>}

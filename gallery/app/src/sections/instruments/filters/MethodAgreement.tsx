@@ -109,11 +109,11 @@ export function MethodAgreement({ pairs, marked = [], meta, sites, ch }: { pairs
           <ColorLegend scale={scale} label={colour === 'Iron' ? 'Iron (µg/m³)' : colour === 'Fe/EC' ? 'Fe/EC' : `Fe / ${ch} BC`} scheme={ramp.scheme} />
         </Key> : <Key items={colour === 'Season'
           ? meta.seasons.filter((s) => pairs.some((p) => p.season === s.name)).map((s) => ({ label: s.name, color: s.color }))
-          : sites.map((s) => ({ label: `${s.name} (n=${s.n})`, color: s.color }))} />}
+          : sites.map((s) => ({ label: `${s.name} (n = ${s.n})`, color: s.color }))} />}
         {allThree.length > 0 && <Note>
           Filters with all three, mean aethalometer {bcName} · HIPS BC (Fabs ÷ {mac}) · FTIR EC, and the aethalometer ÷ the mean of
           HIPS and EC (ETAD_Aug13's "overestimation factor"):{' '}
-          {allThree.map((x) => `${x.s.name} (n=${x.n}) ${fmt(x.bc, 2)} · ${fmt(x.hips, 2)} · ${fmt(x.ec, 2)} µg/m³, ${fmt(x.factor, 2)}`).join('; ')}.
+          {allThree.map((x) => `${x.s.name} (n = ${x.n}) ${fmt(x.bc, 2)} · ${fmt(x.hips, 2)} · ${fmt(x.ec, 2)} µg/m³, ${fmt(x.factor, 2)}`).join('; ')}.
         </Note>}
         {threshold && threshold.high > 0 && <Note>
           Mean Fe/BC where the aethalometer or FTIR EC reads above {HIGH} µg/m³: {fmt(threshold.mHigh, 3)} (n={threshold.high});

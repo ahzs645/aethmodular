@@ -19,7 +19,7 @@ test('investigation area cards show the listed pages in the current build', asyn
   const nav = page.locator('.navmenu')
   await nav.getByRole('button', { name: 'Investigations', exact: true }).click()
   await expect(nav.getByRole('menuitem', { name: 'Census', exact: true })).toHaveCount(0)
-  for (const name of ['HIPS loading effect', 'Calibration protocol review', 'VIBES baseline']) {
+  for (const name of ['HIPS loading effect', 'Protocol review', 'VIBES method']) {
     await expect(nav.getByRole('menuitem', { name, exact: true })).toBeVisible()
   }
   await page.keyboard.press('Escape')

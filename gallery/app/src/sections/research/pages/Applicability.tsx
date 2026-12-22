@@ -124,7 +124,7 @@ export function Applicability({ rows: viewRows, meta, picked }: SectionPageProps
   return <>
     <PageIntro id="applicability-intro" title="Applicability domain — in-domain is a warning system, not a validation" data={data}
       notebooks="research/ftir_ec_phase3/ftir_36_domain_invariant_pls, ftir_39_pls_applicability_domain, ftir_50_spectral_comparison_methods §2–3, §5–6; research/ftir_etad_char/char_12_weakley_transferability">
-      <p>The Baselines tab's research diagnostics show the spectral distance of each correction's spectra from its training set. This page asks the calibration question: does being inside the domain make a calibration right at Addis?</p>
+      <p>The Spline vs VIBES tab's research diagnostics show the spectral distance of each correction's spectra from its training set. This page asks the calibration question: does being inside the domain make a calibration right at Addis?</p>
       <FixedSetNote subject="every figure here but ftir_39's domain summary, its per-filter chart and char_12's escape and lot figures (which follow it)" what="the explorer's per-run flags and the notebooks' saved tables, which carry no per-filter predictions to refit" />
     </PageIntro>
 
@@ -226,7 +226,7 @@ function DomainFilters({ data, idOf, summary, moved, macLabel, narrowed, provena
       // every holdout filter with its id: Crossplot leaves out (or under Mark crosses) the ones Filters → excluded takes out
       const id = idOf(r) ?? undefined
       return [{ x, y, color: configColour(String(r.config)), hollow: r.outside_source_95 === true, id,
-        tip: [id ? `${id} (MediaId ${r.ExternalFilterId})` : `filter ${r.ExternalFilterId}`, cfg, `T² percentile ${f2(r.T2_source_percentile)}, Q percentile ${f2(r.Q_source_percentile)}`, `PLS − HIPS/${hipsDiv} ${f2(r.residual_ugm3)} µg/m³`,
+        tip: [id ? `${id} (filter ID ${r.ExternalFilterId})` : `filter ${r.ExternalFilterId}`, cfg, `T² percentile ${f2(r.T2_source_percentile)}, Q percentile ${f2(r.Q_source_percentile)}`, `PLS − HIPS/${hipsDiv} ${f2(r.residual_ugm3)} µg/m³`,
           r.outside_source_95 === true ? 'outside the source 95 %' : 'inside the source 95 %'] }]
     })
     const rho = summary.filter((r) => r.target === t).map((r) => `${at(CONFIG, r.config).split(' (')[0]} ρ ${f2(r.rho_domain_percentile_vs_abs_error)} (p ${f2(r.rho_p)})`)

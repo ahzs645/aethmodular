@@ -71,7 +71,7 @@ function AddisChecks({ d }: { d: VibesNewtonData }) {
   return (
     <ChartFrame id="xn-addis" source={source('AddisChecks')} provenance={runLine(d)}
       title="Every Addis early stop against two independent checks"
-      subtitle={`All ${c.n} PM2.5 filters that stopped within 30 iterations, largest EC drop first. The site line is fitted on Addis filters whose baseline did not change: ${c.closer} of ${c.n} land closer, mean |residual| ${f2(c.res_saved)} → ${f2(c.res_newton)} µg/m³. The featureless window should read near zero: ${c.flatter} of ${c.n} are flatter.`}>
+      subtitle={`All ${c.n} PM₂.₅ filters that stopped within 30 iterations, largest EC drop first. The site line is fitted on Addis filters whose baseline did not change: ${c.closer} of ${c.n} land closer, mean |residual| ${f2(c.res_saved)} → ${f2(c.res_newton)} µg/m³. The featureless window should read near zero: ${c.flatter} of ${c.n} are flatter.`}>
       <Forest rows={forest} labelWidth={110} panels={[
         { key: 'res_saved', label: 'EC − site line, 19 Oct', ref: 0, fmt: f2, domain: line },
         { key: 'res_newton', label: 'EC − site line, converged', ref: 0, fmt: f2, domain: line },
@@ -97,7 +97,7 @@ function EcCross({ d }: { d: VibesNewtonData }) {
   return (
     <ChartFrame id="xn-ec" source={source('EcCross')} provenance={runLine(d)}
       title="FTIR EC per filter: 19 Oct run against the converged run"
-      subtitle={`PM2.5 and PM10 analyses on the shared 87-blank background whose baseline moved or that stopped early${nOut ? `; ${nOut} left out by Filters → excluded` : ''}. The lot-241 analyses are left out because they changed bank in v2, not only solver. Most sit on the line.`}>
+      subtitle={`PM₂.₅ and PM₁₀ analyses on the shared 87-blank background whose baseline moved or that stopped early${nOut ? `; ${nOut} left out by Filters → excluded` : ''}. The lot-241 analyses are left out because they changed bank in v2, not only solver. Most sit on the line.`}>
       <Scatter points={points} xLabel="FTIR EC, 19 Oct baseline (µg)" yLabel="FTIR EC, converged baseline (µg)" identity maxSide={420} />
       <Legend {...lg.props} items={[PREMATURE, OTHER].map((k) => ({ label: k, color: color(k) }))} />
     </ChartFrame>

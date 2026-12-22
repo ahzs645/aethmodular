@@ -301,7 +301,7 @@ export function SampleDrawer({
                   if (!p) return <tr key={f}>
                     <td className="f">{chemText(f)}</td>
                     <td className="v">{fmt(row[f] as number, 3)} <span className="u">{prettyUnit(meta.field_units[f])}</span></td>
-                    <td className="u" colSpan={2}>Reference unavailable · n={referenceCoverage[f]}</td>
+                    <td className="u" colSpan={2}>Reference unavailable · n = {referenceCoverage[f]}</td>
                   </tr>
                   return placeRow(f, chemText(f), p, prettyUnit(meta.field_units[f]), f === xField || f === yField || f === focusField, chemText(fieldHelp(f)))
                 })}
@@ -315,7 +315,7 @@ export function SampleDrawer({
         {!ref.loading && !ref.error && ratios.length > 0 && <DrawerScroll label="Measurement ratios"><table className="placement">
           <thead><tr><th colSpan={4}>Ratios</th></tr></thead>
           <tbody>{ratios.map((r) => r.place ? placeRow(r.label, chemText(r.label), r.place, '', false, r.why)
-            : <tr key={r.label}><td className="f" title={r.why}>{chemText(r.label)}</td><td className="v">{fmt(r.value, 3)}</td><td className="u" colSpan={2}>Reference unavailable · n={r.reference.n}</td></tr>)}</tbody>
+            : <tr key={r.label}><td className="f" title={r.why}>{chemText(r.label)}</td><td className="v">{fmt(r.value, 3)}</td><td className="u" colSpan={2}>Reference unavailable · n = {r.reference.n}</td></tr>)}</tbody>
         </table></DrawerScroll>}
         {!ref.loading && partialHere.length > 0 && (network
           ? <details className="reference-unavailable"><summary>{partialHere.length} measurement{partialHere.length === 1 ? '' : 's'} IMPROVE does not make</summary>

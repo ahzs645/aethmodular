@@ -42,14 +42,14 @@ export const RESEARCH_CHECKS: ResearchCheck[] = [
   { figure: 'c1110-improve-ratio', label: 'Measure optical response against IMPROVE thermal EC', questions: ['optics'] },
   { figure: 'c1110-fits', label: 'Vary the ceiling in the Addis optical fit', questions: ['optics'] },
   { figure: 'c1110-season', label: 'Repeat the seasonal comparison within filter lot', questions: ['optics', 'season'] },
-  { figure: 'c1110-adama-ftir', label: 'Compare frozen calibrations with Adama quartz EC', questions: ['reference', 'calibration'] },
+  { figure: 'c1110-adama-ftir', label: 'Compare fixed calibrations with Adama quartz EC', questions: ['reference', 'calibration'] },
   { figure: 'c1110-adama-filters', label: 'Inspect the five Adama filter pairs and their sampling flags', questions: ['reference'] },
   { figure: 'c1110-anchors', label: 'Compare the independent constraints on the Addis level', questions: ['mac', 'reference'] },
   { figure: 'c1110-mac-levels', label: 'Vary MAC after correcting the optical response', questions: ['optics', 'mac'] },
   { figure: 'h1111-exponents', label: 'Compare observed and predicted optical response across sites', questions: ['optics'] },
   { figure: 'hp-after', label: 'Test whether the corrected HIPS response is proportional at each site', questions: ['optics'] },
   { figure: 'hs-within', label: 'Check the optical response within each season', questions: ['optics', 'season'] },
-  { figure: 'vs-grid', label: 'Vary VIBES rank and tau with the EC model frozen', questions: ['baseline'] },
+  { figure: 'vs-grid', label: 'Vary VIBES rank and tau with the EC model held fixed', questions: ['baseline'] },
   { figure: 'vs-heldout', label: 'Refit at each tau and score against held-out thermal EC', questions: ['baseline', 'calibration'] },
 ]
 

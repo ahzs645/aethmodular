@@ -209,7 +209,7 @@ function Mapping({ d }: { d: AlphaTau }) {
   const markers = [{ at: 2.26, label: 'published 2.26' }, { at: 3.26, label: 'Nov–Jun 3.26' }]
   return (
     <ChartFrame id="xat-map" equations={<CurveInspection d={d} />} source={source('Mapping')} provenance={runLine(d)}
-      title="Which α mimics a given τ∞: within 5 % from τ∞ about 3, and below about 1.5 none comes within 25 %"
+      title="Which α mimics a given τ∞" finding="Within 5 % from τ∞ about 3, and below about 1.5 none comes within 25 %"
       subtitle={`For each ceiling τ∞, the screen contrast α (IMPROVE’s screen, h ${IMPROVE_HOLES}) whose correction factor is closest to the curve’s, as the RMS of the log ratio over a grid of τ (about a relative difference): over τ 0 to 1.5, and over the Addis range 0.5 to 1.6. A curve is matched up to 0.9 τ∞, where its factor still has an answer. Dashed: the α with the same early bend, which exists only from τ∞ ${fmt(d.mapping.variance_limit_tau_inf, 2)}.`}
       controls={<Segmented label="Show" value={view} options={['alpha', 'misfit'] as const} optionLabel={(v) => (v === 'alpha' ? 'Best α' : 'Misfit')} onChange={setView} />}>
       <SweepPlot series={series} xScale="log" yScale="log" xLabel="our ceiling τ∞" yLabel={view === 'alpha' ? 'best-matching α' : 'misfit of the correction factor (%)'}
@@ -291,7 +291,7 @@ function Families({ d }: { d: AlphaTau }) {
   const short: Record<string, string> = { rest: 'Nov–Jun', all: 'All months', published: 'Published', fire: 'Jul–Oct', csn: 'CSN' }
   return (
     <ChartFrame id="xat-families" equations={<CurveInspection d={d} ceiling={ceiling} alpha={alpha} />} source={source('Families')} provenance={runLine(d)}
-      title="Both families on IMPROVE and CSN: move τ∞ and α and watch them track each other"
+      title="Both families on IMPROVE and CSN" finding="Move τ∞ and α and watch them track each other"
       subtitle={`Left: group medians (black) with our curve at τ∞ (solid) and White’s screen at α (dashed), each with its scale fitted to these medians (a for IMPROVE against TOR EC; a constant between the networks for CSN); dotted grey is the straight line with the curve’s scale. Right: the correction factor each multiplies Fabs by, against the filter’s HIPS optical depth. IMPROVE sets: standard 3.53 cm² deposits grouped by the previous sample’s TOR EC loading; CSN: 2,372 daily pairs at four cities grouped by IMPROVE’s TOR EC that day.`}
       controls={<>
         <Segmented label="Data" value={ds.key} options={keys} optionLabel={(k) => short[k] ?? k} onChange={setSet} />
@@ -318,7 +318,7 @@ function Consequences({ d }: { d: AlphaTau }) {
   const a = d.applied
   return (
     <ChartFrame id="xat-addis" source={source('Consequences')} provenance={runLine(d)}
-      title="What each candidate does to the median Addis and Delhi filter and to the Addis fit"
+      title="Each candidate at Addis and Delhi" finding="What each candidate does to the median Addis and Delhi filter and to the Addis fit"
       subtitle={`The factor each correction multiplies Fabs by on the median Addis filter (τ ${fmt(a.addis_median_tau, 2)}, ${a.addis_n} filters with FTIR EC), the median Delhi filter (τ ${fmt(a.delhi_median_tau, 2)}, ${a.delhi_n}) and a filter at τ ${d.settings.cut}; then FTIR EC on HIPS BC (Fabs ÷ ${a.mac}) corrected filter by filter at Addis, Deming λ ${a.lambda}, and the MAC at which its slope is 1 (MAC ÷ slope). “Matched” is the other family’s best match over the Addis range.`}>
       <div className="closeout-table-scroll" role="region" aria-label="Addis and Delhi under each correction" tabIndex={0}>
         <table className="census-table" data-export="text">
@@ -355,7 +355,7 @@ function SharesChart({ d }: { d: AlphaTau }) {
   const m = (k: string) => d.shares.meeting.find((s) => s.key === k)!
   return (
     <ChartFrame id="xat-shares" source={source('SharesChart')} provenance={runLine(d)}
-      title="Share of IMPROVE filters past each cut, by month and year: the darkest rural filters peak in fire season, the 7 % do not"
+      title="Filters past each cut by month and year" finding="The darkest rural filters peak in fire season, the 7 % do not"
       subtitle={`Every IMPROVE filter with TOR EC and HIPS on a standard 3.53 cm² deposit, 2005–2025. “Six urban sites”: ${d.settings.urban.join(', ')}. “Other city sites”: ${d.settings.city.join(', ')} (New York, Washington DC, Baltimore, Chicago, Detroit, Houston, Rubidoux, Nogales and Baengnyeong Island, Korea), which the meeting counted as rural. τ 0.45 is the gallery’s cut; τ ${fmt(d.settings.limit_tau, 3)} is the pixelation limit of IMPROVE’s screen.`}
       controls={<>
         <Segmented label="By" value={by} options={['month', 'year'] as const} onChange={setBy} />
@@ -382,7 +382,7 @@ function SmokeTable({ d }: { d: AlphaTau }) {
   const region = d.shares.rural_region
   return (
     <ChartFrame id="xat-smoke" source={source('SmokeTable')} provenance={runLine(d)}
-      title="How many of the dark filters carry a smoke flag that does not use HIPS"
+      title="Smoke flags on the dark filters" finding="How many of the dark filters carry a smoke flag that does not use HIPS"
       subtitle={`Smoke-flagged: TOR OC/EC ≥ ${d.settings.ocec_smoke} (organic-rich) and a western state (${d.settings.west.join(', ')}) in July to October. Both rules are the HIPS-free parts of improve_smoke_event_qc.ipynb, whose own smoke score uses HIPS and so cannot test it. On light filters OC/EC is high anyway, so compare each share with its base rate.`}>
       <div className="closeout-table-scroll" role="region" aria-label="Smoke flags among dark filters" tabIndex={0}>
         <table className="census-table" data-export="text">
@@ -420,7 +420,7 @@ function SmokeCeiling({ d }: { d: AlphaTau }) {
   })))
   return (
     <ChartFrame id="xat-smoke-ceiling" source={source('SmokeCeiling')} provenance={runLine(d)}
-      title="Without the smoke-flagged filters the all-month ceiling is November to June’s: the fire-season bend is in the smoke"
+      title="The ceiling without smoke-flagged filters" finding="Without them the all-month ceiling is November to June’s: the fire-season bend is in the smoke"
       subtitle={`The published ceiling fit (groups by the previous sample’s TOR EC loading, 17 edges, standard deposits, ${d.settings.fit_from}–2025) refitted on each set, with 90 % intervals from ${d.settings.n_boot} site resamples; intervals past ${TOP} are drawn to ${TOP}. Below: each group’s HIPS per unit TOR EC, τ ÷ (${d.settings.a_per_ug} × TOR EC loading), 1 on light filters, against the group’s TOR EC loading: a loading effect pulls it down as the filter darkens.`}>
       <Forest rows={rows} labelWidth={300} noteWidth={70} panels={[{ key: 't', label: 'ceiling τ∞', fmt: f2, domain: [0.8, TOP] }]} />
       <SweepPlot series={series} xScale="log" xLabel="TOR EC on the filter (µg), group median" yLabel="HIPS per EC (1 = light filters)" yDomain={[0.4, 1.15]} height={260} />

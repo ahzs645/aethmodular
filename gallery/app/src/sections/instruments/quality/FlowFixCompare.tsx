@@ -72,7 +72,7 @@ export function FlowFixCompare({ rows, meta, index }: { rows: FilterRow[]; meta:
         return {
           key: k, label: PERIOD_LABEL[k], labelColor: PERIOD_COLOR[k], selected: code === site,
           marks: [[{ mid: slope, color: PERIOD_COLOR[k] }], [{ mid: s?.r2 ?? null, color: PERIOD_COLOR[k] }]],
-          note: `n=${g.length}`,
+          note: `n = ${g.length}`,
           tip: [`${instrumentName(code, meta)} · ${PERIOD_LABEL[k]}`, `${g.length} filters`, `Deming slope ${coef(slope)} · r² ${coef(s?.r2)}`],
           onClick: () => setSite(code),
         }

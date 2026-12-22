@@ -70,7 +70,7 @@ test('charcoal views consume saved arrays with negative PCA scores and percentil
   await page.route('**/data/ml/charcoal.json', (route) => route.fulfill({ json: data }))
   await page.goto('/#tab=ml&aep=charcoal&net=focus')
   await expect(page.locator(panel('mlc-pca')).locator('svg[font-family]').first()).toBeVisible()
-  await expect(page.locator(panel('mlc-pca'))).toContainText('-2')
+  await expect(page.locator(panel('mlc-pca'))).toContainText('−2')
   await expect(page.locator(panel('mlc-distance-cdf')).locator('svg[font-family]').first()).toBeVisible()
   await expect(page.locator(panel('mlc-envelope'))).toContainText('line: mean · band: 5th–95th percentiles')
 })

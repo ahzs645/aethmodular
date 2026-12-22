@@ -184,15 +184,15 @@ function AddisResidual({ addis, byId, markedById, meta, mac, nb, presetLabel }: 
     : ''
   return (
     <ChartFrame id="mass-lead-addis" title="At fixed prediction the Addis residual falls with mass; the raw scatter hides it"
-      subtitle={`${presetLabel}, Addis: residual r = f(X) − Fabs/${mac} against gravimetric PM2.5 (the gallery rows), ${addis.filters.length} filters in view with mass of the explorer's ${addis.nEval}. Mass and f(X) correlate at ${fmt(addis.fit.volume?.corrMassFx, 2)}, so the raw slope (left, ${ci(rawRow?.slope, 4)} per volume) mixes f(X)'s own rise with mass; the slope at fixed f(X) and season (right) is the one to read${liveSeason?.slope && liveSeason.slope.hi < 0 ? ', and its interval is below zero: heavier deposits read more HIPS per unit of FTIR EC' : ', and on these filters its interval reaches zero'}. Per deposit uses each filter's volume and deposit area from the HIPS optics export. With f(X) in the design the slope is −β/MAC, β the mass coefficient of Fabs ~ f(X) + mass, so it scales as 10/MAC; the raw slope does not and is recomputed at MAC ${mac}.${agreeNote}`}
-      provenance={<>Reproduces {FTIR46} §5 (cell 13). Predictions: <code>calibration_runs.json</code> (explorer eval); mass: <code>filters.json</code> PM2.5; volume, area, lot: <code>research/hips_optics/filters.json</code>. Fits and the 2,000-draw per-filter bootstrap in <code>sections/research/common/massLead.ts</code>.</>}
+      subtitle={`${presetLabel}, Addis: residual r = f(X) − Fabs/${mac} against gravimetric PM₂.₅ (the gallery rows), ${addis.filters.length} filters in view with mass of the explorer's ${addis.nEval}. Mass and f(X) correlate at ${fmt(addis.fit.volume?.corrMassFx, 2)}, so the raw slope (left, ${ci(rawRow?.slope, 4)} per volume) mixes f(X)'s own rise with mass; the slope at fixed f(X) and season (right) is the one to read${liveSeason?.slope && liveSeason.slope.hi < 0 ? ', and its interval is below zero: heavier deposits read more HIPS per unit of FTIR EC' : ', and on these filters its interval reaches zero'}. Per deposit uses each filter's volume and deposit area from the HIPS optics export. With f(X) in the design the slope is −β/MAC, β the mass coefficient of Fabs ~ f(X) + mass, so it scales as 10/MAC; the raw slope does not and is recomputed at MAC ${mac}.${agreeNote}`}
+      provenance={<>Reproduces {FTIR46} §5 (cell 13). Predictions: <code>calibration_runs.json</code> (explorer eval); mass: <code>filters.json</code> PM₂.₅; volume, area, lot: <code>research/hips_optics/filters.json</code>. Fits and the 2,000-draw per-filter bootstrap in <code>sections/research/common/massLead.ts</code>.</>}
       controls={<Segmented label="Framing" value={framing} options={['volume', 'deposit'] as const} onChange={setFraming} optionLabel={(o) => (o === 'volume' ? 'Per volume' : 'Per deposit')} />}>
       {view ? <>
         <FacetGrid items={view.panels} minCell={300} maxCols={2} title={(pn) => pn.title} render={(pn) =>
           <Crossplot title="" points={pn.points} marked={pn.marked} xLabel={pn.xLabel} yLabel={pn.yLabel} fit={false} grouping="none" extraLines={pn.lines} sameScale={false} maxSide={420} />} />
         <Key items={[...groups.map((g) => ({ label: seasonOnly(g), color: groupColor(meta, g) })), { label: 'raw OLS', color: INK.muted, kind: 'line' as const }, { label: 'partial slope | f(X), season', color: INK.negative, kind: 'line' as const }]} />
         <ExcludedNote count={addis.marked.length} drawn />
-      </> : <Empty>Fewer than 10 Addis filters in view carry PM2.5 mass and a date: pick Addis Ababa under Samples.</Empty>}
+      </> : <Empty>Fewer than 10 Addis filters in view carry PM₂.₅ mass and a date: pick Addis Ababa under Samples.</Empty>}
       <DataTable rows={table} rowKey={(r) => `${r.framing}|${r.conditioning}`} columns={[
         { key: 'f', label: 'Framing', value: (r) => FRAMING_LABEL[r.framing] },
         { key: 'c', label: 'Conditioning', value: (r) => CONDITIONING[r.conditioning] },
@@ -231,7 +231,7 @@ function SiteCoefficients({ results, mac, nb, range, presetLabel, runs, others }
     const nLive = which === 'full' ? s.fit.volume?.n : s.fit.volume?.nInRange
     const nNb = cell(nv?.[which === 'full' ? 'n' : 'n_addis_range'])
     return { key: s.site, label: s.site, labelColor: s.color, strong: s.target === 'addis',
-      note: `n=${nLive ?? 0}${nb ? ` · nb ${nNb ?? '—'}` : ''}`,
+      note: `n = ${nLive ?? 0}${nb ? ` · nb ${nNb ?? '—'}` : ''}`,
       marks: (['volume', 'deposit'] as Framing[]).map((f) => [...mark(est(s, f), s.color), ...(nb ? nbMark(nbOf(s.site, f), f) : [])]),
       tip: [s.site, ...(['volume', 'deposit'] as Framing[]).map((f) => `${NB_FRAMING[f]}: ${ci(est(s, f), f === 'volume' ? 2 : 3)}${nb ? ` · ftir_46 ${nbCi(nbOf(s.site, f), key, kOf(f), f === 'volume' ? 2 : 3)}` : ''}`)] }
   })
@@ -245,13 +245,13 @@ function SiteCoefficients({ results, mac, nb, range, presetLabel, runs, others }
   const noMass = results.slice(0, 5).filter((s) => s.filters.length < 6).map((s) => s.nView === 0 ? `${s.site} (no gallery rows in view)` : `${s.site} (${s.nMass} of ${s.nView} rows in view carry PM2.5)`)
   return (
     <ChartFrame id="mass-lead-sites" title="Does mass add absorption at fixed FTIR EC? — at every site, more in Ethiopia"
-      subtitle={`${presetLabel}: the coefficient on PM2.5 mass in Fabs ~ f(X) + mass at each explorer site, ${which === 'addis' && range ? `inside the Addis deposit-loading range (${fmt(range[0], 1)}–${fmt(range[1], 1)} µg/cm², the Addis filters in view)` : 'over each site\'s full range'}; dots computed here (per-filter bootstrap 95 %), grey diamonds the notebook's. Per volume it is Mm⁻¹ per µg/m³ and no MAC enters; per deposit it is µg of HIPS-EC-equivalent per µg of mass at MAC ${mac} (× 10/MAC of the notebook's). ${verdict.length ? `Per volume, live vs ftir_46: ${verdict.join('; ')}.` : nb ? '' : 'The notebook ran the locked 800 + AIRSpec calibration only, so its values are drawn for that preset.'} The live fits use only filters whose gallery row carries PM2.5 (counts below): Delhi's mass is mostly missing, so it does not match the notebook's n, which read mass from the SPARTAN catalogs. The HIPS optics export has no Bishoftu row, so its deposit is the gallery row's sampled volume on a 3.53 cm² deposit.${gen.length ? ` Research → Does it generalise draws ftir_53's copy of the notebook's per-deposit Addis-range column (${gen.map((r) => `${r.site} ${fmt(r.mass_coef_addis_range, 3)}`).join(', ')}, MAC 10): the diamonds here at MAC 10, per deposit, Addis range.` : ''}`}
+      subtitle={`${presetLabel}: the coefficient on PM₂.₅ mass in Fabs ~ f(X) + mass at each explorer site, ${which === 'addis' && range ? `inside the Addis deposit-loading range (${fmt(range[0], 1)}–${fmt(range[1], 1)} µg/cm², the Addis filters in view)` : 'over each site\'s full range'}; dots computed here (per-filter bootstrap 95 %), grey diamonds the notebook's. Per volume it is Mm⁻¹ per µg/m³ and no MAC enters; per deposit it is µg of HIPS-EC-equivalent per µg of mass at MAC ${mac} (× 10/MAC of the notebook's). ${verdict.length ? `Per volume, live vs ftir_46: ${verdict.join('; ')}.` : nb ? '' : 'The notebook ran the locked 800 + AIRSpec calibration only, so its values are drawn for that preset.'} The live fits use only filters whose gallery row carries PM₂.₅ (counts below): Delhi's mass is mostly missing, so it does not match the notebook's n, which read mass from the SPARTAN catalogs. The HIPS optics export has no Bishoftu row, so its deposit is the gallery row's sampled volume on a 3.53 cm² deposit.${gen.length ? ` Research → Does it generalise draws ftir_53's copy of the notebook's per-deposit Addis-range column (${gen.map((r) => `${r.site} ${fmt(r.mass_coef_addis_range, 3)}`).join(', ')}, MAC 10): the diamonds here at MAC 10, per deposit, Addis range.` : ''}`}
       provenance={<>Reproduces {FTIR46} §7–8 (cells 17 and 19, the per-site slopes). Notebook values: <code>public/data/ml/residual.json</code> (cross_site_mass_slopes, mass_term_ftir53). Explorer runs: <code>calibration_runs.json</code> ({runs.mode}).</>}
       controls={<Segmented label="Range" value={which} options={['addis', 'full'] as const} onChange={setWhich} optionLabel={(o) => (o === 'addis' ? 'Addis loading range' : 'Full range')} />}>
       {results.slice(0, 5).some((s) => s.filters.length) ? <IntervalStrip blocks={[{ key: 's', rows: rowsOut }]} labelWidth={190} noteWidth={nb ? 92 : 50}
         panels={[{ label: 'Per volume: Mm⁻¹ per µg/m³ of mass', reference: 0, heading: 'Per volume (MAC-free)' },
           { label: `Per deposit: µg EC-eq per µg mass (MAC ${mac})`, reference: 0, heading: 'Per deposit' }]} />
-        : <Empty>No explorer site in view carries PM2.5 mass: pick Addis Ababa, Bishoftu, Beijing, Delhi or JPL under Samples.</Empty>}
+        : <Empty>No explorer site in view carries PM₂.₅ mass: pick Addis Ababa, Bishoftu, Beijing, Delhi or JPL under Samples.</Empty>}
       <Key items={[{ label: 'computed here (site colour), bootstrap 95 %', color: INK.text }, ...(nb ? [{ label: 'ftir_46 (locked 800 + AIRSpec), its interval', color: INK.muted, kind: 'diamond' as const }] : [])]} />
       <DataTable rows={results} rowKey={(s) => s.site} columns={[
         { key: 's', label: 'Site', value: (s) => s.site },
@@ -289,13 +289,13 @@ function ResidualGrid({ results, byId, markedById, meta, mac, presetLabel }: { r
   })
   return (
     <ChartFrame id="mass-lead-grid" title="The residual against mass at each site — the slope at fixed prediction, drawn through the cloud"
-      subtitle={`${presetLabel}: r = f(X) − Fabs/${mac} against PM2.5 mass concentration, one panel per explorer site with mass in view, on shared axes (x to the 99th percentile, y to the 0.5–99.5th). The red line is the partial slope at fixed f(X) (−β/MAC, so × 10/MAC of MAC 10's) drawn through the site means; the panel title gives β, the MAC-free mass coefficient of Fabs ~ f(X) + mass in Mm⁻¹ per µg/m³. Colours: Ethiopian seasons at Addis, calendar seasons elsewhere (the explorer's groups).`}
+      subtitle={`${presetLabel}: r = f(X) − Fabs/${mac} against PM₂.₅ mass concentration, one panel per explorer site with mass in view, on shared axes (x to the 99th percentile, y to the 0.5–99.5th). The red line is the partial slope at fixed f(X) (−β/MAC, so × 10/MAC of MAC 10's) drawn through the site means; the panel title gives β, the MAC-free mass coefficient of Fabs ~ f(X) + mass in Mm⁻¹ per µg/m³. Colours: Ethiopian seasons at Addis, calendar seasons elsewhere (the explorer's groups).`}
       provenance={<>Reproduces {FTIR46} §8 (cell 19, the residual-vs-mass grid), per volume.</>}>
       {panels.length ? <FacetGrid items={panels} minCell={240} maxCols={5}
-        title={(pn) => `${pn.s.site} (n=${pn.fit.n}${pn.beyond ? `, ${pn.beyond} beyond frame` : ''})`}
+        title={(pn) => `${pn.s.site} (n = ${pn.fit.n}${pn.beyond ? `, ${pn.beyond} beyond frame` : ''})`}
         note={(pn) => `β ${ci(pn.fit.massCoef, 2)}`}
-        render={(pn) => <Crossplot title="" points={pn.points} marked={pn.marked} xLabel="PM2.5 (µg/m³)" yLabel={`f(X) − Fabs/${mac} (µg/m³)`} fit={false} grouping="none" extraLines={pn.lines} sameScale={false}
-          domain={[0, xHi * 1.02]} yDomain={[yLo, yHi]} maxSide={300} />} /> : <Empty>No explorer site in view has 6 or more filters with PM2.5 mass: pick Addis Ababa, Bishoftu, Beijing, Delhi or JPL under Samples.</Empty>}
+        render={(pn) => <Crossplot title="" points={pn.points} marked={pn.marked} xLabel="PM₂.₅ (µg/m³)" yLabel={`f(X) − Fabs/${mac} (µg/m³)`} fit={false} grouping="none" extraLines={pn.lines} sameScale={false}
+          domain={[0, xHi * 1.02]} yDomain={[yLo, yHi]} maxSide={300} />} /> : <Empty>No explorer site in view has 6 or more filters with PM₂.₅ mass: pick Addis Ababa, Bishoftu, Beijing, Delhi or JPL under Samples.</Empty>}
       <Key items={[...new Set(panels.flatMap((pn) => pn.groups))].map((g) => ({ label: g, color: groupColor(meta, g) }))} />
       <ExcludedNote count={panels.reduce((a, pn) => a + pn.marked.length, 0)} drawn />
     </ChartFrame>

@@ -464,7 +464,7 @@ function AethCheck({ d }: { d: ContinuumData }) {
   const codes = [...new Set(sites.map((r) => r.code))].sort((a, b) => num(sites.find((r) => r.code === b)?.hips_ug) - num(sites.find((r) => r.code === a)?.hips_ug))
   return (
     <ChartFrame id="xc-aeth" source={source('AethCheck')} provenance={`run_intercept_fixes_20261103.py stage aeth · MA350 IR BCc, overlap-weighted daily bins (≥ 12 h; export_aethalometer.py) · Deming λ ${f2(lambda)}`}
-      title="Whose intercept is it? HIPS and FTIR against the Addis aethalometer"
+      title="Whose intercept is it?" finding="HIPS and FTIR against the Addis aethalometer"
       studyDetails={savedEvidence(d, 'Exploratory target comparison · MA350 IR BCc optical comparator · absolute Addis EC accuracy unresolved')}
       subtitle={`The same Addis filters against the MA350 aethalometer on its own inlet (IR BCc over each filter's 24 h). It is a third instrument, so it can say which of HIPS and FTIR follows the day-to-day BC. Its calibration differs, so read the intercept and whether the cloud is straight through the origin, not the slope. FTIR on the PTFE-anchored background runs through the origin; HIPS sits on a large positive intercept and rises half as fast. Production VIBES has the negative intercept that the anchored background removed.`}
       controls={<>
@@ -605,7 +605,7 @@ function HipsSaturation({ d }: { d: ContinuumData }) {
   const groups = [...new Set(vol.map((r) => r.group))]
   return (
     <ChartFrame id="xc-hsat" source={source('HipsSaturation')} provenance={`run_intercept_fixes_20261103.py stage hips · Ls fitted on ${sat[0]?.sites ?? ''} (Ethiopia left out), site bootstrap`}
-      title="Is it filter loading? What the sampled-volume test shows, and where it fails"
+      title="Is it filter loading?" finding="What the sampled-volume test shows, and where it fails"
       studyDetails={savedEvidence(d, 'Transferred optical-response sensitivity · Ethiopia omitted from response fitting · adjusted HIPS is not measured target TOR')}
       subtitle={`A filter that drew more air at the same concentration carries more BC, so sampled volume can in principle separate loading from concentration. At heavy sites more air goes with a lower HIPS/FTIR, and a curve HIPS = true / (1 + true/Ls), fitted with Ethiopia left out, gives Ls ≈ ${Ls.toFixed(0)} µg per filter (80 % ${lo.toFixed(0)}–${hi.toFixed(0)}). Left: that curve against each site's HIPS compression. Right: Addis against HIPS linearised with each Ls. Read this as a what-if. The second table shows the volume signal comes mostly from Delhi and Bhaktapur, where volume moves with concentration and sampling period. Where volume is independent of concentration, the effect shrinks towards zero and Johannesburg shows none, so the close match at Addis can't be counted as proof.`}
       controls={<Segmented label="Right panel" value={what} options={['intercept', 'slope', 'hips_c_loglog_aeth'] as const} optionLabel={(o) => ({ intercept: 'intercept', slope: 'slope', hips_c_loglog_aeth: 'vs aethalometer' })[o]} onChange={setWhat} />}>
@@ -647,7 +647,7 @@ function HipsCurve({ d }: { d: ContinuumData }) {
   const rel = (v: number) => pct(Math.exp(v) - 1)
   return (
     <ChartFrame id="xc-tau" source={source('HipsCurve')} provenance="run_intercept_fixes_20261103.py stage stress · HIPS_tau from Filter Data/unified_filter_dataset.pkl · MA350 IR BCc × volume"
-      title="HIPS bends over: optical depth against the aethalometer, with Addis held out"
+      title="HIPS optical depth against the aethalometer" finding="HIPS bends over, with Addis left out of the fit"
       studyDetails={savedEvidence(d, 'Optical comparison · HIPS optical depth against MA350 IR BCc loading · Addis held out from this response fit')}
       subtitle={`HIPS optical depth τ (before any MAC) against BC per filter from the aethalometer, at the four sites with both. If HIPS were proportional, every site would lie on the dashed straight line. The solid curve was fitted on Beijing, Pasadena and Delhi only (τ = aL / (1 + aL/τ∞), τ∞ ${f2(sat?.p2)}), so Addis is a true prediction. It carries Addis far better than the line (${rel(sat?.addis_bias_log ?? NaN)} against ${rel(prop?.addis_bias_log ?? NaN)}), and it means the Addis "floor" could be the top of one shared curve rather than something only Addis does. It also shifts the earlier reading that the Addis relation is linear: that test used FTIR EC on x; with the aethalometer on x the quadratic wins (ΔAIC ${num(d.settings?.stress?.addis_tau_dAIC_quadratic_minus_linear).toFixed(1)}).`}>
       <div style={{ maxWidth: 560, margin: '0 auto' }}>
@@ -673,7 +673,7 @@ function WhereNext({ d }: { d: ContinuumData }) {
   const verified = epoSourceVerified(d.settings?.source_evaluation)
   return <ChartFrame id="xc-next"
       subtitle="Use the evidence status to distinguish results checked against a reference from comparisons between instruments. Review the listed limitations before choosing another test." source={source('WhereNext')} exportable={false}
-    title="Close this stage with a reproducible account of the evidence"
+    title="What is left to write up" finding="Close this stage with a reproducible account of the evidence"
     evidence="Existing-data investigation · no independently validated Addis EC product selected">
     <div className="closeout-table-scroll"><table className="census-table">
       <thead><tr><th>Closeout task</th><th>Current evidence</th><th>Acceptance criterion</th></tr></thead>
@@ -849,7 +849,7 @@ function HipsNetwork({ d }: { d: ContinuumData }) {
         <thead><tr><th>Site (heaviest 12)</th><th>Filters</th><th>Median raw HIPS optical depth</th><th>Raw HIPS above 0.3</th><th>Raw HIPS above 1</th><th>HIPS correction</th><th>FTIR intercept share, raw → corrected</th></tr></thead>
         <tbody>{heavy.map((r) => <tr key={r.code}><td><SiteDot site={r.code} />{r.code}</td><td>{r.n}</td><td>{num2(r.tau_median)}</td><td>{Math.round(num(r.share_over_0p3) * 100)} %</td><td>{Math.round(num(r.share_over_1) * 100)} %</td><td>×{num2(r.correction_median)}</td><td>{pct(num(r.raw_intercept_rel))} → {pct(num(r.intercept_rel))}</td></tr>)}</tbody>
       </table>
-      <Note summary="Bands are approximately 90%. Parameter ranges are 80%.">Curve bands are approximately 90%; parameter ranges are 80% from 300 site resamples. The saved Addis response uses 232 filters under an older network exclusion state, distinct from the 233-filter export and 172-pair candidate plot.</Note>
+      <Note summary="Bands are approximately 90 %. Parameter ranges are 80 %.">Curve bands are approximately 90 %; parameter ranges are 80 % from 300 site resamples. The saved Addis response uses 232 filters under an older network exclusion state, distinct from the 233-filter export and 172-pair candidate plot.</Note>
       <Note explain>The response assumes proportionality below its fitted bend. This empirical feature is not an instrument-certified reliability boundary or an operational rule for flagging raw HIPS optical depth. Across sites with median raw HIPS τ above 0.35, the typical intercept share falls from {pct(num(R.heavy_abs_intercept_raw)).replace('+', '')} to {pct(num(R.heavy_abs_intercept_corrected)).replace('+', '')}. Two limits: the level of corrected HIPS assumes MAC 10 holds, which Adama questions, and TOR itself may misbehave on very heavy filters, so the fitted curve is less constrained above τ 1 (IMPROVE has {R.improve_n_over_1 ?? '?'} filters above that). The low-OC/EC fit is closer to Addis's composition and corrects less. The correction also overshoots at Johannesburg, Pretoria and Mexico City (intercept share +27 to +34 %), and it takes the Addis FTIR slope below 1, so one curve doesn't fit every site and the shape isn't fully settled.</Note>
     </ChartFrame>
   )
@@ -894,11 +894,11 @@ function SeasonAeth({ d }: { d: ContinuumData }) {
   return (
     <ChartFrame id="xc-season-aeth" source={source('SeasonAeth')} provenance="run_intercept_fixes_20261103.py stage stress · log y on log aethalometer + season · bars 90 %"
       title="Seasonal contrasts against the aethalometer"
-      studyDetails={savedEvidence(d, `Bega Oct–Jan; Belg Feb–May (reference); Kiremt Jun–Sep · fixed complete cases requiring inferred-comparator availability · saved per-model n: ${sea.map((r) => `${r.y} ${r.n}`).join("; ")} · optical comparison; 90% intervals transformed from the log scale`)}
+      studyDetails={savedEvidence(d, `Bega Oct–Jan; Belg Feb–May (reference); Kiremt Jun–Sep · fixed complete cases requiring inferred-comparator availability · saved per-model n: ${sea.map((r) => `${r.y} ${r.n}`).join("; ")} · optical comparison; 90 % intervals transformed from the log scale`)}
       subtitle="The Season page measures the season effect against the TOR yardstick, which is built from HIPS. Since HIPS is compressed, that effect might have been a side effect of HIPS. So this repeats it with the aethalometer as the yardstick: after taking out each day's aethalometer BC, does a season still read high or low? FTIR does, and HIPS doesn't. This supports descriptive seasonal structure with a second optical comparator; it does not identify the cause or validate seasonal EC corrections.">
       <Forest rows={rows} labelWidth={240} panels={[{ key: 'bega', label: 'Bega vs Belg (%)', ref: 0, fmt: (v: number) => `${v.toFixed(0)} %`, domain: [-30, 30] }, { key: 'kiremt', label: 'Kiremt vs Belg (%)', ref: 0, fmt: (v: number) => `${v.toFixed(0)} %`, domain: [-30, 30] }]} />
       <Note summary="Intervals use rounded summaries. Fitted effects are unchanged.">Intervals use saved rounded summaries; fitted effects are unchanged. Lot check for anchored FTIR ÷ aethalometer: {lot.map((r) => `lot ${String(r.lot).replace('.0', '')} ${r.season} ${num2(r.ratio)} (n ${r.n})`).join(', ')}. Bega reads low in both lots.</Note>
-      <Note explain>The saved 170-filter complete-case population also required the inferred HIPS/TOR comparator to be available: it omits ETAD-0241 and ETAD-0246 from the 172 aethalometer pairs. That historical eligibility is retained; the current canonical exclusion rule keeps ETAD-0241 and excludes the separate PM10 filter ETAD-0248. Intervals reconstruct the log effects from the saved rounded summaries, apply the log-scale standard errors, then transform the endpoints back to percentages.</Note>
+      <Note explain>The saved 170-filter complete-case population also required the inferred HIPS/TOR comparator to be available: it omits ETAD-0241 and ETAD-0246 from the 172 aethalometer pairs. That historical eligibility is retained; the current canonical exclusion rule keeps ETAD-0241 and excludes the separate PM₁₀ filter ETAD-0248. Intervals reconstruct the log effects from the saved rounded summaries, apply the log-scale standard errors, then transform the endpoints back to percentages.</Note>
     </ChartFrame>
   )
 }

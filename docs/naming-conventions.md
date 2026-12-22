@@ -35,6 +35,14 @@ appear on reader-facing figures without the name below.
 | `k` | **Number of PLS factors** |
 | cutoff | **Calibration cohort size (IMPROVE filters)**, e.g. "cohort < 600 filters" |
 
+## Gallery page names
+
+| Page | Name | Key in URLs |
+|---|---|---|
+| The two baselines on the same filters | **Spline vs VIBES** (was "Baselines") | `baseline` |
+| How the VIBES baseline works | **VIBES method** (was "VIBES baseline") | `vibes` |
+| The 22 October review of the calibration protocol | **Protocol review** (was "Calibration protocol review") | `protocol` |
+
 ## Metrics
 
 | Code | Reader-facing name |

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { showOptions } from './phoneOptions'
 
 const view = '/?view=single&chart=composition&composition.bars=over+time&composition.units=composition+%28%25%29&composition.axis=Seasons+side+by+side&composition.shape=Daily+bars#tab=partOfWhole&ssites=ETAD&from=2022-10-01&to=2024-09-30'
 const plot = (page: Page) => page.locator('#composition [data-composition-site="Addis Ababa"]')
@@ -49,6 +50,7 @@ test('season comparisons put each year side by side and persist on reload', asyn
 test('both label levels fit on phones and the timeline scrolls horizontally', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await ready(page)
+  await showOptions(page.locator('#composition'))
   for (const control of [annual(page), comparison(page)]) {
     await control.click()
     await expect.poll(() => plot(page).evaluate(svg => {

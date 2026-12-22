@@ -65,7 +65,7 @@ export function smokePoints(rows: readonly AddisRow[], tables: { addis: readonly
   }
   for (const t of tables.etad) {
     const r = byId.get(galleryId(String(t.ExternalFilterId)))
-    if (r) push('spectrum', r, num(t.EC_regular), num(t.EC_smoke), `${t.ExternalFilterId} · MediaId ${t.MediaId}`)
+    if (r) push('spectrum', r, num(t.EC_regular), num(t.EC_smoke), `${t.ExternalFilterId} · filter ID ${t.MediaId}`)
   }
   return out
 }

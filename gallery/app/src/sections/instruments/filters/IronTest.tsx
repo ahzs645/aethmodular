@@ -122,11 +122,11 @@ export function IronTest({ pairs, marked = [], meta, sites, ch, sigma }: {
   const kMarks = [{ at: multi.b, label: 'two-predictor MAC_Fe', color: INK.accent }, ...(best ? [{ at: best.k, label: `slope ${fmt(target, 1)}`, color: INK.warn }] : [])]
   const sweepSeries = (f: (s: (typeof sweep)[number]) => number) => [{ id: 'k', label: 'k', color: INK.text, marks: false, points: sweep.map((s) => ({ x: s.k, y: f(s) })) }]
   const seasonBlock: IntervalBlock[] = [{ key: 'seasons', rows: [
-    { key: 'all', label: 'All seasons', strong: true, note: `n=${rows.length}`,
+    { key: 'all', label: 'All seasons', strong: true, note: `n = ${rows.length}`,
       marks: [[{ mid: base.slope, color: INK.text, shape: 'hollow' as const }, { mid: fixed?.slope, color: INK.text }], [{ mid: base.intercept, color: INK.text, shape: 'hollow' as const }, { mid: fixed?.intercept, color: INK.text }], []],
       tip: ['All seasons', `uncorrected: ${fitSummary({ slope: base.slope, intercept: base.intercept }, IRON_FIT)}`, `after − MAC_Fe × Iron: ${fitSummary({ slope: fixed?.slope, intercept: fixed?.intercept }, IRON_FIT)}`] },
     ...seasons.map((s) => ({
-      key: s.season, label: shortSeason(seasonOnly(s.season)), labelColor: s.color, note: `n=${s.n}`,
+      key: s.season, label: shortSeason(seasonOnly(s.season)), labelColor: s.color, note: `n = ${s.n}`,
       marks: [[{ mid: s.raw?.slope, color: s.color, shape: 'hollow' as const }, { mid: s.fixed?.slope, color: s.color }],
         [{ mid: s.raw?.intercept, color: s.color, shape: 'hollow' as const }, { mid: s.fixed?.intercept, color: s.color }],
         s.resid ? [{ ...s.resid, color: s.color }] : []],
@@ -148,7 +148,7 @@ export function IronTest({ pairs, marked = [], meta, sites, ch, sigma }: {
   return frame(<>
     <div style={{ overflowX: 'auto' }}>
       <table className="census-table">
-        <thead><tr>{[`${site.name}, n=${rows.length}`, 'MAC_BC (m²/g)', 'MAC_Fe (Mm⁻¹ per µg/m³)', 'constant (Mm⁻¹)', 'R²'].map((h) => <th key={h} style={{ textTransform: 'none' }}>{h}</th>)}</tr></thead>
+        <thead><tr>{[`${site.name}, n = ${rows.length}`, 'MAC_BC (m²/g)', 'MAC_Fe (Mm⁻¹ per µg/m³)', 'constant (Mm⁻¹)', 'R²'].map((h) => <th key={h} style={{ textTransform: 'none' }}>{h}</th>)}</tr></thead>
         <tbody>
           <tr><td>{yName} on EC (Test 1)</td><td className="mono">{fmt(base.slope, 2)}</td><td className="mono">—</td><td className="mono">{fmt(base.intercept, 1)}</td><td className="mono">{fmt(base.r2, 3)}</td></tr>
           <tr><td>on EC and iron (Test 2)</td><td className="mono">{fmt(multi.a, 2)}</td><td className="mono">{fmt(multi.b, 1)}</td><td className="mono">{fmt(multi.c, 1)}</td><td className="mono">{fmt(multi.r2, 3)}</td></tr>

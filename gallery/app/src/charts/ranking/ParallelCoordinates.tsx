@@ -243,7 +243,7 @@ export function ParallelCoordinates({ rows, meta }: { rows: FilterRow[]; meta: M
       (colorBy === 'Season' ? meta.seasons : meta.sites).map((s) => ({
         label: s.name,
         color: s.color,
-        detail: `n=${allLines.filter((l) => groupOf(l.row) === s.name).length}`,
+        detail: `n = ${allLines.filter((l) => groupOf(l.row) === s.name).length}`,
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [colorBy, meta.seasons, meta.sites, allLines]

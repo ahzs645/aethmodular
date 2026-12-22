@@ -15,7 +15,7 @@ const weekendColor = () => INK.negative
 const pText = (p: number) => (p < 0.001 ? 'p < 0.001' : `p = ${fmt(p, 3)}`)
 const effectMark = (w: WeekendEffect | null, color: string): IntervalMark[] => (w ? [{ mid: w.change, lo: w.lo, hi: w.hi, color, shape: 'diamond', r: 5 }] : [])
 const effectTip = (title: string, w: WeekendEffect, channel: string) => [title,
-  `${channel}: Mon–Fri ${fmt(w.weekday.mean, 2)} µg/m³ (n=${w.weekday.n}), Sat–Sun ${fmt(w.weekend.mean, 2)} µg/m³ (n=${w.weekend.n})`,
+  `${channel}: Mon–Fri ${fmt(w.weekday.mean, 2)} µg/m³ (n = ${w.weekday.n}), Sat–Sun ${fmt(w.weekend.mean, 2)} µg/m³ (n = ${w.weekend.n})`,
   `weekend ${signed(w.change, 1)} % [95 % ${signed(w.lo, 1)} to ${signed(w.hi, 1)}], Welch ${pText(w.p)}`,
   'days are autocorrelated, so the interval and p are optimistic']
 
@@ -40,7 +40,7 @@ export function WeeklyPattern({ s, meta, screen, channel }: {
     const rows: IntervalRow[] = DOW.map((name, i) => {
       const st = summarize(g.days.filter((d) => d.dow === i).map(get))
       const c = i >= 5 ? weekendColor() : weekdayColor()
-      return { key: name, label: name, labelColor: c, note: st ? `n=${st.n}` : '',
+      return { key: name, label: name, labelColor: c, note: st ? `n = ${st.n}` : '',
         marks: [st ? [{ mid: st.median, lo: st.q25, hi: st.q75, color: c }, { mid: st.mean, color: c, shape: 'hollow' as const, r: 3 }] : [], []],
         tip: st ? [`${g.label} · ${name}`, `n = ${st.n} days`, `median ${fmt(st.median, 2)} [IQR ${fmt(st.q25, 2)}–${fmt(st.q75, 2)}] µg/m³`, `mean ${fmt(st.mean, 2)} ± ${fmt(st.sd, 2)}`] : undefined }
     })

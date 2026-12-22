@@ -39,7 +39,7 @@ export function PopulationHeat({ points, s }: { points: FPoint[]; s: Settings })
   // blue = OLS better, red = worse, as the notebook's RdBu (and the gallery's r) draw it
   const color = d3.scaleQuantize<string>().domain([-bound, bound]).range([...colours.stops].reverse())
   return (
-    <ChartFrame id="fo-heat" title="Selection sensitivity — held-out improvement over the median in every frozen population"
+    <ChartFrame id="fo-heat" title="Selection sensitivity — held-out improvement over the median in every population"
       subtitle="Leave quarter out · filter-weighted · 100 × (median MAE − OLS MAE) / median MAE; positive = lower OLS error · n is the whole population"
       provenance={<>{NB_STAB} figure 03</>} source={`${SOURCE}/Populations.tsx › PopulationHeat`}
       tip={<>The memberships are the release's saved ones (EC ≥ k × its reported MDL among the 480 ratio filters); no threshold is chosen from these errors. At the release's settings (with Filters → excluded: Include) JPL keeps 84 ratio filters and 28 at 1.5 × MDL, where the improvement shrinks to 9.6 % and 0.5 %; its seven-filter 2 × population cannot supply ten training filters. Addis's 1.5 ×, 2 × and 3 × populations are the same 189 filters.</>}>
@@ -47,7 +47,7 @@ export function PopulationHeat({ points, s }: { points: FPoint[]; s: Settings })
         cellWidth={[64, 120]} cellHeight={44} gap={2} labelSize={11} cellLabels="always"
         cell={(i, j) => {
           const g = grid[i], c = g.cells[j], v = c.sum.improvementPct, ok = Number.isFinite(v)
-          return { fill: ok ? color(v) : null, label: ok ? `${signed(v, 1)}%  n=${c.n}` : `n/a  n=${c.n}`,
+          return { fill: ok ? color(v) : null, label: ok ? `${signed(v, 1)} %  n = ${c.n}` : `n/a  n = ${c.n}`,
             tip: [`${g.site} · ${popLabel(c.population)}`, ok ? `improvement ${signed(v, 1)} %` : 'no evaluated quarter', `OLS MAE ${fmt(c.sum.filters.mae.ols * s.k, 2)} · median MAE ${fmt(c.sum.filters.mae.median * s.k, 2)} ${s.u}`, `${c.sum.filters.n} evaluated of ${c.n} filters · ${c.sum.evaluatedBlocks} quarters`] }
         }}
         legend={{ scale: color, scheme: colours.scheme, label: 'MAE improvement (%)', format: (v) => fmt(v, 0) }} />}
@@ -63,7 +63,7 @@ const STYLE: Record<Model, { color?: string; dash?: string }> = { median: { colo
 export function PopulationModels({ points, s, meta }: { points: FPoint[]; s: Settings; meta: MetaFile }) {
   const grid = usePopulationGrid(points, s)
   return (
-    <ChartFrame id="fo-pop-models" title="The proportionality conclusion by population — three models across the frozen denominators"
+    <ChartFrame id="fo-pop-models" title="The proportionality conclusion by population — three models across the denominators"
       subtitle="Leave quarter out · equal-filter MAE · n is the population size, not the evaluated filters"
       provenance={<>{NB_PROP} figure 04</>} source={`${SOURCE}/Populations.tsx › PopulationModels`}
       tip={<>Every population is a saved membership. Changing the population changes the EC distribution and the baseline error together, so falling MAE at stricter denominators is not evidence that a method deteriorates at higher EC. No threshold was tuned.</>}>

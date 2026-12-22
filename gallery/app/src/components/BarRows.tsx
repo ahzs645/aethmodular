@@ -3,9 +3,11 @@ import * as d3 from 'd3'
 import { XAxis } from '@/components/Axes'
 import { Marker, RefLine } from '@/components/RefLines'
 import { useDimensions } from '@/hooks/useGalleryData'
+import { fitAxisTitle } from '@/lib/axisTitle'
 import { useTooltip, type TipBody } from '@/hooks/useTooltip'
 import { useTheme } from '@/lib/colorTheme'
 import { labelGutter, textWidth } from '@/lib/fitLabel'
+import { chemText } from '@/lib/format'
 import { fmt } from '@/lib/format'
 import { rowTops } from '@/lib/heatMatrix'
 import { FONT, INK, inkOn } from '@/lib/theme'
@@ -103,9 +105,9 @@ export function BarRows(p: BarRowsProps) {
   // the label gutter, measured; at most 40 % of a narrow panel
   const cap = Math.min(p.maxLabelWidth ?? 240, Math.max(90, width * 0.4))
   const labels = useMemo(() => rows.map((r) => {
-    const w = textWidth(r.label, size, r.labelWeight ?? 400)
-    if (w <= cap) return { text: r.label, cut: false, w }
-    let s = r.label
+    const full = chemText(r.label), w = textWidth(full, size, r.labelWeight ?? 400)
+    if (w <= cap) return { text: full, cut: false, w }
+    let s = full
     while (s.length > 1 && textWidth(`${s}…`, size, r.labelWeight ?? 400) > cap) s = s.slice(0, -1)
     return { text: `${s.trimEnd()}…`, cut: true, w: cap }
   }), [rows, size, cap])
@@ -131,7 +133,7 @@ export function BarRows(p: BarRowsProps) {
   const headH = p.groupLabels || p.heading ? 22 : 0
   const { tops, height: rowsH } = rowTops(rows.map((r) => r.group), rowH, p.groupLabels ? headH : p.groupGap ?? 8)
   const groupStarts = rows.flatMap((r, i) => i === 0 || r.group !== rows[i - 1].group ? [i] : [])
-  const axisH = p.axis === false ? 4 : p.axis?.label ? 38 : 22
+  const axisH = p.axis === false ? 4 : p.axis?.label ? (fitAxisTitle(chemText(p.axis.label), pw).wrap ? 54 : 38) : 22
   const h = headH + rowsH + axisH + 4
   const zero = x(0)
   const markerX = p.marker == null ? null : x(p.marker)
@@ -190,7 +192,7 @@ export function BarRows(p: BarRowsProps) {
               const last = (groupStarts[i + 1] ?? rows.length) - 1
               return <Marker key={rows[start].key} orient="v" at={markerX} from={tops[start]} to={tops[last] + rowH} />
             })}
-            {p.axis !== false && <XAxis scale={x} y={rowsH + 2} tickCount={p.axis?.ticks ?? 4} format={p.axis?.format ?? fmtV} label={p.axis?.label} labelDy={30} />}
+            {p.axis !== false && <XAxis scale={x} y={rowsH + 2} tickCount={p.axis?.ticks ?? 4} format={p.axis?.format ?? fmtV} label={p.axis?.label} labelDy={30} wrapDy={33} />}
           </g>
         </g>
       </svg>

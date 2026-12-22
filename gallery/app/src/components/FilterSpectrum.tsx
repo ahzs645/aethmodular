@@ -45,7 +45,7 @@ function CorrectedFilterSpectrum({ id, embedded = false }: { id: string; embedde
   const methods = METHODS_OF[view]
   const spec = useFilterSpectrum(id, methods)
   const status = useAddisStatus(id)
-  if (!spec) return embedded ? <p className="chart-note" style={{ display: 'block' }}>{status && !status.in_run ? 'This filter is not in the frozen runs.' : 'Loading…'}</p>
+  if (!spec) return embedded ? <p className="chart-note" style={{ display: 'block' }}>{status && !status.in_run ? 'This filter is not in the saved runs.' : 'Loading…'}</p>
     : status && !status.in_run ? <section className="drawer-section">
     <h3>Baseline-corrected spectrum</h3>
     <AddisStatusNote status={status} />
@@ -92,7 +92,7 @@ function SpectrumLegend({ shown }: { shown: SpectrumMethod[] }) {
 function SpectrumNote({ spec, methods, shown }: { spec: FilterSpectrumData; methods: SpectrumMethod[]; shown: SpectrumMethod[] }) {
   return <p className="chart-note" style={{ display: 'block' }}>
     {spec.source === 'pilot'
-      ? <>From the frozen external pilot ({spec.sampleId}{spec.provisional ? ', provisional analysis-to-filter map' : ''}): 8-channel means (~10 cm⁻¹), for display only.</>
+      ? <>From the external pilot ({spec.sampleId}{spec.provisional ? ', provisional analysis-to-filter map' : ''}): 8-channel means (~10 cm⁻¹), for display only.</>
       : <>From the Spectral similarity export ({spec.sampleId}): 8-channel means (~10 cm⁻¹), for display only.</>}
     {spec.series.VIBES && shown.includes('VIBES') && <> VIBES uses the full-range fit (4000–500 cm⁻¹) · {traceVersionLabel(spec.series.VIBES)}. {shown.includes('AIRSpec') && <>Spline baseline stops near 1425 cm⁻¹.</>}</>}
     {spec.unavailable.filter(k => methods.includes(k)).map(k => <span key={k}> {NAME[k]} could not be loaded{ k === 'VIBES' && '; the archived truncated fit is not substituted'}.</span>)}

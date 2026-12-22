@@ -105,7 +105,7 @@ Built {built} from aethmodular `{sha}`.
 ## Data
 
 Filter chemistry and FTIR/HIPS work on SPARTAN sites (Addis Ababa, Beijing, Delhi, Pasadena/JPL) and
-the IMPROVE network. Several tabs (Meeting, Calibration, Baselines, Spectral similarity, Blanks) show
+the IMPROVE network. Several tabs (Meeting, Calibration, Spline vs VIBES, Spectral similarity, Blanks) show
 work in progress on FTIR elemental-carbon calibration for Addis Ababa; numbers there are preliminary.
 
 - IMPROVE data: please cite Malm et al. (1994), J. Geophys. Res. 99, 1347-1370, and see the IMPROVE
@@ -153,7 +153,7 @@ The files on `main` from before October 2026 are an earlier static build, kept a
 ## Data
 
 Filter chemistry and FTIR/HIPS work on SPARTAN sites and the IMPROVE network. Several tabs (Meeting,
-Calibration, Baselines, Spectral similarity, Blanks) show work in progress on FTIR elemental-carbon
+Calibration, Spline vs VIBES, Spectral similarity, Blanks) show work in progress on FTIR elemental-carbon
 calibration for Addis Ababa; numbers there are preliminary.
 
 - IMPROVE data: please cite Malm et al. (1994), J. Geophys. Res. 99, 1347-1370, and see the IMPROVE

@@ -1,3 +1,4 @@
+import { SectionTitle } from '@/components/SectionTitle'
 import { useMemo } from 'react'
 import { ChartFrame, ExplainOnly, Note, ReadingNote } from '@/components/ChartFrame'
 import { ExportState, LoadState } from '@/components/ExportState'
@@ -58,7 +59,6 @@ function Borrow({ from, figures, columns }: { from: string; figures: Borrowed[];
   )
 }
 
-const Part = ({ children }: { children: string }) => <h2 className="meeting-section-title">{children}</h2>
 
 /**
  * HIPS on dark filters, part by part: the walk-through of the linearisation in the order it is explained. Where the
@@ -102,16 +102,16 @@ export function HipsPartsPage() {
           { part: '6. The cost', question: 'What are the downsides, and the fix?', shows: 'What the correction does to noise and uncertainty, and how much less air through the filter would avoid it' },
         ]} />
 
-      <Part>1. Where it is seen: on IMPROVE filters, HIPS falls behind thermal EC as the filter darkens</Part>
+      <SectionTitle>1. Where it is seen: on IMPROVE filters, HIPS falls behind thermal EC as the filter darkens</SectionTitle>
       <Bend data={data} ceil={ceil} />
       <Borrow from={CLOSURE} figures={[{ id: 'c1110-improve-ratio', about: 'improve' }, 'c1110-ceilings']} />
       <ImproveReach data={data} ceil={ceil} />
 
-      <Part>2. What linearising does: each filter is read back through the curve</Part>
+      <SectionTitle>2. What linearising does: each filter is read back through the curve</SectionTitle>
       <Worked data={data} ceil={ceil} />
       <CorrectionCurve data={data} ceil={ceil} />
 
-      <Part>3. Addis: the filters sit on the bend, and linearising takes the intercept to zero</Part>
+      <SectionTitle>3. Addis: the filters sit on the bend, and linearising takes the intercept to zero</SectionTitle>
       <Borrow from={NETWORK} figures={['h1111-tau']} />
       <AgainstHips data={data} ceil={ceil} />
       <Limits data={data} />
@@ -120,7 +120,7 @@ export function HipsPartsPage() {
       <Borrow from={SEASONS} figures={[{ id: 'hs-within', about: 'within' }, 'hs-site-seasons']} />
       <SeasonLot data={data} ceil={ceil} />
 
-      <Part>4. Every SPARTAN site: one curve, applied to each filter; a site's numbers are rebuilt from its filters</Part>
+      <SectionTitle>4. Every SPARTAN site: one curve, applied to each filter; a site's numbers are rebuilt from its filters</SectionTitle>
       <PerSiteRecipe data={data} />
       <SiteOnCurve sample={points} data={data} ceil={ceil} />
       <Borrow from={PROCEDURE} figures={[{ id: 'hp-points', about: 'correct' }]} />
@@ -128,10 +128,10 @@ export function HipsPartsPage() {
       <Borrow from={NETWORK} figures={[{ id: 'h1111-sites', about: 'sites' }, { id: 'h1111-replay', about: 'volume' }]} />
       <Borrow from={PROCEDURE} figures={[{ id: 'hp-status', about: 'identify' }, { id: 'hp-after', about: 'check' }, 'hp-checked']} />
 
-      <Part>5. What it changes: every result scored against HIPS ÷ 10 is re-read</Part>
+      <SectionTitle>5. What it changes: every result scored against HIPS ÷ 10 is re-read</SectionTitle>
       <Borrow from={CLOSURE} figures={[{ id: 'c1110-cand-season', about: 'candidates' }, 'c1110-cand-overall', { id: 'c1110-ftir-level', about: 'source' }, { id: 'c1110-mac-bars', about: 'level' }, 'c1110-rereads']} />
 
-      <Part>6. What linearising costs, and what would fix it: less air through the filter</Part>
+      <SectionTitle>6. What linearising costs, and what would fix it: less air through the filter</SectionTitle>
       <Downsides data={data} ceil={ceil} />
       <SiteDecimals />
       <FilterDecimals data={data} ceil={ceil} />

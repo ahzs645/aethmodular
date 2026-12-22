@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { fmt, type RegressionStats } from './stats'
+import { comparableUnits } from './axes'
 import { chemText } from './format'
 import { useSearchParam } from './url'
 import { Combobox } from '@/components/Combobox'
@@ -26,7 +27,22 @@ export function fitsFor(stats: RegressionStats | null, methods: Estimator[]): Fi
       ? [{ method, slope, intercept, ...FIT_STYLE[method], assumption: method === 'york' ? stats.yorkAssumption : undefined }] : []
   })
 }
-export const equation = (fit: Fit, digits = 3) => `${fit.label} y = ${fmt(fit.slope, digits)}x ${fit.intercept < 0 ? '−' : '+'} ${fmt(Math.abs(fit.intercept), digits)}`
+export const equation = (fit: Fit, digits = 3) => `${fit.label} y = ${fmt(fit.slope, digits).replace('-', '−')}x ${fit.intercept < 0 ? '−' : '+'} ${fmt(Math.abs(fit.intercept), digits)}`
+
+/** the default single Deming, on a pair it does not suit (lib/axes comparableUnits), becomes OLS; any other pick is the reader's and stays */
+export const pairMethods = (methods: Estimator[], comparable: boolean): Estimator[] =>
+  !comparable && methods.length === 1 && methods[0] === 'deming' ? ['ols'] : methods
+
+/**
+ * The fits of one crossplot, by its axes' units: everything inside reads them through useRegressions, so a chart's
+ * lines, statistics and options agree. Wrap a chart whose axes the reader picks.
+ */
+export function PairFits({ xUnit, yUnit, children }: { xUnit?: string | null; yUnit?: string | null; children: ReactNode }) {
+  const outer = useRegressions()
+  const comparable = comparableUnits(xUnit, yUnit)
+  const value = useMemo(() => ({ ...outer, methods: pairMethods(outer.methods, comparable) }), [outer, comparable])
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
 
 const GROUPING_LABEL: Record<FitGrouping, string> = { pooled: 'One pooled fit', site: 'Separate fit per site', season: 'Separate fit per season' }
 
@@ -74,9 +90,9 @@ export function RegressionControls({ grouping = true }: { grouping?: boolean } =
       <input type="checkbox" checked={methods.includes(method)} onChange={() => setMethods(ESTIMATORS.filter(e => e === method ? !methods.includes(e) : methods.includes(e)))} />
       <span style={{ color: FIT_STYLE[method].color }}>{FIT_STYLE[method].label}</span>
     </label>)}</div>
-    <p>Compare fits or deselect all to hide them. Deming is the default.</p>
+    <p>Compare fits or deselect all to hide them. Deming is the default; a crossplot of unlike quantities (EC against temperature) draws OLS instead.</p>
     {/* Toggle's markup (ChartFrame imports this module, so Toggle itself would be circular) */}
-    <label className="toggle" title="Show line confidence bands and coefficient intervals where available. These describe the fit, not individual measurement errors or prediction ranges."><input type="checkbox" checked={showCI} onChange={e => setShowCI(e.target.checked)} /> 95% fit uncertainty <span className="info-dot" aria-hidden="true">ⓘ</span></label>
+    <label className="toggle" title="Show line confidence bands and coefficient intervals where available. These describe the fit, not individual measurement errors or prediction ranges."><input type="checkbox" checked={showCI} onChange={e => setShowCI(e.target.checked)} /> 95 % fit uncertainty <span className="info-dot" aria-hidden="true">ⓘ</span></label>
     {methods.includes('york') && <p>York uses point uncertainties when supplied; otherwise it uses constant errors with the Deming error ratio. Constant-error York and Deming coincide.</p>}
     <button className="btn quiet" type="button" onClick={() => { setMethods(['deming']); setShowCI(false); setGrouping('pooled') }}>Reset fits</button>
   </fieldset>
@@ -107,7 +123,7 @@ export function EstimatorViews({ children, available = ESTIMATORS, fixed }: { ch
         {method === 'york' && available.includes(method) && ' · constant-error fit (same error ratio as saved Deming)'}
         {method !== 'deming' && available.includes(method) && ' · saved Deming guardrails unchanged'}
       </p>}
-      {showCI && <p className="chart-note">95% intervals are shown where the export contains them or paired data support resampling. Coefficient-only summaries have no saved confidence intervals; no line band is inferred from marginal coefficient bounds.</p>}
+      {showCI && <p className="chart-note">95 % intervals are shown where the export contains them or paired data support resampling. Coefficient-only summaries have no saved confidence intervals; no line band is inferred from marginal coefficient bounds.</p>}
       {available.includes(method) ? children(method) : <p className="chart-note">{FIT_STYLE[method].label} is not available in this saved analysis. No substitute fit is shown.</p>}
     </div>
     </Ctx.Provider>

@@ -48,11 +48,11 @@ export function ImpliedMac({ pairs, marked = [], meta, sites, ch, sigma, onSite 
       rows: groups.map((g) => ({ g, sums: MAC_DEFS.map((d) => summary(g.ps, d)) })).filter(({ sums }) => sums.some(Boolean)).map(({ g, sums }) => {
         return {
           key: `${s.code}|${g.key}`, label: g.label, strong: g.key === 'all', labelColor: g.key === 'all' ? undefined : g.color,
-          note: `n=${d3.max(sums, (x) => x?.n ?? 0) ?? 0}`,
+          note: `n = ${d3.max(sums, (x) => x?.n ?? 0) ?? 0}`,
           onClick: !one && onSite ? () => onSite(s.code) : undefined,
           marks: sums.map((x) => (x ? [{ mid: x.mid, lo: x.lo, hi: x.hi, color: g.color }, { mid: x.ratioOfMeans, color: g.color, shape: 'diamond' as const, r: 4 }] : [])),
           tip: [`${s.name} · ${g.full}`, ...MAC_DEFS.map((d, k) => sums[k]
-            ? `${d.label}: median ${fmt(sums[k]!.mid, 2)} (IQR ${fmt(sums[k]!.lo, 2)}–${fmt(sums[k]!.hi, 2)}), ratio of means ${fmt(sums[k]!.ratioOfMeans, 2)}, n=${sums[k]!.n}`
+            ? `${d.label}: median ${fmt(sums[k]!.mid, 2)} (IQR ${fmt(sums[k]!.lo, 2)}–${fmt(sums[k]!.hi, 2)}), ratio of means ${fmt(sums[k]!.ratioOfMeans, 2)}, n = ${sums[k]!.n}`
             : `${d.label}: fewer than ${MIN_N} filters`), ...(!one && onSite ? ['click to look at this site alone'] : [])],
         }
       }),

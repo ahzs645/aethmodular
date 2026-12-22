@@ -82,7 +82,7 @@ export function PmfVsAae({ rows, meta, pmf, pair, regions }: { rows: FilterRow[]
   const grouped = set === 'Grouped'
   const strip: IntervalRow[] = labels.map((l) => {
     const v = pairs.filter((x) => x.d?.source === l).map((x) => x.j.aae as number).sort(d3.ascending)
-    return { key: l, label: l, labelColor: color.get(l), note: `n=${v.length}`,
+    return { key: l, label: l, labelColor: color.get(l), note: `n = ${v.length}`,
       marks: [[{ mid: d3.quantile(v, 0.5), lo: d3.quantile(v, 0.25), hi: d3.quantile(v, 0.75), color: color.get(l) ?? '#888' }]],
       tip: [l, `AAE ${pair} median ${f2(d3.quantile(v, 0.5))}`, `IQR ${f2(d3.quantile(v, 0.25))} to ${f2(d3.quantile(v, 0.75))}`, `${v.length} filters`] }
   })

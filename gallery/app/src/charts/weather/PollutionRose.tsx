@@ -110,7 +110,7 @@ export function PollutionRose({ rows, meta, field, source, site, splits = SPLITS
           {loading ? <Empty>Loading the wind…</Empty> : !wind ? <Empty>No wind export: re-run gallery/data/export_weather.py (it writes weather/roses.json and wind.json).</Empty>
             : shown.length === 0 ? <Empty>No filters carry both {f} and wind in this subset.</Empty> : roses.map((g) => (
               <RosePanel key={g.name} size={size} title={label(g.name)} titleColor={g.color === INK.muted ? INK.text : g.color} nSectors={nSectors}
-                rings={r.ticks(3).filter((t) => t > 0).map((t) => ({ r: r(t), label: freq ? `${t}%` : `${t}` }))}
+                rings={r.ticks(3).filter((t) => t > 0).map((t) => ({ r: r(t), label: freq ? `${t} %` : `${t}` }))}
                 foot={`${g.rose.filters} filters · ${g.rose.hours + g.rose.calm} h`}>
                 {g.rose.sectors.map((sec, s) => {
                   const a = (s * 2 * Math.PI) / nSectors
@@ -131,7 +131,7 @@ export function PollutionRose({ rows, meta, field, source, site, splits = SPLITS
                 })}
                 <circle r={14} fill={INK.panel} stroke={INK.grid} />
                 <text dy="0.35em" textAnchor="middle" fontSize={9} fill={INK.muted} fontFamily={FONT.mono}>
-                  {freq ? `${fmt(pctOf(g.rose.calm, g.rose), 0)}%` : g.rose.calmValue === null ? '—' : fmt(g.rose.calmValue, g.rose.calmValue >= 100 ? 0 : 1)}</text>
+                  {freq ? `${fmt(pctOf(g.rose.calm, g.rose), 0)} %` : g.rose.calmValue === null ? '—' : fmt(g.rose.calmValue, g.rose.calmValue >= 100 ? 0 : 1)}</text>
               </RosePanel>
             ))}
         </div>

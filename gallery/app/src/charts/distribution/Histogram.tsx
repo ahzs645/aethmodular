@@ -264,7 +264,7 @@ export function Histogram({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
               {panel.title && chartLabel(panel.title) && (
                 <p className="facet-title">
                   <span className="swatch" style={{ background: panel.color }} /> {chartLabel(panel.title!)}
-                  <span style={{ color: 'var(--ink-muted)', fontWeight: 400, fontFamily: 'var(--mono)', fontSize: 11 }}>n={panel.items[0]?.values.length ?? 0}</span>
+                  <span style={{ color: 'var(--ink-muted)', fontWeight: 400, fontFamily: 'var(--mono)', fontSize: 11 }}>n = {panel.items[0]?.values.length ?? 0}</span>
                 </p>
               )}
               <svg width={width} height={panelH} className="animated">
@@ -287,7 +287,7 @@ export function Histogram({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
         )}
         {layout === 'Mirror' ? (
           <>
-            <Legend items={mirrorPair.map((s) => ({ label: s.name, color: s.color, shape: 'square' as const, detail: `n=${s.values.length}` }))} {...mirror.props} />
+            <Legend items={mirrorPair.map((s) => ({ label: s.name, color: s.color, shape: 'square' as const, detail: `n = ${s.values.length}` }))} {...mirror.props} />
             {mirrorStats && (
               <ChartAside><p className="chart-note" style={{ fontFamily: 'var(--mono)' }}>
                 median {aName} {fmt(mirrorStats.medianA, 2)} vs {bName} {fmt(mirrorStats.medianB, 2)} (Δ {fmt(mirrorStats.medianDiff, 2)}) · Welch t = {fmt(mirrorStats.t, 2)}, p {mirrorStats.p < 0.001 ? '< 0.001' : `= ${fmt(mirrorStats.p, 3)}`} · Cohen's d = {fmt(mirrorStats.d, 2)} · Mann–Whitney AUC = {fmt(mirrorStats.auc, 2)}
@@ -297,7 +297,7 @@ export function Histogram({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
           </>
         ) : (
           <Legend
-            items={allSeries.map((s) => ({ label: s.name, color: s.color, shape: 'square' as const, detail: `n=${s.values.length}` }))}
+            items={allSeries.map((s) => ({ label: s.name, color: s.color, shape: 'square' as const, detail: `n = ${s.values.length}` }))}
             hidden={hidden}
             onToggle={(l) => setHidden((h) => toggleIn(h, l))}
             onHover={setHover}

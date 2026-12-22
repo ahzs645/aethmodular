@@ -28,7 +28,7 @@ const source = sourceOf('HipsPaper')
 const blue = INK.accent, gold = INK.warn, berry = INK.negative
 const violet = themed(RESEARCH_SERIES[4], '#a493d6')
 const num = (n: number) => n.toLocaleString('en-US')
-const pct = (n: number) => fmt(n, 1) + '%'
+const pct = (n: number) => fmt(n, 1) + ' %'
 const signed = (n: number) => (n > 0 ? '+' : '') + fmt(n, 1)
 const mixtureEquation = T`\tau=-\ln[h T(\alpha L/\omega)+(1-h)T(L/\omega)]`
 const mixtureNote = 'T(u) = exp(−u/(1+u/p)) inside each zone, with p = 2.2596 and ω = 1 + h(α − 1). This is a scenario.'
@@ -154,7 +154,7 @@ function Air({ study }: { study: Study }) {
     <div className="hp-air">
       <div className="hp-samples">
         <Filter {...filter} volume={first} /><Filter {...filter} volume={volume} />
-        <div className="hp-delta" aria-live="polite">{gap < .00001 ? 'Both filters give the same reading' : 'The second filter reads ' + (gap < .05 ? '<0.1%' : pct(gap)) + ' lower'}</div>
+        <div className="hp-delta" aria-live="polite">{gap < .00001 ? 'Both filters give the same reading' : 'The second filter reads ' + (gap < .05 ? '<0.1 %' : pct(gap)) + ' lower'}</div>
       </div>
       <div><SweepPlot series={series} xLabel="Volume sampled (m³)" yLabel="Absorption (Mm⁻¹)" yDomain={[0,ideal*1.12]}
         xDomain={[0,end]} square={320} minWidth={190} /><LineKey series={series} /></div>
@@ -171,9 +171,9 @@ function Air({ study }: { study: Study }) {
       <div className="hp-mesh">
         <div>
           <h3>{mesh && open !== screens[screen].open ? 'Custom open area · ' : ''}{screen} geometry</h3>
-          <p>{screen === 'IMPROVE' ? <>An estimated 0.33 mm dot diameter and 63.8% open area give a pitch of about 0.39 mm on a triangular lattice. White and colleagues suggest α = 10.</> :
-            screen === 'CSN' ? <>CSN has 28.3% open area with roughly 0.20 mm spacing. White et al. saw a pattern in a modified sampler (3.53 cm²) and a nearly even layer in the standard sampler (11.86 cm²). Try α = 1 for the even layer.</> :
-            <>The square grid covers about 13.6 cells across the photographed deposit. Estimates of thin-line coverage range from 15% to 23%. We use 81% open as a scenario. The geometry and contrast in Addis remain unverified.</>}</p>
+          <p>{screen === 'IMPROVE' ? <>An estimated 0.33 mm dot diameter and 63.8 % open area give a pitch of about 0.39 mm on a triangular lattice. White and colleagues suggest α = 10.</> :
+            screen === 'CSN' ? <>CSN has 28.3 % open area with roughly 0.20 mm spacing. White et al. saw a pattern in a modified sampler (3.53 cm²) and a nearly even layer in the standard sampler (11.86 cm²). Try α = 1 for the even layer.</> :
+            <>The square grid covers about 13.6 cells across the photographed deposit. Estimates of thin-line coverage range from 15 % to 23 %. We use 81 % open as a scenario. The geometry and contrast in Addis remain unverified.</>}</p>
           <p><a href="https://doi.org/10.1080/10962247.2024.2442634">White et al. (2025)</a> show IMPROVE deposits in Fig. 7 and CSN examples in Fig. 13. Table 2 gives screen properties.</p>
         </div>
         <div>
@@ -368,7 +368,7 @@ function FlameSoot({ study }: { study: Study }) {
       <div className="hp-row"><span>{mesh ? 'Mesh scenario' : 'With IMPROVE p'}</span><b>{selected(response.compare)}</b></div>
       <p><b>{pct(Math.abs(ratio))} {ratio >= 0 ? 'below' : 'above'} the measurement.</b> The dashed curve keeps the soot fit’s initial slope and {mesh ? 'uses the chapter 1 pattern as a scenario. The lab screen is unknown.' : 'changes only p to 2.26.'}</p>
     </div></div>
-    <ReadingNote><strong>The darkest pair reached τ = {fmt(pairs[pairs.length-1].tau,2)}.</strong> That rules out 2.26 as a universal HIPS ceiling. The soot response bends slightly. A proportional response would have a log slope of 1. Here it is {fmt(fit.slope,3)} (95% interval {fmt(fit.lo95,3)}–{fmt(fit.hi95,3)}). The experiment changes the aerosol and sampling conditions together, so it cannot isolate the mesh effect.</ReadingNote>
+    <ReadingNote><strong>The darkest pair reached τ = {fmt(pairs[pairs.length-1].tau,2)}.</strong> That rules out 2.26 as a universal HIPS ceiling. The soot response bends slightly. A proportional response would have a log slope of 1. Here it is {fmt(fit.slope,3)} (95 % interval {fmt(fit.lo95,3)}–{fmt(fit.hi95,3)}). The experiment changes the aerosol and sampling conditions together, so it cannot isolate the mesh effect.</ReadingNote>
     <details className="hp-details hp-soot-source"><summary>How the flame test works and where the data came from</summary>
       <p>In a diffusion flame, fuel and air meet as they burn. Incomplete combustion produces soot particles. The researchers varied the amount collected on each pair to test the response to one aerosol over a wide range of loadings. The HIPS laser read the PTFE after sampling. The quartz analysis measured elemental carbon independently by heating a punch and tracking reflectance.</p>
       <p>We used all 12 complete HIPS and TOR pairs from <a href={'https://doi.org/' + soot.doi}>Matthew Jeronimo’s 2019 dataset</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). The 49 field rows lack paired EC. The curves and bootstrap are our reanalysis of the full-precision workbook. The original <a href="https://doi.org/10.1016/j.atmosenv.2020.117300">Jeronimo et al. study</a> evaluated image-based reflectance.</p>
@@ -408,7 +408,7 @@ function Flag() {
         onPoint={(_,p) => setTau(Number(p.x))} />
       <LineKey series={series} />
     </div><Aside title={'Loss at τ = ' + fmt(tau,2)} number={pct(lossAt('prev',tau)!)}>
-      {keys.map(k => <div key={k} className="hp-row"><span>{orders[k]}{tau === CUT && <small>90% interval {fmt(data.loss[k].lo,1)}–{fmt(data.loss[k].hi,1)}%</small>}</span><b>{pct(lossAt(k,tau)!)}</b></div>)}
+      {keys.map(k => <div key={k} className="hp-row"><span>{orders[k]}{tau === CUT && <small>90 % interval {fmt(data.loss[k].lo,1)}–{fmt(data.loss[k].hi,1)} %</small>}</span><b>{pct(lossAt(k,tau)!)}</b></div>)}
       <p>{chosen === 'csn' ? 'The second curve uses 2,350 collocated Chemical Speciation Network pairs from four cities. The two samplers provide different comparisons.' :
         chosen === 'tau' ? 'Sorting on the optical response itself also sorts on its errors. That can hide a decline.' :
         'Ordering filters by ' + (chosen === 'neigh' ? 'the mean mass on the two adjacent dates' : 'their own thermal EC mass') + ' changes which filters contribute to each median.'}</p>
@@ -443,21 +443,21 @@ function Time() {
           tip:[d.start + '–' + (d.start+8),num(d.n) + ' filters · ' + d.sites + ' sites',pct(d.loss) + ' relative loss']}))}
           domain={[0,30]} format={pct} rowHeight={46} barHeight={23} axis={{label:'Response loss (%)', ticks:4}} />
         <p><b>{signed(r[1].loss-r[0].loss)} percentage points.</b> {group === 'same sites'
-          ? 'The 90% interval runs from +' + fmt(c.lo,1) + ' to +' + fmt(c.hi,1) + ' points. ' + c.n + ' of 500 paired site resamples covered both estimates.'
+          ? 'The 90 % interval runs from +' + fmt(c.lo,1) + ' to +' + fmt(c.hi,1) + ' points. ' + c.n + ' of 500 paired site resamples covered both estimates.'
           : 'Restrict the samples to 153 common sites to hold site membership and deposit area constant.'}</p>
       </div>
       <div><h3>July–October versus November–June</h3>
         <Forest rows={matched.map(d => ({key:d.mass, label:d.mass + ' µg', color: INK.good,
-          values:{effect:{v:d.value,lo:d.lo,hi:d.hi}},tip:[d.mass + ' µg · ' + d.sites + ' sites',pct(d.value) + ' change','90% interval ' + pct(d.lo) + ' to ' + pct(d.hi)]}))}
+          values:{effect:{v:d.value,lo:d.lo,hi:d.hi}},tip:[d.mass + ' µg · ' + d.sites + ' sites',pct(d.value) + ' change','90 % interval ' + pct(d.lo) + ' to ' + pct(d.hi)]}))}
           labelWidth={74} rowHeight={26} panels={[{key:'effect',label:'Matched change (%)',ref:0,domain:[-12,14]}]} />
-        <p>At 15–40 µg, response changed by <b>{pct(matched[2].value)}</b> after matching site, year and EC mass. The 90% interval crosses zero. Only {matched[3].sites} sites overlap in the heaviest band.</p>
+        <p>At 15–40 µg, response changed by <b>{pct(matched[2].value)}</b> after matching site, year and EC mass. The 90 % interval crosses zero. Only {matched[3].sites} sites overlap in the heaviest band.</p>
       </div>
     </div>
     <details className="hp-details">
       <summary>Compare the pooled seasonal fits before matching · Figure 3A</summary>
       <Forest rows={data.pooled.map(d => ({key:d.start + d.group, label:(d.start === 2008 ? '2008–16 ' : '2017–25 ') + d.group,
         color:d.group === 'Jul–Oct' ? berry : blue, values:{p:{v:d.v,lo:d.lo,hi:d.hi}},
-        tip:[d.start + '–' + (d.start+8) + ' · ' + d.group, num(d.n) + ' filters', 'p = ' + fmt(d.v,2), '90% interval ' + fmt(d.lo,2) + ' to ' + fmt(d.hi,2)]}))}
+        tip:[d.start + '–' + (d.start+8) + ' · ' + d.group, num(d.n) + ' filters', 'p = ' + fmt(d.v,2), '90 % interval ' + fmt(d.lo,2) + ' to ' + fmt(d.hi,2)]}))}
         labelWidth={112} rowHeight={32} panels={[{key:'p',label:'Fitted asymptote p',domain:[0,7]}]} />
       <p>The pooled 2017–25 fits give p = 1.42 in July–October and 3.20 in November–June. Smaller p means more curvature for a fixed initial slope. The matched plot above asks a narrower question about the same mass at the same sites.</p>
     </details>
@@ -471,7 +471,7 @@ function Check() {
   const rows = uv ? data.uv : data.monitors.filter(r => r.site === (view === 'Delhi' ? 'INDH' : 'ETAD'))
   return <ChartFrame id="hp-check"
     subtitle="Compare the fitted trends across reference instruments. Read the axis units and the fit method for the selected comparison before comparing slopes." title="06   ·   Do other instruments see the bend?" source={source('Check')}
-    evidence={(uv ? 'Table S3 · Addis Ababa · ordinary least squares on log mass and depth' : 'Table 3 · Deming regression with equal log-error variances') + ' · ' + rows[0].n + ' matched windows · 90% intervals'}
+    evidence={(uv ? 'Table S3 · Addis Ababa · ordinary least squares on log mass and depth' : 'Table 3 · Deming regression with equal log-error variances') + ' · ' + rows[0].n + ' matched windows · 90 % intervals'}
     controls={<Segmented label="Comparison" value={view} onChange={set} options={['Addis Ababa','Delhi','UV–Vis']} />}
     equations={<EquationSteps context={view + ' · same matched samples within this view'} steps={[
       ['Define the reference',uv ? T`X=C_{\rm MA350} V_P` : T`X=C_{\rm MA350}`, 'The MA350 aethalometer estimates equivalent black carbon (eBC) over the filter window.',uv ? 'µg/m³ × m³ gives µg of equivalent monitor mass.' : 'Use the monitor concentration in µg/m³.'],
@@ -480,7 +480,7 @@ function Check() {
     <div className="hp-pair"><div>
       <Forest rows={rows.map(r => ({key:r.model, label:uv && r.model === 'HIPS' ? 'HIPS depth' : label(r.model),
         color:colour(r.model),values:{b:{v:r.v,lo:r.lo,hi:r.hi}},
-        tip:[label(r.model),'Slope ' + fmt(r.v,3),'90% interval ' + fmt(r.lo,3) + ' to ' + fmt(r.hi,3)]}))}
+        tip:[label(r.model),'Slope ' + fmt(r.v,3),'90 % interval ' + fmt(r.lo,3) + ' to ' + fmt(r.hi,3)]}))}
         labelWidth={97} rowHeight={44} panels={[{key:'b',label:'Log–log slope against MA350',ref:1,domain:[0,1.8]}]} />
       <ReadingNote>A slope of one means the two quantities rise in proportion. A constant calibration difference can remain.</ReadingNote>
     </div>
@@ -552,7 +552,7 @@ function Test() {
         rowHeight={44} barHeight={22} domain={[0,22]} axis={{label:'Disagreement with MA350 (%)',ticks:4}} />
       <ReadingNote>Each method gets one scale factor from the training period. Smaller values indicate closer predictions of the monitor.</ReadingNote>
     </div><Aside title={label(ref) + ' minus reported HIPS'} number={signed(row.diff) + ' points'}>
-      <div className="hp-row"><span>95% interval</span><b>{signed(row.lo)} to {signed(row.hi)}</b></div>
+      <div className="hp-row"><span>95 % interval</span><b>{signed(row.lo)} to {signed(row.hi)}</b></div>
       <p>{row.hi >= 0 ? 'The point estimate improves, but the interval includes zero. The test cannot establish a reliable gain.' : 'FTIR EC came closer to this monitor in the later months. Elemental carbon and equivalent black carbon remain distinct measurements.'}</p>
     </Aside></div>
   </ChartFrame>
@@ -586,7 +586,7 @@ function Trial() {
     ]} />}>
     <div className="hp-pair"><div>
       <SweepPlot series={series} xLabel="Trial volume (m³)" yLabel="Above τ = 0.45 (%)" minWidth={195} height={286}
-        yDomain={[0,102]} xDomain={[.5,8]} yMarkers={[{at:10,label:'10%',color:INK.axis}]}
+        yDomain={[0,102]} xDomain={[.5,8]} yMarkers={[{at:10,label:'10 %',color:INK.axis}]}
         xMarkers={[{at:volume,label:fmt(volume,2) + ' m³',color:berry}]} onPoint={(_,d) => setVolume(Number(d.x))}/>
       <p><b>Observed in {site.name}</b> · {site.above} of {site.n} exceeded 0.45 at their actual sampling volumes. Select a point to replay the historical sample at a common volume.</p>
     </div><Aside title={'Projected above 0.45 · ' + site.name} number={result.above + ' of ' + site.n}>

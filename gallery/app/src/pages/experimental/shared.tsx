@@ -109,7 +109,8 @@ export function placeLabels(items: { key: string; x: number; y: number; r: numbe
     const ok = (b: [number, number, number, number]) => b[0] >= 0 && b[2] <= w && b[1] >= 0 && b[3] <= h && !boxes.some((o) => hit(o, b)) && !circleHit(b)
     const free = tries.find((t) => ok(boxOf(t)))
     if (!free && it.optional) return null                  // an optional label with no free spot is left to the tooltip
-    const pick = free ?? tries[0]
+    // no free spot: at least one inside the plot
+    const pick = free ?? tries.find((t) => { const b = boxOf(t); return b[0] >= 0 && b[2] <= w }) ?? tries[0]
     const b = boxOf(pick)
     boxes.push(b)
     const tx = it.x + pick.dx, ty = it.y + pick.dy

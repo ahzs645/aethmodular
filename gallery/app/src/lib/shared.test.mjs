@@ -1,16 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fmt, fixed, f2, f3, signed, pct, percent, trim, adaptive, tickLabels, sci, fitLine, fitSummary } from './format.ts'
+import { chemText, fmt, fixed, f2, f3, signed, pct, percent, trim, adaptive, tickLabels, sci, fitLine, fitSummary } from './format.ts'
 import { ALL_ADDIS, inSeasonGroup, isAllAddis, normalizeSeasonName, seasonOfMonth, seasonPhrase, shortSeason } from './seasons.ts'
 import { BASELINE_COLOR, baselineColor } from './theme.ts'
 import { baselineName, ecAxis } from './labels.ts'
 
 test('ramp tick labels add decimals only when adaptive would print ticks alike', () => {
   const tiny = [-0.001, 0, 0.001, 0.002]
-  assert.deepEqual(tiny.map(tickLabels(tiny)), ['-0.001', '0.000', '0.001', '0.002'])
+  assert.deepEqual(tiny.map(tickLabels(tiny)), ['−0.001', '0.000', '0.001', '0.002'])
   const usual = [0, 0.5, 1, 1.5]
   assert.deepEqual(usual.map(tickLabels(usual)), ['0.00', '0.50', '1.00', '1.50'])
-  assert.deepEqual([-0.0001].map(tickLabels([-0.0001, 0.0001])), ['-0.0001'])
+  assert.deepEqual([-0.0001].map(tickLabels([-0.0001, 0.0001])), ['−0.0001'])
   assert.equal(tickLabels([0, 1e-8, 2e-8])(2e-8), '2.0e-8')
   assert.equal(tickLabels([-0.001, 0])(-0.0004), '0.000')
 })
@@ -34,12 +34,22 @@ test('formatters print a dash for missing values and keep their digit defaults',
   assert.equal(fitLine(null, 1), '—'); assert.equal(fitLine(1, null), '—')
   assert.equal(pct(0.2567, 1), '25.7 %'); assert.equal(pct(null, 1), '—')
   assert.equal(percent(25.64), '26 %'); assert.equal(percent(25.64, 1), '25.6 %'); assert.equal(percent(undefined), '—')
-  assert.equal(fitSummary({ slope: 0.95, intercept: -1.23, r2: 0.9, n: 40 }), 'slope 0.950 · intercept -1.230 · R² 0.900 · n 40')
+  assert.equal(fitSummary({ slope: 0.95, intercept: -1.23, r2: 0.9, n: 40 }), 'slope 0.950 · intercept −1.230 · R² 0.900 · n 40')
   assert.equal(fitSummary({ slope: 0.95, intercept: 0.5 }, { digits: 2, interceptDigits: 1, sep: ', ' }), 'slope 0.95, intercept 0.5')
   assert.equal(fitSummary({ slope: 1, intercept: -0.2, r2: null }, { signedIntercept: true, unit: 'µg/m³', label: 'Deming' }), 'Deming slope 1.000 · intercept −0.200 µg/m³ · R² —')
   assert.equal(fitSummary(null), '—')
   assert.equal(trim(0.5), '0.5'); assert.equal(trim(2), '2'); assert.equal(trim(0.12345, 3), '0.123'); assert.equal(trim(null), '—')
-  assert.equal(adaptive(123.4), '123'); assert.equal(adaptive(-12.34), '-12.3'); assert.equal(adaptive(1.234), '1.23')
+  assert.equal(adaptive(123.4), '123'); assert.equal(adaptive(-12.34), '−12.3'); assert.equal(adaptive(1.234), '1.23')
+})
+
+test('drawn text has one name per measurement and one way to print a number', () => {
+  assert.equal(chemText('EC (FTIR) vs EC (TOR)'), 'FTIR EC vs TOR EC')
+  assert.equal(chemText('EC (FTIR, spline)'), 'FTIR EC (spline)')
+  assert.equal(chemText('PM2.5 mass'), 'PM₂.₅ mass')
+  assert.equal(chemText('slope -0.5, 20% of n=31'), 'slope −0.5, 20\u00a0% of n = 31')
+  assert.equal(chemText('Dry look-alikes'), 'Dry analogs')
+  // a range, an id and a date keep their hyphens
+  for (const t of ['ETAD-0123-1', '2026-11-20', '2-3 filters', 'EC (HIPS)']) assert.equal(chemText(t), t)
 })
 
 test('season helpers agree on names, the all-Addis group and month bins', () => {

@@ -73,7 +73,7 @@ export function HumidityAgreement({ rows, meta, xField, yField, rhField }: { row
 
   const nMax = d3.max(sweep, (s) => Math.max(s.nd, s.nh)) ?? 1
   const slopeText = (v: Partial<Record<Estimator, number>>) => sweepMethods.map((m) => `${several ? `${FIT_STYLE[m].label} ` : ''}${fmt(v[m] ?? null, 3)}`).join(' · ')
-  const tipAt = (s: (typeof sweep)[number]) => [`RH < ${s.t} %: n=${s.nd}, slope ${slopeText(s.d)}`, `RH ≥ ${s.t} %: n=${s.nh}, slope ${slopeText(s.h)}`, 'click to use this threshold']
+  const tipAt = (s: (typeof sweep)[number]) => [`RH < ${s.t} %: n = ${s.nd}, slope ${slopeText(s.d)}`, `RH ≥ ${s.t} %: n = ${s.nh}, slope ${slopeText(s.h)}`, 'click to use this threshold']
   // one dry and one humid line per estimator: the first solid, the others in their estimator's dash (as the crossplot's fit lines)
   const series: SweepSeries[] = sweepMethods.flatMap((m, i) => [
     { id: `dry-${m}`, label: several ? `dry · ${FIT_STYLE[m].label}` : 'dry', color: DRY, width: i ? 1.5 : 2, dash: i ? FIT_STYLE[m].dash : undefined, points: sweep.map((s) => ({ x: s.t, y: s.d[m] ?? null, tip: tipAt(s) })) },

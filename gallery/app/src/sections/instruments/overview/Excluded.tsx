@@ -69,7 +69,7 @@ export function Excluded({ series, meta, exclusions }: { series: Series[]; meta:
       provenance="Multi_Site_Analysis_FollowUp.ipynb §7b (excluded dates by wavelength) · outliers.EXCLUDED_SAMPLES via gallery/data/export_aeth_overview.py · daily files: gallery/data/export_aethalometer.py">
       <div ref={ref} className="chart-wrap">
         {!blocks.length ? <Empty>No excluded samples at the sites in view.</Empty>
-          : <IntervalStrip blocks={blocks} labelWidth={width < 600 ? 130 : 170} rowHeight={24} noteWidth={width < 600 ? 0 : 80} minPanelWidth={200}
+          : <IntervalStrip blocks={blocks} labelWidth={width < 600 ? 130 : 170} rowHeight={24} noteWidth={width < 600 ? 72 : 80} minPanelWidth={width < 600 ? 130 : 200}
             panels={[{ label: "Daily BCc / the channel's median day", reference: 1, heading: 'Five wavelengths', format: (v) => `${fmt(v, 1)}×` }, { label: 'AAE UV–IR (absorption)', heading: 'Spectral shape', reference: 1 }]} />}
         <Key items={[...CHANNELS.map((c) => ({ label: `${c} (${lambda[c]} nm)`, color: channelColor(c) })), { label: "instrument's median AAE", color: INK.muted, kind: 'hollow' as const }]} />
       </div>

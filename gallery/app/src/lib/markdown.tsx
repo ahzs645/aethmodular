@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { chemText } from './format.ts'
 
 /**
  * The little Markdown the meeting specs and exporters write: paragraphs
@@ -27,13 +28,13 @@ function inline(s: string): ReactNode[] {
   const re = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`)/g
   let last = 0, k = 0
   for (let m = re.exec(s); m; m = re.exec(s)) {
-    if (m.index > last) out.push(s.slice(last, m.index))
+    if (m.index > last) out.push(chemText(s.slice(last, m.index)))
     const t = m[0]
-    out.push(t.startsWith('**') ? <strong key={k++}>{t.slice(2, -2)}</strong>
+    out.push(t.startsWith('**') ? <strong key={k++}>{chemText(t.slice(2, -2))}</strong>
       : t.startsWith('`') ? <code key={k++}>{t.slice(1, -1)}</code>
-      : <em key={k++}>{t.slice(1, -1)}</em>)
+      : <em key={k++}>{chemText(t.slice(1, -1))}</em>)
     last = m.index + t.length
   }
-  if (last < s.length) out.push(s.slice(last))
+  if (last < s.length) out.push(chemText(s.slice(last)))
   return out
 }

@@ -91,11 +91,11 @@ export function TauPm({ pairs, blanks, sites, others, colorOfSite }: { pairs: Pa
   // Filters → excluded: Mark: the excluded filters of these sites on the crossplot, as ×; in no fit and no row of the table
   const marked = useMarkedPairs().filter((p) => tauSites.includes(p.r.site) && p.o.tau !== null)
   return (
-    <ChartFrame id="he-tau-pm" title="HIPS tau against PM2.5 mass, and the loading regime by site"
-      subtitle="Each filter's HIPS optical depth against the gallery's date-matched PM2.5 mass, coloured by site, with an OLS line per site; the intercept is the tau floor at zero PM2.5. The table is the notebook's loading-regime readout: sample T1 relative to the site's mean field-blank T1, and how often a site's filters sit far from the blank regime the calibration was fitted in."
-      provenance={`${NARRATIVE_NB} [23] (ChemSpec loading regime; tau vs PM2.5 mass)`}>
-      {all.length < 5 ? <Empty>Too few filters with both HIPS tau and PM2.5 mass in view: pick a site with HIPS Fabs, a sampled volume and PM2.5 mass under Samples.</Empty> : <>
-        <Crossplot sameScale={false} fit={false} maxSide={380} title="tau vs PM2.5 mass, OLS per site" xLabel="PM2.5 mass (µg/m³)" yLabel="HIPS tau"
+    <ChartFrame id="he-tau-pm" title="HIPS tau against PM₂.₅ mass, and the loading regime by site"
+      subtitle="Each filter's HIPS optical depth against the gallery's date-matched PM₂.₅ mass, coloured by site, with an OLS line per site; the intercept is the tau floor at zero PM₂.₅. The table is the notebook's loading-regime readout: sample T1 relative to the site's mean field-blank T1, and how often a site's filters sit far from the blank regime the calibration was fitted in."
+      provenance={`${NARRATIVE_NB} [23] (ChemSpec loading regime; tau vs PM₂.₅ mass)`}>
+      {all.length < 5 ? <Empty>Too few filters with both HIPS tau and PM₂.₅ mass in view: pick a site with HIPS Fabs, a sampled volume and PM₂.₅ mass under Samples.</Empty> : <>
+        <Crossplot sameScale={false} fit={false} maxSide={380} title="tau vs PM₂.₅ mass, OLS per site" xLabel="PM₂.₅ mass (µg/m³)" yLabel="HIPS tau"
           extraLines={rowsBySite.flatMap((x) => line(x.fit, colorOfSite(x.s), `tau-pm ${x.s}`))}
           points={rowsBySite.flatMap((x) => x.pm.map((p) => point(p.r, num(p.r['PM2.5 mass'])!, p.o.tau!, colorOfSite(x.s), 'PM2.5', 'tau', 'Research · HIPS envelope')))}
           marked={marked.flatMap((p) => { const pm = num(p.r['PM2.5 mass']); return pm !== null ? [point(p.r, pm, p.o.tau!, colorOfSite(p.r.site), 'PM2.5', 'tau', 'Research · HIPS envelope')] : [] })} />

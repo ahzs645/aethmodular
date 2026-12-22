@@ -49,15 +49,15 @@ function readout(stats: RegressionStats | null, methods: Estimator[], showCI: bo
   const missingYork = methods.includes('york') && !fits.some(f => f.method === 'york')
   const firstCI = showCI ? fits.map(f => confidence(stats, f.method)).find(Boolean) : null
   const lines: { text: string; color: string; method?: Estimator }[] = [...(title ? [{ text: title, color: color ?? INK.text }] : []), { text: `n = ${stats.n} · R² = ${fmt(stats.r2, 3)}`, color: INK.text },
-    ...(firstCI ? [{ text: firstCI.description.includes('month-block') ? '95% CI · months within site' : '95% CI · independent pairs assumed', color: INK.muted }] : []), ...fits.flatMap(f => {
+    ...(firstCI ? [{ text: firstCI.description.includes('month-block') ? '95 % CI · months within site' : '95 % CI · independent pairs assumed', color: INK.muted }] : []), ...fits.flatMap(f => {
     const ci = showCI ? confidence(stats, f.method) : null
     return [{ text: equation(f), color: color ?? f.color, method: f.method }, ...(showCI ? ci ? [
-      { text: `95% slope [${fmt(ci.slope[0], 3)}, ${fmt(ci.slope[1], 3)}]`, color: color ?? f.color, method: f.method },
-      { text: `95% intercept [${fmt(ci.intercept[0], 3)}, ${fmt(ci.intercept[1], 3)}]`, color: color ?? f.color, method: f.method },
-    ] : [{ text: '95% CI unavailable (data / resamples)', color: INK.muted }] : [])]
+      { text: `95 % slope [${fmt(ci.slope[0], 3)}, ${fmt(ci.slope[1], 3)}]`, color: color ?? f.color, method: f.method },
+      { text: `95 % intercept [${fmt(ci.intercept[0], 3)}, ${fmt(ci.intercept[1], 3)}]`, color: color ?? f.color, method: f.method },
+    ] : [{ text: '95 % CI unavailable (data / resamples)', color: INK.muted }] : [])]
   }),
     ...(missingYork ? [{ text: 'York unavailable: check uncertainties', color: INK.muted }] : [])]
-  const note = [fits.find(f => f.method === 'york')?.assumption, ...(showCI ? fits.map(f => confidence(stats, f.method)?.description ?? 'CI unavailable: requires at least 8 pairs, 6 months per site for block resampling, and 90% valid resamples') : [])].filter(Boolean).join('; ')
+  const note = [fits.find(f => f.method === 'york')?.assumption, ...(showCI ? fits.map(f => confidence(stats, f.method)?.description ?? 'CI unavailable: requires at least 8 pairs, 6 months per site for block resampling, and 90 % valid resamples') : [])].filter(Boolean).join('; ')
   return { lines, note }
 }
 
@@ -213,9 +213,9 @@ function FitStack({ stats, methods, showCI, title, color, onPoint }: {
         <p className="fit-stack-method">{f.label}{f.assumption && <span title={f.assumption}> ⓘ</span>}</p>
         <dl>
           <dt>Slope</dt><dd>{fmt(f.slope, 3)}</dd>
-          {ci && <><dt className="ci">95%</dt><dd className="ci">{range(ci.slope)}</dd></>}
+          {ci && <><dt className="ci">95 %</dt><dd className="ci">{range(ci.slope)}</dd></>}
           <dt>Intercept</dt><dd>{fmt(f.intercept, 3)}</dd>
-          {ci && <><dt className="ci">95%</dt><dd className="ci">{range(ci.intercept)}</dd></>}
+          {ci && <><dt className="ci">95 %</dt><dd className="ci">{range(ci.intercept)}</dd></>}
         </dl>
       </div>
     })}

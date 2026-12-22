@@ -56,6 +56,7 @@ export const FrameExtrasContext = createContext<FrameExtras | null>(null)
  */
 export function ChartFrame({
   title,
+  finding,
   readout,
   subtitle,
   provenance,
@@ -76,6 +77,8 @@ export function ChartFrame({
 }: {
   /** "Short name — longer clause": only the short name shows unless explaining */
   title: string
+  /** what the chart shows, in a sentence: always drawn under the title, which names only the topic */
+  finding?: string
   /** A short, non-interactive value beside the title. Tiles keep it with their options. */
   readout?: string
   subtitle?: string
@@ -173,6 +176,7 @@ export function ChartFrame({
   const draw = useEmbedDraw(focusKey, inView)
   if (!draw) controls = null
   const [exportAsk, setExportAsk] = useState(0)
+  const [optionsOpen, setOptionsOpen] = useState(false)
   // a tile's corner (TileCorner): its notes (ChartAside, Note) fold behind a ⚠; its fit statistics (RegressionOverlay)
   // go behind the ⓘ with its tip, in a column beside the plot, or above the plot (the tile's ⋯ menu: extras.fitStats).
   // While an export copies the tile, both go back in the chart, as on a page
@@ -225,6 +229,7 @@ export function ChartFrame({
             {info && rest && <span className="title-rest"> — {rest}</span>}
             {tip && <InfoTip>{tip}</InfoTip>}
           </h2>}
+        {finding && <p className="frame-finding">{estimatorText(finding, method)}</p>}
         {summary}
         {draw && (!pageOnly || hasInfo || tip) && <div className="guide-row" data-export="skip">
           {guide}
@@ -268,7 +273,10 @@ export function ChartFrame({
       {/* the same elements whichever side the options are on: a different tree would remount the chart's
           own wrapper under a chart that is not remounted, and its size observer would keep the old width */}
       <div className={`frame-body controls-${controls ? side : 'top'}`}>
-        {controls && <div className="frame-controls">{headInColumn && head}{inView && side !== 'top' && <SingleViewStats />}{controls}</div>}
+        {/* a phone folds three or more settings behind this button (styles.css); wider screens never show it */}
+        {controls && <button type="button" className="btn frame-options-btn" data-export="skip" aria-expanded={optionsOpen} onClick={() => setOptionsOpen((v) => !v)}>
+          Chart options {optionsOpen ? '▴' : '▾'}</button>}
+        {controls && <div className="frame-controls" data-folded={optionsOpen ? undefined : ''}>{headInColumn && head}{inView && side !== 'top' && <SingleViewStats />}{controls}</div>}
         <div className="frame-chart"><AsideSlotCtx.Provider value={asideSlot}><StatsInPlotCtx.Provider value={stats === 'plot'}><EmbedDrawnContext.Provider value={draw}>{draw && plot}</EmbedDrawnContext.Provider></StatsInPlotCtx.Provider></AsideSlotCtx.Provider></div>
       </div>
     </section>
@@ -371,7 +379,7 @@ function FrameMoreMenu({ link, onCopyRef, explain, onExport, chart, title }: {
   return (
     <div className="frame-menu-root frame-more" ref={root}>
       <button ref={trigger} type="button" className="btn quiet frame-more-btn" aria-haspopup="menu" aria-controls={menuId} aria-expanded={open}
-        aria-label="More for this chart" title="Explanation, link, reference and export" onClick={() => setOpen((v) => !v)}>⋯</button>
+        aria-label="More for this chart" title={`${explain ? 'Explanation, link' : 'Link'}${onExport ? ', reference and export' : ' and reference'}`} onClick={() => setOpen((v) => !v)}>⋯</button>
       {open && createPortal(<div ref={menu} id={menuId} className="frame-menu floating" role="menu" aria-label="More for this chart"
         style={place ?? { position: 'fixed', visibility: 'hidden' }}
         onKeyDown={e => {

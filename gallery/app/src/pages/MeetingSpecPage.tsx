@@ -4,6 +4,8 @@ import { ExportState } from '@/components/ExportState'
 import { BundleContext, Figure, type MeetingBundle } from '@/components/Figure'
 import { MeetingFigureLink } from '@/components/MeetingFigureLink'
 import { PageToc } from '@/components/PageToc'
+import { SectionTitle } from '@/components/SectionTitle'
+import { splitHeading } from '@/lib/heading'
 import { useExport } from '@/lib/data'
 import { useFilterKeep } from '@/lib/gallerySamples'
 import { usePresentation } from '@/lib/presentation'
@@ -46,7 +48,7 @@ export function MeetingSpecPage({ spec }: { spec: MeetingSpec }) {
           const body = s.text ? <Markdown text={text(s.text)} /> : null
           // a text-only section is a panel of its own; otherwise its text is the first figure's explanation
           const section = <div key={s.id} id={`sec-${spec.id}-${s.id}`}>
-            {figures.length ? <h2 className="meeting-section-title">{s.title}</h2> : <TextPanel title={s.title}>{body}</TextPanel>}
+            {figures.length ? <SectionTitle>{s.title}</SectionTitle> : <TextPanel title={s.title}>{body}</TextPanel>}
             <div className={s.columns === 2 ? 'figure-pair' : undefined}>
               {figures.map((f, i) => <Figure key={f.id ?? i} {...f} about={i === 0 ? body : undefined}
                 aside={f.id && Array.from(sameTableFigures.get(f.id) ?? [], id =>
@@ -62,10 +64,11 @@ export function MeetingSpecPage({ spec }: { spec: MeetingSpec }) {
 
 /** The page intro and sections without figures: explanation, shown only with Explain on (no "?" of their own). */
 function TextPanel({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  const { topic, finding } = splitHeading(title)
   return (
     <ExplainOnly>
       <section className="panel">
-        <header className="frame-head"><div><h2>{title}</h2>{note && <p className="subtitle">{note}</p>}</div></header>
+        <header className="frame-head"><div><h2>{topic}</h2>{finding && <p className="frame-finding">{finding}</p>}{note && <p className="subtitle">{note}</p>}</div></header>
         {children}
       </section>
     </ExplainOnly>

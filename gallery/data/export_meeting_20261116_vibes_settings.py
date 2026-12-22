@@ -236,7 +236,7 @@ terms = pd.DataFrame([
     ("Solver", "The routine that fits the noise level. The October run used one that sometimes stopped early; the converged solver runs until the fit cannot improve.", "Converged"),
     ("Rank", "How many patterns of the blank background the baseline may use, largest first.", "70"),
     ("tau", "The quantile the baseline aims for under the spectrum. A lower tau puts the baseline lower.", "0.1"),
-    ("k", "The number of PLS components in the EC calibration, which reads EC from the corrected spectrum.", "4 (frozen model)"),
+    ("k", "The number of PLS components in the EC calibration, which reads EC from the corrected spectrum.", "4 (fixed model)"),
     ("Frozen model", "The IMPROVE EC calibration at k 4, trained on spectra corrected at rank 70 and tau 0.1. EC from it is only valid at those settings.", "k 4"),
 ], columns=["term", "meaning", "value"])
 
@@ -249,8 +249,8 @@ glance = pd.DataFrame([
      f"Every scan refitted at ranks 10, 20, 40 and 70 ({certified:,} of {len(scans):,} certified at every setting)",
      f"Rank 40 gives the same EC as rank 70 (median {f2(r40.median_abs_pct)} %). Rank 20 moves it {f1(r20.median_abs_pct)} %, rank 10 {f1(r10.median_abs_pct)} %",
      "Rank 70"),
-    ("3. tau, frozen model", "What happens if tau changes and the calibration does not?",
-     "Every scan refitted at tau 0.05, 0.1 and 0.2, EC read with the frozen model",
+    ("3. tau, fixed model", "What happens if tau changes and the calibration does not?",
+     "Every scan refitted at tau 0.05, 0.1 and 0.2, EC read with the fixed model",
      f"EC moves by a median {f1(t05.median_abs_pct)} % at tau 0.05 and {f1(t20.median_abs_pct)} % at tau 0.2",
      "Do not mix: tau must match the calibration"),
     ("4. tau, calibration rebuilt", "Is another tau more accurate?",
@@ -258,7 +258,7 @@ glance = pd.DataFrame([
      f"No tau is better at every k: {held_reading(0.05)}; {held_reading(0.2)}",
      "tau 0.1"),
     ("5. The k rule", "Does the rule that picks k give a stable answer?",
-     "The frozen selection rule run at each tau, with and without one bad spectrum",
+     "The original selection rule run at each tau, with and without one bad spectrum",
      f"It picks k {picked_all} at tau 0.1, 0.05, 0.2, and {picked_qc} without the bad spectrum",
      "Compare settings at a fixed k"),
     ("6. One bad spectrum", "Does a QC-failed training spectrum matter?",

@@ -60,8 +60,8 @@ function Findings({ d }: { d: CurveData }) {
       <ChartFrame id="sc-findings" title="SPARTAN’s own HIPS curve — short answers" exportable={false}>
         <FindingsList note={<>{runLine(d)}. The question from the 24 Nov meeting: is the HIPS compression a loading effect (how much is on the filter) or the air (composition on dirty days)?</>}>
           <li><strong>At Addis the two can’t be told apart.</strong> Sampled volume is {d.addis.volume.p5} to {d.addis.volume.p95} m³ (CV {(100 * d.addis.volume.cv).toFixed(1)} %), so {(100 * (1 - d.addis.volume.share_of_tau_variance)).toFixed(1)} % of how dark a filter is comes from the air.</li>
-          <li><strong>Delhi changed its run length at the same flow</strong> ({d.delhi.flow_l_min} L/min everywhere): 24 h, then 12 h, then 6 h of sampling inside the same 9am to 9am days. In the same month, HIPS reads lower per unit of reference when more air goes through: b<sub>V</sub> {pm ? `${f2(pm.b_V)} ± ${f2(pm.se_V)}` : '?'} against PM2.5 mass, {ec ? `${f2(ec.b_V)} ± ${f2(ec.se_V)}` : '?'} against FTIR EC; the IMPROVE curve predicts {pm ? f2(pm.expected) : '?'}. A loading effect, at least as strong as IMPROVE’s.</li>
-          <li><strong>One reference moves when it shouldn’t.</strong> FTIR EC ÷ PM2.5 rises with volume (placebo b<sub>V</sub> {placebo ? `+${f2(placebo.b_V)} ± ${f2(placebo.se_V)}` : '?'}): either FTIR reads relatively high on heavier filters or PM2.5 mass is inflated on light ones. That is why the two estimates differ.</li>
+          <li><strong>Delhi changed its run length at the same flow</strong> ({d.delhi.flow_l_min} L/min everywhere): 24 h, then 12 h, then 6 h of sampling inside the same 9am to 9am days. In the same month, HIPS reads lower per unit of reference when more air goes through: b<sub>V</sub> {pm ? `${f2(pm.b_V)} ± ${f2(pm.se_V)}` : '?'} against PM₂.₅ mass, {ec ? `${f2(ec.b_V)} ± ${f2(ec.se_V)}` : '?'} against FTIR EC; the IMPROVE curve predicts {pm ? f2(pm.expected) : '?'}. A loading effect, at least as strong as IMPROVE’s.</li>
+          <li><strong>One reference moves when it shouldn’t.</strong> FTIR EC ÷ PM₂.₅ rises with volume (placebo b<sub>V</sub> {placebo ? `+${f2(placebo.b_V)} ± ${f2(placebo.se_V)}` : '?'}): either FTIR reads relatively high on heavier filters or PM₂.₅ mass is inflated on light ones. That is why the two estimates differ.</li>
           <li><strong>Against the self-calibrated aethalometer, Addis bends hard</strong> (log-log slope {tape ? f2(tape.loglog) : '?'}; 1 is linear), a ceiling near {tape ? f2(tape.tau_inf) : '?'}. That is a lower bound: errors in x steepen the apparent bend.</li>
           <li><strong>The Addis MAC is the ceiling.</strong> MAC for slope 1 is {fmt(macAt(d, 2.26), 1)} at τ∞ 2.26 and {fmt(macAt(d, 3.26), 1)} at 3.26: the 10 to 20 range is entirely which ceiling.</li>
           <li><strong>The paired experiment would settle it cheaply.</strong> Twenty light/dark pairs at a 4× run-length ratio give the Addis MAC to about {p20.map((r) => `±${fmt((r.mac_hi - r.mac_lo) / 2, 1)}`).join(', ')} for true ceilings {p20.map((r) => r.tau_inf_true).join(', ')}. Delhi shows SPARTAN already spreads short runs through the day.</li>
@@ -82,7 +82,7 @@ function Tests() {
   ]
   return (
     <ChartFrame id="sc-tests" source={source('Tests')} exportable={false}
-      title="Every test of the bend, and what each can and can’t separate"
+      title="Every test of the bend" finding="What each can and can’t separate"
       subtitle="Same air, two loadings, SPARTAN’s own sampler and filter holder: only the paired experiment has all three. Delhi’s run lengths come closest in the existing data.">
       <div className="closeout-table-scroll" role="region" aria-label="Tests of the HIPS bend" tabIndex={0}>
         <table className="census-table" data-export="text">
@@ -105,7 +105,7 @@ function DelhiRecord({ d }: { d: CurveData }) {
   }))
   return (
     <ChartFrame id="sc-delhi-record" source={source('DelhiRecord')} provenance={runLine(d)}
-      title="Delhi sampled fewer hours inside the same days, at the same flow"
+      title="Delhi’s sampling hours" finding="Delhi sampled fewer hours inside the same days, at the same flow"
       subtitle={`Each filter spans a 9am to 9am day; the sampler ran 24 h of it (2022 to 2023), then 12 h (2024 to Oct 2025), then 6 h (from Nov 2025), all at ${d.delhi.flow_l_min} L/min. Same days, a half or a quarter of the loading: the “vary run time, not flow” design, between filters.`}>
       <SweepPlot series={series} xScale="time" xLabel="filter start" yLabel="HIPS optical depth τ" height={240} />
     </ChartFrame>
@@ -125,8 +125,8 @@ function DelhiTest({ d }: { d: CurveData }) {
   const expected = rows.find((r) => r.kind === 'test')?.expected ?? -0.24
   return (
     <ChartFrame id="sc-delhi-test" source={source('DelhiTest')} provenance={runLine(d)}
-      title="Delhi: HIPS reads lower per unit of reference when more air goes through the filter"
-      subtitle={`log(ratio) = b_V·log(volume) + b_C·log(reference) + ${label}; 90 % intervals, standard errors clustered by month. A loading effect makes b_V negative (the IMPROVE curve expects ${f2(expected)} at Delhi’s median τ); a pure air effect leaves it at 0. Hollow rows are placebos, which should sit at 0: FTIR EC ÷ PM2.5 does not, so one of those two references also moves with loading.`}
+      title="Delhi HIPS by sampled volume" finding="HIPS reads lower per unit of reference when more air goes through the filter"
+      subtitle={`log(ratio) = b_V·log(volume) + b_C·log(reference) + ${label}; 90 % intervals, standard errors clustered by month. A loading effect makes b_V negative (the IMPROVE curve expects ${f2(expected)} at Delhi’s median τ); a pure air effect leaves it at 0. Hollow rows are placebos, which should sit at 0: FTIR EC ÷ PM₂.₅ does not, so one of those two references also moves with loading.`}
       controls={<Segmented label="Comparison" value={spec} options={specs} optionLabel={(s) => d.delhi.regressions.find((r) => r.spec === s)?.spec_label ?? s} onChange={setSpec} />}>
       <Forest rows={forest} labelWidth={220} panels={[
         { key: 'b', label: 'b_V: per log volume', ref: 0, fmt: f2 },
@@ -150,7 +150,7 @@ function AddisAeth({ d }: { d: CurveData }) {
   ]
   return (
     <ChartFrame id="sc-addis-aeth" source={source('AddisAeth')} provenance={runLine(d)}
-      title="Addis HIPS against the self-calibrated aethalometer: the bend is in HIPS"
+      title="Addis HIPS against the self-calibrated aethalometer" finding="The bend is in HIPS"
       subtitle={`Addis Ababa only. x is the Addis MA350’s IR BCc: BC corrected for loading with the tape-step k (${d.settings.k_tape}), set from the tape advance without FTIR, in place of the instrument’s own DualSpot k (both give τ∞ about 1.9; with no loading correction, BC1, ${f2(d.addis.fits.find((f) => f.key === 'bc1')?.tau_inf ?? NaN)}). Averaged over each filter’s window, times its volume, against HIPS optical depth. The scale a is free, so only the aethalometer’s linearity matters. ${d.addis.fits.map((f) => `${f.label}: τ∞ ${f2(f.tau_inf)} [${f2(f.lo)}, ${f2(f.hi)}], log-log ${f2(f.loglog)}`).join('; ')}. Errors in x steepen the apparent bend, as grouping IMPROVE by its own TOR did, so these are lower bounds; and with Addis’s constant volume a dark filter is a dirty day.`}>
       <SweepPlot series={series} xLabel="Addis aethalometer IR BCc (tape-step k) × sampled volume (µg, arbitrary scale)" yLabel="Addis HIPS optical depth τ" square={460} />
       <Legend items={series.map((s) => ({ label: s.label, color: s.color, shape: s.id === 'pts' ? undefined : s.dash ? 'dashed' as const : 'line' as const }))} />

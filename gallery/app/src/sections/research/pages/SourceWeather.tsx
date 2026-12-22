@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useColourScheme } from '@/lib/colourSchemes'
+import { useColourScheme, useCorrelationColours } from '@/lib/colourSchemes'
 import * as d3 from 'd3'
 import { ChartFrame, Empty, Note, Segmented, Select } from '@/components/ChartFrame'
 import { ColorLegend } from '@/components/ColorLegend'
@@ -45,7 +45,7 @@ function joinPmf(rows: FilterRow[], pmf: PmfFile | null): Joined[] {
 
 /** a factor × weather Spearman matrix (components/HeatMatrix) */
 function Matrix({ rows, cols, cell }: { rows: string[]; cols: string[]; cell: (r: string, c: string) => { rho: number | null; n: number } }) {
-  const colours = useColourScheme('sw-matrix', 'diverging')
+  const colours = useCorrelationColours('sw-matrix')
   const color = d3.scaleQuantize<string>().domain([-1, 1]).range(colours.stops)
   const values = rows.map((r) => cols.map((c) => cell(r, c)))
   return <HeatMatrix rows={rows} columns={cols} color={color} cellWidth={[34, 70]} gap={2} colLabels="rotate" colLabelAngle={-50} rowLabelSize={11.5} cellLabels="always"
@@ -88,7 +88,7 @@ export function SourceWeather({ rows: viewRows, meta: viewMeta }: SectionPagePro
   const classes = [{ k: 'Dry', lo: -Infinity, hi: 0.1 }, { k: 'Light (0.1–2)', lo: 0.1, hi: 2 }, { k: 'Moderate (2–10)', lo: 2, hi: 10 }, { k: 'Heavy (≥ 10)', lo: 10, hi: Infinity }]
   const rainRows: IntervalRow[] = classes.map((c) => {
     const g = joined.filter((j) => { const v = num(j.r, rainField); return v !== null && v >= c.lo && v < c.hi })
-    return { key: c.k, label: c.k, note: `n=${g.length}`, marks: factors.map((f) => { const v = g.map((j) => value(j, f)).filter(Number.isFinite)
+    return { key: c.k, label: c.k, note: `n = ${g.length}`, marks: factors.map((f) => { const v = g.map((j) => value(j, f)).filter(Number.isFinite)
       return v.length ? [{ mid: quantile(v, 0.5), lo: quantile(v, 0.25), hi: quantile(v, 0.75), color: factorColor(f) }] : [] }) }
   })
   // ΔT against the chosen factor, coloured by the coldest hour: the notebooks' sample-day station values where the export has them

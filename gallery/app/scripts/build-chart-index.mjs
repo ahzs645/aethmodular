@@ -166,7 +166,9 @@ function chartsIn(r) {
           const kind = attr('kind')
           if (kind && ts.isStringLiteral(kind)) tags.push(kind.text)
           const types = visualTypes([component ?? '', ...tags])
-          out.push({ title, types, ...(id ? { id } : {}), ...(component ? { component } : {}) })
+          const findingValue = attr('finding')
+          const finding = findingValue && titleOf(findingValue.getText(source), before)
+          out.push({ title, ...(finding ? { finding } : {}), types, ...(id ? { id } : {}), ...(component ? { component } : {}) })
         }
       }
       ts.forEachChild(node, visit)
@@ -175,8 +177,8 @@ function chartsIn(r) {
   }
   // declared meeting pages: figures' `title: '…'` (src/meetings/*.meeting.ts)
   if (r.endsWith('.meeting.ts')) {
-    for (const m of src.matchAll(/\bkind:\s*'(\w+)'[^\n]*?\bid:\s*'([^']+)'[\s\S]{0,600}?\btitle:\s*('(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)/g)) {
-      out.push({ title: literal(m[3]), id: m[2], component: m[1], types: visualTypes([m[1]]) })
+    for (const m of src.matchAll(/\bkind:\s*'(\w+)'[^\n]*?\bid:\s*'([^']+)'[\s\S]{0,600}?\btitle:\s*('(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)(?:,\s*finding:\s*('(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`))?/g)) {
+      out.push({ title: literal(m[3]), ...(m[4] ? { finding: literal(m[4]) } : {}), id: m[2], component: m[1], types: visualTypes([m[1]]) })
     }
   }
   return out

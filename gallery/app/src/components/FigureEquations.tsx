@@ -40,7 +40,7 @@ function loadingSteps(volume: boolean): Step[] {
       'Scale linear depth by the new volume divided by the sampled volume, then apply the response curve again. Hold the air and filter geometry fixed.',
       'm³ ÷ m³ cancels. Both optical depths stay unitless.'],
     ['Count filters below the loss limit', T`u'=\frac{\tau'}{\tau_\infty},\qquad p=\frac{\#\{i:u'_i\le 0.20\}}{n}`,
-      'The chart counts qualifying filters in each season or across the full sample. The 20% tolerance is a proposed quality rule.',
+      'The chart counts qualifying filters in each season or across the full sample. The 20 % tolerance is a proposed quality rule.',
       'Depth ÷ depth and count ÷ count are fractions. Multiply each by 100 to report a percentage.'],
   ] : [first,
     ['Divide by particle mass on each filter', T`s_{\rm EC}=\frac{\rm EC}{\rm PM_{2.5}},\quad b_{\rm adj}=\frac{k F_{\rm abs}}{\rm PM_{2.5}}`,
@@ -76,7 +76,7 @@ function checkSteps(kind: FigureEquation, mode: string): Step[] {
       'Subtract the loading model prediction from the published network HIPS versus FTIR EC exponent. A negative gap indicates more curvature than predicted. The adjusted comparison removes the linear association with median depth rank from both sets of ranks before correlating them.',
       'The difference of two exponents is unitless. Site rank correlations are unitless as well.'],
     ['Omit each site', T`g_j=|d_j-\bar d_{-j}|-|d_j-(a_{-j}+c_{-j}s_j)|`,
-      'Fit an unweighted least-squares line using only the other sites. A positive gain favors the chemical share over a prediction from their mean. Recalculate the rank correlation after each omission too.',
+      'Fit an unweighted least-squares line using only the other sites. A positive gain favours the chemical share over a prediction from their mean. Recalculate the rank correlation after each omission too.',
       'The slope is in exponent units per percentage point. Both errors and their difference are in exponent units.'],
   ]
   if (kind === 'volume-limit') return [...loadingSteps(true),
@@ -127,5 +127,5 @@ export default function FigureEquations({ kind, settings }: { kind: FigureEquati
 function Replay({ tau, ceiling, volume }: { tau: number; ceiling: number; volume: number }) {
   const projected = hipsResponse(linearise(tau, ceiling) * volume / 7.2, ceiling)
   const loss = projected / ceiling
-  return <strong>Example at 7.2 m³ → {volume} m³ · τ′ {projected.toFixed(3)} · loss {(100 * loss).toFixed(1)}% · {loss <= USE_UP_TO ? 'meets' : 'exceeds'} the limit</strong>
+  return <strong>Example at 7.2 m³ → {volume} m³ · τ′ {projected.toFixed(3)} · loss {(100 * loss).toFixed(1)} % · {loss <= USE_UP_TO ? 'meets' : 'exceeds'} the limit</strong>
 }

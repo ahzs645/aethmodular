@@ -37,7 +37,7 @@ test('seasonal carbon keeps comparison controls local and restores them on reloa
   await page.setViewportSize({ width: 390, height: 840 })
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   const name = shares.getByText('Reported HIPS · Kiremt', { exact: true })
-  const value = shares.getByText('-23 %', { exact: true })
+  const value = shares.getByText('−23 %', { exact: true })
   await expect.poll(async () => {
     const a = await name.boundingBox()
     const b = await value.boundingBox()

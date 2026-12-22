@@ -791,7 +791,7 @@ function RepeatStrip({ data }: { data: MeetingData }) {
   const ref0 = isSlope ? 1 : 0
   const colors: Record<string, string> = { addis: INK.fit, ftir_vs_fabs: '#c026d3', tor_vs_fabs: '#0f766e', ftir_vs_tor: INK.accent }
   return (
-    <ChartFrame source="gallery/app/src/pages/MeetingFollowupPage.tsx › RepeatStrip" title={`One separate calibration per season, built from that season's IMPROVE spectral analogs: are the analogs mispredicted the way Addis is? Deming ${metric}, median and 10–90 % over 100 splits`}
+    <ChartFrame source="gallery/app/src/pages/MeetingFollowupPage.tsx › RepeatStrip" id="one-separate-calibration-per-season-built-from-t" title="One calibration per season" finding={`One separate calibration per season, built from that season's IMPROVE spectral analogs: are the analogs mispredicted the way Addis is? Deming ${metric}, median and 10–90 % over 100 splits`}
       subtitle={`Each block is its own calibration set: the 500 IMPROVE filters whose spectra correlate best with that season's median Addis spectrum ("All Addis" uses the all-season median). Each split holds about 20 % of those analogs out by whole site (cross-validation), picks the number of PLS factors on the rest, and predicts both the held-out IMPROVE filters and the season's Addis filters (the test set) with the same calibration.${isSlope ? '' : ' Intercepts are in µg/m³ of EC.'}`}>
       <div>
         <AxisChoices noun="readouts" x={[metric, (v) => setMetric(v as (typeof REPEAT_METRICS)[number])]} options={REPEAT_METRICS.map((m) => ({ key: m, label: `Deming ${m}`, group: 'Readout', roles: ['x'] }))}>

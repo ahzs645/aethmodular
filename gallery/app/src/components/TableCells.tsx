@@ -19,7 +19,7 @@ export function FitCell({ slope, intercept, r2, n, bias, slopeCI, stacked = fals
 }) {
   if (slope == null && intercept == null) return <>—</>
   const quality = [
-    slopeCI ? `95% slope ${coef(slopeCI[0])}–${coef(slopeCI[1])}` : null,
+    slopeCI ? `95 % slope ${coef(slopeCI[0])}–${coef(slopeCI[1])}` : null,
     r2 !== undefined ? `R² ${coef(r2)}` : null,
     bias !== undefined ? `bias ${coefSigned(bias)}` : null,
     n !== undefined ? `n ${n}` : null,

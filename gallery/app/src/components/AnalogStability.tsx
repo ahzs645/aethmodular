@@ -11,14 +11,14 @@ const membership = [
   { group: 'Belg', mid: 78.7, lo: 59, hi: 91.2, core: 259, union: 1573 },
   { group: 'Kiremt', mid: 86.8, lo: 68.5, hi: 97.8, core: 344, union: 1152 },
 ]
-const percent = (v: number) => fmt(v, 1) + '%'
+const percent = (v: number) => fmt(v, 1) + ' %'
 
 export function AnalogStability() {
   const [view, setView] = useSearchParam<string>('retention.view', 'Retention', ['Retention', 'Stable core'])
   const retention = view === 'Retention'
   return <ChartFrame id="analog-stability" title="Which analogs survive a change of months?"
     source="AnalogStability.tsx › AnalogStability" provenance="10 Sep 2026 · ann_weekly_2026-09-10/output/diagnostics_report.md · fixed historical selection"
-    subtitle="Each of 200 draws resampled whole months with replacement and selected 500 IMPROVE filters again. The whiskers span the 5th to 95th percentiles. The stable core counts original filters selected in at least 80% of draws. Selection was repeated without refitting PLS."
+    subtitle="Each of 200 draws resampled whole months with replacement and selected 500 IMPROVE filters again. The whiskers span the 5th to 95th percentiles. The stable core counts original filters selected in at least 80 % of draws. Selection was repeated without refitting PLS."
     controls={<Segmented label="Measure" options={['Retention', 'Stable core']} value={view} onChange={setView} />}>
     <p className="experiment-note">Sep 10 · 200 month resamples · original 500 per group. {retention
       ? 'Median retained and 5th–95th percentiles.' : 'Original filters chosen in at least 160 draws.'}</p>

@@ -70,7 +70,7 @@ export function FlowSummary({ all, meta }: { all: Record<string, Day[]>; meta: M
           key: k, label: PERIOD_LABEL[k as Period] ?? 'All days',
           labelColor: k in PERIOD_COLOR ? c : undefined,
           marks: [[{ mid: fr.mid, lo: fr.lo, hi: fr.hi, color: c }], [{ mid: tot.mid, lo: tot.lo, hi: tot.hi, color: c }], [{ mid: uvir.mid, lo: uvir.lo, hi: uvir.hi, color: c }]],
-          note: `n=${fr.n}`,
+          note: `n = ${fr.n}`,
           tip: [`${instrumentName(code, meta)} · ${PERIOD_LABEL[k as Period] ?? 'all days'}`,
             `Flow1/Flow2 ${fmt(fr.mid, 2)} (10–90 %: ${fmt(fr.lo, 2)}–${fmt(fr.hi, 2)}), ${fr.n} days`,
             `total / setpoint ${fmt(tot.mid, 4)} (${fmt(tot.lo, 4)}–${fmt(tot.hi, 4)})`,

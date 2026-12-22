@@ -96,7 +96,7 @@ export function FlowRatioSites({ records }: { records: { instrument: FlowRecord[
   const list = records[group]
   const blocks = useMemo<IntervalBlock[]>(() => [{
     key: 'all', rows: list.filter((r) => r.box).map((r) => ({
-      key: r.key, label: r.label, labelColor: r.color, note: `n=${r.box!.n}d`, tip: boxTip(r),
+      key: r.key, label: r.label, labelColor: r.color, note: `n = ${r.box!.n}d`, tip: boxTip(r),
       marks: [[{ mid: null, lo: r.box!.lo, hi: r.box!.hi, color: r.color, faint: true }, { mid: r.box!.median, lo: r.box!.q25, hi: r.box!.q75, color: r.color }]],
     })),
   }], [list])

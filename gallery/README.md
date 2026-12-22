@@ -184,7 +184,7 @@ to regenerate them in order, and `uv run aeth gallery check` before publishing.
 steps, the Drive mirror for machines without Drive, and which sections stay
 out of the public build.
 
-**Sites → Data availability** incorporates the existing SPARTAN product and
+**Investigations → Data availability** incorporates the existing SPARTAN product and
 HIPS coverage notebooks, four-site FTIR/HIPS/aethalometer day overlaps,
 sampling cadence and gaps, the filter inventory, and the historical
 SPARTAN–IMPROVE comparison. Repackage its sources with
@@ -444,7 +444,7 @@ The side dock has a tab for each kind of setting: **Samples** (which filters are
 drawn) and, when the open page has any, the page's own controls. A page puts a switch there with
 `<SidebarControls title="…" tab="…">` (`app/src/lib/pageSidebar.tsx`), never in a panel at the top of the page;
 `tab` names the dock tab (default "Page"). The one-site **analysis** choice (Compare sites / One site,
-`lib/siteFocus`) sits first on that tab. On tabs without the Samples panel (Baselines, Meeting, Blanks) the same
+`lib/siteFocus`) sits first on that tab. On tabs without the Samples panel (Spline vs VIBES, Meeting, Blanks) the same
 controls go in App's sidebar, and with no dock at all (an embed) they render where they are written.
 
 A setting that drives more than one chart on a page (one URL key read by several charts: the HIPS ceiling, rule and
@@ -489,7 +489,7 @@ Builds for outside readers (`publish_pages.py`, `build_share.py`) set
 
 **Investigations → Areas** (`?investigations.view=areas#tab=investigations`) shows one card per area of work beyond the chart tabs.
 Each card links directly to every page in its area. The public gallery lists Meetings, HIPS loading effect,
-Calibration protocol review, VIBES baseline, Aethalometer, Data availability and Census. Full builds also list
+Protocol review, VIBES method, Aethalometer, Data availability and Census. Full builds also list
 Research diagnostics and Machine learning. The header menu's Investigations group lists the areas, or,
 while one is open, that area's own pages (plus a link back to the cards). Each area opens with the same heading (`app/src/components/AreaHeader.tsx`): a way
 back to the cards, "Area · Page", and one Page dropdown, shown only with Explain on (the header menu
@@ -527,8 +527,8 @@ no curated edges stay visible without invented dependencies.
 
 The pages that used to sit under one **Experimental** tab are grouped by topic into three areas (30 Nov 2026):
 **HIPS loading effect** (`#tab=hips-loading`: SPARTAN's own HIPS curve, which ceiling, Warren's α, the Delhi checks),
-**Calibration protocol review** (`#tab=protocol`: the 22 Oct tests, quick fixes, season or composition, the Adama TOR
-study) and **VIBES baseline** (`#tab=vibes`: VIBES to convergence, on one spectrum, lot-aware blanks, the continuum).
+**Protocol review** (`#tab=protocol`: the 22 Oct tests, quick fixes, season or composition, the Adama TOR
+study) and **VIBES method** (`#tab=vibes`: VIBES to convergence, on one spectrum, lot-aware blanks, the continuum).
 The aethalometer loading k page moved to Aethalometer (`#tab=aethalometer&aep=loading-k`). Pages and their areas are
 in `app/src/experiments/index.ts`. An old link (`#tab=experimental&xp=<key>`) is rewritten to the page's new home
 before the app reads it. The three areas and Census appear in the header menu and ⌘K search in public and full builds.
@@ -1267,7 +1267,7 @@ Follow up meeting view follows the same default. The full-range fit cropped to
 4000–1425 for prediction stays available as a clearly labelled sensitivity
 comparison, rather than being conflated with the older truncated fit.
 
-The Baselines tab's **One physical filter, both corrections** also supports
+The Spline vs VIBES tab's **One physical filter, both corrections** also supports
 overlay, one method at a time, and stacked spectra with a shared vertical scale.
 Its range selector offers 4000–1425 or 4000–500 cm⁻¹. The full range adds the
 current full-range VIBES correction on its own 8-channel display grid, matched
@@ -1277,7 +1277,7 @@ are extrapolated, and the archived predictions and earlier selection masks
 retain their original meaning. Range, layout and method choices persist in
 the view URL.
 
-The Baselines tab now opens with the completed rank-70 benchmark, paired
+The Spline vs VIBES tab now opens with the completed rank-70 benchmark, paired
 site-bootstrap RMSE intervals, population spectral overlays, held-out blank
 residuals, synthetic signal recovery, and current per-filter traces. The
 calibration-cohort selector switches the paired source-domain evaluation;

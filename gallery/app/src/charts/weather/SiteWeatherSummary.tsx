@@ -5,7 +5,7 @@ import { fmt } from '@/lib/stats'
 import { WEATHER_MIN_PAIRS, WEATHER_VARS } from '@/lib/weather'
 import { spearman } from '@/lib/stats'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { useColourScheme } from '@/lib/colourSchemes'
+import { useCorrelationColours } from '@/lib/colourSchemes'
 import { siteColor } from '@/lib/siteColours'
 import { HeatMatrix } from '@/components/HeatMatrix'
 
@@ -38,7 +38,7 @@ export function SiteWeatherSummary({ rows, meta, field, current, onSite }: {
     }
   }).filter((t) => t.n > 0 && t.cells.some((c) => c.n > 0)).sort((a, b) => a.site.localeCompare(b.site)), [rows, field])
 
-  const colours = useColourScheme('weather-sites', 'diverging')
+  const colours = useCorrelationColours('weather-sites')
   const color = d3.scaleQuantize<string>().domain([-1, 1]).range(colours.stops)
   const cols = useMemo(() => WEATHER_VARS.map((v) => ({ key: v.key, label: short(v.label), title: v.label, tip: [v.label] })), [])
   const siteRows = useMemo(() => table.map((t) => ({ key: t.site, label: t.site, dot: siteColor(meta, t.site), size: 12 })), [table, meta])

@@ -55,7 +55,7 @@ export function SpartanImprove({ rows }: SectionPageProps) {
         <FixedSetNote what="the notebook's saved SPARTAN and IMPROVE summaries" />
       </ChartFrame>
 
-      <ChartFrame id="si-ratios" title="Volume-free ratios — OC/EC, fAbs/EC (≈ MAC) and Fe/PM2.5"
+      <ChartFrame id="si-ratios" title="Volume-free ratios — OC/EC, fAbs/EC (≈ MAC) and Fe/PM₂.₅"
         subtitle="Median and interquartile range per network. SPARTAN's fAbs/EC uses FTIR EC, the only EC measured on the HIPS filter; read the MAC comparison with the FTIR-vs-thermal difference in mind."
         provenance={`${NB} (fig 05)`}>
         <IntervalStrip blocks={[{ key: 'r', rows: ratioRows }]} panels={ratioNames.map((q) => ({ label: `${q} (${t.ratios.find((r) => r.ratio === q)?.unit ?? ''})` }))} labelWidth={80} minPanelWidth={180} />
@@ -66,7 +66,7 @@ export function SpartanImprove({ rows }: SectionPageProps) {
         <FixedSetNote what="the notebook's saved SPARTAN and IMPROVE ratios" />
       </ChartFrame>
 
-      <ChartFrame id="si-fits" title="The bridging relationships, fitted per network — fAbs ~ EC, OC ~ EC, Fe ~ PM2.5"
+      <ChartFrame id="si-fits" title="The bridging relationships, fitted per network — fAbs ~ EC, OC ~ EC, Fe ~ PM₂.₅"
         subtitle="OLS per network over every filter that carries both. SPARTAN's fAbs ~ EC intercept (Addis dominated) against IMPROVE's near-zero one is the offset question in one line."
         provenance={`${NB} (fig 04)`} exportable={false}>
         <DataTable rows={t.fits} rowKey={(r) => `${r.relationship}-${r.network}`} columns={[

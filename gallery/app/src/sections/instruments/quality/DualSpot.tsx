@@ -71,7 +71,7 @@ export function JacrosChain({ days }: { days: Day[] }) {
       const col = CHANNEL_COLOR[c]
       const k = s(K), l = s(load, 0.25, 0.75), sh = s(share, 0.25, 0.75), ks = s(kstar, 0.25, 0.75), s2 = s(spot2, 0.25, 0.75)
       return {
-        key: c, label: c, labelColor: col, note: `n=${K.length}`,
+        key: c, label: c, labelColor: col, note: `n = ${K.length}`,
         marks: [[{ ...l, color: col }], [{ ...sh, color: col }], [{ ...k, color: col }, { ...ks, color: col, shape: 'hollow' as const, dy: 5, faint: true }], [{ ...s2, color: col }]],
         tip: [`${c} · ${K.length} days`, `BCc/BC1 ${fmt(l.mid, 2)} (IQR ${fmt(l.lo, 2)}–${fmt(l.hi, 2)})`, `compensation share ${fmt(sh.mid, 3)}`,
           `K ${fmt(k.mid, 4)} (5–95 %: ${fmt(k.lo, 4)}–${fmt(k.hi, 4)}) · K* ${fmt(ks.mid, 4)} (IQR ${fmt(ks.lo, 4)}–${fmt(ks.hi, 4)})`,
@@ -112,7 +112,7 @@ export function WindowEffect({ all, rows, meta }: { all: Record<string, Day[]>; 
       const color = instrumentColor(code, meta)
       const over = (t: number) => diffs.filter((x) => Math.abs(x) > t).length
       return [{
-        key: code, label: instrumentName(code, meta), labelColor: color, note: `n=${diffs.length}`,
+        key: code, label: instrumentName(code, meta), labelColor: color, note: `n = ${diffs.length}`,
         marks: [[{ mid: quantile(diffs, 0.5), lo: quantile(diffs, 0.025), hi: quantile(diffs, 0.975), color, faint: true, r: 0 },
           { mid: quantile(diffs, 0.5), lo: quantile(diffs, 0.25), hi: quantile(diffs, 0.75), color }]],
         tip: [`${instrumentName(code, meta)} · ${diffs.length} filter dates`,

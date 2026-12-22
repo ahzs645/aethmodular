@@ -79,7 +79,7 @@ export function WindRoses({ rows, meta, roses, source, site, pmfLabelOfDate, spl
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
           {!roses ? <Empty>Loading the wind roses…</Empty> : shown.length === 0 ? <Empty>{split === 'PMF source' ? 'No filter here falls on a PMF day (ETAD 2023 only).' : 'No filters with wind data in this subset.'}</Empty> : shown.map((g) => (
             <RosePanel key={g.name} size={size} title={label(g.name)} titleColor={g.color === INK.muted ? INK.text : g.color} nSectors={8}
-              rings={r.ticks(3).filter((t) => t > 0).map((t) => ({ r: r(t), label: `${t}%` }))} foot={`${g.n} filters · ${g.hours} h`}>
+              rings={r.ticks(3).filter((t) => t > 0).map((t) => ({ r: r(t), label: `${t} %` }))} foot={`${g.n} filters · ${g.hours} h`}>
               {d3.range(8).map((s) => {
                 let acc = 0
                 return [0, 1, 2].map((k) => {
@@ -92,7 +92,7 @@ export function WindRoses({ rows, meta, roses, source, site, pmfLabelOfDate, spl
                 })
               })}
               <circle r={14} fill={INK.panel} stroke={INK.grid} />
-              <text dy="0.35em" textAnchor="middle" fontSize={9} fill={INK.muted} fontFamily={FONT.mono}>{fmt(g.pct[24], 0)}%</text>
+              <text dy="0.35em" textAnchor="middle" fontSize={9} fill={INK.muted} fontFamily={FONT.mono}>{fmt(g.pct[24], 0)} %</text>
             </RosePanel>
           ))}
         </div>

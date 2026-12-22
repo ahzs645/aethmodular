@@ -62,7 +62,7 @@ export function AaeDistribution({ rows, meta, daily, pair, basis, regions }: {
           background={({ x, iw, ih }) => <RegionBands scale={(v) => (x as (v: number) => number)(v)} length={iw} depth={ih} regions={regions} />} />
         <Legend {...lg.props} items={abs.map((s) => {
           const c = classShares(s.values, regions)
-          return { label: s.name, color: s.color, shape: 'line' as const, detail: `n=${c.n} · median ${f2(c.median)} · ${CLASSES.map((k) => pct(c.shares[k])).join(' / ')}` }
+          return { label: s.name, color: s.color, shape: 'line' as const, detail: `n = ${c.n} · median ${f2(c.median)} · ${CLASSES.map((k) => pct(c.shares[k])).join(' / ')}` }
         })} note="detail: fossil / mixed / biomass shares (absorption AAE); click a site to hide it" />
         {/* Filters → excluded: Mark (lib/markedRows): on the filter windows, the excluded filters with an AAE are in no curve or share; the daily bins are not filters */}
         {basis === 'Filter windows' && <ExcludedNote fields={[AAE_PAIRS[pair].field]} />}

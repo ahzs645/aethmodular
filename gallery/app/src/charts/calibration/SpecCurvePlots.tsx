@@ -93,7 +93,7 @@ export function SpecCurvePlots(props: Props) {
           {showDots && p.indices.map((i, j) => highlighted[i] && <circle key={i} data-highlight="true" cx={x(rank(j))} cy={y(Math.max(domain[0], file.value[i]))} r={2.3} fill={INK.negative} />)}
         </g>
       })}
-      <XAxis scale={d3.scaleLinear().domain([0, 100]).range([0, overlayWidth])} y={topH} label={`Percentile within each selection, ${metric.rank.replace('Configuration rank by', 'ordered by')}`} tickCount={6} format={v => `${v}%`} />
+      <XAxis scale={d3.scaleLinear().domain([0, 100]).range([0, overlayWidth])} y={topH} label={`Percentile within each selection, ${metric.rank.replace('Configuration rank by', 'ordered by')}`} tickCount={6} format={v => `${v} %`} />
       <rect x={0} y={0} width={overlayWidth} height={topH} fill="transparent"
         onMouseMove={e => {
           const r = e.currentTarget.getBoundingClientRect(), t = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))
@@ -104,7 +104,7 @@ export function SpecCurvePlots(props: Props) {
         }} onMouseLeave={props.hideTip} />
       {panels.map((p, k) => <g key={p.key} transform={`translate(${(k % legendCols) * overlayWidth / legendCols},${topH + 70 + Math.floor(k / legendCols) * 18})`}>
         <line x1={0} x2={14} stroke={colorOf(p.key)} strokeWidth={2} />
-        <text x={20} dy="0.32em" fontSize={10.5} fill={INK.text}>{clipText(selectionName(p.key), overlayWidth / legendCols - 90, { size: 10.5 })} · n={p.indices.length.toLocaleString()}<title>{selectionName(p.key)}</title></text>
+        <text x={20} dy="0.32em" fontSize={10.5} fill={INK.text}>{clipText(selectionName(p.key), overlayWidth / legendCols - 90, { size: 10.5 })} · n = {p.indices.length.toLocaleString()}<title>{selectionName(p.key)}</title></text>
       </g>)}
     </g> : panelList.map((p, k) => <SpecPanel key={p.key} {...props} indices={p.indices}
       name={p.key === 'combined' ? 'All selected cohorts combined' : selectionName(p.key)}

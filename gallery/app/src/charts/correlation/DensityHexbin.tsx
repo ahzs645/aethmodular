@@ -1,7 +1,7 @@
 import { fitUncertainty } from '@/lib/fitUncertainty'
 import { IdentityLine } from '@/components/RefLines'
 import { RegressionLines, RegressionGroupLines, useRegressionSummary } from '@/components/RegressionOverlay'
-import { fitsFor, useRegressions } from '@/lib/regressionPrefs'
+import { PairFits, fitsFor, useRegressions } from '@/lib/regressionPrefs'
 import { fitGroupingOption, useChartOptions } from '@/lib/chartOptions'
 import { useChartGrouping } from '@/components/GroupingDialog'
 import { bandRegressions, groupedRegressions, type FitGrouping } from '@/lib/siteRegression'
@@ -38,7 +38,11 @@ type Pt = [number, number, string]
  * so the two frames line up. (Log axes are ignored here: hex bins on a log
  * scale bin the pixels, not the data.)
  */
-export function DensityHexbin({ rows, meta, xField, yField, axes }: { rows: FilterRow[]; meta: MetaFile; xField: string; yField: string; axes: AxesOpts }) {
+export function DensityHexbin(props: DensityHexbinProps) {
+  return <PairFits xUnit={props.meta.field_units?.[props.xField]} yUnit={props.meta.field_units?.[props.yField]}><DensityHexbinView {...props} /></PairFits>
+}
+interface DensityHexbinProps { rows: FilterRow[]; meta: MetaFile; xField: string; yField: string; axes: AxesOpts }
+function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const { width } = useDimensions(wrapRef)
   const tip = useTooltip(wrapRef)

@@ -436,7 +436,7 @@ export function SubsetBar({
         <Row label="FTIR baseline">
           <Segmented value={FTIR_BASELINE_LABEL[s.ftirBaseline ?? 'none'] as any} options={Object.values(FTIR_BASELINE_LABEL) as any}
             onChange={(v: string) => a.onFtirBaseline!((Object.keys(FTIR_BASELINE_LABEL) as (keyof typeof FTIR_BASELINE_LABEL)[]).find((k) => FTIR_BASELINE_LABEL[k] === v) ?? 'none')}
-            title="FTIR EC with no baseline correction (the SPARTAN product), the spline (AIRSpec) baseline, the VIBES baseline, VIBES on PTFE-anchored spectra (keeps the broad black-carbon continuum) or EPO (anchored, with the IMPROVE OC, other-PM, Fe and K signatures projected out). Anchored and EPO are candidates, explained on the Continuum page of the Experimental tab. Spline and VIBES come from the same all-IMPROVE calibration pool: the Addis test set from the frozen calibration runs, every other SPARTAN PM2.5 filter with a native spectrum and a sampled volume from those models applied to the network baselines. Filters without one (and IMPROVE) drop out of EC (FTIR) charts while they are chosen." />
+            title="FTIR EC with no baseline correction (the SPARTAN product), the spline (AIRSpec) baseline, the VIBES baseline, VIBES on PTFE-anchored spectra (keeps the broad black-carbon continuum) or EPO (anchored, with the IMPROVE OC, other-PM, Fe and K signatures projected out). Anchored and EPO are candidates, explained on the Continuum page of the Experimental tab. Spline and VIBES come from the same all-IMPROVE calibration pool: the Addis test set from the frozen calibration runs, every other SPARTAN PM₂.₅ filter with a native spectrum and a sampled volume from those models applied to the network baselines. Filters without one (and IMPROVE) drop out of EC (FTIR) charts while they are chosen." />
           {s.ftirBaseline && s.ftirBaseline !== 'none' && <span className="method-note" style={{ display: 'block' }}>{s.ftirBaseline === 'anchored' || s.ftirBaseline === 'epo' ? 'Candidate baseline, k 18, about 3,200 SPARTAN filters; see Experimental › Continuum and the baseline' : 'SPARTAN filters with a native spectrum (28 sites, about 3,250 filters); Addis test set from the frozen runs'}</span>}
         </Row>
       )}
@@ -788,7 +788,7 @@ function RatioRow({ explain }: { explain: boolean }) {
         })}
         <button type="button" className="btn quiet" onClick={() => r.open(() => {})}>+ Define a ratio</button>
       </span>
-      {explain && <span className="row-note">ratios sit in every field picker under Ratios, with presets (EC / PM2.5 mass, OC / EC …)</span>}
+      {explain && <span className="row-note">ratios sit in every field picker under Ratios, with presets (EC / PM₂.₅ mass, OC / EC …)</span>}
     </Row>
   )
 }

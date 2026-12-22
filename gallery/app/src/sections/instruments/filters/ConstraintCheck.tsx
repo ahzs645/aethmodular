@@ -57,7 +57,7 @@ export function ConstraintCheck({ pairs, marked = [], sites, ch, sigma }: {
     rec: { id: p.id, source: 'Aethalometer · MAC methods', site: p.site, date: p.date, fields: [['EC (FTIR)', p.ec], [yLabel, yOf(p)]] },
   }))
   const blocks: IntervalBlock[] = [{ key: 'sites', rows: per.map(({ s, m }) => ({
-    key: s.code, label: s.name, labelColor: s.color, note: `n=${m.n}`,
+    key: s.code, label: s.name, labelColor: s.color, note: `n = ${m.n}`,
     marks: [METHODS.map((d, i) => ({ mid: d.slope(m), color: colourOf(i), shape: d.key === 'm3' ? 'hollow' as const : 'dot' as const }))],
     tip: [s.name, ...METHODS.map((d) => `${d.label}: ${fmt(d.slope(m), 2)} m²/g`),
       `M3 intercept ${fmt(m.ols.intercept, 1)} Mm⁻¹ (R² ${fmt(m.ols.r2, 3)}): zero absorption at EC = ${fmt(m.xAtZero, 2)} µg/m³`],

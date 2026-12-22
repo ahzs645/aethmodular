@@ -234,7 +234,7 @@ export function composeFigure(panel: HTMLElement, sites: readonly ExportSite[] =
       const els = ps.flatMap(p => p.els)
       const name = els.find(el => el.hasAttribute('data-export-season'))?.getAttribute('data-export-season')
       const season = seasons.find(s => s.name === name)
-      const detail = els.filter(el => el.tagName === 'text').map(el => el.textContent ?? '').find(t => /^n=\d+$/.test(t))
+      const detail = els.filter(el => el.tagName === 'text').map(el => el.textContent ?? '').find(t => /^n ?= ?\d+$/.test(t))
       return { els, box: union(ps.map(p => p.box)), season: season ? paletteSeason(season) : undefined, detail, note: ps.every((p) => p.note),
         off: els.some(el => el.getAttribute('text-decoration') === 'line-through') }
     }))
@@ -313,8 +313,8 @@ function consolidateSeasonLegend(items: Piece[]): Piece[] {
     const label = first.els.find(el => el.tagName === 'text')
     if (!label) return first
     const text = label.cloneNode(true) as SVGTextElement
-    const counts = group.map(item => item.detail && /^n=(\d+)$/.exec(item.detail))
-    const detail = counts.every(Boolean) ? `n=${counts.reduce((sum, match) => sum + Number(match![1]), 0)}` : undefined
+    const counts = group.map(item => item.detail && /^n ?= ?(\d+)$/.exec(item.detail))
+    const detail = counts.every(Boolean) ? `n = ${counts.reduce((sum, match) => sum + Number(match![1]), 0)}` : undefined
     text.textContent = season.groupLabel + (detail ? `  ${detail}` : '')
     const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d')!
     ctx.font = `${text.getAttribute('font-weight') ?? '400'} ${text.getAttribute('font-size') ?? '12px'} ${FONT}`
@@ -359,7 +359,7 @@ function withTextWidth(it: Piece, family: string): Piece {
 
 /** a legend item or facet title without its "n=…" count, its box narrowed to what is left */
 function withoutCount(it: Piece): Piece {
-  const els = it.els.filter((el) => !(el.tagName === 'text' && /^n=\d+$/.test(el.textContent ?? '')))
+  const els = it.els.filter((el) => !(el.tagName === 'text' && /^n ?= ?\d+$/.test(el.textContent ?? '')))
   if (els.length === it.els.length) return it
   const right = Math.max(it.box.left, ...els.map((el) => Number(el.getAttribute('x') ?? it.box.left) + Number(el.getAttribute(el.tagName === 'text' ? 'data-w' : 'width') ?? 0)))
   return { ...it, els, box: { ...it.box, right } }
@@ -535,7 +535,7 @@ function statsLine(text: string, show: PubShow): string | null {
     const parts = text.split(' · ').filter((p) => (/^n = /.test(p) ? show.n : /^R²/.test(p) ? show.r2 : true))
     return parts.length ? parts.join(', ') : null
   }
-  if (/^95% CI ·|^CI unavailable/.test(text)) return show.ciNote ? text.replace(' · ', ': ') : null
+  if (/^95 ?% CI ·|^CI unavailable/.test(text)) return show.ciNote ? text.replace(' · ', ': ') : null
   if (/^95% slope/.test(text)) return show.slopeCI ? text : null
   if (/^95% intercept/.test(text)) return show.interceptCI ? text : null
   if (/\by = /.test(text)) return show.equation ? (show.method ? text : text.slice(text.indexOf('y = '))) : null

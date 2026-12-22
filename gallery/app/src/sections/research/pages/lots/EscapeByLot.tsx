@@ -36,7 +36,7 @@ export function EscapeByLot({ exp, lots }: { exp: LotExport; lots: Lots }) {
   const blocks: IntervalBlock[] = groups.map((g) => ({ key: g.key, title: g.label, color: layout === 'site' ? lots.siteColor(g.key) : undefined,
     rows: lotsOf(g.members).sort((a, b) => a - b).flatMap((lot) => seasonGroups(g.members.filter((m) => m.lot === lot), heldAt(g.members)).filter((s) => s.members.length).map((s) => {
       const b = boxStats(s.members.map((m) => m.escape)), color = lotColor(lot, lotOrder.indexOf(lot))
-      return { key: `${g.key}-${lot}-${s.key}`, label: `lot ${lot} · ${s.label}`, labelColor: color, note: `n=${b.n}`,
+      return { key: `${g.key}-${lot}-${s.key}`, label: `lot ${lot} · ${s.label}`, labelColor: color, note: `n = ${b.n}`,
         tip: [`${g.label} · lot ${lot} · ${s.label}`, `median ${fmt(b.median, 3)} (IQR ${fmt(b.q1, 3)}–${fmt(b.q3, 3)})`, `whiskers ${fmt(b.wlo, 3)}–${fmt(b.whi, 3)}${b.fliers.length ? `, ${b.fliers.length} beyond` : ''}`, `n ${b.n}`],
         marks: [[{ mid: b.median, lo: b.wlo, hi: b.whi, color, faint: true, r: 0 }, { mid: b.median, lo: b.q1, hi: b.q3, color, shape: 'square' as const, r: 4 }]] }
     })) })).filter((b) => b.rows.length)

@@ -171,7 +171,7 @@ export function SiteBubbleMap({ rows, meta, field, onSite }: {
               ...(aeronetQ && stat !== 'Sample count' ? col ? [
                 `AERONET station ${col.station.replace(/_/g, ' ')}, ${fmt(col.km, 1)} km away`,
                 ...(aeronet!.seasons[s.code] ?? []).filter((n) => col.seasons[n]?.[aeronetQ.key]).map((n) =>
-                  `  ${n}: median ${fmtQ(col.seasons[n][aeronetQ.key]!.median)} (n=${col.seasons[n][aeronetQ.key]!.n})`),
+                  `  ${n}: median ${fmtQ(col.seasons[n][aeronetQ.key]!.median)} (n = ${col.seasons[n][aeronetQ.key]!.n})`),
                 ...(aeronetQ.key === 'eta' ? [`PM2.5 against AOD 500: Spearman ρ ${fmt(col.rho_pm_aod, 2)}`] : []),
               ] : ['No AERONET station within 50 km with retrievals in its filter windows'] : []),
               ...(maia ? [maiaLine(maia)!] : []),

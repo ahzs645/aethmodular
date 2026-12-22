@@ -138,7 +138,7 @@ export function useAddisStatus(id: string | null | undefined): AddisStatus | nul
   return useLoaded(addis ? id : null, async () => {
     const base = await addisBase(id!)
     const all = (await etadJson()).status ?? {}
-    return base ? all[base] ?? { in_run: false, in_test_set: false, note: 'not in the frozen spectra run or the Addis test set' } : null
+    return base ? all[base] ?? { in_run: false, in_test_set: false, note: 'not in the saved spectra run or the Addis test set' } : null
   }).data
 }
 

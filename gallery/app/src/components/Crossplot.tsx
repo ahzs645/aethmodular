@@ -263,7 +263,7 @@ export function CrossplotBrushControls({ brush: [on, setOn] }: { brush: [boolean
   const hl = useHighlight(NO_KEYS)
   const filterEdits = useFilterEdits()
   return <>
-    <Toggle label="Brush select" checked={on} onChange={setOn} title="Drag a rectangle to select several filters; turn off to open individual records" />
+    <Toggle label="Brush to select" checked={on} onChange={setOn} title="Drag a rectangle to select several filters; turn off to open individual records" />
     {hl.selected && <><span className="control">{hl.selected.size} selected</span>
       <button type="button" className="btn" onClick={() => filterEdits.openGroup({ title: 'Selected crossplot filters', ids: [...hl.selected!], fields: [] })}>Review selected</button>
       <button type="button" className="btn" onClick={() => { filterEdits.keep(hl.selected!); hl.setSelected(null) }}>Keep selected</button>

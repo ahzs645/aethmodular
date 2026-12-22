@@ -139,7 +139,7 @@ export function Ridgeline({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
                     {/* short rows (a fitted dashboard tile) keep the name only; the count is in the tooltip */}
                     <text x={-10} y={rowH < 30 ? yBase - 2 : yBase - 5} textAnchor="end" fontSize={rowH < 30 ? 10.5 : 11.5} fill={INK.text} fontFamily={FONT.family}>
                       {clipText(g.name, labelPad - 22, { size: rowH < 30 ? 10.5 : 11.5 })}<title>{g.name}</title></text>
-                    {rowH >= 30 && <text x={-10} y={yBase + 9} textAnchor="end" fontSize={10} fill={INK.muted} fontFamily={FONT.mono}>n={g.values.length}</text>}
+                    {rowH >= 30 && <text x={-10} y={yBase + 9} textAnchor="end" fontSize={10} fill={INK.muted} fontFamily={FONT.mono}>n = {g.values.length}</text>}
                   </g>
                 )
               })}

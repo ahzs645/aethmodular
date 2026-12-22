@@ -1,3 +1,4 @@
+import { clipText, labelGutter } from '@/lib/fitLabel'
 import { useMemo, useRef } from 'react'
 import { robustDomain } from '@/lib/axes'
 import { Marker, RefBand } from '@/components/RefLines'
@@ -88,8 +89,12 @@ export function SpectraDumbbell({ calib, selected, onSelect }: { calib: CalibFil
     .filter((r) => r.pts.length > 0)
   const hoverSp = Object.keys(SPECTRA_COLOR).some((sp) => spLabel(sp) === lg.hover)
   const rowH = rowset === 'Locked cutoffs' ? 26 : 16
-  const labelW = rowset === 'Locked cutoffs' ? 236 : 130
-  const innerW = Math.max(240, width - labelW - MARGIN.right - 60)
+  const rowLabel = (row: DRow) => rowset === 'Locked cutoffs' ? row.label : `${row.cfg.cut}${row.cfg.sel && row.cfg.sel !== 'raw' ? ` · ${nameOf(SELECTION_SPACE, row.cfg.sel)}` : ''}`
+  // smaller on a phone, so names that differ only at the end stay apart when cut
+  const labelFont = { size: rowset === 'Locked cutoffs' && width >= 480 ? 11.5 : 10, weight: 600, family: FONT.mono }
+  // as wide as the longest name needs, up to two fifths of the chart; a name past that is cut (whole in the tooltip)
+  const labelW = labelGutter(vis.map(rowLabel), { ...labelFont, pad: 14, min: 90, max: width < 480 ? width * 0.42 : Math.max(180, width * 0.4) })
+  const innerW = Math.max(120, width - labelW - (width < 480 ? 20 : MARGIN.right + 60))
   const innerH = vis.length * rowH
   const all = vis.flatMap((r) => r.pts.map((p) => p.v)).sort(d3.ascending)
   // tiny cohorts (cutoff ≈ 100) fit wildly; the axis follows the 2–98 % bulk
@@ -129,8 +134,8 @@ export function SpectraDumbbell({ calib, selected, onSelect }: { calib: CalibFil
                 const isSelRow = row.pts.some((p) => sameConfig({ ...row.cfg, sp: p.sp }, selected))
                 return (
                   <g key={row.key} opacity={lg.hover && !hoverSp ? lg.dim(coLabel(row.cfg.co)) : 1}>
-                    <text x={-10} y={cy} dy="0.32em" textAnchor="end" fontSize={rowset === 'Locked cutoffs' ? 11.5 : 10} fill={isSelRow ? INK.text : INK.muted} fontWeight={isSelRow ? 600 : 400} fontFamily={FONT.mono}>
-                      {rowset === 'Locked cutoffs' ? row.label : `${row.cfg.cut}${row.cfg.sel && row.cfg.sel !== 'raw' ? ` · ${nameOf(SELECTION_SPACE, row.cfg.sel)}` : ''}`}
+                    <text x={-10} y={cy} dy="0.32em" textAnchor="end" fontSize={labelFont.size} fill={isSelRow ? INK.text : INK.muted} fontWeight={isSelRow ? 600 : 400} fontFamily={FONT.mono}>
+                      {clipText(rowLabel(row), labelW - 12, labelFont)}
                     </text>
                     <line x1={x(d3.min(vs)!)} x2={x(d3.max(vs)!)} y1={cy} y2={cy} stroke={cohortColor(row.cfg.co)} strokeWidth={rowset === 'Locked cutoffs' ? 3 : 2} strokeOpacity={0.45} strokeLinecap="round" />
                     {row.pts.map((p) => {

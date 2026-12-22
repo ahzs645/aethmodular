@@ -61,7 +61,7 @@ export function AeronetSsaSpectrum({ rows, meta }: { rows: FilterRow[]; meta: Me
         )}
         <Legend {...legend.props} items={lines.map((l) => {
           const a = l.pts[0].mean, b = l.pts[l.pts.length - 1].mean
-          return { label: col.label(l.k), color: col.color(l.k), shape: 'line' as const, detail: `n=${l.n}${a !== null && b !== null ? ` · 1020 − 440: ${b - a >= 0 ? '+' : ''}${fmt(b - a, 3)}` : ''}` }
+          return { label: col.label(l.k), color: col.color(l.k), shape: 'line' as const, detail: `n = ${l.n}${a !== null && b !== null ? ` · 1020 − 440: ${b - a >= 0 ? '+' : ''}${fmt(b - a, 3)}` : ''}` }
         })} />
       </div>
     </ChartFrame>

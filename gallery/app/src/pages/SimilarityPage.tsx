@@ -306,7 +306,7 @@ function GroupRanking({ meta, ranked, target, selfR, compare, onCompare, onTarge
             blocks={[{ key: 'ranked', rows: rows.map((r) => {
               const g = meta.groups[r.g], s = meta.sites[g.site], sel = compare === r.g
               return { key: String(r.g), label: `${groupLabel(meta, r.g)}${s.split === 'test' ? ' †' : ''}`, labelColor: s.split === 'test' ? TEST_COLOR : undefined,
-                note: `n=${g.n}`, selected: sel, onClick: () => onCompare(sel ? null : r.g),
+                note: `n = ${g.n}`, selected: sel, onClick: () => onCompare(sel ? null : r.g),
                 tip: [groupLabel(meta, r.g), siteWhere(s), `mean r ${fmt(r.r, 4)}`, `${g.n} filters · ${splitName(s.split)}`, selfR != null ? `${r.r >= selfR ? '+' : ''}${fmt(r.r - selfR, 4)} vs target's own r` : '', sel ? 'click to clear the overlay' : 'click to overlay its spectra'].filter(Boolean),
                 marks: [[{ mid: r.r, color: groupColor(meta, r.g, INK.accent), r: 4.5 }]] }
             }) }]} />
@@ -334,7 +334,7 @@ function SeasonMatrix({ meta, pairs, target, columns }: { meta: SimilarityMeta; 
   // the palette is picked from the ramp below (lib/colourSchemes), as on the other heatmaps
   const colours = useColourScheme('similarity-groups', 'sequential', 'Gallery')
   const color = d3.scaleSequential(d3.interpolateRgbBasis(colours.stops)).domain([d3.min(vals) ?? 0, d3.max(vals) ?? 1])
-  const rows = useMemo(() => rowGroups.map((r) => ({ key: String(r), label: groupLabel(meta, r), weight: r === target ? 700 : 400, color: groupColor(meta, r, INK.text), suffix: `n=${meta.groups[r].n}` })), [rowGroups, meta, target])
+  const rows = useMemo(() => rowGroups.map((r) => ({ key: String(r), label: groupLabel(meta, r), weight: r === target ? 700 : 400, color: groupColor(meta, r, INK.text), suffix: `n = ${meta.groups[r].n}` })), [rowGroups, meta, target])
   const cols = useMemo(() => columns.map((c) => ({ key: String(c), label: groupLabel(meta, c), size: 10.5, color: meta.sites[meta.groups[c].site].split === 'test' ? TEST_COLOR : INK.text,
     tip: [groupLabel(meta, c), siteWhere(meta.sites[meta.groups[c].site]), `${meta.groups[c].n} filters`] })), [columns, meta])
   const cell = useMemo(() => (i: number, j: number) => {
@@ -386,7 +386,7 @@ function TopComposition({ meta, rows, available, targetLabel }: { meta: Similari
       // a season hidden in the legend leaves a gap, so the bar keeps its length
       segments: [...counts.map(({ c, n }) => ({ key: c.name, value: n, color: c.color, opacity: lg.show(c.name) ? lg.dim(c.name, 0.2) : 0 })),
         ...(undated ? [{ key: 'undated', value: undated, color: INK.neutral, opacity: 1 }] : [])],
-      tip: [`${site.site} · ${splitName(site.split)}`, siteWhere(site), `${s.fs.length} of ${total} (${Math.round((100 * s.fs.length) / total)}%)`, ...counts.filter((c) => c.n).map((c) => `${c.c.name}: ${c.n}`), ...(undated ? [`undated: ${undated}`] : [])],
+      tip: [`${site.site} · ${splitName(site.split)}`, siteWhere(site), `${s.fs.length} of ${total} (${Math.round((100 * s.fs.length) / total)} %)`, ...counts.filter((c) => c.n).map((c) => `${c.c.name}: ${c.n}`), ...(undated ? [`undated: ${undated}`] : [])],
     }
   })
   return (
@@ -397,7 +397,7 @@ function TopComposition({ meta, rows, available, targetLabel }: { meta: Similari
     >
       {total === 0 ? <LoadState /> : <BarRows rows={bars} rowHeight={18} barHeight={14} axis={false} maxLabelWidth={150} />}
       <Legend {...lg.props} items={[...seasonsSeen.entries()].map(([label, color]) => ({ label, color, shape: 'square' as const }))} />
-      {total > 0 && <Note explain>{total} filters from {bySite.length} sites{rest ? `, of which ${bySite.length - 20} smaller contributors (${rest} filters) are not drawn` : ''}. The top 5 sites supply {Math.round(top5 * 100)}%, and the effective number of sites (1/Σp²) is {fmt(effective, 1)}: a lower number means the list is more concentrated. † marks an outer test site.</Note>}
+      {total > 0 && <Note explain>{total} filters from {bySite.length} sites{rest ? `, of which ${bySite.length - 20} smaller contributors (${rest} filters) are not drawn` : ''}. The top 5 sites supply {Math.round(top5 * 100)} %, and the effective number of sites (1/Σp²) is {fmt(effective, 1)}: a lower number means the list is more concentrated. † marks an outer test site.</Note>}
       {available < meta.top_k && <Note>Outer test sites are hidden, so {available} of the {meta.top_k} stored most-similar filters remain.</Note>}
     </ChartFrame>
   )

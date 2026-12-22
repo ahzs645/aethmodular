@@ -22,6 +22,10 @@ import { ExperimentProvider } from '@/components/ExperimentGuide'
 import { EXPERIMENTS } from '@/lib/experiments'
 import { InvestigationsPage } from '@/pages/InvestigationsPage'
 import { combineInvestigationHistories } from '@/lib/investigationHistory'
+import { GalleryIntro } from '@/components/GalleryIntro'
+import { SeriesNote } from '@/components/SeriesNote'
+import type { SeriesPage } from '@/lib/pageSeries'
+import { PageTitle } from '@/lib/pageTitle'
 import { AreaHeader, HUB_TAB, type AreaPage, type InvestigationArea } from '@/components/AreaHeader'
 import { SiteBubbleMap, SpartanCompositionMap } from '@/charts/map/lazy'
 import { SPEC_MEETINGS, meetingLabel } from '@/meetings'
@@ -146,7 +150,7 @@ const TABS = [
   { key: 'distribution', label: 'Distribution' },
   { key: 'evolution', label: 'Evolution' },
   { key: 'ranking', label: 'Ranking' },
-  { key: 'partOfWhole', label: 'Composition', title: 'What the PM2.5 is made of, and the FTIR organic functional groups, per site and season' },
+  { key: 'partOfWhole', label: 'Composition', title: 'What the PM₂.₅ is made of, and the FTIR organic functional groups, per site and season' },
   { key: 'map', label: 'Map' },
   { key: 'investigations', label: 'Investigations', title: 'Research questions, concept map, experiment timeline and evidence graphs' },
   { key: 'availability', label: 'Data availability', title: 'Notebook coverage analyses, product inventory, sample-day overlap and filter history' },
@@ -158,14 +162,14 @@ const TABS = [
   { key: 'flow', label: 'Flow' },
   { key: 'pmf', label: 'PMF sources' },
   { key: 'calibration', label: 'Calibration' },
-  { key: 'baseline', label: 'Baselines', title: 'AIRSpec spline vs VIBES baseline correction' },
+  { key: 'baseline', label: 'Spline vs VIBES', title: 'The two baseline corrections compared on the same filters: the spline baseline (AIRSpec) and VIBES' },
   { key: 'similarity', label: 'Spectral similarity' },
   { key: 'meeting', label: 'Meeting', title: 'Meeting follow-ups and Satoshi’s 2 Oct questions' },
   { key: 'blanks', label: 'Blanks', title: 'PTFE field blanks behind the VIBES background' },
   // the topic areas that replaced the one Experimental tab (experiments/index.ts; old links are rewritten in main.tsx)
   { key: 'hips-loading', label: 'HIPS loading effect', title: 'Why HIPS reads low on dark filters: SPARTAN’s own curve, which ceiling, Warren’s α, and the Delhi checks' },
-  { key: 'protocol', label: 'Calibration protocol review', title: 'The 22 Oct protocol review: what the FTIR EC flag sees, analogs, attribution, the selector, forward tests, season and the Adama TOR pilot' },
-  { key: 'vibes', label: 'VIBES baseline', title: 'The VIBES baseline: solved to convergence, run on one spectrum, lot-aware blanks, and what the continuum keeps' },
+  { key: 'protocol', label: 'Protocol review', title: 'The 22 Oct protocol review: what the FTIR EC flag sees, analogs, attribution, the selector, forward tests, season and the Adama TOR pilot' },
+  { key: 'vibes', label: 'VIBES method', title: 'How the VIBES baseline works: solved to convergence, run on one spectrum, lot-aware blanks, and what the continuum keeps' },
 ] as const
 
 type TabKey = (typeof TABS)[number]['key']
@@ -1374,6 +1378,14 @@ export default function App() {
     openTab(target, undefined, page)
     window.scrollTo(0, 0)
   }
+  const titleParts = [current ? current.topic ?? current.label : null, current?.group, area?.label ?? TABS.find((t) => t.key === tab)?.label]
+  /** a page of an area this build offers (lib/pageSeries) */
+  const findPage = (p: SeriesPage) => AREAS.find((a) => a.tab === p.tab)?.pages.find((x) => x.key === p.page)
+  const introStarts = [
+    ...(findPage({ tab: 'meeting', page: 'hips-parts' }) ? [{ label: 'HIPS on dark filters', about: 'The main finding so far, part by part', open: () => visit('meeting', 'hips-parts') }] : []),
+    ...(isTab('calibration') ? [{ label: 'Calibration', about: 'How FTIR EC is calibrated, and how each choice moves it', open: () => visit('calibration') }] : []),
+    ...(isTab(HUB_TAB) ? [{ label: 'Investigations', about: 'Every question, by date and topic', open: () => visit(HUB_TAB) }] : []),
+  ]
   const nav = (
     <nav className="nav" aria-label="Pages">
       <NavMenu groups={navGroups(tab, builderEnabled)} tab={tab} onPick={i => visit(i.tab, i.tab === tab && area ? current?.key : i.page)} />
@@ -1670,6 +1682,7 @@ export default function App() {
     {/* Panel axes for every multi-panel crossplot (lib/panelAxes): shared by the charts that actually draw panels */}
     <PanelAxesProvider value={axes.panels ?? 'Shared'} onChange={(panels) => setAxes((a) => ({ ...a, panels }))}>
     <ExportSitesProvider seasons={meta.seasons} sites={[...new Map([...rawMeta.sites, ...meta.sites].map(s => [s.code, s])).values()]}>
+    <PageTitle parts={titleParts} />
     {isEmbedChart() && <EmbedExportBridge />}
     <HighlightProvider pinnedId={pinnedId} setPinned={setPinnedId} openSample={openSample} openRecord={openRecord} onDismiss={dismissSample}>
     {/* hand edits hold on every tab: each chart that draws a filter leaves the excluded ones out */}
@@ -1744,6 +1757,8 @@ export default function App() {
         {netData.error && (NETWORK_TABS as readonly string[]).includes(tab) && <div className="network-data-error" role="alert"><strong>The selected network data could not be loaded.</strong> {netData.error}
           <button className="btn" type="button" onClick={() => setNetwork('focus')}>Open bundled focus sites</button></div>}
         <LinkProblem />
+        {tab === LANDING_TAB && !isEmbed() && SHARE_TABS.length === 0 && <GalleryIntro starts={introStarts} />}
+        <SeriesNote tab={tab} page={current?.key} find={findPage} onOpen={visit} />
         {current?.title && <ExplainOnly><p className="area-description">{current.title}</p></ExplainOnly>}
         {tab === 'custom' && <SectionPage sec={sec} setSec={setSec} isTab={isOpenable} />}
         {tab === HUB_TAB && <InvestigationsPage studyCount={studies.length} areas={HUB_AREAS} history={INVESTIGATION_HISTORY} questionRecords={research.questionRecords} canOpen={isOpenable} onOpen={(t, p) => visit(t, p ?? AREAS.find((a) => a.tab === t)?.pages[0]?.key)} />}

@@ -9,7 +9,7 @@ import { INK } from '@/lib/theme'
 import { WEATHER_MIN_PAIRS, WEATHER_VARS, weatherField, type WeatherSource } from '@/lib/weather'
 import { spearman } from '@/lib/stats'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { useColourScheme } from '@/lib/colourSchemes'
+import { useCorrelationColours } from '@/lib/colourSchemes'
 import { ColorLegend } from '@/components/ColorLegend'
 import { HeatMatrix } from '@/components/HeatMatrix'
 import { textWidth } from '@/lib/fitLabel'
@@ -56,7 +56,7 @@ export function WeatherCorrelations({ rows, meta, source, site }: { rows: Filter
 
   const varItems = useMemo(() => vars.map((v) => ({ key: v.field, label: v.label })), [vars.map((v) => v.field).join()]) // eslint-disable-line react-hooks/exhaustive-deps
   const speciesItems = useMemo(() => species.map((f) => ({ key: f, label: chemText(f), title: f })), [species.join()]) // eslint-disable-line react-hooks/exhaustive-deps
-  const colours = useColourScheme('weather-correlations', 'diverging')
+  const colours = useCorrelationColours('weather-correlations')
   const color = d3.scaleQuantize<string>().domain([-1, 1]).range(colours.stops)
   const EVERY = 'Every season'
   const one = fit !== null && pick !== EVERY
@@ -83,7 +83,7 @@ export function WeatherCorrelations({ rows, meta, source, site }: { rows: Filter
         {/* the season and its n are each matrix's title row, so the svg starts at the column labels; ⤢ opens one larger */}
         {!site || species.length === 0 || vars.length === 0 ? <Empty>No site with weather and at least {MIN_N} measured filters in this subset.</Empty>
           : <FacetGrid items={shownFacets} itemKey={(fc) => fc.name} minCell={fw} maxCell={fw} maxCols={12} gap={18} center expandable={fit === null}
-              title={(fc) => <span style={{ color: fc.color }}>{fc.name}</span>} note={(fc) => `n=${fc.n}`} label={(fc) => `${site.name} · ${fc.name}`}
+              title={(fc) => <span style={{ color: fc.color }}>{fc.name}</span>} note={(fc) => `n = ${fc.n}`} label={(fc) => `${site.name} · ${fc.name}`}
               render={(fc, _w, _i, c) => c.expanded
                 ? <div style={{ overflowX: 'auto' }}>{matrix(fc, Math.max(22, Math.min(46, (window.innerWidth - 300) / Math.max(1, species.length), (window.innerHeight - 320) / Math.max(1, vars.length))), 170)}</div>
                 : matrix(fc, cell, labelW)} />}

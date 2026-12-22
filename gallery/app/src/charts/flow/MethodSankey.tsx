@@ -9,6 +9,7 @@ import type { FilterRow, MetaFile } from '@/lib/types'
 import { useFitHeight } from '@/lib/chartFit'
 import { ChartAside } from '@/lib/singleView'
 import { seasonColor } from '@/lib/siteColours'
+import { labelGutter } from '@/lib/fitLabel'
 import { pct } from '@/lib/format'
 
 const STAGE3 = ['HIPS coverage', 'Season'] as const
@@ -18,6 +19,11 @@ const FEED_CHEMSPEC = 'FTIR EC: ChemSpec only'
 const FEED_NONE = 'no FTIR EC'
 const HIPS_YES = 'HIPS Fabs'
 const HIPS_NO = 'no HIPS Fabs'
+
+const LABEL_SIZE = 11.5
+/** a node's name on one line, or on a narrow chart broken at its site ("Addis Ababa" over "Belg") without the months */
+const nodeLines = (label: string, narrow: boolean): string[] =>
+  (narrow ? label.replace(/ \([^)]*\)$/, '').split(' · ') : [label])
 
 type N = { id: string; label: string; color: string; stage: number }
 type L = { source: string; target: string; value: number }
@@ -113,16 +119,22 @@ export function MethodSankey({ rows, meta }: { rows: FilterRow[]; meta: MetaFile
 
   const layout = useMemo(() => {
     if (!graph.links.length) return null
-    const margin = { top: 10, right: 130, bottom: 10, left: 110 }
+    // the outer columns' names sit outside the bars, so their margins are measured (lib/fitLabel). A phone has no room
+    // for "Addis Ababa · Belg (Feb-May, short rains)" on one line: there it is the site over the season's name
+    const svgW = Math.max(300, width)
+    const narrow = svgW < 520
+    const gutter = (stage: number) => labelGutter(graph.nodes.filter((n) => n.stage === stage)
+      .flatMap((n) => nodeLines(n.label, narrow).map((t) => `${t} ${shownRows.length}`)), { size: LABEL_SIZE, pad: 12, max: svgW * 0.36 })
+    const margin = { top: narrow ? 20 : 10, right: gutter(2), bottom: 10, left: gutter(0) }
     const gen = sankey<N, L>()
       .nodeId((d) => d.id)
       .nodeWidth(14)
-      .nodePadding(14)
+      .nodePadding(narrow ? 20 : 14)
       .nodeAlign(sankeyLeft)
       .nodeSort((a, b) => a.stage - b.stage) // keep stage order; within a stage, d3 sorts by size
-      .extent([[margin.left, margin.top], [Math.max(400, width) - margin.right, height - margin.bottom]])
-    return gen({ nodes: graph.nodes.map((n) => ({ ...n })), links: graph.links.map((l) => ({ ...l })) })
-  }, [graph, width])
+      .extent([[margin.left, margin.top], [svgW - margin.right, height - margin.bottom]])
+    return { ...gen({ nodes: graph.nodes.map((n) => ({ ...n })), links: graph.links.map((l) => ({ ...l })) }), margin, svgW, narrow }
+  }, [graph, width, height, shownRows.length])
 
   const total = shownRows.length
   const touches = (l: any) => hoverNode === null || l.source.id === hoverNode || l.target.id === hoverNode
@@ -145,7 +157,7 @@ export function MethodSankey({ rows, meta }: { rows: FilterRow[]; meta: MetaFile
         {!layout ? (
           <Empty>{bothOnly ? 'No filter in this subset has both FTIR EC and HIPS Fabs.' : 'No filters in this subset.'}</Empty>
         ) : (
-          <svg width={Math.max(400, width)} height={height}>
+          <svg width={layout.svgW} height={height}>
             <g fill="none">
               {layout.links.map((l: any, i) => (
                 <path
@@ -172,17 +184,21 @@ export function MethodSankey({ rows, meta }: { rows: FilterRow[]; meta: MetaFile
                 style={{ cursor: 'default' }}
               >
                 <rect x={n.x0} y={n.y0} width={n.x1 - n.x0} height={Math.max(1, n.y1 - n.y0)} fill={n.color} rx={2} />
+                {/* the middle column's names sit left of the bar, or above it on a phone, where they would meet the first column's */}
                 <text
-                  x={n.stage === 2 ? n.x1 + 6 : n.x0 - 6}
-                  y={(n.y0 + n.y1) / 2}
-                  dy="0.35em"
+                  x={n.stage === 2 ? n.x1 + 6 : n.stage === 1 && layout.narrow ? n.x1 : n.x0 - 6}
+                  y={n.stage === 1 && layout.narrow ? n.y0 - 6 : (n.y0 + n.y1) / 2}
+                  dy={n.stage === 1 && layout.narrow ? undefined : `${0.35 - (nodeLines(n.label, layout.narrow).length - 1) * 0.55}em`}
                   textAnchor={n.stage === 2 ? 'start' : 'end'}
-                  fontSize={11.5}
+                  fontSize={LABEL_SIZE}
                   fill={INK.text}
                   fontFamily={FONT.family}
                 >
-                  {n.label}
-                  <tspan fill={INK.muted} fontFamily={FONT.mono} fontSize={10}> {n.value}</tspan>
+                  {nodeLines(n.label, layout.narrow).map((line, i, all) => (
+                    <tspan key={i} {...(i ? { x: n.stage === 2 ? n.x1 + 6 : n.x0 - 6, dy: '1.1em' } : {})}>
+                      {line}{i === all.length - 1 && <tspan fill={INK.muted} fontFamily={FONT.mono} fontSize={10}> {n.value}</tspan>}
+                    </tspan>
+                  ))}
                 </text>
               </g>
             ))}

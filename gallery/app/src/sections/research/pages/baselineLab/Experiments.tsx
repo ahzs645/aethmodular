@@ -137,7 +137,7 @@ export function BaselineAssociations(_props: LabChartProps) {
   const saved = data?.associations.filter(r => r.cohort === cohort && r.code === site && finite(r.partial_rank_r_squared)) ?? []
   const bars: BarRow[] = [...saved].sort((a, b) => b.partial_rank_r_squared! - a.partial_rank_r_squared!).map(r => ({
     key: r.feature, label: featureLabel(r.feature), value: r.partial_rank_r_squared, signed: r.partial_rank_r,
-    note: `n=${r.n}`, tip: [featureLabel(r.feature), `${data ? labSiteName(data, r.code) : r.code} · ${r.cohort}`,
+    note: `n = ${r.n}`, tip: [featureLabel(r.feature), `${data ? labSiteName(data, r.code) : r.code} · ${r.cohort}`,
       `Partial rank r²: ${fmt(r.partial_rank_r_squared, 4)}`, `Signed partial r: ${signed(r.partial_rank_r, 4)}`,
       `${r.n} physical filters`, ...(r.controls ? [`Adjusted for: ${r.controls}`] : [])],
   }))
@@ -204,7 +204,7 @@ export function BaselineRecalibration(_props: LabChartProps) {
   const split = splits.includes(wantedSplit) ? wantedSplit : splits[0] ?? wantedSplit
   const { rows: entries, units, sameUnits } = labCalibrationRows(data?.calibration ?? [], cohort, split)
   const bars: BarRow[] = !data || !sameUnits ? [] : entries.map((r, i) => ({
-    key: `${r.method}-${i}`, label: labMethodLabel(data, r.method), value: r.rmse, color: labMethodColor(data, r.method), note: `n=${r.n}`,
+    key: `${r.method}-${i}`, label: labMethodLabel(data, r.method), value: r.rmse, color: labMethodColor(data, r.method), note: `n = ${r.n}`,
     tip: [labMethodLabel(data, r.method), `${cohort} · ${split}`, `RMSE: ${fmt(r.rmse, 3)} ${r.units}`, `${r.n} physical filters`,
       `Reference: ${r.reference}`, ...(r.note ? [r.note] : [])],
   }))
@@ -213,7 +213,7 @@ export function BaselineRecalibration(_props: LabChartProps) {
   const sameBlankUnits = new Set(blankRows.map(r => r.units)).size <= 1
   const blankLabelWidth = labelGutter(blankRows.map(r => data ? labMethodLabel(data, r.method) : r.method), { size: 11, pad: 12, min: 75, max: Math.min(175, Math.max(75, blankWidth * .4)) })
   const blanks = !data ? [] : blankRows.map((r, i) => ({
-    key: `${r.method}-${i}`, label: clipText(labMethodLabel(data, r.method), blankLabelWidth - 12, { size: 11 }), note: `n=${r.n}`,
+    key: `${r.method}-${i}`, label: clipText(labMethodLabel(data, r.method), blankLabelWidth - 12, { size: 11 }), note: `n = ${r.n}`,
     marks: [[{ mid: r.median, lo: r.q25, hi: r.q75, color: labMethodColor(data, r.method) }]],
     tip: [labMethodLabel(data, r.method), data.calibration_blanks_cohort ?? 'Primary source models', `${r.n} Ethiopian field blanks`,
       `Median predicted EC loading: ${signed(r.median, 3)} ${r.units}`, `Field-blank IQR: ${signed(r.q25, 3)} to ${signed(r.q75, 3)} ${r.units}`,

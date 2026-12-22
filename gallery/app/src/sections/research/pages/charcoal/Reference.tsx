@@ -59,7 +59,7 @@ export function Classes({ c, data }: { c: Charcoal; data: SpectralExport }) {
     tip: [s(r.class), `${r['n refs']} reference spectra`, `median best r: all ${fmt(num(r['all filters']), 3)} · non-dry ${fmt(num(r['non-dry only']), 3)} · dry ${fmt(num(r['dry season only']), 3)}`, `relative loss in the dry season ${fmt(lossOf(s(r.class)), 1)} %`],
   }))
   const liveRow: IntervalRow = {
-    key: 'live', label: 'char_02 library, filters shown', strong: true, note: `n=${libAll.n}`,
+    key: 'live', label: 'char_02 library, filters shown', strong: true, note: `n = ${libAll.n}`,
     marks: [[{ mid: libAll.mid, lo: libAll.lo, hi: libAll.hi, color: INK.text, shape: 'diamond' }, { mid: libWet.mid, color: wet, dy: -5, shape: 'diamond' }, { mid: libDry.mid, color: dryC, dy: 5, shape: 'diamond' }],
       [{ mid: libWet.n && libDry.n ? (100 * (libWet.mid - libDry.mid)) / libWet.mid : null, color: dryC, shape: 'diamond' }]],
     tip: ['char_02 best match over the 3,924-spectrum temperature-labelled library (236 of 239 filters match Minatre furnace charcoal best)', `median ${fmt(libAll.mid, 3)} (IQR ${fmt(libAll.lo, 3)}–${fmt(libAll.hi, 3)})`, `${c.dryName} ${fmt(libDry.mid, 3)} (n ${libDry.n}) · rest ${fmt(libWet.mid, 3)} (n ${libWet.n})`],

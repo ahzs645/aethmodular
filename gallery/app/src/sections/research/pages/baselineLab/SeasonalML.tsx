@@ -79,7 +79,7 @@ function MLNotes({ data }: { data: SeasonalMLData | null }) {
   return <>
     <p>These are saved predictions from models evaluated on later physical filters. Individual repeat scans never become separate train/test observations. Only one test cycle has all twelve collection months represented; the later sparse cycle stays separate.</p>
     <p>Season classifiers receive neither month, date nor cycle as predictors. Their inputs are spectra or the explicitly labelled loading and lot metadata. FTIR − optical prediction measures disagreement: its target already contains FTIR EC, which is derived from spectra. Predicting that target does not validate EC accuracy.</p>
-    <p>The loading/lot models use HIPS optical BC, PM2.5, sampled volume and recorded filter lot. HIPS is itself part of FTIR − HIPS: these are HIPS-conditioned diagnostics. Weather variants add station RH and rainfall. Cohort names describe the available pool; each selected fold reports the filters that actually participate.</p>
+    <p>The loading/lot models use HIPS optical BC, PM₂.₅, sampled volume and recorded filter lot. HIPS is itself part of FTIR − HIPS: these are HIPS-conditioned diagnostics. Weather variants add station RH and rainfall. Cohort names describe the available pool; each selected fold reports the filters that actually participate.</p>
     <p>Raw full-spectrum and raw common-window models distinguish spectral coverage from a baseline-method change. Corrected and removed spectra use supported channels; padded spline zeros are not measurements.</p>
     {data?.limitations.map((text, i) => <p key={i}>{text}</p>)}
     {data?.generated_at && <p>Saved analysis: {data.generated_at}{data.source_revision ? ` · ${data.source_revision}` : ''}.</p>}
@@ -157,7 +157,7 @@ export function SeasonalMLPerformance(_props: LabChartProps) {
           rowHeader="Actual season" colHeader="Predicted season" cellHeight={Math.max(42, Math.min(85, (height - 95) / 3))}
           fitRows={[34, 95]} cellLabels="always" center color={color}
           cell={(i, j) => { const cell = confusion.cells[i][j]; return { value: cell.fraction,
-            label: cell.fraction == null ? '—' : pct(cell.fraction, 0), sublabel: `n=${cell.n}`,
+            label: cell.fraction == null ? '—' : pct(cell.fraction, 0), sublabel: `n = ${cell.n}`,
             tip: [`Actual: ${confusion.classes[i]}`, `Predicted: ${confusion.classes[j]}`, `${cell.n} of ${cell.total} actual-class filters`,
               cell.fraction == null ? 'No observations of this actual season' : `${pct(cell.fraction, 1)} of the actual class`, model ? modelLabel(model) : '', state.fold?.label ?? ''] } }}
           legend={{ scale: color, scheme: colours.scheme, label: 'Share of the actual season', format: v => pct(v, 0) }} />

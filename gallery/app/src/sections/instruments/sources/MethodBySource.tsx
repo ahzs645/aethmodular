@@ -79,7 +79,7 @@ export function MethodBySource({ rows, meta, pmf, pair, regions }: { rows: Filte
       {!panels[0].points.length ? <Empty>{isPmf ? `No ${pmf?.site_name ?? 'PMF'} filter in view has both ${xf} and ${yf}. The PMF solution covers ${pmf?.site_name ?? 'Addis Ababa'} only.` : `No filter in view has both ${xf} and ${yf}.`}</Empty>
         : <FacetGrid items={panels} minCell={260} maxCols={3} itemKey={(p) => p.name} share render={(p, w) => (
           <div key={p.name}>
-            <Crossplot points={p.points} marked={p.marked} title={`${p.name} · n=${p.points.length}`} xLabel={xl} yLabel={yl} maxSide={Math.max(180, w - 80)} grouping="pooled" />
+            <Crossplot points={p.points} marked={p.marked} title={`${p.name} · n = ${p.points.length}`} xLabel={xl} yLabel={yl} maxSide={Math.max(180, w - 80)} grouping="pooled" />
           </div>
         )} />}
       {panels[0].points.length > 0 && <ExcludedNote count={panels[0].marked.length} drawn />}

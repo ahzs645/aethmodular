@@ -1,3 +1,4 @@
+import { SectionTitle } from '@/components/SectionTitle'
 import { textWidth } from '@/lib/fitLabel'
 import { useMemo, type ReactNode } from 'react'
 import { AxisChoices, type AxisOption } from '@/components/AxisChoices'
@@ -41,7 +42,6 @@ const pct = (share: number, digits = 0) => `${fmt(100 * share, digits)} %`
 const short = (code: string) => (siteReading(code)?.site ?? code).split(',')[0]
 /** whether a rule moved a value at all: a site it leaves where it was is drawn with its measured dot alone */
 const moves = (before: number, after: number) => Math.abs(after - before) > 1e-9 * Math.max(1, Math.abs(before))
-const Part = ({ children }: { children: string }) => <h2 className="meeting-section-title">{children}</h2>
 
 /** a filter's place across its site's row: the same every time, from its id */
 function jitter(id: string): number {
@@ -143,23 +143,23 @@ export function HipsStoryPage() {
       <CeilingOptions ceil={ceil} />
       <SidebarControls title="How it is applied" charts={['hn-curve', 'hn-strips', 'hn-readings', 'hn-response', 'hn-levels', 'hn-check', 'hn-rules']}><div role="group" aria-label="How the linearisation is applied" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>{rule.control}{focus.control}</div></SidebarControls>
 
-      <Part>1. The effect: on IMPROVE, HIPS falls behind thermal EC as the filter darkens</Part>
+      <SectionTitle>1. The effect: on IMPROVE, HIPS falls behind thermal EC as the filter darkens</SectionTitle>
       <Bend data={data} ceil={ceil} />
 
-      <Part>2. The fix: each filter is read back through the one curve</Part>
+      <SectionTitle>2. The fix: each filter is read back through the one curve</SectionTitle>
       <Worked data={data} ceil={ceil} />
       <NetworkOnCurve net={net} data={data} ceil={ceil} focus={focus} />
 
-      <Part>3. Isolating it on SPARTAN: where it is expected, and where a site's own filters show it</Part>
+      <SectionTitle>3. Isolating it on SPARTAN: where it is expected, and where a site's own filters show it</SectionTitle>
       <SiteStrips net={net} ceil={ceil} focus={focus} />
       <SiteReadings focus={focus} />
 
-      <Part>4. Before and after: the same filters under each rule</Part>
+      <SectionTitle>4. Before and after: the same filters under each rule</SectionTitle>
       <RuleResponse net={net} data={data} ceil={ceil} rule={rule} focus={focus} />
       <SiteLevels net={net} ceil={ceil} rule={rule} focus={focus} />
       <SiteCheck net={net} ceil={ceil} rule={rule} focus={focus} />
 
-      <Part>5. Per filter or per site: what each rule changes, and what it leaves</Part>
+      <SectionTitle>5. Per filter or per site: what each rule changes, and what it leaves</SectionTitle>
       <RuleTable net={net} ceil={ceil} rule={rule} />
       <Learned />
     </PageToc>
@@ -261,7 +261,7 @@ function SiteStrips({ net, ceil, focus }: { net: Network; ceil: Ceil; focus: Foc
         {sites.map((s, i) => <line key={s.code} x1={x(Math.min(d1, axis.of(s.medianTau)))} x2={x(Math.min(d1, axis.of(s.medianTau)))} y1={y(i + 0.1)} y2={y(i + 0.9)} stroke={INK.text} strokeWidth={2} />)}
         {top.filter((t) => t.at >= d0 && t.at <= d1).map((t) => <g key={t.u} transform={`translate(${x(t.at)},0)`}>
           <line y1={0} y2={-4} stroke={INK.muted} />
-          <text y={-7} textAnchor="middle" fontSize={10} fontFamily={FONT.mono} fill={INK.muted}>{t.u}%</text>
+          <text y={-7} textAnchor="middle" fontSize={10} fontFamily={FONT.mono} fill={INK.muted}>{t.u} %</text>
         </g>)}
         {top.length > 0 && <text x={-16} y={-7} textAnchor="end" fontSize={10} fontFamily={FONT.mono} fill={INK.muted}>expected under-read</text>}
       </g>
@@ -335,7 +335,7 @@ function SiteReadings({ focus }: { focus: Focus }) {
   const untested = sites.filter((s) => s.exponent == null && s.expected_under_read > EXPECTED_FROM)
   return (
     <ChartFrame id="hn-readings" title="Expected and seen — at most dark sites the site's own filters show the bend the curve expects; a few do not, and some cannot be tested"
-      subtitle={`Each site's exponent b in HIPS ∝ (FTIR EC)^b on its own filters (PM2.5 as the instrument; bar: 95 % interval, faint where it is too wide to read; ${MIN_TEST} filters needed), against the under-read expected of its median filter. Hollow: what the curve predicts for that site. No curve is assumed in the measured exponent.`}
+      subtitle={`Each site's exponent b in HIPS ∝ (FTIR EC)^b on its own filters (PM₂.₅ as the instrument; bar: 95 % interval, faint where it is too wide to read; ${MIN_TEST} filters needed), against the under-read expected of its median filter. Hollow: what the curve predicts for that site. No curve is assumed in the measured exponent.`}
       provenance={<>{SOURCE} Readings and intervals: <code>src/lib/hipsSites.json</code> (hips_loading.identify, 500 bootstrap draws).</>}>
       <ScatterPlot points={points} xLabel="Expected under-read of the site's median filter" yLabel="Exponent b on the site's own filters" xDomain={[0, 45]} yDomain={[0.3, 1.7]} nice={false}
         xFormat={(v) => `${v} %`} maxSide={SIDE} outside="pin" note={false} refY={[1]} refX={[100 * EXPECTED_FROM]} under={under} onPick={siteClick(focus)}>{children}</ScatterPlot>
@@ -454,7 +454,7 @@ function SiteCheck({ net, ceil, rule, focus }: { net: Network; ceil: Ceil; rule:
   const pinned = sites.filter((s) => Math.max(s.b, s.bAfter) > DOMAIN[1])
   return (
     <ChartFrame id="hn-check" title="Does the bend go — a site's exponent moves towards 1 only where its filters get their own factor; one factor per site leaves it where it was"
-      subtitle={`Exponent b in HIPS ∝ (FTIR EC)^b on each site's own filters (PM2.5 as the instrument), darkest site first: as measured, and with ${ruleText(rule)} corrected. Proportional is 1. The ${sites.length} sites with at least ${MIN_TEST} filters to test.`}
+      subtitle={`Exponent b in HIPS ∝ (FTIR EC)^b on each site's own filters (PM₂.₅ as the instrument), darkest site first: as measured, and with ${ruleText(rule)} corrected. Proportional is 1. The ${sites.length} sites with at least ${MIN_TEST} filters to test.`}
       provenance={SOURCE}>
       <ScatterPlot points={points} yBands={sites.map((s) => ({ key: s.code, label: `${short(s.code)} · ${pct(s.underRead)}`, color: focus.site === s.code ? INK.accent : s.touched ? INK.text : INK.muted }))} bandLabelSize={11}
         xDomain={DOMAIN} nice={false} outside="pin" height={sites.length * 19} margin={{ top: 14, right: 24, bottom: 46, left: 150 }}

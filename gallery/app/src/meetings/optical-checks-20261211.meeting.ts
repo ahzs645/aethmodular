@@ -39,7 +39,7 @@ export default {
           table: 'sweep', x: 'ceiling', y: 'typical', series: 'site', xLabel: 'Assumed ceiling τ∞', yLabel: 'Factor gap (%)',
           height: 290, xMarkers: [{ at: 2.2596, label: 'IMPROVE' }], variants: [score(true)], equations: 'held-loading',
           noteAlways: true, noteSummary: 'The minimum is exploratory.', note: 'The grid reuses the same held months. Its minimum is exploratory. The 2.26 reference comes from IMPROVE. The 1.90 scenario is close to the forward fit in Addis.' },
-        { kind: 'bars', id: 'oc-months', title: 'Which months favor the correction?',
+        { kind: 'bars', id: 'oc-months', title: 'Which months favour the correction?',
           table: 'months', choose: [city, model], label: 'label', value: 'gain', sort: 'none', format: 'f3',
           reference: 0, xLabel: 'Reduction in absolute log error', equations: 'held-loading',
           noteAlways: true, noteSummary: 'Positive values mean less error. Delhi has only three months.', note: gain + ' Labels give the sampling start month and filter count. Delhi has only three months.' },
@@ -115,7 +115,7 @@ export default {
             {value:'k',label:'Ionic K',patch:{ y:'k', yLabel:'Ionic K · residual rank' }},
             {value:'iron',label:'Iron',patch:{ y:'iron', yLabel:'Iron · residual rank' }}]}],
           noteAlways: true, noteSummary: 'Positive residuals mean higher ranks than expected.', note: 'Positive residuals indicate higher ranks than expected from the controls. Add PM₂.₅ retains month and weather. ' + weather },
-        { kind: 'heatmap', id: 'oc-tracers', title: 'How do the five source shares and the wood–charcoal mix compare?',
+        { kind: 'heatmap', id: 'oc-tracers', title: 'Source shares and the wood–charcoal mix', finding: 'How do the five source shares and the wood–charcoal mix compare?',
           table: 'tracers', row: 'metric', column: 'factor', choose: [mode], value: 'rho', format: 'f2',
           cell: [94, 27], valueLabel: 'Rank correlation', equations: 'rank-correlation', noteAlways: true, noteSummary: 'Charcoal mix is unstable at low levels. PMF and FTIR share inputs and factor labels are provisional.',
           note: 'Charcoal mix divides charcoal by wood plus charcoal. This ratio can be unstable when both are small. EC and OC are FTIR estimates and share inputs with historical PMF. EC and OC shares use PM₂.₅ as the denominator. Aeth BC is optical black carbon. HIPS Fabs is reported absorption. Factor labels remain provisional.' },
@@ -127,7 +127,7 @@ export default {
     {
       id: 'oc-sampling', title: '6. What could a lower sampling volume change?', text: '@volume',
       figures: [
-        { kind: 'sweep', id: 'oc-volume', title: 'Simulated sampling volume · fraction meeting the 20% loss limit by season',
+        { kind: 'sweep', id: 'oc-volume', title: 'Simulated sampling volume', finding: 'Fraction meeting the 20 % loss limit by season',
           table: 'replay', choose: [ceiling], x: 'volume', y: 'rate', series: 'Season', height: 290,
           xLabel: 'Simulated sampling volume (m³)', yLabel: 'Filters meeting limit (%)', reference: 80,
           xMarkers: [{ at: 1.8, label:'1.8 m³' },{ at: 3.6, label:'3.6 m³' }], equations: 'volume-limit',

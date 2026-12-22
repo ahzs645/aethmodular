@@ -63,7 +63,7 @@ export const EXPERIMENTS: Experiment[] = [
     steps: [{ ...transfer, label: 'Training × test season', query: { 'transfer.metric': 'RMS gap' } }, follow('analog-stability', 'Check stability')] },
   { key: 'retention', topic: 'Calibration', question: 'Which analogs survive resampling?',
     test: 'Reselect the 500 closest spectra after resampling whole months 200 times.',
-    finding: '227 of the original 500 pooled analogs returned in at least 80% of draws. For Kiremt, 344 returned.',
+    finding: '227 of the original 500 pooled analogs returned in at least 80 % of draws. For Kiremt, 344 returned.',
     limit: 'September’s resamples tested membership. They did not refit the prediction models.',
     updates: [
       { date: '2026-09-10', title: 'Repeated analog selection',
@@ -85,8 +85,8 @@ export const EXPERIMENTS: Experiment[] = [
     steps: [pair, baseline('xc-fits', 'All fitted methods'), at('baseline')('baseline-spectrum', 'Inspect a filter', { bview: 'Spline fit' })] },
   { key: 'winner', topic: 'Calibration', question: 'Does the winning model work at other sites?',
     test: 'Compare each configuration across sites and check the August finalists under two resampling schemes.',
-    finding: 'The leading low OC/EC model won 62.5% of target draws. Other draws favored an analog model.',
-    limit: 'The August finalists were frozen. Their win rates do not follow a new selection in the explorer.',
+    finding: 'The leading low OC/EC model won 62.5 % of target draws. Other draws favoured an analog model.',
+    limit: 'The August finalists are fixed. Their win rates do not follow a new selection in the explorer.',
     updates: [
       { date: '2026-08-27', title: 'Cross-site transfer and reselection',
         detail: 'The FTIR group compared site transfer and how often the same model won after resampling.' },
@@ -135,11 +135,11 @@ export const EXPERIMENTS: Experiment[] = [
     ],
     steps: [bend('hl-bend', 'Response curve'), bend('hc-sweep', 'Ceiling sensitivity'), optical('oc-scores', 'Held-out check')] },
   { key: 'closeout', topic: 'Calibration', question: 'How far does the evidence go?',
-    test: 'Follow the November closeout from independent filters to source performance and the Addis comparison.',
+    test: 'Follow the November analysis from independent filters to source performance and the Addis comparison.',
     finding: 'IMPROVE has a thermal reference. Addis has optical comparisons.',
     limit: 'A second scan of a filter supplies no additional independent sample.',
     updates: [
-      { date: '2026-11-07', title: 'Six-figure closeout',
+      { date: '2026-11-07', title: 'Six-figure summary',
         detail: 'The review starts with physical filters and moves from source performance to tradeoffs in Addis.' },
       { date: '2026-11-09', title: 'Calibration status report', meeting: 'status-20261109', linkLabel: 'Open status report',
         detail: 'The report revisited baseline changes and seasonal comparisons ahead of the December check-in.' },

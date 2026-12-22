@@ -2,6 +2,7 @@ import { Children, Fragment, isValidElement, useRef, useState, type ReactElement
 import { ExpandIcon } from '@/components/Icons'
 import { SpectrumModal } from '@/components/FilterSpectrumPlot'
 import { PanelGroupControls, PanelGroupProvider, PanelSlot, usePanelGroupValue, type ShareAxes } from '@/components/PanelGroup'
+import { chemNode } from '@/lib/format'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { ChartFit, useFitHeight } from '@/lib/chartFit'
 import { panelLetter, panelRow, panelWrap, pickedPanels, type PanelSize } from '@/lib/facets'
@@ -197,10 +198,10 @@ export function PanelCell({ gridColumn, width, title, note, letter, label, onExp
     <div className="panel-cell" role={label ? 'group' : undefined} aria-label={label} style={{ gridColumn, width, minWidth: 0, position: head ? undefined : 'relative' }}>
       {head && <div className="facet-title panel-head">
         {letter && <span className="panel-letter">{letter}</span>}
-        {title && <span className="panel-title">{title}</span>}
+        {title && <span className="panel-title">{chemNode(title) as ReactNode}</span>}
         {/* the readout and ⤢ sit together at the right; a row too narrow for both moves them under the title */}
         {(note || onExpand) && <span className="panel-tools">
-          {note && <span className="panel-note">{note}</span>}
+          {note && <span className="panel-note">{chemNode(note) as ReactNode}</span>}
           {expand}
         </span>}
       </div>}

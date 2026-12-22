@@ -215,7 +215,7 @@ export function CalibrationPage({ calib, runs: savedRuns, meta, knownIds, season
     if (!runs) return {}
     const out: Record<string, SpectrumSeries[]> = {}
     for (const [space, ss] of Object.entries(runs.site_spectra)) {
-      out[space] = ss.series.filter((s) => s.name in runs.targets).map((s) => ({ label: `${runs.targets[s.name]?.site ?? s.label} (n=${s.n})`, color: runs.targets[s.name]?.color ?? INK.muted, wn: s.wn, median: s.median, q25: s.q25, q75: s.q75 }))
+      out[space] = ss.series.filter((s) => s.name in runs.targets).map((s) => ({ label: `${runs.targets[s.name]?.site ?? s.label} (n = ${s.n})`, color: runs.targets[s.name]?.color ?? INK.muted, wn: s.wn, median: s.median, q25: s.q25, q75: s.q75 }))
     }
     return out
   }, [runs])

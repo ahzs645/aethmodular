@@ -65,7 +65,7 @@ export function CoefficientInfluence({ points, s, meta, omitDefault }: { points:
       tip: [`Leave out ${omitted.id} (${omitted.date})`, `slope ${signed(ds * s.k, 3)} · intercept ${signed(di, 3)} ${s.u}`, `ranks ${inf.rank} of ${inf.cohort.length} filters by |slope change|`] },
     ...quarters.map((b) => {
       const dsq = b.status === 'evaluated' ? (b.fit.slope - inf.full.slope) * s.k : null, diq = b.status === 'evaluated' ? (b.fit.intercept - inf.full.intercept) * s.k : null
-      return { key: b.block, label: `without ${b.block}`, note: `n=${b.testN}`, marks: [dsq === null ? [] : [bar(dsq, '#8a8a8a')], diq === null ? [] : [bar(diq, '#8a8a8a')]],
+      return { key: b.block, label: `without ${b.block}`, note: `n = ${b.testN}`, marks: [dsq === null ? [] : [bar(dsq, '#8a8a8a')], diq === null ? [] : [bar(diq, '#8a8a8a')]],
         tip: [`Leave out ${b.block} (${b.testN} filters)`, dsq === null ? 'no fit' : `slope ${signed(dsq, 3)} · intercept ${signed(diq, 3)} ${s.u}`] }
     }),
   ]
@@ -98,7 +98,7 @@ export function CommonFilterInfluence({ points, s, meta, omitDefault }: { points
       {rows.length
         ? <SweepPlot series={series} xScale="point" height={250} xFormat={(v) => (v === 'All common filters' ? 'All' : shortQ(v))} yLabel={`MAE change after omission (${s.u})`} reference={0}
             background={barLayer(rows.map((r, i) => ({ x: r.block, y: r.change * s.k, color, faint: i > 0 })))}
-            children={({ x, ih }) => <g>{rows.map((r) => <text key={r.block} x={(x as ScalePoint<string>)(r.block) ?? 0} y={ih - 4} textAnchor="middle" fontSize={9} fill={INK.muted}>n={r.n}</text>)}</g>} />
+            children={({ x, ih }) => <g>{rows.map((r) => <text key={r.block} x={(x as ScalePoint<string>)(r.block) ?? 0} y={ih - 4} textAnchor="middle" fontSize={9} fill={INK.muted}>n = {r.n}</text>)}</g>} />
         : <Empty>{omitted ? 'No filters are predicted under both trainings here.' : NO_FILTERS}</Empty>}
       {all && <Note>All {all.n} common filters: MAE {fmt(all.baseMae * s.k, 3)} → {fmt(all.withoutMae * s.k, 3)} {s.u} ({signed(all.change * s.k, 4)}). The first bar pools every quarter; the paler bars are the quarters.</Note>}
       <FoExcludedNote s={s} site={omitted?.site} />

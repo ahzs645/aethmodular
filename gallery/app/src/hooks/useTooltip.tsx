@@ -1,6 +1,7 @@
 import { estimatorText, useEstimator } from '@/lib/regressionPrefs'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { chemNode } from '@/lib/format'
 
 export type TipBody = ReactNode | string[]
 
@@ -153,8 +154,8 @@ function TooltipCard({ store, hide, large, id }: { store: TipStore; hide: () => 
           }}
         >
           {Array.isArray(tip.body)
-            ? tip.body.map((l, i) => <div key={i}>{i === 0 ? <strong>{l}</strong> : l}</div>)
-            : tip.body}
+            ? tip.body.map((l, i) => <div key={i}>{i === 0 ? <strong>{chemNode(l) as ReactNode}</strong> : chemNode(l) as ReactNode}</div>)
+            : chemNode(tip.body) as ReactNode}
         </div>,
         document.body
       )

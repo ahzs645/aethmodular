@@ -89,11 +89,11 @@ export function BaselineComparisonPage({ mac, demingLambda }: { mac: number; dem
       <p><a href="#tab=meeting">Open the current full-range VIBES comparisons</a></p>
     </ChartFrame>
     <ExplainOnly><ChartFrame title="Spline / VIBES comparison" exportable={false}>
-      <p style={{ fontSize: 14, lineHeight: 1.6 }}>Frozen results from {data.evidence_date}: <strong>{data.run.n_cases.toLocaleString()} correction cases</strong>, {data.run.n_failed} final failures. The spline baseline (AIRSpec) fits segmented splines. VIBES learns background patterns from {data.run.n_background_blanks} independent blanks (rank {data.run.background_rank}). Each method has its own fitted EC calibration.</p>
+      <p style={{ fontSize: 14, lineHeight: 1.6 }}>Saved results from {data.evidence_date}: <strong>{data.run.n_cases.toLocaleString()} correction cases</strong>, {data.run.n_failed} final failures. The spline baseline (AIRSpec) fits segmented splines. VIBES learns background patterns from {data.run.n_background_blanks} independent blanks (rank {data.run.background_rank}). Each method has its own fitted EC calibration.</p>
       <p style={{ fontSize: 14, lineHeight: 1.6 }}><strong>Spectral-cut clarification:</strong> the earlier 1800–2500 cm⁻¹ exclusion and optional &gt;3600 / &gt;3500 cuts changed <strong>analog selection only</strong>. Those earlier PLS fits still used all 2,002 channels. The original Colab run uses the full pool or lowest-OC/EC membership; the separate notebook follow-up below refits site-restricted masked analog selections. Both correction methods and EC fits use approximately 1426–3998 cm⁻¹.</p>
       <ReadingNote>VIBES improves held-out blank removal. The original pooled EC comparison does not establish an accuracy gain. The new exploratory notebook fits and its provenance appear below; neither analysis clips predictions or introduces new exclusions.</ReadingNote>
     </ChartFrame></ExplainOnly>
-    <ChartFrame title="Paired EC performance" exportable={false} tip={<p><strong>Complete-cohort reference, {cohortName(cohort)}:</strong> ΔRMSE {f(interval.delta_RMSE)} µg/filter, paired 95% interval {f(interval.delta_RMSE_ci_low)} to {f(interval.delta_RMSE_ci_high)}. {subset && 'This interval does not describe the selected display subset.'} Both pooled intervals include zero. Different test populations prevent ranking the two calibration cohorts by these errors.</p>} controls={<>
+    <ChartFrame title="Paired EC performance" exportable={false} tip={<p><strong>Complete-cohort reference, {cohortName(cohort)}:</strong> ΔRMSE {f(interval.delta_RMSE)} µg/filter, paired 95 % interval {f(interval.delta_RMSE_ci_low)} to {f(interval.delta_RMSE_ci_high)}. {subset && 'This interval does not describe the selected display subset.'} Both pooled intervals include zero. Different test populations prevent ranking the two calibration cohorts by these errors.</p>} controls={<>
       <Segmented label="Calibration cohort" value={cohort} options={['full_pool', 'locked800']} optionLabel={v => cohortName(v as BaselineCohort)} onChange={v => { setCohort(v as BaselineCohort); setSite('All sites'); setBand('All loadings') }} />
       <Select label="Test site" value={site} options={sites} onChange={setSite} />
       <Select label="Training-defined loading band" value={band} options={['All loadings','Q1','Q2','Q3','Q4']} onChange={setBand} />
@@ -102,7 +102,7 @@ export function BaselineComparisonPage({ mac, demingLambda }: { mac: number; dem
       <p style={{ fontSize: 13 }}><strong>{rows.length.toLocaleString()} paired test filters</strong> shown out of {all.length.toLocaleString()}, across {new Set(rows.map(r => r.Site)).size} sites. {subset ? 'Exploratory display subset. The saved model and cohort remain unchanged.' : 'Complete frozen test cohort.'}</p>
       <div style={{ overflowX: 'auto' }}><PairedMetrics data={data} rows={rows} cohort={cohort} /></div>
       <Note summary="Errors are in µg/filter. Bias = prediction − TOR reference.">Errors and bias: µg/filter. Bias = prediction − TOR reference. Predictive R² = 1 − SSE/SST. Training-only 5-fold site-grouped CV, first major minimum. Test sites do not overlap training sites.</Note>
-      <FixedSetNote what="the frozen paired IMPROVE test filters of this benchmark" />
+      <FixedSetNote what="the fixed set of paired IMPROVE test filters of this benchmark" />
     </ChartFrame>
     <PairedPlots data={data} rows={rows} cohort={cohort} onInspect={setSample} />
     <SpectraPlot spectrum={spectrum} data={data} onSample={setSample} masks={masks} />
@@ -117,9 +117,9 @@ export function BaselineComparisonPage({ mac, demingLambda }: { mac: number; dem
     </ChartFrame>
     <ExplainOnly><ChartFrame title="Sample eligibility and provenance" exportable={false}>
       <p style={{ fontSize: 13 }}>IMPROVE: {data.exclusions.pool_eligible.toLocaleString()} eligible physical calibration filters out of {data.exclusions.pool_total.toLocaleString()}. Each contributing scan must be finite, with verified sample purpose, a site and positive finite TOR EC. Raw repeat scans are averaged by physical filter before correction.</p>
-      <table className="census-table"><thead><tr><th>Frozen IMPROVE decision</th><th>Physical filters</th></tr></thead><tbody>{data.exclusions.pool_reasons.map(r => <tr key={r.reason}><td>{r.reason}</td><td>{r.n.toLocaleString()}</td></tr>)}</tbody></table>
+      <table className="census-table"><thead><tr><th>IMPROVE decision</th><th>Physical filters</th></tr></thead><tbody>{data.exclusions.pool_reasons.map(r => <tr key={r.reason}><td>{r.reason}</td><td>{r.n.toLocaleString()}</td></tr>)}</tbody></table>
       <Note>Restricted selection: {data.exclusions.locked_eligible} of the original 800 qualify. Omitted: {data.exclusions.locked_omitted.map(r => `${r.n} ${r.reason.toLowerCase()}`).join(', ')}.</Note>
-      <p style={{ fontSize: 13 }}>Addis: canonical sample registry applied, {data.exclusions.addis_registry_excluded} flagged. {data.exclusions.addis_roles.map(r => `${r.n} ${r.role.split('_').join(' ')}`).join(', ')}. The six outside-scope filters are PM10. This run did not use the older fixed 190-filter subset or aethalometer threshold cuts. {data.exclusions.registry_unchanged ? 'The current registry matches the frozen registry.' : 'The registry has changed since this run.'}</p>
+      <p style={{ fontSize: 13 }}>Addis: canonical sample registry applied, {data.exclusions.addis_registry_excluded} flagged. {data.exclusions.addis_roles.map(r => `${r.n} ${r.role.split('_').join(' ')}`).join(', ')}. The six outside-scope filters are PM₁₀. This run did not use the older fixed 190-filter subset or aethalometer threshold cuts. {data.exclusions.registry_unchanged ? 'The current registry matches the frozen registry.' : 'The registry has changed since this run.'}</p>
       <Note>The 253 Addis spectra have no independent thermal EC target in this experiment. HIPS/MAC is an optical equivalent, not a thermal reference.</Note>
       <p style={{ fontSize: 13, display: 'flex', gap: 18, flexWrap: 'wrap' }}><a href={BASE+'baseline_pool_ledger.csv'} download>IMPROVE inclusion ledger</a><a href={BASE+'baseline_addis_ledger.csv'} download>Addis inclusion ledger</a><a href={BASE+'baseline_paired_predictions.csv'} download>Paired test predictions</a><a href={BASE+'baseline_comparison.json'} download>Comparison data and source hashes</a><a href={BASE+'baseline_applicability.json'} download>Training spectral distance data</a></p>
       <details><summary style={{ cursor: 'pointer', fontSize: 12 }}>Source files and SHA-256 provenance</summary><p style={{ fontSize: 11, overflowWrap: 'anywhere' }}>Run signature: {data.run.signature}</p>{Object.entries(data.source_sha256).map(([name, hash]) => <p key={name} style={{ fontSize: 11, overflowWrap: 'anywhere' }}><code>{name}</code><br />{hash}</p>)}</details>
@@ -171,7 +171,7 @@ function ResidualPlot({ rows, available, onInspect, cohort }: { rows: BaselinePa
         note={(method) => `MAE ${f(d3.mean(rows, r => Math.abs(r[method]-r.y)))} µg/filter`}
         render={(method) => <ScatterPlot points={points[method]} xDomain={xDomain} yDomain={yDomain} refY={[0]} density="dense" maxSide={460} note={false} swap="baseline.residual"
           xLabel="Measured TOR EC (µg/filter)" yLabel="Prediction − TOR (µg/filter)" />} />}</div>
-    <FixedSetNote what="the frozen paired IMPROVE test filters of this benchmark" />
+    <FixedSetNote what="the fixed set of paired IMPROVE test filters of this benchmark" />
   </ChartFrame>
 }
 function ErrorDifferencePlot({ rows, cohort }: { rows: BaselinePair[]; cohort: BaselineCohort }) {
@@ -190,26 +190,26 @@ function ErrorDifferencePlot({ rows, cohort }: { rows: BaselinePair[]; cohort: B
   const series: SweepSeries[] = [['VIBES closer (<0)', COLOR.VIBES], ['Spline closer (>0)', COLOR.AIRSpec]].filter(([label]) => lg.show(label)).map(([label, color]) => ({
     id: label, label, color, group: label, bar: true, fill: .8,
     points: bins.flatMap((b, i) => side(b) !== label ? [] : [{ x: (b.x0! + b.x1!) / 2, x0: b.x0!, x1: b.x1!, y: b.length,
-      tip: [`${f(b.x0)} to ${f(b.x1)} µg/filter`,`${b.length} filters (${f(100*b.length/rows.length,1)}%)`,`Lower bound included; upper bound ${i===bins.length-1?'included':'excluded'}.`] }]) }))
+      tip: [`${f(b.x0)} to ${f(b.x1)} µg/filter`,`${b.length} filters (${f(100*b.length/rows.length,1)} %)`,`Lower bound included; upper bound ${i===bins.length-1?'included':'excluded'}.`] }]) }))
   return <ChartFrame title="Which method is closer for each filter?" tip={<p>The counts describe individual filters; they do not establish a statistically significant gain. Changing bins changes the display only. Inspired by the <a href="https://www.react-graph-gallery.com/histogram" target="_blank" rel="noreferrer">React Graph Gallery histogram</a>.</p>} controls={<Select label="Histogram bins" value={binCount} options={['10','20','40','80']} onChange={setBinCount}/>}>
-    <Note>{cohortName(cohort)}, current display subset. Each filter contributes one value: |VIBES − TOR| − |Spline − TOR|. Negative favors VIBES; positive favors the spline baseline.</Note>
+    <Note>{cohortName(cohort)}, current display subset. Each filter contributes one value: |VIBES − TOR| − |Spline − TOR|. Negative favours VIBES; positive favours the spline baseline.</Note>
     <div ref={ref} className="chart-wrap" role="img" aria-label="Histogram of paired absolute error differences, VIBES minus AIRSpec">{!rows.length ? <Empty>No test filters match both selections.</Empty> : <>
       <SweepPlot series={series} xDomain={[-bound, bound]} yDomain={yDomain} height={303} dim={lg.dim} xLabel="Δ absolute error (µg/filter)" yLabel="Physical filters"
         yFormat={v=>Number.isInteger(v)?String(v):''} children={({ x, ih }) => <RefLine orient="v" at={(x as d3.ScaleLinear<number, number>)(0)} from={0} to={ih} />} />
       <Legend items={[{label:'VIBES closer (<0)',color:COLOR.VIBES,shape:'square'},{label:'Spline closer (>0)',color:COLOR.AIRSpec,shape:'square'}]} {...lg.props}/>
     </>}</div>
     <Note>{rows.length.toLocaleString()} paired filters: VIBES closer {better.toLocaleString()}, spline closer {worse.toLocaleString()}, exact ties {values.length-better-worse}. Mean difference (ΔMAE): {f(d3.mean(values))}; median: {f(d3.median(values))} µg/filter. All tails are shown. Exact ties fall in the bin starting at zero.</Note>
-    <FixedSetNote what="the frozen paired IMPROVE test filters of this benchmark" />
+    <FixedSetNote what="the fixed set of paired IMPROVE test filters of this benchmark" />
   </ChartFrame>
 }
 function LoadingPlot({ groups }: { groups: BaselineGroup[] }) {
   const COLOR = useBaselineColors()
-  return <ChartFrame title="Loading-band differences" tip={<p>Full-pool Q3 = (3.739, 6.994] µg/filter. Restricted Q3 = (2.915, 7.881]. Boundaries come from each cohort's training labels. They do not establish a prediction-time switching rule.</p>} subtitle="Points show VIBES minus AIRSpec RMSE. Negative favors VIBES. Whiskers are paired 95% site-cluster intervals, conditional on the frozen models.">
+  return <ChartFrame title="Loading-band differences" tip={<p>Full-pool Q3 = (3.739, 6.994] µg/filter. Restricted Q3 = (2.915, 7.881]. Boundaries come from each cohort's training labels. They do not establish a prediction-time switching rule.</p>} subtitle="Points show VIBES minus AIRSpec RMSE. Negative favors VIBES. Whiskers are paired 95 % site-cluster intervals, conditional on the frozen models.">
     <div className="chart-wrap"><IntervalStrip labelWidth={130} rowHeight={30} panels={[{ label: 'VIBES − AIRSpec RMSE (µg/filter)', reference: 0 }]}
-      blocks={[{ key: 'bands', rows: groups.map(g => ({ key: g.group, label: `${g.group} (n=${g.n})`,
+      blocks={[{ key: 'bands', rows: groups.map(g => ({ key: g.group, label: `${g.group} (n = ${g.n})`,
         tip: [g.group, `ΔRMSE ${f(g.delta_RMSE)} µg/filter`, `interval ${f(g.delta_RMSE_ci_low)} to ${f(g.delta_RMSE_ci_high)}`],
         marks: [[{ lo: g.delta_RMSE_ci_low ?? g.delta_RMSE, hi: g.delta_RMSE_ci_high ?? g.delta_RMSE, mid: g.delta_RMSE, color: COLOR.VIBES, r: 5 }]] })) }]} /></div>
-    <FixedSetNote what="the frozen paired IMPROVE test filters of this benchmark" />
+    <FixedSetNote what="the fixed set of paired IMPROVE test filters of this benchmark" />
   </ChartFrame>
 }
 function SpectraPlot({ spectrum:s, data, onSample, masks, archivedBenchmark=true }: { spectrum: BaselineSpectrum; data: BaselineData; onSample:(x:string)=>void; masks:HistoricalMask[]; archivedBenchmark?:boolean }) {
@@ -352,7 +352,7 @@ function PairedViews({ file, rank, keys }: { file: string; rank: number; keys: P
       <PairedMetrics data={data} rows={rows} cohort={cohort} rank={rank} />
       <Note>Complete-cohort ΔRMSE: {f(interval.delta_RMSE)} µg/filter; paired site interval {f(interval.delta_RMSE_ci_low)} to {f(interval.delta_RMSE_ci_high)}. This interval conditions on the saved fits and does not describe a selected display subset. The previously inspected test set makes these diagnostics exploratory.</Note>
       <p><a href={BASE+file.replace(/\.json$/, '_predictions.csv')} download>Rank-{rank} paired predictions</a> · <a href={BASE+file} download>Current diagnostics and source hashes</a></p>
-      <FixedSetNote what="the frozen paired IMPROVE test filters of this benchmark" />
+      <FixedSetNote what="the fixed set of paired IMPROVE test filters of this benchmark" />
     </ChartFrame>
     <PairedPlots data={data} rows={rows} cohort={cohort} onInspect={setSample} />
     <RegionContribution data={data} sample={selected.sample_id} onSample={setSample} />
@@ -374,7 +374,7 @@ function RecoveryPlot({data}:{data:BaselineData}) {
   return <ChartFrame title="Blank removal and known-addition recovery" controls={<Segmented label="Spectroscopy outcome" value={outcome} options={['Blank residual RMS','Synthetic recovery RMSE']} onChange={setOutcome}/> }>
     <div ref={ref} className="chart-wrap" role="img" aria-label={outcome}>
       <SweepPlot series={series} xScale="point" yDomain={yDomain} height={303} barWidth={.65} dim={lg.dim} yLabel={unit} xLabel={blank?'Held-out blanks':'Injected amplitude (absorbance)'}
-        xFormat={v=>blank?(v==='etad'?'ETAD (n=9)':'IMPROVE (n=126)'):String(v)}/>
+        xFormat={v=>blank?(v==='etad'?'ETAD (n = 9)':'IMPROVE (n = 126)'):String(v)}/>
       <Legend items={METHODS.map(m=>({label:m,color:COLOR[m],shape:'square' as const}))} {...lg.props}/>
     </div>
     <Note>{blank?'Held-out blanks are separate from background training. Smaller residual RMS supports background removal, not independent ambient chemical accuracy.':'The same nine independent parent blanks recur at three amplitudes. Recovery uses corrected(blank + injection) − corrected(blank). VIBES improves larger additions but worsens the weakest. These are not 27 independent parent blanks.'}</Note>

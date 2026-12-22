@@ -26,12 +26,12 @@ export default {
         {
           kind: 'bars', id: 'h1111-sites', table: 'sites', label: 'site', value: 'under_read', color: 'band', format: 'pct',
           xLabel: 'share of the absorption HIPS does not report (median filter)',
-          title: 'Addis Ababa loses the most, 42 %; Delhi 21 %; thirteen sites under a tenth',
+          title: 'HIPS signal lost at each site', finding: 'Addis Ababa loses the most, 42 %; Delhi 21 %; thirteen sites under a tenth',
           subtitle: 'Each site\'s median filter: HIPS optical depth ÷ ceiling. Colour is the band the median falls in.',
           noteAlways: true, noteSummary: hipsSummary.curve, note: CURVE,
         },
         {
-          kind: 'table', id: 'h1111-sites-table', table: 'sites', title: 'Every site: the air, the volume, the optical depth and the share of filters past each mark',
+          kind: 'table', id: 'h1111-sites-table', table: 'sites', title: 'Every site in numbers', finding: 'The air, the volume, the optical depth and the share of filters past each mark',
           columns: [{ key: 'site', label: 'Site' }, { key: 'n', label: 'Filters', format: 'int' }, { key: 'median_fabs', label: 'Fabs reported (Mm⁻¹)', format: 'f2' },
             { key: 'linearised_fabs', label: 'Fabs linearised (Mm⁻¹)', format: 'f2' }, { key: 'median_volume', label: 'Volume (m³)', format: 'f2' },
             { key: 'median_tau', label: 'Optical depth', format: 'f2' }, { key: 'under_read', label: 'Under-read', format: 'pct' },
@@ -51,12 +51,12 @@ export default {
           kind: 'scatter', id: 'h1111-air-volume', table: 'sites', x: 'median_volume', y: 'linearised_fabs', color: 'band', idColumn: 'site',
           tipColumns: ['site', 'median_fabs', 'median_tau', 'under_read'], maxSide: 560,
           xLabel: 'sampled volume, site median (m³)', yLabel: 'absorption in the air, linearised (Mm⁻¹)',
-          title: 'Addis, Delhi and Jaipur have the heaviest air; only Addis draws the full 7.2 m³ through the filter',
+          title: 'Air concentration and sampled volume', finding: 'Addis, Delhi and Jaipur have the heaviest air; only Addis draws the full 7.2 m³ through the filter',
           subtitle: 'One point per site. Up is heavier air, right is more air through the filter; the two multiply into the filter\'s optical depth.',
           noteAlways: true, noteSummary: hipsSummary.curve, note: CURVE,
         },
         {
-          kind: 'table', id: 'h1111-replay', table: 'replay', title: 'The same air at each of SPARTAN\'s three volumes: Addis would lose 27 % at 3.6 m³ and 15 % at 1.8 m³',
+          kind: 'table', id: 'h1111-replay', table: 'replay', title: 'The same air at each of SPARTAN\'s three volumes', finding: 'Addis would lose 27 % at 3.6 m³ and 15 % at 1.8 m³',
           subtitle: 'Each filter\'s loading is taken back through the curve, rescaled to the volume, and read forward again; the site median is shown.',
           columns: [{ key: 'site', label: 'Site' }, { key: 'median_volume', label: 'Volume now (m³)', format: 'f2' }, { key: 'as_sampled', label: 'Under-read as sampled', format: 'pct' },
             { key: 'at_7.2', label: 'at 7.2 m³', format: 'pct' }, { key: 'at_3.6', label: 'at 3.6 m³', format: 'pct' }, { key: 'at_1.8', label: 'at 1.8 m³', format: 'pct' }],
@@ -65,12 +65,12 @@ export default {
           kind: 'scatter', id: 'h1111-history', table: 'points', x: 'year', y: 'under_read', color: 'regime', idColumn: 'id',
           tipColumns: ['id', 'date', 'fabs', 'volume', 'tau'], choose: [{ column: 'site', label: 'Site', default: 'Delhi, India' }], refY: [0.2, 0.3],
           xLabel: 'sampling date (22 = 2022)', yLabel: 'expected under-read',
-          title: 'Every filter through time, coloured by sampled volume: Delhi\'s volume was cut twice, Addis\'s never',
+          title: 'Every filter through time', finding: 'Coloured by sampled volume: Delhi\'s volume was cut twice, Addis\'s never',
           subtitle: 'One point per filter at the chosen site. Lines at a fifth and three tenths. Try Addis Ababa (one volume throughout), Jaipur and Dhaka.',
           noteAlways: true, noteSummary: 'Both instruments read low on the 2022–23 Delhi filters.', note: 'Delhi\'s 2022–23 filters at 7 m³ read low on HIPS and on FTIR EC alike, so they do not separate the two instruments. ' + CURVE,
         },
         {
-          kind: 'table', id: 'h1111-matched', table: 'matched', title: 'Delhi, same months at two volumes: more absorption per unit PM2.5 at the lower volume, as the curve predicts',
+          kind: 'table', id: 'h1111-matched', table: 'matched', title: 'Delhi, the same months at two volumes', finding: 'More absorption per unit PM2.5 at the lower volume, as the curve predicts',
           subtitle: 'Median HIPS Fabs ÷ weighed PM2.5 on filters sampled at 1.8 m³, over the same on filters sampled at 3.6 m³. Interval: 90 % bootstrap over filters. No FTIR.',
           columns: [{ key: 'months', label: 'Months' }, { key: 'n_low_volume', label: 'Filters at 1.8 m³', format: 'int' }, { key: 'n_high_volume', label: 'at 3.6 m³', format: 'int' },
             { key: 'tau_low_volume', label: 'Optical depth at 1.8 m³', format: 'f2' }, { key: 'tau_high_volume', label: 'at 3.6 m³', format: 'f2' },
@@ -94,7 +94,7 @@ export default {
         {
           kind: 'heatmap', id: 'h1111-months', table: 'months', row: 'site', column: 'month_name', value: 'under_read', ramp: 'sequential', domain: [0, 0.5],
           format: 'pct', valueLabel: 'expected under-read (median filter of the month)', cell: [46, 22],
-          title: 'Expected under-read by site and calendar month: Addis is above a third all year',
+          title: 'Expected under-read by site and calendar month', finding: 'Addis is above a third all year',
           subtitle: 'Median filter of each calendar month, all years together; months with fewer than four filters are blank. Sites in order of their overall median.',
           noteAlways: true, noteSummary: 'Months combine years and, at four sites, different sampling volumes.', note: 'Months mix years and, at Delhi, Jaipur, Dhaka and Bujumbura, different sampled volumes. ' + CURVE,
         },
@@ -113,11 +113,11 @@ export default {
       figures: [
         {
           kind: 'bars', id: 'h1111-bands', table: 'bands', label: 'band', value: 'filters', color: 'band', format: 'int', xLabel: 'filters',
-          title: 'Two thirds of the network\'s filters lose a fifth or less; 594 lose more than three tenths',
+          title: 'Filters by expected loss', finding: 'Two thirds of the network\'s filters lose a fifth or less; 594 lose more than three tenths',
           subtitle: 'Every counted filter with HIPS and a sampled volume, by expected under-read.',
         },
         {
-          kind: 'table', id: 'h1111-bands-table', table: 'bands', title: 'The correction is known to ±3 % up to a fifth, and to ±13 % beyond three tenths',
+          kind: 'table', id: 'h1111-bands-table', table: 'bands', title: 'How well the correction is known, by band', finding: 'The correction is known to ±3 % up to a fifth, and to ±13 % beyond three tenths',
           subtitle: 'Factor: what the band\'s median filter is multiplied by to linearise it. ± is half the spread across the ceiling\'s interval; "by period" is the difference between IMPROVE 2005–2014 and 2015–2025.',
           columns: [{ key: 'band', label: 'Expected under-read' }, { key: 'tau_from', label: 'Optical depth from', format: 'f2' }, { key: 'tau_to', label: 'to', format: 'f2' },
             { key: 'filters', label: 'Filters', format: 'int' }, { key: 'share_of_network', label: 'Share', format: 'pct' }, { key: 'factor', label: 'Factor', format: 'f2' },
@@ -128,13 +128,13 @@ export default {
         {
           kind: 'heatmap', id: 'h1111-bands-site', table: 'bands_by_site', row: 'site', column: 'band', value: 'share', ramp: 'sequential', domain: [0, 1], format: 'pct',
           valueLabel: 'share of the site\'s filters', cell: [84, 22],
-          title: 'Where each site\'s filters fall: 95 % of Addis filters are in the last band',
+          title: 'Each site\'s filters by loss band', finding: '95 % of Addis filters are in the last band',
           subtitle: 'Share of each site\'s filters in each band. Sites in order of their overall median.',
         },
         {
           kind: 'histogram', id: 'h1111-tau', table: 'points', value: 'tau', series: 'site', bins: 30, medians: true, xLabel: 'HIPS optical depth of the filter',
           choose: [{ column: 'site', label: 'Site', default: 'Addis Ababa, Ethiopia' }],
-          title: 'One site\'s filters by optical depth: 0.45 is a fifth lost, 0.68 three tenths',
+          title: 'One site\'s filters by optical depth', finding: '0.45 is a fifth lost, 0.68 three tenths',
           subtitle: 'Choose a site. The optical depth is the laboratory\'s own HIPS tau, Fabs × volume ÷ 353.',
         },
       ],
@@ -146,7 +146,7 @@ export default {
       figures: [
         {
           kind: 'intervals', id: 'h1111-exponents', table: 'exponents', row: 'site', series: 'kind',
-          title: 'Observed exponent of HIPS against FTIR EC beside what the curve predicts, for the twelve sites that can tell',
+          title: 'Observed and predicted exponents', finding: 'Observed exponent of HIPS against FTIR EC beside what the curve predicts, for the twelve sites that can tell',
           subtitle: 'b in HIPS ∝ (FTIR EC)^b, with weighed PM2.5 as the instrument; 1 is proportional. Predicted: reported against linearised HIPS, same instrument, so volume changes are allowed for. Bars: 95 % bootstrap over filters (observed), the ceiling\'s interval (predicted). Heaviest sites first.',
           panels: [{ value: 'value', label: 'Response exponent', reference: 1, lo: 'lo', hi: 'hi' }],
           labelWidth: 220,
@@ -155,12 +155,12 @@ export default {
         {
           kind: 'scatter', id: 'h1111-agreement', table: 'told', x: 'predicted', y: 'observed', color: 'reading', idColumn: 'site', tipColumns: ['site', 'n', 'median_tau', 'lo', 'hi'],
           refX: [1], refY: [1], maxSide: 520, xLabel: 'exponent predicted from the IMPROVE curve', yLabel: 'exponent observed against FTIR EC',
-          title: 'The twelve sites that can tell: observed follows predicted, with Addis, Delhi and the Chilean sites below and Johannesburg and Taipei above',
+          title: 'Observed against predicted exponent', finding: 'The twelve sites that can tell: observed follows predicted, with Addis, Delhi and the Chilean sites below and Johannesburg and Taipei above',
           subtitle: 'Sites whose interval is narrower than 0.6. On the diagonal the site bends as IMPROVE predicts.',
           noteAlways: true, note: OPTICAL,
         },
         {
-          kind: 'table', id: 'h1111-evidence-table', table: 'evidence', title: 'All 23 sites with enough filters, including the eleven whose interval is too wide to read',
+          kind: 'table', id: 'h1111-evidence-table', table: 'evidence', title: 'All 23 sites with enough filters', finding: 'Including the eleven whose interval is too wide to read',
           columns: [{ key: 'site', label: 'Site' }, { key: 'n', label: 'Filters', format: 'int' }, { key: 'median_tau', label: 'Optical depth', format: 'f2' },
             { key: 'predicted', label: 'Predicted', format: 'f2' }, { key: 'observed', label: 'Observed', format: 'f2' }, { key: 'lo', label: 'low', format: 'f2' },
             { key: 'hi', label: 'high', format: 'f2' }, { key: 'observed_potassium', label: 'With potassium as instrument', format: 'f2' }, { key: 'reading', label: 'Reading' }],
@@ -177,7 +177,7 @@ export default {
       text: '@decision',
       figures: [
         {
-          kind: 'table', id: 'h1111-options', table: 'options', title: 'Six ways to handle it, and where each stands on the evidence above',
+          kind: 'table', id: 'h1111-options', table: 'options', title: 'Six ways to handle it', finding: 'Where each stands on the evidence above',
           columns: [{ key: 'option', label: 'Option' }, { key: 'what', label: 'What it means' }, { key: 'for', label: 'For' }, { key: 'against', label: 'Against' }, { key: 'verdict', label: 'Where it stands' }],
           noteAlways: true, noteSummary: 'IMPROVE ceiling 2.26. SPARTAN lacks thermal EC for validation.', note: CURVE + ' ' + OPTICAL,
         },

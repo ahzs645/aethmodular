@@ -34,7 +34,7 @@ export interface LegendItem {
   parent?: string
   color: string
   shape?: LegendShape
-  /** shown after the label in muted mono, e.g. "n=190" */
+  /** shown after the label in muted mono, e.g. "n = 190" */
   detail?: string
   /** what the item means, shown on hover (the item's tooltip) */
   hint?: string

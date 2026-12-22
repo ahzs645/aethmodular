@@ -1,7 +1,7 @@
 import { fitUncertainty } from '@/lib/fitUncertainty'
 import { robustDomain } from '@/lib/axes'
 import { RegressionLines, RegressionGroupLines } from '@/components/RegressionOverlay'
-import { useRegressions } from '@/lib/regressionPrefs'
+import { PairFits, useRegressions } from '@/lib/regressionPrefs'
 import { fitGroupingOption, useChartOptions } from '@/lib/chartOptions'
 import { groupedRegressions, type FitGrouping } from '@/lib/siteRegression'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -20,7 +20,7 @@ import { RESTATES, isBookkeeping, sameProduct } from '@/fieldLineage'
 import { corrMatrix, fmt, regression } from '@/lib/stats'
 import { INK, FONT, prettyUnit } from '@/lib/theme'
 import { HeatCell } from '@/components/HeatCell'
-import { useColourScheme } from '@/lib/colourSchemes'
+import { useCorrelationColours } from '@/lib/colourSchemes'
 import type { FilterRow, MetaFile } from '@/lib/types'
 import { useFitHeight } from '@/lib/chartFit'
 import { wrapCategory } from '@/components/CategoryAxis'
@@ -67,7 +67,7 @@ export function Correlogram({ rows, meta }: { rows: FilterRow[]; meta: MetaFile 
   // pins, the brush and the handlers only: a hover anywhere in the gallery does not re-render the chart
   const hl = useHighlightActions()
   const lg = useLegend()
-  const colours = useColourScheme('correlogram', 'diverging')
+  const colours = useCorrelationColours('correlogram')
 
   const siteCodes = useMemo(
     () => ['All', ...meta.sites.filter((s) => rows.some((r) => r.code === s.code)).map((s) => s.code)],
@@ -173,12 +173,14 @@ export function Correlogram({ rows, meta }: { rows: FilterRow[]; meta: MetaFile 
   const nameRoom = labelGutter(block.fields, { size: 10.5, pad: 12, min: 60, max: 240 })
   const leftPad = Math.min(nameRoom, Math.max(100, Math.round(width * 0.4)))
   const topPad = Math.max(48, Math.round(Math.min(nameRoom, 200) * Math.sin((52 * Math.PI) / 180)) + 12)
-  const rowName = (f: string) => clipText(f, leftPad - 12, { size: 10.5 })
-  const colName = (f: string) => clipText(f, Math.min(nameRoom, 200) - 12, { size: 10.5 })
+  const rowName = (f: string) => clipText(chemText(f), leftPad - 12, { size: 10.5 })
+  const colName = (f: string) => clipText(chemText(f), Math.min(nameRoom, 200) - 12, { size: 10.5 })
+  // the names lean right, so the last column's reaches past the matrix
+  const rightPad = Math.max(30, Math.round(Math.min(nameRoom, 200) * Math.cos((52 * Math.PI) / 180)))
   const fit = useFitHeight()
   // a readable size on the page; fitted (a tile, the single-chart view) as large as the room allows
-  const size = fit === null ? Math.min(Math.max(320, width - leftPad - 40), 660)
-    : Math.max(120, Math.min(width - leftPad - 40, fit - topPad - 20))
+  const size = fit === null ? Math.min(Math.max(320, width - leftPad - rightPad - 10), 660)
+    : Math.max(120, Math.min(width - leftPad - rightPad - 10, fit - topPad - 20))
   const cell = size / Math.max(1, block.fields.length)
 
   const color = useMemo(
@@ -204,7 +206,7 @@ export function Correlogram({ rows, meta }: { rows: FilterRow[]; meta: MetaFile 
             <ScatterMatrix grouping={matrixGrouping} meta={meta} rows={matrixRows} fields={splomFields} tool={tool} width={fit === null ? Math.min(width, Math.max(760, 160 + 100 * splomFields.length)) : width} tip={tip} hl={hl} units={meta.field_units} dim={lg.dim} dimKey={dimKey} />
           )
         ) : (
-          <svg width={size + leftPad + 30} height={size + topPad + 20} className="animated">
+          <svg width={size + leftPad + rightPad} height={size + topPad + 20} className="animated">
             <g transform={`translate(${leftPad},${topPad})`}>
               {block.fields.map((fa, i) =>
                 block.fields.map((fb, j) => {
@@ -435,7 +437,7 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
                   <text textAnchor="middle" fontSize={10.5} fontWeight={600} fill={INK.text} fontFamily={FONT.family}>
                     {title.map((l, k) => <tspan key={k} x={cellS / 2} y={11 + k * 11}>{l}</tspan>)}<title>{fx}</title>
                   </text>
-                  <text x={cellS / 2} y={title.length * 11 + 11} textAnchor="middle" fontSize={9} fill={INK.muted} fontFamily={FONT.family}>{unitOf(fx)} · n={count}</text>
+                  <text x={cellS / 2} y={title.length * 11 + 11} textAnchor="middle" fontSize={9} fill={INK.muted} fontFamily={FONT.family}>{unitOf(fx)} · n = {count}</text>
                 </g>
               )
             }
@@ -602,8 +604,10 @@ const SplomCell = memo(function SplomCell({ rows, fx, fy, sx, sy, cellS, ox, oy,
     <g className="splom-dots" pointerEvents="none" stroke={rim.stroke} strokeWidth={rim.strokeWidth}>{dots}</g>
     {overlay && createPortal(<g transform={`translate(${ox},${oy})`} data-menu-action={`Open ${chemText(fy)} vs ${chemText(fx)} as a crossplot`} data-menu-detail={`${fx}|${fy}`}>
     <g ref={veilRef} className="splom-veil" data-export="skip" pointerEvents="none"><rect width={cellS} height={cellS} fill={INK.panel} fillOpacity={0.65} /></g>
-    {grouping !== 'pooled' ? <RegressionGroupLines groups={fitGroups} x={sx} y={v => cellS - sy(v)} width={cellS} height={cellS} />
-      : <RegressionLines stats={st} x={sx} y={v => cellS - sy(v)} domain={sx.domain() as number[]} width={cellS} height={cellS} />}
+    <PairFits xUnit={meta.field_units?.[fx]} yUnit={meta.field_units?.[fy]}>
+      {grouping !== 'pooled' ? <RegressionGroupLines groups={fitGroups} x={sx} y={v => cellS - sy(v)} width={cellS} height={cellS} />
+        : <RegressionLines stats={st} x={sx} y={v => cellS - sy(v)} domain={sx.domain() as number[]} width={cellS} height={cellS} />}
+    </PairFits>
     {st && <text className="splom-summary" x={cellS / 2} y={cellS + 12} textAnchor="middle" fontSize={10} fill={INK.text} fontFamily={FONT.mono} pointerEvents="none">r={fmt(st.r, 2)}</text>}
     {brush.layer}
     <g data-export="skip">

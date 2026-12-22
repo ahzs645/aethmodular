@@ -114,7 +114,7 @@ export function ImproveEnvelope({ rows, meta }: SectionPageProps) {
   const savedSubsets = data.matched.slice(1)
   const matched = [...siteRows, ...savedSubsets]
   const matchedColors = [...codes.map((c) => rows.find((r) => r.code === c)?.color ?? INK.text), ...savedSubsets.map((_, i) => (i ? '#6a51a3' : IMPROVE_GREY))]
-  const matchedRows: IntervalRow[] = matched.map((m, i) => ({ key: m.group, label: m.group, labelColor: matchedColors[i], note: `n=${m.fabs.n.toLocaleString()}`,
+  const matchedRows: IntervalRow[] = matched.map((m, i) => ({ key: m.group, label: m.group, labelColor: matchedColors[i], note: `n = ${m.fabs.n.toLocaleString()}`,
     marks: [[qMark(m.fabs, matchedColors[i])], [qMark(m.fabs_ec, matchedColors[i])], [qMark(m.ec_conc, matchedColors[i])], [qMark(m.ec_ug, matchedColors[i])]],
     tip: [m.group, `fAbs median ${fmt(m.fabs.p50, 1)} (IQR ${fmt(m.fabs.p25, 1)}–${fmt(m.fabs.p75, 1)})`, `fAbs / EC median ${fmt(m.fabs_ec.p50, 2)}`, `n ${m.fabs.n}`] }))
   // IMPROVE as saved; the sites live from the rows in view (common/envelope)
@@ -209,7 +209,7 @@ export function ImproveEnvelope({ rows, meta }: SectionPageProps) {
       </ChartFrame>}
 
       <ChartFrame id="ie-mass" title="The networks in mass on the filter — IMPROVE against each site in view"
-        subtitle={`Median and p05–p95 of EC, OC, iron and PM2.5 mass on the filter (µg) and of fAbs × volume / area, a volume-free optical depth (IMPROVE ≈ 33 m³ a filter, SPARTAN ≈ 7). SPARTAN EC and OC are FTIR's own mass on the filter.`}
+        subtitle={`Median and p05–p95 of EC, OC, iron and PM₂.₅ mass on the filter (µg) and of fAbs × volume / area, a volume-free optical depth (IMPROVE ≈ 33 m³ a filter, SPARTAN ≈ 7). SPARTAN EC and OC are FTIR's own mass on the filter.`}
         provenance={NB.mass}>
         <IntervalStrip blocks={[{ key: 'mass', rows: massRows }]} panels={quantities.map((q) => ({ label: q }))} labelWidth={150} minPanelWidth={160} />
         <ExcludedNote count={focusMarked.length} />

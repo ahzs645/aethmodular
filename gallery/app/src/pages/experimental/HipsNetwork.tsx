@@ -10,7 +10,7 @@ import { composite } from '@/lib/hipsPattern'
 import { area, depositFor, networkData, sampling, sampleAir, type Screen } from '@/lib/hipsPaper'
 import { INK } from '@/lib/theme'
 
-const percent = (n:number) => fmt(n,1)+'%'
+const percent = (n:number) => fmt(n,1)+' %'
 const T = String.raw
 const test = networkData.test
 const labels = {uniform:'Uniform',mesh:'Mesh · α 10',strong:'Mesh · α 100',clumps:'Clumps',combined:'Mesh + clumps'}
@@ -47,7 +47,7 @@ function MeshTest() {
   return <>
     <div className="hp-row"><span>Observed slope</span><b>{fmt(test.observed,3)}</b></div>
     <div className="hp-row"><span>Mesh-only slope</span><b>{fmt(test.predicted,3)}</b></div>
-    <p>At 81% open area and α = 10, the mesh reproduces {percent(test.share)} of the departure from a slope of one. The 90% interval is {percent(test.lo)}–{percent(test.hi)} with those assumptions fixed.</p>
+    <p>At 81 % open area and α = 10, the mesh reproduces {percent(test.share)} of the departure from a slope of one. The 90 % interval is {percent(test.lo)}–{percent(test.hi)} with those assumptions fixed.</p>
     <p>Calibrating on all loads gives {percent(test.allShare)}. The Addis contrast is unknown. This comparison does not identify a cause.</p>
     <details className="hp-details">
       <summary>Test other equations and mesh assumptions</summary>
@@ -61,8 +61,8 @@ function MeshTest() {
       <p>For clumps alone use u = L. For the combined model apply this law inside each zone before averaging the light. Fitting all months gives p = {fmt(models.clumps.p!,3)} alone and {fmt(models.combined.p!,3)} with mesh. Each test fold refits the scale and, for clump models, p.</p>
       <div className="hp-math"><Tex display>{T`f=\frac{1-b_{\rm mesh}}{1-b_{\rm observed}}`}</Tex></div>
       <p>b is the slope of log optical depth against log MA350 equivalent BC mass on the filter. Fit the scale on the lightest third by reference mass, then evaluate both slopes on all 168 filters. The interval resamples {test.months} months in blocks 2,000 times.</p>
-      {sensitivity.filter(r=>r.h===.81).map(r=><div className="hp-row" key={r.alpha}><span>81% open · α = {r.alpha}</span><b>{percent(r.share)}</b></div>)}
-      <p>At α = 10, varying open area from 77% to 85% gives {percent(Math.min(...hRange))}–{percent(Math.max(...hRange))}. The Bujumbura photo informs geometry only. Errors in the MA350 reference can also flatten the slope.</p>
+      {sensitivity.filter(r=>r.h===.81).map(r=><div className="hp-row" key={r.alpha}><span>81 % open · α = {r.alpha}</span><b>{percent(r.share)}</b></div>)}
+      <p>At α = 10, varying open area from 77 % to 85 % gives {percent(Math.min(...hRange))}–{percent(Math.max(...hRange))}. The Bujumbura photo informs geometry only. Errors in the MA350 reference can also flatten the slope.</p>
     </details>
   </>
 }
@@ -98,7 +98,7 @@ export function NetworkOverlay({screen,actual,equalVolume,equalAlpha,networkAlph
   }
   series.push({id:'observed',label:'Observed median · IQR',color:INK.text,r:4,line:false,interval:'whisker',
     points:groups.map(g=>({...g,tip:[screen+' · '+g.n+' pairs',ref+' '+fmt(g.x,3)+' µg/m³',
-      'Median '+fmt(g.y,2)+' Mm⁻¹', 'Middle 50% '+fmt(g.lo,2)+'–'+fmt(g.hi,2)+' Mm⁻¹']}))})
+      'Median '+fmt(g.y,2)+' Mm⁻¹', 'Middle 50 % '+fmt(g.lo,2)+'–'+fmt(g.hi,2)+' Mm⁻¹']}))})
   return <div className="hp-observed">
     <h3>{screen} · {addis?'Addis Ababa':'four US cities'} · {n.toLocaleString('en-US')} pairs</h3>
     <div className="hp-pair">

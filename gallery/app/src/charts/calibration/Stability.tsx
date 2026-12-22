@@ -2,7 +2,7 @@ import { ChartFrame } from '@/components/ChartFrame'
 import { ComparisonMatrix } from '@/components/ComparisonMatrix'
 import { fmt } from '@/lib/format'
 
-const percent = (v: number) => fmt(v, 1) + '%'
+const percent = (v: number) => fmt(v, 1) + ' %'
 
 // deliverables/ftir_group_2026-08-27/build_output_figures.py · fig_winner_stability
 const winners = [

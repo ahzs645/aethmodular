@@ -39,7 +39,7 @@ export default {
       figures: [
         {
           kind: 'bars', id: 'sc-shares', equations: 'hips-shares', table: 'change', label: 'label', value: 'change', color: 'Season',
-          title: 'How the carbon fractions and HIPS absorption per unit mass change from Bega',
+          title: 'Carbon fractions and HIPS by season', finding: 'How the carbon fractions and HIPS absorption per unit mass change from Bega',
           choose: [cohort, ceiling], sort: 'none', format: 'pct', xLabel: 'Change from the Bega median',
           subtitle: 'Each filter supplies EC, OC and HIPS divided by its own PM₂.₅ mass. Only adjusted HIPS changes with the assumed ceiling.',
           noteAlways: true, noteSummary: '246 filters before restrictions. Changes compare median per-filter ratios.', note: '246 matched filters before restrictions. Bega covers Oct–Jan, Belg Feb–May and Kiremt Jun–Sep. These are relative changes in medians of per-filter ratios to PM₂.₅. ' + ceilingNote,
@@ -66,7 +66,7 @@ export default {
         },
         {
           kind: 'table', id: 'sc-bases', equations: 'hips-shares', table: 'change', choose: [cohort, ceiling],
-          title: 'Check the sample counts and medians behind the seasonal comparison',
+          title: 'Sample counts and medians by season', finding: 'Sample counts and medians behind the seasonal comparison',
           columns: [{ key: 'measure', label: 'Measure' }, { key: 'bega_n', format: 'int', label: 'Bega n' }, { key: 'ref', format: 'f3', label: 'Bega' },
             { key: 'Season' }, { key: 'n', format: 'int' }, { key: 'median', format: 'f3', label: 'Median' }, { key: 'change', format: 'pct', label: 'Change' }],
           noteAlways: true, noteSummary: 'Shares in g/g and absorption in m²/g. The depth limit changes the sample.', note: 'Carbon shares in g/g and HIPS absorption per unit mass in m²/g. Direct HIPS omits readings recovered from public HIPS BC. The depth restriction changes the filter mix.',
@@ -78,7 +78,7 @@ export default {
       figures: [
         {
           kind: 'scatter', id: 'sc-weather-points', table: 'points', ...scatter, xLabel: 'Relative humidity (%)',
-          title: 'Do wetter or less ventilated conditions coincide with more carbon?',
+          title: 'Carbon against weather', finding: 'Do wetter or less ventilated conditions coincide with more carbon?',
           subtitle: 'Each point is one of 246 matched filters. Split the plot by season to look for a pattern inside each group.',
           variants: [{ key: 'met', label: 'Weather', choices: [
             { value: 'humidity', label: 'Humidity' },
@@ -97,7 +97,7 @@ export default {
         },
         {
           kind: 'heatmap', id: 'sc-season-weather', equations: 'rank-correlation', table: 'seasonal_weather', row: 'variable', column: 'group', value: 'rho',
-          title: 'How closely do weather and carbon move together in each season?',
+          title: 'Weather and carbon in each season', finding: 'How closely do weather and carbon move together in each season?',
           cell: [78, 28], valueLabel: 'Rank correlation',
           choose: [{ column: 'outcome', label: 'Carbon or PM' }, { ...adjusted, default: 'Within month and year' },
             { column: 'calendar', label: 'Calendar' }],
@@ -111,7 +111,7 @@ export default {
           noteAlways: true, noteSummary: 'The station and grid only approximate site conditions.', note: 'Bole observations via Meteostat. Neither station location nor grid cell captures every condition at the sampling site.',
         },
         {
-          kind: 'table', id: 'sc-mixing', table: 'overview', title: 'Does a shallower mixing layer explain the seasonal increase?',
+          kind: 'table', id: 'sc-mixing', table: 'overview', title: 'Carbon and the mixing layer', finding: 'Does a shallower mixing layer explain the seasonal increase?',
           subtitle: 'Seasonal medians on the 246 matched filters. The last three columns multiply concentration by mixing height on each filter before taking the median.',
           columns: [{ key: 'Season' }, { key: 'Mixing height', label: 'Height (m)', format: 'int' }, { key: 'Rain', label: 'Rain (mm/day)' },
             { key: 'Humidity', label: 'RH (%)' }, { key: 'Wind', label: 'Wind (m/s)' }, { key: 'PM₂.₅_column', label: 'PM₂.₅ × h', format: 'int' },
@@ -126,26 +126,26 @@ export default {
         {
           kind: 'heatmap', id: 'sc-profile', table: 'profile', row: 'factor', column: 'group', value: 'median', domain: [0, 0.5],
           ramp: 'sequential', cell: [100, 31], format: 'pct', valueLabel: 'Median factor share',
-          title: 'The charcoal and wood-burning factors take a larger share in Kiremt',
+          title: 'PMF factor shares by season', finding: 'The charcoal and wood-burning factors take a larger share in Kiremt',
           subtitle: 'Historical PMF, January–December 2023. The column headings count matched filters. The five medians need not sum to 100%.',
           ...pmfNote,
         },
         {
           kind: 'scatter', id: 'sc-pmf-points', table: 'source_points', ...scatter, x: 'Charcoal', xLabel: 'Charcoal share (%)',
-          title: 'Compare each historical PMF share with carbon on the same 102 filters',
+          title: 'Each PMF share against carbon', finding: 'Compare each historical PMF share with carbon on the same 102 filters',
           variants: [{ key: 'factor', label: 'Factor', choices: ['Charcoal', 'Wood Burning', 'Polluted Marine', 'Sea Salt Mixed', 'Fossil Fuel Combustion']
             .map((x) => ({ value: x, label: x, patch: { x, xLabel: x + ' share (%)' } })) }, carbon, split],
           ...pmfNote,
         },
         {
           ...heat, kind: 'heatmap', id: 'sc-pmf', equations: 'rank-correlation', table: 'pmf', choose: [{ ...adjusted, default: 'Plus weather' }],
-          title: 'Which PMF relationships remain after accounting for weather?',
+          title: 'PMF and carbon after accounting for weather', finding: 'Which PMF relationships remain after accounting for weather?',
           subtitle: 'Compare pooled and adjusted rank correlations, or inspect one season at a time. The row labels include filter counts.',
           noteAlways: true, noteSummary: 'PMF and carbon products share FTIR inputs.', note: calendar + ' ' + weather + ' The PMF and carbon products share FTIR information. The historical factors describe shares of the modeled mixture.',
         },
         {
           ...heat, kind: 'heatmap', id: 'sc-pmf-weather', equations: 'rank-correlation', table: 'pmf_weather', row: 'variable', choose: [adjusted],
-          title: 'Source mixture and weather move together',
+          title: 'PMF factors against weather', finding: 'Source mixture and weather move together',
           subtitle: 'Rank correlations on the 102 historical filters. “Mixing height” means the ERA5 boundary-layer height.',
           noteAlways: true, noteSummary: 'These associations cannot separate emissions, dilution and removal.', note: 'Weather can affect emissions, dilution and removal at the same time. These associations cannot separate those mechanisms.',
         },
@@ -164,22 +164,22 @@ export default {
       figures: [
         {
           kind: 'bars', id: 'sc-reach', table: 'reach', label: 'label', value: 'rate', format: 'pct', color: 'Season',
-          title: 'Kiremt has the most filters beyond the reference groups',
+          title: 'Filters beyond the reference groups', finding: 'Kiremt has the most filters beyond the reference groups',
           choose: [{ column: 'source', label: 'IMPROVE reference', default: 'Any subset' }], domain: [0, 1], xLabel: 'Share beyond the darkest group median',
           subtitle: 'The darkest optical-depth group median is 0.943 for all sites and 1.179 across the subsets. Individual IMPROVE filters can exceed these medians.',
           noteAlways: true, noteSummary: '247 HIPS filters. One lacks paired PM₂.₅ and EC.', note: '247 Addis HIPS filters. One Kiremt filter lacks paired PM₂.₅ and EC and is absent from the carbon analysis.',
         },
         {
           kind: 'bars', id: 'sc-volume', equations: 'hips-volume', table: 'volume', label: 'label', color: 'Season', value: 'rate', format: 'pct', domain: [0, 1],
-          title: 'How many filters would meet the proposed 20% HIPS loss limit?',
-          choose: [{ column: 'volume', label: 'Volume', default: '1.8 m³' }, ceiling], xLabel: 'Share with modeled loss ≤ 20%',
+          title: 'Filters within the 20 % HIPS loss limit', finding: 'How many filters would meet the proposed 20 % HIPS loss limit?',
+          choose: [{ column: 'volume', label: 'Volume', default: '1.8 m³' }, ceiling], xLabel: 'Share with modelled loss ≤ 20 %',
           subtitle: 'Replay the same 247 filters at a new air volume. Actual volumes have a median of 7.2 m³. Counts show qualifying filters over total filters.',
           noteAlways: true, noteSummary: 'Sampling depends on the assumed response curve.', note: 'A sampling scenario, conditional on the response curve. ' + ceilingNote,
         },
         {
           kind: 'heatmap', id: 'sc-ranks', table: 'ranks', row: 'label', column: 'scenario', value: 'rank',
           domain: [1, 30], ramp: 'sequential', cell: [110, 24], format: 'int', valueLabel: 'Site rank',
-          title: 'Site rankings before and after adjusting each filter for HIPS loading',
+          title: 'Site rankings with and without the HIPS correction', finding: 'Site rankings before and after adjusting each filter for HIPS loading',
           variants: [{ key: 'show', label: 'Show', choices: [{ value: 'rank', label: 'Rank' },
             { value: 'level', label: 'Median absorption', patch: { value: 'level', valueLabel: 'HIPS absorption (Mm⁻¹)', domain: [0, 110], format: 'f2' } }] }],
           subtitle: 'Rank 1 has the highest median absorption. Rows give site and filter count. Changing the ceiling can reverse the order of Delhi and Addis.',
@@ -192,7 +192,7 @@ export default {
       figures: [
         {
           kind: 'scatter', id: 'sc-transfer', table: 'calibration', x: 'heldout_rmse_below150', y: 'addis_median_ec', color: 'training',
-          title: 'Similar calibration errors can give different Addis EC estimates',
+          title: 'IMPROVE error against the Addis EC estimate', finding: 'Similar calibration errors can give different Addis EC estimates',
           xLabel: 'Held-out IMPROVE RMSE (µg/filter)', yLabel: 'Median Addis EC (µg/filter)',
           tipColumns: ['training', 'components', 'train_spectra', 'addis_n', 'repeat_gap', 'blank_median'],
           variants: [{ key: 'test', label: 'Test EC', choices: [{ value: '150', label: 'Below 150 µg' },

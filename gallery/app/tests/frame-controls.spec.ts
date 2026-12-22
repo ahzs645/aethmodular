@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test'
+import { showOptions } from './phoneOptions'
 
 test.use({ reducedMotion: 'reduce' })
 const correlation = '/?view=page&scatter.colorBy=Season#tab=correlation&net=focus'
@@ -50,6 +51,7 @@ test('conditional panels, grouping actions and the size reset stay inside narrow
   await expect(reset).toBeVisible()
   for (const width of [1440, 1024, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
+    await showOptions(page.locator('#scatter'))
     await checkBar(bar)
     await expect(bar.getByRole('button', { name: 'Build on this…' })).toBeVisible()
   }
@@ -120,6 +122,9 @@ test('a cancelled drag leaves the matrix unchanged and a completed box offers ch
   const original = await count.innerText()
   await page.setViewportSize({ width: 320, height: 800 })
   await actions.evaluate(el => el.scrollIntoView({ block: 'center' }))
+  // the settings fold on a phone, the actions on the selection stay in view
+  await expect(matrix.locator('.frame-options-btn')).toHaveAttribute('aria-expanded', 'false')
+  await expect(matrix.getByRole('radiogroup', { name: 'Encoding' })).toBeHidden()
   await checkBar(actions)
   const tops = await actions.getByRole('button').evaluateAll(els => els.map(el => el.getBoundingClientRect().top))
   expect(tops).toHaveLength(4)

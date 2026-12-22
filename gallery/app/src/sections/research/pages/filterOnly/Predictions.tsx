@@ -87,7 +87,7 @@ export function MetadataErrors({ runs, meta, s }: { runs: SiteRun[]; meta: MetaF
       // box-plot whiskers: the furthest errors within 1.5 × IQR of the box
       const wlo = Math.min(...e.filter((v) => v >= q1 - 1.5 * iqr)), whi = Math.max(...e.filter((v) => v <= q3 + 1.5 * iqr))
       const dates = preds.filter((q) => q.p.cal === id).map((q) => q.p.date).sort()
-      return { key: `${r.site}${id}`, label: `ID ${id}`, note: `n=${e.length}`,
+      return { key: `${r.site}${id}`, label: `ID ${id}`, note: `n = ${e.length}`,
         tip: [`${r.site} · CalibrationSetId ${id}`, `${e.length} filters, ${dates[0]} to ${dates[dates.length - 1]}`, `median error ${signed(quantile(e, 0.5), 2)} ${s.u}`, `IQR ${fmt(q1, 2)} to ${fmt(q3, 2)}`],
         marks: [[{ mid: quantile(e, 0.5), lo: wlo, hi: whi, color, faint: true, r: 0 }, { mid: quantile(e, 0.5), lo: q1, hi: q3, color, shape: 'square' as const, r: 4 }]] }
     }) }
