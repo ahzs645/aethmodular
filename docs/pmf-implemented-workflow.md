@@ -35,6 +35,40 @@ The root command router registers `aeth pmf` without importing
 scientific dependencies into unrelated `aeth doctor` or help commands. The module
 form above works directly and has the same command vocabulary.
 
+## Default: the published five-factor Addis Ababa solution
+
+Unless someone asks for another model, PMF here means the solution in the Addis
+Ababa FTIR paper (Anwar et al., draft): five factors from 102 ETAD filters of 2023,
+AIRSpec baseline, 4000–2500 and 2300–1520 cm⁻¹, uncertainty from 12 field blanks.
+Keep its factors and names; do not refit to "improve" it. The `fit` engines below
+are options for comparison.
+
+```bash
+python -m aethmodular_cli.pmf prepare --config etad.prepare.json --output runs/ETAD-prepared
+python -m aethmodular_cli.pmf published-build --prepared runs/ETAD-prepared \
+  --contributions "research/ftir_hips_chem/Filter Data/ETAD Factor Contributions .csv" \
+  --output runs/published-model-v1
+python -m aethmodular_cli.pmf published-score --prepared runs/NEW-prepared \
+  --model runs/published-model-v1 --output runs/NEW-published
+```
+
+Build once, then run `prepare` and `published-score` for each new batch or site.
+`contributions.csv` has µg/m³ and shares per factor, the dominant factor, and
+`fits_published_factors`: whether the relative residual is within the 95th
+percentile of the published filters. Any site other than ETAD returns
+`review_required` (exit code 3), because a good spectral fit does not show that a
+factor has the same source there.
+
+- The factor spectra were never archived. `published-build` recovers them from the
+  archived `GF1`–`GF5` and the same filters' spectra, and the µg per unit of each
+  factor from `K_F1`–`K_F5` (`K_F = k × GF / volume`, constant per factor).
+- Shares are of **organic matter** and come from the `K_F` columns, which is what
+  reproduces the paper's shares. Normalized `GF` values do not.
+- The paper does not name its 12 blanks, its FPEAK or its exact 1,656 channels. The
+  blanks used here are an assumption recorded in `model.json`; `--blanks` replaces them.
+- ETAD-0037-5 is left out of the recovery because its archived scan is flat.
+- Models and scores come from laboratory data. Keep them in private run folders.
+
 ## 1. Prepare a new raw-data snapshot
 
 Native inputs are three CSV exports: filters, analyses, and scan payloads. Their

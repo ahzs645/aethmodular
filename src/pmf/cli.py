@@ -166,6 +166,15 @@ def build_parser():
     p=sub.add_parser('prepare')
     p.add_argument('--config',required=True,type=Path)
     p.add_argument('--output',type=Path)
+    p=sub.add_parser('published-build',help='recover the published five-factor Addis model (default PMF)')
+    p.add_argument('--prepared',required=True,type=Path)
+    p.add_argument('--contributions',required=True,type=Path)
+    p.add_argument('--output',required=True,type=Path)
+    p.add_argument('--blanks',nargs='+',help='field blank IDs, if the 12 used in the paper become known')
+    p=sub.add_parser('published-score',help='score prepared filters with the published model (default PMF)')
+    p.add_argument('--prepared',required=True,type=Path)
+    p.add_argument('--model',required=True,type=Path)
+    p.add_argument('--output',required=True,type=Path)
     p=sub.add_parser('pipeline')
     p.add_argument('--config',required=True,type=Path)
     p=sub.add_parser('report')
@@ -216,6 +225,12 @@ def main(argv=None):
             result={'status':'passed','counts':{s:sum(r['status']==s for r in rows) for s in ('eligible','held','excluded','blank')}}
         elif c=='prepare':
             result=prepare_config(args.config,args.output)
+        elif c=='published-build':
+            from .published import build_model
+            result=build_model(args.prepared,args.contributions,args.output,**({'blanks':args.blanks} if args.blanks else {}))
+        elif c=='published-score':
+            from .published import score
+            result=score(args.prepared,args.model,args.output)
         elif c=='pipeline':
             result=pipeline(args.config)
         elif c=='report':
