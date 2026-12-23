@@ -1,0 +1,1713 @@
+[
+ {
+  "id": "Bond1999",
+  "type": "article-journal",
+  "title": "Calibration and intercomparison of filter-based measurements of visible light absorption by aerosols",
+  "container-title": "Aerosol Science and Technology",
+  "volume": "30",
+  "page": "582-600",
+  "DOI": "10.1080/027868299304435",
+  "issued": {
+   "date-parts": [
+    [
+     1999
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Bond",
+    "given": "T. C."
+   },
+   {
+    "family": "Anderson",
+    "given": "T. L."
+   },
+   {
+    "family": "Campbell",
+    "given": "D."
+   }
+  ]
+ },
+ {
+  "id": "Bustamante1988",
+  "type": "article-journal",
+  "title": "Statistical effects in the absorption and optical activity of particulate suspensions",
+  "container-title": "Proceedings of the National Academy of Sciences",
+  "volume": "85",
+  "page": "8482-8486",
+  "DOI": "10.1073/pnas.85.22.8482",
+  "issued": {
+   "date-parts": [
+    [
+     1988
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Bustamante",
+    "given": "C."
+   },
+   {
+    "family": "Maestre",
+    "given": "M. F."
+   }
+  ]
+ },
+ {
+  "id": "Cairns2000",
+  "type": "article-journal",
+  "title": "Absorption within inhomogeneous clouds and its parameterization in general circulation models",
+  "container-title": "Journal of the Atmospheric Sciences",
+  "volume": "57",
+  "page": "700-714",
+  "DOI": "10.1175/1520-0469(2000)057<0700:AWICAI>2.0.CO;2",
+  "issued": {
+   "date-parts": [
+    [
+     2000
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Cairns",
+    "given": "B."
+   },
+   {
+    "family": "Lacis",
+    "given": "A. A."
+   },
+   {
+    "family": "Carlson",
+    "given": "B. E."
+   }
+  ]
+ },
+ {
+  "id": "Campbell1995",
+  "type": "article-journal",
+  "title": "Measurement of aerosol absorption coefficient from Teflon filters using integrating plate and integrating sphere techniques",
+  "container-title": "Aerosol Science and Technology",
+  "volume": "22",
+  "page": "287-292",
+  "DOI": "10.1080/02786829408959747",
+  "issued": {
+   "date-parts": [
+    [
+     1995
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Campbell",
+    "given": "D."
+   },
+   {
+    "family": "Copeland",
+    "given": "S."
+   },
+   {
+    "family": "Cahill",
+    "given": "T."
+   }
+  ]
+ },
+ {
+  "id": "Chow2007",
+  "type": "article-journal",
+  "title": "The IMPROVE_A temperature protocol for thermal/optical carbon analysis: maintaining consistency with a long-term database",
+  "container-title": "Journal of the Air & Waste Management Association",
+  "volume": "57",
+  "page": "1014-1023",
+  "DOI": "10.3155/1047-3289.57.9.1014",
+  "issued": {
+   "date-parts": [
+    [
+     2007
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Chow",
+    "given": "J. C."
+   },
+   {
+    "family": "Watson",
+    "given": "J. G."
+   },
+   {
+    "family": "Chen",
+    "given": "L.-W. A."
+   },
+   {
+    "family": "Chang",
+    "given": "M. C. O."
+   },
+   {
+    "family": "Robinson",
+    "given": "N. F."
+   },
+   {
+    "family": "Trimble",
+    "given": "D."
+   },
+   {
+    "family": "Kohl",
+    "given": "S."
+   }
+  ]
+ },
+ {
+  "id": "CollaudCoen2010",
+  "type": "article-journal",
+  "title": "Minimizing light absorption measurement artifacts of the Aethalometer: evaluation of five correction algorithms",
+  "container-title": "Atmospheric Measurement Techniques",
+  "volume": "3",
+  "page": "457-474",
+  "DOI": "10.5194/amt-3-457-2010",
+  "issued": {
+   "date-parts": [
+    [
+     2010
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Collaud Coen",
+    "given": "M."
+   },
+   {
+    "family": "Weingartner",
+    "given": "E."
+   },
+   {
+    "family": "Apituley",
+    "given": "A."
+   },
+   {
+    "family": "Ceburnis",
+    "given": "D."
+   },
+   {
+    "family": "Fierz-Schmidhauser",
+    "given": "R."
+   },
+   {
+    "family": "Flentje",
+    "given": "H."
+   },
+   {
+    "family": "Henzing",
+    "given": "J. S."
+   },
+   {
+    "family": "Jennings",
+    "given": "S. G."
+   },
+   {
+    "family": "Moerman",
+    "given": "M."
+   },
+   {
+    "family": "Petzold",
+    "given": "A."
+   },
+   {
+    "family": "Schmid",
+    "given": "O."
+   },
+   {
+    "family": "Baltensperger",
+    "given": "U."
+   }
+  ]
+ },
+ {
+  "id": "Diner2018",
+  "type": "article-journal",
+  "title": "Advances in multiangle satellite remote sensing of speciated airborne particulate matter and association with adverse health effects: from MISR to MAIA",
+  "container-title": "Journal of Applied Remote Sensing",
+  "volume": "12",
+  "page": "042603",
+  "DOI": "10.1117/1.JRS.12.042603",
+  "issued": {
+   "date-parts": [
+    [
+     2018
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Diner",
+    "given": "David J."
+   },
+   {
+    "family": "Boland",
+    "given": "Stacey W."
+   },
+   {
+    "family": "Brauer",
+    "given": "Michael"
+   },
+   {
+    "family": "Bruegge",
+    "given": "Carol"
+   },
+   {
+    "family": "Burke",
+    "given": "Kevin A."
+   },
+   {
+    "family": "Chipman",
+    "given": "Russell"
+   },
+   {
+    "family": "Di Girolamo",
+    "given": "Larry"
+   },
+   {
+    "family": "Garay",
+    "given": "Michael J."
+   },
+   {
+    "family": "Hasheminassab",
+    "given": "Sina"
+   },
+   {
+    "family": "Hyer",
+    "given": "Edward"
+   },
+   {
+    "family": "Jerrett",
+    "given": "Michael"
+   },
+   {
+    "family": "Jovanovic",
+    "given": "Veljko"
+   },
+   {
+    "family": "Kalashnikova",
+    "given": "Olga V."
+   },
+   {
+    "family": "Liu",
+    "given": "Yang"
+   },
+   {
+    "family": "Lyapustin",
+    "given": "Alexei I."
+   },
+   {
+    "family": "Martin",
+    "given": "Randall V."
+   },
+   {
+    "family": "Nastan",
+    "given": "Abigail"
+   },
+   {
+    "family": "Ostro",
+    "given": "Bart D."
+   },
+   {
+    "family": "Ritz",
+    "given": "Beate"
+   },
+   {
+    "family": "Schwartz",
+    "given": "Joel"
+   },
+   {
+    "family": "Wang",
+    "given": "Jun"
+   },
+   {
+    "family": "Xu",
+    "given": "Feng"
+   }
+  ],
+  "issue": "4"
+ },
+ {
+  "id": "Drinovec2015",
+  "type": "article-journal",
+  "title": "The \"dual-spot\" Aethalometer: an improved measurement of aerosol black carbon with real-time loading compensation",
+  "container-title": "Atmospheric Measurement Techniques",
+  "volume": "8",
+  "page": "1965-1979",
+  "DOI": "10.5194/amt-8-1965-2015",
+  "issued": {
+   "date-parts": [
+    [
+     2015
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Drinovec",
+    "given": "L."
+   },
+   {
+    "family": "Močnik",
+    "given": "G."
+   },
+   {
+    "family": "Zotter",
+    "given": "P."
+   },
+   {
+    "family": "Prévôt",
+    "given": "A. S. H."
+   },
+   {
+    "family": "Ruckstuhl",
+    "given": "C."
+   },
+   {
+    "family": "Coz",
+    "given": "E."
+   },
+   {
+    "family": "Rupakheti",
+    "given": "M."
+   },
+   {
+    "family": "Sciare",
+    "given": "J."
+   },
+   {
+    "family": "Müller",
+    "given": "T."
+   },
+   {
+    "family": "Wiedensohler",
+    "given": "A."
+   },
+   {
+    "family": "Hansen",
+    "given": "A. D. A."
+   }
+  ]
+ },
+ {
+  "id": "Duysens1956",
+  "type": "article-journal",
+  "title": "The flattening of the absorption spectrum of suspensions, as compared to that of solutions",
+  "container-title": "Biochimica et Biophysica Acta",
+  "volume": "19",
+  "page": "1-12",
+  "DOI": "10.1016/0006-3002(56)90380-8",
+  "issued": {
+   "date-parts": [
+    [
+     1956
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Duysens",
+    "given": "L. N. M."
+   }
+  ]
+ },
+ {
+  "id": "Gundel1984",
+  "type": "article-journal",
+  "title": "The relationship between optical attenuation and black carbon concentration for ambient and source particles",
+  "container-title": "Science of the Total Environment",
+  "volume": "36",
+  "page": "197-202",
+  "DOI": "10.1016/0048-9697(84)90266-3",
+  "issued": {
+   "date-parts": [
+    [
+     1984
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Gundel",
+    "given": "L. A."
+   },
+   {
+    "family": "Dod",
+    "given": "R. L."
+   },
+   {
+    "family": "Rosen",
+    "given": "H."
+   },
+   {
+    "family": "Novakov",
+    "given": "T."
+   }
+  ]
+ },
+ {
+  "id": "Jeronimo2020",
+  "type": "article-journal",
+  "title": "Analysis of black carbon on filters by image-based reflectance",
+  "container-title": "Atmospheric Environment",
+  "volume": "223",
+  "page": "117300",
+  "DOI": "10.1016/j.atmosenv.2020.117300",
+  "issued": {
+   "date-parts": [
+    [
+     2020
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Jeronimo",
+    "given": "Matthew"
+   },
+   {
+    "family": "Stewart",
+    "given": "Quinn"
+   },
+   {
+    "family": "Weakley",
+    "given": "Andrew T."
+   },
+   {
+    "family": "Giacomo",
+    "given": "Jason"
+   },
+   {
+    "family": "Zhang",
+    "given": "Xiaolu"
+   },
+   {
+    "family": "Hyslop",
+    "given": "Nicole"
+   },
+   {
+    "family": "Dillner",
+    "given": "Ann M."
+   },
+   {
+    "family": "Shupler",
+    "given": "Matthew"
+   },
+   {
+    "family": "Brauer",
+    "given": "Michael"
+   }
+  ]
+ },
+ {
+  "id": "Kirchstetter2007",
+  "type": "article-journal",
+  "title": "Controlled generation of black carbon particles from a diffusion flame and applications in evaluating black carbon measurement methods",
+  "container-title": "Atmospheric Environment",
+  "volume": "41",
+  "page": "1874-1888",
+  "DOI": "10.1016/j.atmosenv.2006.10.067",
+  "issued": {
+   "date-parts": [
+    [
+     2007
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Kirchstetter",
+    "given": "T. W."
+   },
+   {
+    "family": "Novakov",
+    "given": "T."
+   }
+  ]
+ },
+ {
+  "id": "Lin1973",
+  "type": "article-journal",
+  "title": "Absorption coefficient of atmospheric aerosol: a method for measurement",
+  "container-title": "Applied Optics",
+  "volume": "12",
+  "page": "1356-1363",
+  "DOI": "10.1364/AO.12.001356",
+  "issued": {
+   "date-parts": [
+    [
+     1973
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Lin",
+    "given": "C. I."
+   },
+   {
+    "family": "Baker",
+    "given": "M."
+   },
+   {
+    "family": "Charlson",
+    "given": "R. J."
+   }
+  ]
+ },
+ {
+  "id": "Malm1994",
+  "type": "article-journal",
+  "title": "Spatial and seasonal trends in particle concentration and optical extinction in the United States",
+  "container-title": "Journal of Geophysical Research: Atmospheres",
+  "volume": "99",
+  "page": "1347-1370",
+  "DOI": "10.1029/93JD02916",
+  "issued": {
+   "date-parts": [
+    [
+     1994
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Malm",
+    "given": "W. C."
+   },
+   {
+    "family": "Sisler",
+    "given": "J. F."
+   },
+   {
+    "family": "Huffman",
+    "given": "D."
+   },
+   {
+    "family": "Eldred",
+    "given": "R. A."
+   },
+   {
+    "family": "Cahill",
+    "given": "T. A."
+   }
+  ]
+ },
+ {
+  "id": "Moosmueller2009",
+  "type": "article-journal",
+  "title": "Aerosol light absorption and its measurement: a review",
+  "container-title": "Journal of Quantitative Spectroscopy and Radiative Transfer",
+  "volume": "110",
+  "page": "844-878",
+  "DOI": "10.1016/j.jqsrt.2009.02.035",
+  "issued": {
+   "date-parts": [
+    [
+     2009
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Moosmüller",
+    "given": "H."
+   },
+   {
+    "family": "Chakrabarty",
+    "given": "R. K."
+   },
+   {
+    "family": "Arnott",
+    "given": "W. P."
+   }
+  ]
+ },
+ {
+  "id": "Natta1984",
+  "type": "article-journal",
+  "title": "Extinction in inhomogeneous clouds",
+  "container-title": "The Astrophysical Journal",
+  "volume": "287",
+  "page": "228-237",
+  "DOI": "10.1086/162681",
+  "issued": {
+   "date-parts": [
+    [
+     1984
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Natta",
+    "given": "A."
+   },
+   {
+    "family": "Panagia",
+    "given": "N."
+   }
+  ]
+ },
+ {
+  "id": "Nilson1971",
+  "type": "article-journal",
+  "title": "A theoretical analysis of the frequency of gaps in plant stands",
+  "container-title": "Agricultural Meteorology",
+  "volume": "8",
+  "page": "25-38",
+  "DOI": "10.1016/0002-1571(71)90092-6",
+  "issued": {
+   "date-parts": [
+    [
+     1971
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Nilson",
+    "given": "T."
+   }
+  ]
+ },
+ {
+  "id": "Owocki2006",
+  "type": "article-journal",
+  "title": "The effect of porosity on X-ray emission-line profiles from hot-star winds",
+  "container-title": "The Astrophysical Journal",
+  "volume": "648",
+  "page": "565-571",
+  "DOI": "10.1086/505698",
+  "issued": {
+   "date-parts": [
+    [
+     2006
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Owocki",
+    "given": "S. P."
+   },
+   {
+    "family": "Cohen",
+    "given": "D. H."
+   }
+  ]
+ },
+ {
+  "id": "Oxford2026",
+  "type": "article-journal",
+  "title": "Gravimetrically measured water content of filter sampled fine particulate matter at low relative humidity: insight from the surface particulate matter network (SPARTAN)",
+  "container-title": "Atmospheric Measurement Techniques",
+  "volume": "19",
+  "page": "7933-7949",
+  "DOI": "10.5194/amt-19-7933-2026",
+  "issued": {
+   "date-parts": [
+    [
+     2026
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Oxford",
+    "given": "Christopher R."
+   },
+   {
+    "family": "Zhu",
+    "given": "Haihui"
+   },
+   {
+    "family": "Mehrotra",
+    "given": "Maya"
+   },
+   {
+    "family": "Liu",
+    "given": "Xuan"
+   },
+   {
+    "family": "Ren",
+    "given": "Yuxuan"
+   },
+   {
+    "family": "Arnott",
+    "given": "Maya"
+   },
+   {
+    "family": "Adimula",
+    "given": "Isaac Abiodun"
+   },
+   {
+    "family": "Ajibola",
+    "given": "Taiye Benjamin"
+   },
+   {
+    "family": "Akoshile",
+    "given": "Clement"
+   },
+   {
+    "family": "Amador-Munoz",
+    "given": "Omar"
+   },
+   {
+    "family": "Asfaw",
+    "given": "Araya"
+   },
+   {
+    "family": "Chang",
+    "given": "Rachel Ying-Wen"
+   },
+   {
+    "family": "Dey",
+    "given": "Sagnik"
+   },
+   {
+    "family": "Dillner",
+    "given": "Ann M."
+   },
+   {
+    "family": "Diner",
+    "given": "David J."
+   },
+   {
+    "family": "Flynn",
+    "given": "Connor J."
+   },
+   {
+    "family": "Francis",
+    "given": "Diana"
+   },
+   {
+    "family": "Gahungu",
+    "given": "Paterne"
+   },
+   {
+    "family": "Garland",
+    "given": "Rebecca M."
+   },
+   {
+    "family": "Grutter",
+    "given": "Michel"
+   },
+   {
+    "family": "Hasheminassab",
+    "given": "Sina"
+   },
+   {
+    "family": "Imam",
+    "given": "Fahad"
+   },
+   {
+    "family": "Kim",
+    "given": "Jhoon"
+   },
+   {
+    "family": "Langerman",
+    "given": "Kristy E."
+   },
+   {
+    "family": "Lee",
+    "given": "Pei-Chen"
+   },
+   {
+    "family": "Lestari",
+    "given": "Puji"
+   },
+   {
+    "family": "Lin",
+    "given": "Po-Hsiung"
+   },
+   {
+    "family": "Loria-Salazar",
+    "given": "S. Marcela"
+   },
+   {
+    "family": "Mamo",
+    "given": "Tesfaye"
+   },
+   {
+    "family": "Mayol-Bracero",
+    "given": "Olga L."
+   },
+   {
+    "family": "Naidoo",
+    "given": "Mogesh"
+   },
+   {
+    "family": "Nelli",
+    "given": "Narendra"
+   },
+   {
+    "family": "Park",
+    "given": "Sang Seo"
+   },
+   {
+    "family": "Salam",
+    "given": "Abdus"
+   },
+   {
+    "family": "Sarangi",
+    "given": "Bighnaraj"
+   },
+   {
+    "family": "Saud",
+    "given": "Trailokya"
+   },
+   {
+    "family": "Schofield",
+    "given": "Robyn"
+   },
+   {
+    "family": "Schechner",
+    "given": "Yoav"
+   },
+   {
+    "family": "Tripathi",
+    "given": "Sachchida N."
+   },
+   {
+    "family": "West",
+    "given": "Emily K."
+   },
+   {
+    "family": "Windwer",
+    "given": "Eli"
+   },
+   {
+    "family": "Wu",
+    "given": "Ming-Tsang"
+   },
+   {
+    "family": "Zhang",
+    "given": "Qiang"
+   },
+   {
+    "family": "Brauer",
+    "given": "Michael"
+   },
+   {
+    "family": "Rudich",
+    "given": "Yinon"
+   },
+   {
+    "family": "Turner",
+    "given": "Jay R."
+   },
+   {
+    "family": "Martin",
+    "given": "Randall V."
+   }
+  ]
+ },
+ {
+  "id": "Ren2025",
+  "type": "article-journal",
+  "title": "Black carbon emissions generally underestimated in the global south as revealed by globally distributed measurements",
+  "container-title": "Nature Communications",
+  "volume": "16",
+  "page": "7010",
+  "DOI": "10.1038/s41467-025-62468-5",
+  "issued": {
+   "date-parts": [
+    [
+     2025
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Ren",
+    "given": "Yuxuan"
+   },
+   {
+    "family": "Oxford",
+    "given": "Christopher R."
+   },
+   {
+    "family": "Zhang",
+    "given": "Dandan"
+   },
+   {
+    "family": "Liu",
+    "given": "Xuan"
+   },
+   {
+    "family": "Zhu",
+    "given": "Haihui"
+   },
+   {
+    "family": "Dillner",
+    "given": "Ann M."
+   },
+   {
+    "family": "White",
+    "given": "Warren H."
+   },
+   {
+    "family": "Chakrabarty",
+    "given": "Rajan K."
+   },
+   {
+    "family": "Hasheminassab",
+    "given": "Sina"
+   },
+   {
+    "family": "Diner",
+    "given": "David J."
+   },
+   {
+    "family": "Le Roy",
+    "given": "Emmie J."
+   },
+   {
+    "family": "Kumar",
+    "given": "Joshin"
+   },
+   {
+    "family": "Viteri",
+    "given": "Valerie"
+   },
+   {
+    "family": "Song",
+    "given": "Keyao"
+   },
+   {
+    "family": "Akoshile",
+    "given": "Clement"
+   },
+   {
+    "family": "Amador-Muñoz",
+    "given": "Omar"
+   },
+   {
+    "family": "Asfaw",
+    "given": "Araya"
+   },
+   {
+    "family": "Chang",
+    "given": "Rachel Ying-Wen"
+   },
+   {
+    "family": "Francis",
+    "given": "Diana"
+   },
+   {
+    "family": "Gahungu",
+    "given": "Paterne"
+   },
+   {
+    "family": "Garland",
+    "given": "Rebecca M."
+   },
+   {
+    "family": "Grutter",
+    "given": "Michel"
+   },
+   {
+    "family": "Kim",
+    "given": "Jhoon"
+   },
+   {
+    "family": "Langerman",
+    "given": "Kristy"
+   },
+   {
+    "family": "Lee",
+    "given": "Pei-Chen"
+   },
+   {
+    "family": "Lestari",
+    "given": "Puji"
+   },
+   {
+    "family": "Mayol-Bracero",
+    "given": "Olga L."
+   },
+   {
+    "family": "Naidoo",
+    "given": "Mogesh"
+   },
+   {
+    "family": "Nelli",
+    "given": "Narendra"
+   },
+   {
+    "family": "O’Neill",
+    "given": "Norm"
+   },
+   {
+    "family": "Park",
+    "given": "Sang Seo"
+   },
+   {
+    "family": "Salam",
+    "given": "Abdus"
+   },
+   {
+    "family": "Sarangi",
+    "given": "Bighnaraj"
+   },
+   {
+    "family": "Schechner",
+    "given": "Yoav"
+   },
+   {
+    "family": "Schofield",
+    "given": "Robyn"
+   },
+   {
+    "family": "Tripathi",
+    "given": "Sachchida N."
+   },
+   {
+    "family": "Windwer",
+    "given": "Eli"
+   },
+   {
+    "family": "Wu",
+    "given": "Ming-Tsang"
+   },
+   {
+    "family": "Zhang",
+    "given": "Qiang"
+   },
+   {
+    "family": "Rudich",
+    "given": "Yinon"
+   },
+   {
+    "family": "Brauer",
+    "given": "Michael"
+   },
+   {
+    "family": "Martin",
+    "given": "Randall V."
+   }
+  ]
+ },
+ {
+  "id": "Snider2015",
+  "type": "article-journal",
+  "title": "SPARTAN: a global network to evaluate and enhance satellite-based estimates of ground-level particulate matter for global health applications",
+  "container-title": "Atmospheric Measurement Techniques",
+  "volume": "8",
+  "page": "505-521",
+  "DOI": "10.5194/amt-8-505-2015",
+  "issued": {
+   "date-parts": [
+    [
+     2015
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Snider",
+    "given": "G."
+   },
+   {
+    "family": "Weagle",
+    "given": "C. L."
+   },
+   {
+    "family": "Martin",
+    "given": "R. V."
+   },
+   {
+    "family": "van Donkelaar",
+    "given": "A."
+   },
+   {
+    "family": "Conrad",
+    "given": "K."
+   },
+   {
+    "family": "Cunningham",
+    "given": "D."
+   },
+   {
+    "family": "Gordon",
+    "given": "C."
+   },
+   {
+    "family": "Zwicker",
+    "given": "M."
+   },
+   {
+    "family": "Akoshile",
+    "given": "C."
+   },
+   {
+    "family": "Artaxo",
+    "given": "P."
+   },
+   {
+    "family": "Anh",
+    "given": "N. X."
+   },
+   {
+    "family": "Brook",
+    "given": "J."
+   },
+   {
+    "family": "Dong",
+    "given": "J."
+   },
+   {
+    "family": "Garland",
+    "given": "R. M."
+   },
+   {
+    "family": "Greenwald",
+    "given": "R."
+   },
+   {
+    "family": "Griffith",
+    "given": "D."
+   },
+   {
+    "family": "He",
+    "given": "K."
+   },
+   {
+    "family": "Holben",
+    "given": "B. N."
+   },
+   {
+    "family": "Kahn",
+    "given": "R."
+   },
+   {
+    "family": "Koren",
+    "given": "I."
+   },
+   {
+    "family": "Lagrosas",
+    "given": "N."
+   },
+   {
+    "family": "Lestari",
+    "given": "P."
+   },
+   {
+    "family": "Ma",
+    "given": "Z."
+   },
+   {
+    "family": "Vanderlei Martins",
+    "given": "J."
+   },
+   {
+    "family": "Quel",
+    "given": "E. J."
+   },
+   {
+    "family": "Rudich",
+    "given": "Y."
+   },
+   {
+    "family": "Salam",
+    "given": "A."
+   },
+   {
+    "family": "Tripathi",
+    "given": "S. N."
+   },
+   {
+    "family": "Yu",
+    "given": "C."
+   },
+   {
+    "family": "Zhang",
+    "given": "Q."
+   },
+   {
+    "family": "Zhang",
+    "given": "Y."
+   },
+   {
+    "family": "Brauer",
+    "given": "M."
+   },
+   {
+    "family": "Cohen",
+    "given": "A."
+   },
+   {
+    "family": "Gibson",
+    "given": "M. D."
+   },
+   {
+    "family": "Liu",
+    "given": "Y."
+   }
+  ]
+ },
+ {
+  "id": "Snider2016",
+  "type": "article-journal",
+  "title": "Variation in global chemical composition of PM2.5: emerging results from SPARTAN",
+  "container-title": "Atmospheric Chemistry and Physics",
+  "volume": "16",
+  "page": "9629-9653",
+  "DOI": "10.5194/acp-16-9629-2016",
+  "issued": {
+   "date-parts": [
+    [
+     2016
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Snider",
+    "given": "Graydon"
+   },
+   {
+    "family": "Weagle",
+    "given": "Crystal L."
+   },
+   {
+    "family": "Murdymootoo",
+    "given": "Kalaivani K."
+   },
+   {
+    "family": "Ring",
+    "given": "Amanda"
+   },
+   {
+    "family": "Ritchie",
+    "given": "Yvonne"
+   },
+   {
+    "family": "Stone",
+    "given": "Emily"
+   },
+   {
+    "family": "Walsh",
+    "given": "Ainsley"
+   },
+   {
+    "family": "Akoshile",
+    "given": "Clement"
+   },
+   {
+    "family": "Anh",
+    "given": "Nguyen Xuan"
+   },
+   {
+    "family": "Balasubramanian",
+    "given": "Rajasekhar"
+   },
+   {
+    "family": "Brook",
+    "given": "Jeff"
+   },
+   {
+    "family": "Qonitan",
+    "given": "Fatimah D."
+   },
+   {
+    "family": "Dong",
+    "given": "Jinlu"
+   },
+   {
+    "family": "Griffith",
+    "given": "Derek"
+   },
+   {
+    "family": "He",
+    "given": "Kebin"
+   },
+   {
+    "family": "Holben",
+    "given": "Brent N."
+   },
+   {
+    "family": "Kahn",
+    "given": "Ralph"
+   },
+   {
+    "family": "Lagrosas",
+    "given": "Nofel"
+   },
+   {
+    "family": "Lestari",
+    "given": "Puji"
+   },
+   {
+    "family": "Ma",
+    "given": "Zongwei"
+   },
+   {
+    "family": "Misra",
+    "given": "Amit"
+   },
+   {
+    "family": "Norford",
+    "given": "Leslie K."
+   },
+   {
+    "family": "Quel",
+    "given": "Eduardo J."
+   },
+   {
+    "family": "Salam",
+    "given": "Abdus"
+   },
+   {
+    "family": "Schichtel",
+    "given": "Bret"
+   },
+   {
+    "family": "Segev",
+    "given": "Lior"
+   },
+   {
+    "family": "Tripathi",
+    "given": "Sachchida"
+   },
+   {
+    "family": "Wang",
+    "given": "Chien"
+   },
+   {
+    "family": "Yu",
+    "given": "Chao"
+   },
+   {
+    "family": "Zhang",
+    "given": "Qiang"
+   },
+   {
+    "family": "Zhang",
+    "given": "Yuxuan"
+   },
+   {
+    "family": "Brauer",
+    "given": "Michael"
+   },
+   {
+    "family": "Cohen",
+    "given": "Aaron"
+   },
+   {
+    "family": "Gibson",
+    "given": "Mark D."
+   },
+   {
+    "family": "Liu",
+    "given": "Yang"
+   },
+   {
+    "family": "Martins",
+    "given": "J. Vanderlei"
+   },
+   {
+    "family": "Rudich",
+    "given": "Yinon"
+   },
+   {
+    "family": "Martin",
+    "given": "Randall V."
+   }
+  ]
+ },
+ {
+  "id": "Solomon2014",
+  "type": "article-journal",
+  "title": "U.S. national PM2.5 chemical speciation monitoring networks, CSN and IMPROVE: description of networks",
+  "container-title": "Journal of the Air & Waste Management Association",
+  "volume": "64",
+  "page": "1410-1438",
+  "DOI": "10.1080/10962247.2014.956904",
+  "issued": {
+   "date-parts": [
+    [
+     2014
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Solomon",
+    "given": "P. A."
+   },
+   {
+    "family": "Crumpler",
+    "given": "D."
+   },
+   {
+    "family": "Flanagan",
+    "given": "J. B."
+   },
+   {
+    "family": "Jayanty",
+    "given": "R. K. M."
+   },
+   {
+    "family": "Rickman",
+    "given": "E. E."
+   },
+   {
+    "family": "McDade",
+    "given": "C. E."
+   }
+  ]
+ },
+ {
+  "id": "Sundqvist2012",
+  "type": "article-journal",
+  "title": "A generalized porosity formalism for isotropic and anisotropic effective opacity and its effects on X-ray line attenuation in clumped O star winds",
+  "container-title": "Monthly Notices of the Royal Astronomical Society",
+  "volume": "420",
+  "page": "1553-1561",
+  "DOI": "10.1111/j.1365-2966.2011.20141.x",
+  "issued": {
+   "date-parts": [
+    [
+     2012
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Sundqvist",
+    "given": "J. O."
+   },
+   {
+    "family": "Owocki",
+    "given": "S. P."
+   },
+   {
+    "family": "Cohen",
+    "given": "D. H."
+   },
+   {
+    "family": "Leutenegger",
+    "given": "M. A."
+   },
+   {
+    "family": "Townsend",
+    "given": "R. H. D."
+   }
+  ]
+ },
+ {
+  "id": "Virkkula2007",
+  "type": "article-journal",
+  "title": "A simple procedure for correcting loading effects of aethalometer data",
+  "container-title": "Journal of the Air & Waste Management Association",
+  "volume": "57",
+  "page": "1214-1222",
+  "DOI": "10.3155/1047-3289.57.10.1214",
+  "issued": {
+   "date-parts": [
+    [
+     2007
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Virkkula",
+    "given": "A."
+   },
+   {
+    "family": "Mäkelä",
+    "given": "T."
+   },
+   {
+    "family": "Hillamo",
+    "given": "R."
+   },
+   {
+    "family": "Yli-Tuomi",
+    "given": "T."
+   },
+   {
+    "family": "Hirsikko",
+    "given": "A."
+   },
+   {
+    "family": "Hämeri",
+    "given": "K."
+   },
+   {
+    "family": "Koponen",
+    "given": "I. K."
+   }
+  ]
+ },
+ {
+  "id": "Virkkula2010",
+  "type": "article-journal",
+  "title": "Correction of the calibration of the 3-wavelength Particle Soot Absorption Photometer (3λ PSAP)",
+  "container-title": "Aerosol Science and Technology",
+  "volume": "44",
+  "page": "706-712",
+  "DOI": "10.1080/02786826.2010.482110",
+  "issued": {
+   "date-parts": [
+    [
+     2010
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Virkkula",
+    "given": "A."
+   }
+  ]
+ },
+ {
+  "id": "Weingartner2003",
+  "type": "article-journal",
+  "title": "Absorption of light by soot particles: determination of the absorption coefficient by means of aethalometers",
+  "container-title": "Journal of Aerosol Science",
+  "volume": "34",
+  "page": "1445-1463",
+  "DOI": "10.1016/S0021-8502(03)00359-8",
+  "issued": {
+   "date-parts": [
+    [
+     2003
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Weingartner",
+    "given": "E."
+   },
+   {
+    "family": "Saathoff",
+    "given": "H."
+   },
+   {
+    "family": "Schnaiter",
+    "given": "M."
+   },
+   {
+    "family": "Streit",
+    "given": "N."
+   },
+   {
+    "family": "Bitnar",
+    "given": "B."
+   },
+   {
+    "family": "Baltensperger",
+    "given": "U."
+   }
+  ]
+ },
+ {
+  "id": "White2016",
+  "type": "article-journal",
+  "title": "A critical review of filter transmittance measurements for aerosol light absorption, and de novo calibration for a decade of monitoring on PTFE membranes",
+  "container-title": "Aerosol Science and Technology",
+  "volume": "50",
+  "page": "984-1002",
+  "DOI": "10.1080/02786826.2016.1211615",
+  "issued": {
+   "date-parts": [
+    [
+     2016
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "White",
+    "given": "W. H."
+   },
+   {
+    "family": "Trzepla",
+    "given": "K."
+   },
+   {
+    "family": "Hyslop",
+    "given": "N. P."
+   },
+   {
+    "family": "Schichtel",
+    "given": "B. A."
+   }
+  ]
+ },
+ {
+  "id": "White2025",
+  "type": "article-journal",
+  "title": "Absorption photometry of patterned deposits on IMPROVE PTFE filters",
+  "container-title": "Journal of the Air & Waste Management Association",
+  "volume": "75",
+  "page": "209-232",
+  "DOI": "10.1080/10962247.2024.2442634",
+  "issued": {
+   "date-parts": [
+    [
+     2025
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "White",
+    "given": "Warren H."
+   },
+   {
+    "family": "Copeland",
+    "given": "Scott A."
+   },
+   {
+    "family": "Giacomo",
+    "given": "Jason"
+   },
+   {
+    "family": "Hyslop",
+    "given": "Nicole P."
+   },
+   {
+    "family": "Kline",
+    "given": "Lindsay M."
+   },
+   {
+    "family": "Malm",
+    "given": "William"
+   },
+   {
+    "family": "Raffuse",
+    "given": "Sean"
+   },
+   {
+    "family": "Schichtel",
+    "given": "Bret A."
+   },
+   {
+    "family": "Spada",
+    "given": "Nicholas J."
+   },
+   {
+    "family": "Wallis",
+    "given": "Christopher D."
+   },
+   {
+    "family": "Zhang",
+    "given": "Xiaolu"
+   }
+  ]
+ }
+]

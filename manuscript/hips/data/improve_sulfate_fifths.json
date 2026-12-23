@@ -1,0 +1,15 @@
+{
+  "source": "research/improve_hips_offset/hips_bend_sulfate_addis_20261206.ipynb (executed output). The IMPROVE composition table it reads is not in the repository, so these are copied from the notebook rather than computed by the build.",
+  "columns": ["group", "sulfate share of PM2.5", "ceiling", "5 to 95 % interval"],
+  "rows": [
+    ["IMPROVE, first fifth", "0.002–0.154", "1.77", "1.25 to 2.35"],
+    ["IMPROVE, second fifth", "0.154–0.218", "3.68", "2.82 to 7.08"],
+    ["IMPROVE, third fifth", "0.218–0.282", "3.19", "2.56 to 13.8"],
+    ["IMPROVE, fourth fifth", "0.282–0.369", "4.75", "3.36 to 9.82"],
+    ["IMPROVE, last fifth", "0.369–1.199", "7.09", "2.84 to 100"],
+    ["IMPROVE, first fifth, July to October", "0.002–0.154", "1.26", "1.02 to 1.38"],
+    ["IMPROVE, first fifth, November to June", "0.002–0.154", "3.23", "2.03 to 4.41"],
+    ["Addis Ababa, against the aethalometer", "0.15 (median)", "1.90", "1.80 to 1.99"],
+    ["Delhi, against the aethalometer", "0.20 (median)", "1.73", "1.43 to 2.24"]
+  ]
+}

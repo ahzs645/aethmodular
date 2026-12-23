@@ -1,0 +1,7 @@
+{
+  "name": "hips-paper",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "values": "node figures.mjs" },
+  "dependencies": { "@resvg/resvg-js": "^2.6.2", "fflate": "^0.8.2" }
+}

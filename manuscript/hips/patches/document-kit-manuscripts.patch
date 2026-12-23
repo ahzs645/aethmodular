@@ -1,0 +1,583 @@
+diff --git a/docs/model.md b/docs/model.md
+index 353d2e6..5418d44 100644
+--- a/docs/model.md
++++ b/docs/model.md
+@@ -52,6 +52,7 @@ A section is a run of pages with one page set-up:
+   own rule); an empty list means none.
+ - `firstPage: { header?, footer? }`: a different first page. A part left out there is empty on that page.
+ - `pageNumbers: { start?, format? }`: restart numbering or number in roman or letters.
++- `lineNumbers: true` or `{ every?, restart?: 'page' | 'section' }`: line numbers in the margin of the Word file, as journals ask of a manuscript.
+ - `body`: the blocks.
+ 
+ `pageBox(setup, theme)` gives a section's page size, margins and text box in points.
+@@ -75,6 +76,7 @@ A section is a run of pages with one page set-up:
+ | `floatingImage` | A picture placed out of the flow, behind the text by default: a full-page cover background (`box: 'page'`), a watermark, a mark in a corner (below). |
+ | `pageBreak` | The next block starts a new page. Every block also takes `pageBreakBefore`. |
+ | `toc` | A table of contents over heading levels 1 to `levels`, filled from the headings when written. Word fills the page numbers when it updates the field; `document-kit/layout` fills them itself, each in its page's numbering. |
++| `equation` | A display equation from `latex`, centred on its own line, with an optional `number` at the right edge and a `bookmark` for it. Word gets native, editable mathematics; the HTML gets MathML. The subset: letters and digits, `^` and `_`, `\frac`, `\sqrt`, `()`, `[]`, `\langle … \rangle`, `\left`/`\right`, `\text`, common Greek letters, `\infty`, `\ln`, `\log`, `\exp`, `\cdot`, `\times` and the comparison signs. Anything else is refused by name. The application numbers its equations. |
+ | `spacer` | Vertical space of an exact height. |
+ | `custom` | A block the kit does not know, with a `kind` and the application's `data` (below). |
+ 
+@@ -426,7 +428,7 @@ custom blocks first, then turn it.
+ 
+ `numberCaptions(documentOrBlocks)` numbers captioned tables and figures in reading order, each kind on its own
+ count (figures and figure grids share one), across every section. A caption with `numbered: false` takes no number;
+-`'silent'` takes one but prints its own text alone. `captionLabel` and `captionPrefix` give the printed words. The
++`'silent'` takes one but prints its own text alone. `bookmark` names the caption, for a run with `link: '#name'`. `captionLabel` and `captionPrefix` give the printed words. The
+ Word writer writes the number as a `SEQ` field with its value already in it, so Word's table of figures and
+ cross-references find it. Custom blocks are numbered after they are expanded (number `expandDocument(doc, registry)`
+ to ask what the writer will print).
+diff --git a/docs/recipe.md b/docs/recipe.md
+index 54e0984..650ca26 100644
+--- a/docs/recipe.md
++++ b/docs/recipe.md
+@@ -77,7 +77,7 @@ default. A `with` naming a parameter the component does not declare is an error,
+ ### Block templates
+ 
+ A block template is the model's JSON (`docs/model.md`: `heading`, `paragraph`, `list`, `fields`, `table`, `spreadsheet`, `figure`,
+-`figureGrid`, `signature`, `choices`, `pinned`, `frame`, `floatingImage`, `pageBreak`, `toc`, `spacer`, `custom`) in which any string may hold tags. Every key is
++`figureGrid`, `signature`, `choices`, `pinned`, `frame`, `floatingImage`, `pageBreak`, `toc`, `equation`, `spacer`, `custom`) in which any string may hold tags. Every key is
+ checked against the model at compile time: a misspelt key is an error naming its JSON path.
+ 
+ A `floatingImage`'s `image` comes from the data like a figure's (`"image": "{{ artwork }}"`); with no value it places
+diff --git a/src/docx/blocks.ts b/src/docx/blocks.ts
+index 8e6e6e6..13982ba 100644
+--- a/src/docx/blocks.ts
++++ b/src/docx/blocks.ts
+@@ -53,6 +53,7 @@ import {
+   writeParagraph,
+ } from './paragraphs'
+ import { bookmarked } from './bookmarks'
++import { writeEquation } from './equation'
+ import { spreadsheetTable } from './spreadsheet'
+ import { autoLineTables, tableGaps, writeTable } from './table'
+ import { border, fontSize, pixels, twips } from './units'
+@@ -136,6 +137,8 @@ function writeBlock(block: Block, context: WriterContext, breakBefore: boolean):
+       return writeFloatingImage(block, context, breakBefore)
+     case 'toc':
+       return writeToc(block, context, breakBefore)
++    case 'equation':
++      return [writeEquation(block, context, breakBefore)]
+     case 'spacer':
+       if (block.height <= 0) return breakBefore ? [gapParagraph(1, true)] : []
+       return [gapParagraph(block.height, breakBefore, context.frame)]
+@@ -610,6 +613,7 @@ const FRAMED = new Set<Block['type']>([
+   'fields',
+   'signature',
+   'choices',
++  'equation',
+   'spacer',
+   'figure',
+   'pageBreak',
+diff --git a/src/docx/equation.ts b/src/docx/equation.ts
+new file mode 100644
+index 0000000..4417696
+--- /dev/null
++++ b/src/docx/equation.ts
+@@ -0,0 +1,67 @@
++/** Display equations as Word's own mathematics (OMML), so they stay editable in Word. */
++import {
++  Math as WordMath,
++  MathAngledBrackets,
++  MathFraction,
++  MathRadical,
++  MathRoundBrackets,
++  MathRun,
++  MathSquareBrackets,
++  MathSubScript,
++  MathSubSuperScript,
++  MathSuperScript,
++  Paragraph,
++  Tab,
++  TabStopType,
++  TextRun,
++  type MathComponent,
++} from 'docx'
++import { parseEquation, type MathNode } from '../model/equation'
++import type { EquationBlock } from '../model/types'
++import type { WriterContext } from './context'
++import { inlineChildren } from './inline'
++import { bookmarked } from './bookmarks'
++import { compact } from './paragraphs'
++import { twips } from './units'
++
++const write = (nodes: readonly MathNode[]): MathComponent[] =>
++  nodes.map((node): MathComponent => {
++    switch (node.type) {
++      case 'run':
++        return new MathRun(node.text)
++      case 'fraction':
++        return new MathFraction({ numerator: write(node.numerator), denominator: write(node.denominator) })
++      case 'root':
++        return new MathRadical({ children: write(node.body) })
++      case 'group': {
++        const children = write(node.body)
++        if (node.open === '(') return new MathRoundBrackets({ children })
++        return node.open === '[' ? new MathSquareBrackets({ children }) : new MathAngledBrackets({ children })
++      }
++      case 'script': {
++        const children = write(node.base)
++        if (node.sub && node.sup) return new MathSubSuperScript({ children, subScript: write(node.sub), superScript: write(node.sup) })
++        return node.sub
++          ? new MathSubScript({ children, subScript: write(node.sub) })
++          : new MathSuperScript({ children, superScript: write(node.sup ?? []) })
++      }
++    }
++  })
++
++/** The equation centred on the text, its number at the right edge. */
++export function writeEquation(block: EquationBlock, context: WriterContext, breakBefore: boolean): Paragraph {
++  const math = new WordMath({ children: write(parseEquation(block.latex)) })
++  const number = block.number === undefined ? [] : [new TextRun({ children: [new Tab()] }), ...bookmarked(block.bookmark, inlineChildren(block.number, context), context)]
++  return new Paragraph(
++    compact({
++      pageBreakBefore: breakBefore || undefined,
++      keepLines: true,
++      frame: context.frame,
++      tabStops: [
++        { type: TabStopType.CENTER, position: twips(context.width / 2) },
++        { type: TabStopType.RIGHT, position: twips(context.width) },
++      ],
++      children: [new TextRun({ children: [new Tab()] }), math, ...number],
++    }),
++  )
++}
+diff --git a/src/docx/paragraphs.ts b/src/docx/paragraphs.ts
+index b99fbc2..1ec33da 100644
+--- a/src/docx/paragraphs.ts
++++ b/src/docx/paragraphs.ts
+@@ -156,7 +156,7 @@ export function captionParagraph(
+       pageBreakBefore: options.breakBefore || undefined,
+       alignment: alignment(options.align),
+       frame: context.frame,
+-      children,
++      children: bookmarked(caption.bookmark, children, context),
+     }),
+   )
+ }
+diff --git a/src/docx/write.ts b/src/docx/write.ts
+index 3743cb3..99699d6 100644
+--- a/src/docx/write.ts
++++ b/src/docx/write.ts
+@@ -4,6 +4,7 @@ import {
+   Footer,
+   Header,
+   Packer,
++  LineNumberRestartFormat,
+   PageOrientation,
+   Paragraph,
+   Table,
+@@ -163,6 +164,20 @@ function embeddedFonts(fonts: readonly NamedFont[]) {
+   return list.length ? { fonts: list } : {}
+ }
+ 
++function lineNumbering(lines: true | { every?: number; restart?: 'page' | 'section' }) {
++  const { every = 1, restart } = lines === true ? {} : lines
++  if (!Number.isInteger(every) || every < 1) throw new Error('document-kit: lineNumbers.every must be a whole number from 1')
++  return {
++    countBy: every,
++    restart:
++      restart === 'page'
++        ? LineNumberRestartFormat.NEW_PAGE
++        : restart === 'section'
++          ? LineNumberRestartFormat.NEW_SECTION
++          : LineNumberRestartFormat.CONTINUOUS,
++  }
++}
++
+ function writeSection(section: Section, context: WriterContext): ISectionOptions {
+   const { page } = context
+   const part = (blocks: readonly Block[], kind: 'header' | 'footer'): Array<Paragraph | Table> => {
+@@ -212,6 +227,7 @@ function writeSection(section: Section, context: WriterContext): ISectionOptions
+             }
+           : {}),
+       },
++      ...(section.lineNumbers ? { lineNumbers: lineNumbering(section.lineNumbers) } : {}),
+       ...(section.firstPage ? { titlePage: true } : {}),
+       ...(section.page?.verticalAlign ? { verticalAlign: SECTION_ALIGN[section.page.verticalAlign] } : {}),
+     },
+diff --git a/src/html/write.ts b/src/html/write.ts
+index 3125eb0..23283d1 100644
+--- a/src/html/write.ts
++++ b/src/html/write.ts
+@@ -35,9 +35,11 @@ import {
+   type StyleTable,
+ } from '../model/index'
+ import { choiceBlocks } from '../model/choices'
++import { closingBracket, parseEquation, type MathNode } from '../model/equation'
+ import type {
+   Align,
+   Block,
++  EquationBlock,
+   Border,
+   Caption,
+   CustomPropertyValue,
+@@ -398,6 +400,8 @@ function blockHtml(block: Block, ctx: Ctx): string {
+       return floatingImageHtml(block, ctx)
+     case 'toc':
+       return tocHtml(block, ctx)
++    case 'equation':
++      return equationHtml(block, ctx)
+     case 'spacer':
+       return block.height > 0 ? `<div class="dk-spacer"${styleAttr(`height:${pt(block.height)};flex:none`)}></div>` : ''
+     case 'pageBreak':
+@@ -419,6 +423,41 @@ function idFor(state: State, wanted: string | undefined, prefix: string): string
+   return `${prefix}${n}`
+ }
+ 
++/** An equation's tree as MathML, which browsers draw themselves. */
++function mathml(nodes: readonly MathNode[]): string {
++  const row = (inner: readonly MathNode[]) => `<mrow>${mathml(inner)}</mrow>`
++  return nodes
++    .map((node) => {
++      switch (node.type) {
++        case 'run': {
++          const tag = { variable: 'mi', number: 'mn', operator: 'mo', text: 'mtext' }[node.kind]
++          return `<${tag}>${escapeHtml(node.text)}</${tag}>`
++        }
++        case 'fraction':
++          return `<mfrac>${row(node.numerator)}${row(node.denominator)}</mfrac>`
++        case 'root':
++          return `<msqrt>${mathml(node.body)}</msqrt>`
++        case 'group':
++          return `<mrow><mo>${node.open}</mo>${mathml(node.body)}<mo>${closingBracket(node.open)}</mo></mrow>`
++        case 'script': {
++          const base = row(node.base)
++          if (node.sub && node.sup) return `<msubsup>${base}${row(node.sub)}${row(node.sup)}</msubsup>`
++          return node.sub ? `<msub>${base}${row(node.sub)}</msub>` : `<msup>${base}${row(node.sup ?? [])}</msup>`
++        }
++      }
++    })
++    .join('')
++}
++
++function equationHtml(block: EquationBlock, ctx: Ctx): string {
++  const id = block.bookmark ? ` id="${escapeHtml(idFor(ctx.state, block.bookmark, 'dk-eq'))}"` : ''
++  const number = block.number === undefined ? '' : `<span${id}>${escapeHtml(block.number)}</span>`
++  return (
++    `<div class="dk-equation"${styleAttr('display:grid;grid-template-columns:1fr auto 1fr;align-items:center')}><span></span>` +
++    `<math display="block">${mathml(parseEquation(block.latex))}</math><span${styleAttr('text-align:right')}>${number}</span></div>`
++  )
++}
++
+ function headingHtml(block: HeadingBlock, ctx: Ctx): string {
+   const level = Math.min(6, Math.max(1, Math.round(block.level)))
+   const id = idFor(ctx.state, block.bookmark, 'dk-h')
+@@ -831,7 +870,8 @@ function captionHtml(block: CaptionedBlock, caption: Caption, ctx: Ctx, css: str
+   const number = ctx.state.captions.get(block)
+   const own = inlineHtml(caption.text, ctx, block.source ? { source: block.source } : {})
+   const prefix = captionPrefix(kind, caption, number, ctx.state.theme, own.length > 0)
+-  return styled('Caption', `${escapeHtml(prefix)}${own}`, css)
++  const text = `${escapeHtml(prefix)}${own}`
++  return styled('Caption', caption.bookmark ? `<span id="${escapeHtml(idFor(ctx.state, caption.bookmark, 'dk-c'))}">${text}</span>` : text, css)
+ }
+ 
+ function tableHtml(table: TableBlock, ctx: Ctx, number?: number): string {
+diff --git a/src/model/builders.ts b/src/model/builders.ts
+index f7afbfb..7291197 100644
+--- a/src/model/builders.ts
++++ b/src/model/builders.ts
+@@ -35,6 +35,7 @@ import type {
+   SentenceRun,
+   SignatureBlock,
+   SlotValues,
++  EquationBlock,
+   SpacerBlock,
+   SpreadsheetBlock,
+   TabRun,
+@@ -270,6 +271,12 @@ export const pageBreak = (): PageBreakBlock => ({ type: 'pageBreak' })
+ 
+ export const toc = (options: Options<TocBlock, never> = {}): TocBlock => ({ ...options, type: 'toc' })
+ 
++export const equation = (latex: string, options: Options<EquationBlock, 'latex'> = {}): EquationBlock => ({
++  ...options,
++  type: 'equation',
++  latex,
++})
++
+ export const spacer = (height: number): SpacerBlock => ({ type: 'spacer', height })
+ 
+ export const custom = <Data>(
+diff --git a/src/model/complete.ts b/src/model/complete.ts
+index dd46808..f839439 100644
+--- a/src/model/complete.ts
++++ b/src/model/complete.ts
+@@ -223,6 +223,7 @@ function scanBlock(block: Block, push: Push) {
+       if (block.image === null) push({ kind: 'figure', what: block.alt || 'Floating picture', ...withSource(block.source) })
+       return
+     case 'pageBreak':
++    case 'equation':
+     case 'spacer':
+     case 'custom':
+       return
+diff --git a/src/model/equation.ts b/src/model/equation.ts
+new file mode 100644
+index 0000000..2d46c70
+--- /dev/null
++++ b/src/model/equation.ts
+@@ -0,0 +1,120 @@
++/**
++ * Display equations: a small, named subset of LaTeX read into a tree that each writer draws in its own mathematics
++ * (Word's OMML, MathML in the HTML). A command outside the subset is refused by name, never dropped.
++ */
++
++export type MathNode =
++  | { type: 'run'; text: string; kind: 'variable' | 'number' | 'operator' | 'text' }
++  | { type: 'fraction'; numerator: readonly MathNode[]; denominator: readonly MathNode[] }
++  | { type: 'root'; body: readonly MathNode[] }
++  | { type: 'group'; open: '(' | '[' | '⟨'; body: readonly MathNode[] }
++  | { type: 'script'; base: readonly MathNode[]; sub?: readonly MathNode[]; sup?: readonly MathNode[] }
++
++const LETTERS: Readonly<Record<string, string>> = {
++  alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', lambda: 'λ', mu: 'μ', nu: 'ν', rho: 'ρ', sigma: 'σ',
++  tau: 'τ', omega: 'ω', Delta: 'Δ', Sigma: 'Σ', Omega: 'Ω', infty: '∞',
++}
++const OPERATORS: Readonly<Record<string, string>> = {
++  cdot: '·', times: '×', approx: '≈', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', pm: '±', to: '→', propto: '∝',
++}
++const FUNCTIONS = new Set(['ln', 'log', 'exp', 'min', 'max'])
++const SPACES: Readonly<Record<string, string>> = { ',': '\u2009', ';': '\u2005', ' ': ' ', quad: '\u2003' }
++const CLOSERS = { '(': ')', '[': ']', '⟨': '⟩' } as const
++type Opener = keyof typeof CLOSERS
++
++const fail = (what: string): never => {
++  throw new Error(`document-kit: equation: ${what}`)
++}
++
++/** Reads the kit's subset of LaTeX. Throws, naming the command or bracket, for anything it cannot write. */
++export function parseEquation(latex: string): MathNode[] {
++  const found = [...latex.matchAll(/\\[A-Za-z]+|\\.|\s+|\d+(?:\.\d+)?|[\s\S]/gu)].filter((match) => !/^\s+$/.test(match[0]))
++  const tokens = found.map((match) => match[0])
++  let at = 0
++  const opener = (token: string | undefined): Opener | undefined =>
++    token === '(' || token === '[' ? token : token === '\\langle' ? '⟨' : undefined
++  const closer = (token: string | undefined) => (token === '\\rangle' ? '⟩' : token)
++
++  const list = (until?: string): MathNode[] => {
++    const out: MathNode[] = []
++    for (;;) {
++      const token = tokens[at]
++      if (token === undefined) return until === undefined ? out : fail(`"${until}" is missing`)
++      if (until !== undefined && (token === until || (until !== '}' && closer(token) === until))) {
++        at += 1
++        return out
++      }
++      out.push(scripted())
++    }
++  }
++  const argument = (command: string): MathNode[] => {
++    if (tokens[at] === undefined) return fail(`${command} needs an argument`)
++    if (tokens[at] !== '{') return [atom()]
++    at += 1
++    return list('}')
++  }
++  /** Text in braces, spaces kept: read from the source, since spaces are not tokens. */
++  const words = (command: string): string => {
++    if (tokens[at] !== '{') return fail(`${command} needs text in braces`)
++    const open = found[at]!.index
++    while (tokens[at] !== '}') {
++      if (tokens[at] === undefined) return fail('"}" is missing')
++      at += 1
++    }
++    at += 1
++    return latex.slice(open + 1, found[at - 1]!.index)
++  }
++  const scripted = (): MathNode => {
++    const base = atom()
++    let sub: MathNode[] | undefined, sup: MathNode[] | undefined
++    while (tokens[at] === '_' || tokens[at] === '^') {
++      const mark = tokens[at]!
++      at += 1
++      if (mark === '_' ? sub : sup) return fail(`two "${mark}" on one symbol`)
++      if (mark === '_') sub = argument('_')
++      else sup = argument('^')
++    }
++    return sub || sup ? { type: 'script', base: [base], ...(sub ? { sub } : {}), ...(sup ? { sup } : {}) } : base
++  }
++  const atom = (): MathNode => {
++    const token = tokens[at]
++    if (token === undefined) return fail('a symbol is missing')
++    at += 1
++    if (token === '\\left' || token === '\\right') {
++      if (token === '\\right') return fail('\\right without \\left')
++      const open = opener(tokens[at]) ?? fail(`\\left ${tokens[at] ?? ''} is not supported`)
++      at += 1
++      const body: MathNode[] = []
++      while (tokens[at] !== '\\right') {
++        if (tokens[at] === undefined) return fail('\\right is missing')
++        body.push(scripted())
++      }
++      at += 1
++      if (closer(tokens[at]) !== CLOSERS[open]) return fail(`\\left ${open} is closed by ${tokens[at] ?? 'nothing'}`)
++      at += 1
++      return { type: 'group', open, body }
++    }
++    const open = opener(token)
++    if (open) return { type: 'group', open, body: list(CLOSERS[open]) }
++    if (token === '{') return fail('a bare { group is not supported: give it to a command, ^ or _')
++    if (['}', ')', ']', '\\rangle', '_', '^', '&', '$', '#', '%', '~'].includes(token)) return fail(`unexpected ${token}`)
++    if (token === '\\frac') return { type: 'fraction', numerator: argument(token), denominator: argument(token) }
++    if (token === '\\sqrt') return { type: 'root', body: argument(token) }
++    if (token === '\\text' || token === '\\mathrm') return { type: 'run', kind: 'text', text: words(token) }
++    if (token.startsWith('\\')) {
++      const name = token.slice(1)
++      if (Object.hasOwn(LETTERS, name)) return { type: 'run', kind: name === 'infty' ? 'number' : 'variable', text: LETTERS[name]! }
++      if (Object.hasOwn(OPERATORS, name)) return { type: 'run', kind: 'operator', text: OPERATORS[name]! }
++      if (FUNCTIONS.has(name)) return { type: 'run', kind: 'text', text: name }
++      if (Object.hasOwn(SPACES, name)) return { type: 'run', kind: 'text', text: SPACES[name]! }
++      return fail(`${token} is not supported`)
++    }
++    if (/^\d/.test(token)) return { type: 'run', kind: 'number', text: token }
++    if (token === '-') return { type: 'run', kind: 'operator', text: '−' }
++    return { type: 'run', kind: /\p{L}/u.test(token) ? 'variable' : 'operator', text: token }
++  }
++  const nodes = list()
++  return nodes.length ? nodes : fail('it is empty')
++}
++
++export const closingBracket = (open: Opener): string => CLOSERS[open]
+diff --git a/src/model/index.ts b/src/model/index.ts
+index 5c90c17..3dd81f0 100644
+--- a/src/model/index.ts
++++ b/src/model/index.ts
+@@ -1,4 +1,5 @@
+ export type * from './types'
++export { closingBracket, parseEquation, type MathNode } from './equation'
+ export { DEFAULT_MARGINS, DEFAULT_THEME, PAPER, resolveTheme } from './theme'
+ export { darkColor, darkDocument, type DarkOptions } from './dark'
+ export { pageBox, type PageBox } from './page'
+diff --git a/src/model/types.ts b/src/model/types.ts
+index bdac2b8..368b43c 100644
+--- a/src/model/types.ts
++++ b/src/model/types.ts
+@@ -275,6 +275,8 @@ export interface TabStop {
+ export interface Caption {
+   text: RichText
+   numbered?: boolean | 'silent'
++  /** Named destination for an internal link written as #name, so the text can point at its figures and tables. */
++  bookmark?: string
+ }
+ 
+ /* ------------------------------------------------------------------ blocks */
+@@ -710,6 +712,16 @@ export interface TocBlock extends BlockBase {
+   levels?: number
+ }
+ 
++/** A display equation on a line of its own, centred, from the kit's subset of LaTeX (`docs/model.md`). */
++export interface EquationBlock extends BlockBase {
++  type: 'equation'
++  latex: string
++  /** Printed at the right edge, brackets included: `(1)`. The application numbers its equations. */
++  number?: string
++  /** A name for the number, for a link or a cross-reference to it. */
++  bookmark?: string
++}
++
+ export interface SpacerBlock extends BlockBase {
+   type: 'spacer'
+   /** Points. */
+@@ -796,6 +808,7 @@ export type Block =
+   | FloatingImageBlock
+   | PageBreakBlock
+   | TocBlock
++  | EquationBlock
+   | SpacerBlock
+   | CustomBlock
+ 
+@@ -845,6 +858,11 @@ export interface Section {
+   firstPage?: { header?: readonly Block[]; footer?: readonly Block[] }
+   /** Page numbering in this section: restart at `start`, and the number style. */
+   pageNumbers?: { start?: number; format?: 'decimal' | 'lowerRoman' | 'upperRoman' | 'lowerLetter' | 'upperLetter' }
++  /**
++   * Number the lines in the margin, as journals ask of a manuscript: `true` for every line, or every `every`th. The
++   * count runs on from the section before unless `restart` says otherwise. Word draws them; the HTML and the PDF do not.
++   */
++  lineNumbers?: boolean | { every?: number; restart?: 'page' | 'section' }
+   body: readonly Block[]
+ }
+ 
+diff --git a/src/recipe/schema.ts b/src/recipe/schema.ts
+index f262f55..77904a3 100644
+--- a/src/recipe/schema.ts
++++ b/src/recipe/schema.ts
+@@ -217,6 +217,7 @@ export const BLOCK_KEYS: Record<string, Record<string, Pos>> = {
+   floatingImage: { ...BASE, image: 'image', box: 'any', relativeTo: 'scalar', behind: 'scalar', alt: 'text' },
+   pageBreak: { ...BASE },
+   toc: { ...BASE, title: 'richOpt', levels: 'scalar' },
++  equation: { ...BASE, latex: 'text', number: 'text', bookmark: 'text' },
+   spacer: { ...BASE, height: 'scalar' },
+   custom: { ...BASE, kind: 'text', data: 'any' },
+ }
+diff --git a/tests/docx/equation.test.ts b/tests/docx/equation.test.ts
+new file mode 100644
+index 0000000..5038bb0
+--- /dev/null
++++ b/tests/docx/equation.test.ts
+@@ -0,0 +1,67 @@
++import { describe, expect, it } from 'vitest'
++import { writeDocx } from '../../src/docx/index'
++import { writeHtml } from '../../src/html/index'
++import { document as doc, equation, frame, paragraph, row, section, table } from '../../src/model/index'
++import { parseEquation, type Section } from '../../src/model/index'
++import { all, readPackage } from './helpers'
++
++const SIEVE = String.raw`y = \frac{x}{1 + x/y_{\infty}}`
++const write = async (...blocks: Parameters<typeof section>[0]) => readPackage(await writeDocx(doc([section(blocks)]))).document
++
++describe('equation block', () => {
++  it('writes native Word mathematics with its number at the right edge', async () => {
++    const xml = await write(equation(SIEVE, { number: '(1)', bookmark: 'eq_sieve' }))
++    expect(all(xml, /<m:oMath>/)).toHaveLength(1)
++    expect(xml).toMatch(/<m:f>.*<m:num>.*x.*<\/m:num><m:den>.*∞.*<\/m:den><\/m:f>/)
++    expect(xml).toContain('w:name="eq_sieve"')
++    expect(xml).toMatch(/<w:tab w:val="center"[^>]*\/><w:tab w:val="right"/)
++    expect(xml.indexOf('(1)')).toBeGreaterThan(xml.indexOf('</m:oMath>'))
++  })
++
++  it('writes scripts, roots, brackets and text', async () => {
++    const xml = await write(equation(String.raw`z_a^2 = -\ln\left[\langle e^{-x}\rangle\right] \cdot \sqrt{2} \text{ per unit}`))
++    for (const tag of ['m:sSubSup', 'm:sSup', 'm:rad', 'm:d>']) expect(xml).toContain(`<${tag}`)
++    expect(xml).toContain('−')
++    expect(xml).toContain(' per unit')
++  })
++
++  it('writes MathML in the HTML', async () => {
++    const html = await writeHtml(doc([section([equation(SIEVE, { number: '(1)' })])]))
++    expect(html).toContain('<mfrac><mrow><mi>x</mi></mrow>')
++    expect(html).toContain('(1)')
++  })
++
++  it('lets a link land on a caption', async () => {
++    const captioned = table([row(['1'])], { caption: { text: 'Results', bookmark: 'tab_results' } })
++    const linked = paragraph([{ type: 'text', text: 'Table 1', link: '#tab_results' }])
++    const xml = await write(linked, captioned)
++    expect(xml).toContain('w:name="tab_results"')
++    expect(xml).toContain('w:anchor="tab_results"')
++    const html = writeHtml(doc([section([linked, captioned])]))
++    const id = /<span id="([^"]+)">Table 1/.exec(html)?.[1]
++    expect(html).toContain(`href="#${id}"`)
++  })
++
++  it('numbers the lines of a section', async () => {
++    const xml = async (lineNumbers: NonNullable<Section['lineNumbers']>) =>
++      readPackage(await writeDocx(doc([section([equation('x = 1')], { lineNumbers })]))).document
++    expect(await xml(true)).toMatch(/<w:lnNumType [^>]*w:countBy="1"[^>]*w:restart="continuous"/)
++    expect(await xml({ every: 5, restart: 'page' })).toMatch(/<w:lnNumType [^>]*w:countBy="5"[^>]*w:restart="newPage"/)
++    expect(await xml(false)).not.toContain('lnNumType')
++  })
++
++  it('is allowed in a frame', async () => {
++    await expect(write(frame([equation('x = 1')], { x: 0, y: 0, width: 200 }))).resolves.toContain('<m:oMath>')
++  })
++
++  it.each([
++    [String.raw`\iint x`, String.raw`\iint is not supported`],
++    [String.raw`\frac{1`, '"}" is missing'],
++    ['(1 + x', '")" is missing'],
++    ['x^1^2', 'two "^"'],
++    [String.raw`\left( x \right]`, 'is closed by ]'],
++    ['  ', 'it is empty'],
++  ])('refuses %s by name', (latex, message) => {
++    expect(() => parseEquation(latex)).toThrow(message)
++  })
++})

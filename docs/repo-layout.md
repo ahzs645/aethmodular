@@ -14,7 +14,7 @@
   (helpers shared between them; not research logic, and not shipped in the wheel)
 - `gallery/`: notebook figure census + a React/D3 gallery over the filter
   dataset (see [`../gallery/README.md`](../gallery/README.md))
-- `manuscript/`: citation tooling and bibliography sources (needs `pandoc`)
+- `manuscript/`: citation tooling, bibliography sources and the HIPS paper (`hips/`) (needs `pandoc`)
 - `docs/`: maintenance and usage docs
 
 ## Source Code

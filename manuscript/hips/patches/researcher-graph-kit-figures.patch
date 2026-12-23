@@ -1,0 +1,88 @@
+diff --git a/packages/twenty-front/src/modules/local-db/research/manuscript/__tests__/manuscriptDiagram.test.ts b/packages/twenty-front/src/modules/local-db/research/manuscript/__tests__/manuscriptDiagram.test.ts
+index bab6c7d9..417a26e3 100644
+--- a/packages/twenty-front/src/modules/local-db/research/manuscript/__tests__/manuscriptDiagram.test.ts
++++ b/packages/twenty-front/src/modules/local-db/research/manuscript/__tests__/manuscriptDiagram.test.ts
+@@ -7,6 +7,7 @@ import {
+   manuscriptDiagramSourcesInMarkdown,
+   standaloneSvgDocument,
+   prepareManuscriptDiagramImages,
++  isGraphKitSource,
+   renderMermaidToSvg,
+ } from '@/local-db/research/manuscript/manuscriptDiagram';
+ import { figureToMarkdown } from '@/local-db/research/manuscript/manuscriptImages';
+@@ -133,3 +134,34 @@ describe('rendering off-browser', () => {
+     await expect(prepareManuscriptDiagramImages(bundle)).resolves.toBe(bundle);
+   });
+ });
++
++describe('GraphKit figures', () => {
++  const spec = JSON.stringify({
++    kind: 'panels',
++    version: 1,
++    options: { title: 'Loading' },
++    xLabel: 'x',
++    panels: [
++      {
++        label: 'Depth',
++        unit: 'none',
++        series: [
++          { name: 'Filters', color: '#1f6f8b', points: [{ x: 0, y: 0 }, { x: 1, y: 1 }] },
++        ],
++      },
++    ],
++  });
++
++  it('draws the figure from its spec', async () => {
++    expect(isGraphKitSource(spec)).toBe(true);
++    await expect(renderMermaidToSvg(spec)).resolves.toMatch(/^<svg/);
++  });
++
++  it('returns null for a spec GraphKit refuses', async () => {
++    await expect(renderMermaidToSvg('{"kind":"pie"}')).resolves.toBeNull();
++  });
++
++  it('leaves Mermaid sources to Mermaid', () => {
++    expect(isGraphKitSource(FLOWCHART)).toBe(false);
++  });
++});
+diff --git a/packages/twenty-front/src/modules/local-db/research/manuscript/manuscriptDiagram.ts b/packages/twenty-front/src/modules/local-db/research/manuscript/manuscriptDiagram.ts
+index e55bb840..146f633d 100644
+--- a/packages/twenty-front/src/modules/local-db/research/manuscript/manuscriptDiagram.ts
++++ b/packages/twenty-front/src/modules/local-db/research/manuscript/manuscriptDiagram.ts
+@@ -53,6 +53,23 @@ export const collectManuscriptDiagramSources = (
+   return [...sources];
+ };
+ 
++// A GraphKit figure is a diagram whose source is its JSON spec: the data stays
++// in the paper and the picture is redrawn from it at every export. Mermaid has
++// no syntax that opens with a brace followed by a quoted key.
++export const isGraphKitSource = (source: string): boolean =>
++  /^\s*\{\s*"/.test(source);
++
++// Returns null for a spec GraphKit refuses, as a Mermaid source that does not
++// parse does, so the figure falls back to its stored image.
++const renderGraphKitToSvg = async (source: string): Promise<string | null> => {
++  try {
++    const { renderChartSvg } = await import('@ahzs645/graph-kit/report');
++    return renderChartSvg(JSON.parse(source));
++  } catch {
++    return null;
++  }
++};
++
+ const isBrowserEnvironment = (): boolean =>
+   typeof document !== 'undefined' && typeof window !== 'undefined';
+ 
+@@ -64,9 +81,11 @@ let diagramCounter = 0;
+ export const renderMermaidToSvg = async (
+   source: string,
+ ): Promise<string | null> => {
+-  if (!isBrowserEnvironment()) return null;
+   const body = source.trim();
+   if (body.length === 0) return null;
++  // GraphKit draws without a DOM, so its figures also render in a worker.
++  if (isGraphKitSource(body)) return renderGraphKitToSvg(body);
++  if (!isBrowserEnvironment()) return null;
+ 
+   try {
+     const { default: mermaid } = await import('mermaid');

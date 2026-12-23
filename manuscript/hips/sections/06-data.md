@@ -1,0 +1,1 @@
+IMPROVE data are available from the Federal Land Manager Environmental Database (https://views.cira.colostate.edu/fed/), CSN data from the EPA Air Quality System (parameter 63102), and SPARTAN data from https://www.spartan-network.org. The flame-soot measurements are at https://doi.org/10.17632/8krwmzjjrp.1 under CC BY 4.0.
