@@ -1,4 +1,4 @@
-HIPS absorption is not proportional to black carbon on heavily loaded filters. The loss is measurable from an optical depth of about 0.3 and reaches about a fifth at 0.45. It appears against thermal EC, against CSN and against aethalometers. Because HIPS reads laboratory soot nearly proportionally to much greater depths, the limit lies in the ambient deposit and not in the instrument.
+HIPS absorption is not proportional to black carbon on heavily loaded filters. The loss is measurable from an optical depth of about 0.3 and reaches about a fifth at 0.45. It appears against thermal EC[[option:aethalometer/conclusion]] and against CSN[[/option]]. Because HIPS reads laboratory soot nearly proportionally to much greater depths, the limit lies in the ambient deposit and not in the instrument.
 
 For SPARTAN we recommend:
 

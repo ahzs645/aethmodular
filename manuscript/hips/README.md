@@ -11,9 +11,42 @@ gallery publishes, and one command builds the Word file and a paper file that Re
 | `kits.mjs` | Where the two kits are found |
 | `tables/*.md`, `data/*.json` | Tables and small data sets copied from executed notebooks |
 | `references.csl.json` | References |
+| `optional/` | Material that is out of the paper but can be switched back on |
 
 In the text, `[@Key]` cites, `[#fig-improve]` refers to a figure, `[[asset:fig-improve]]` places it, `$\tau$` is mathematics
 and `{{tau_inf}}` is a number from `figures.mjs`. An unknown key or value stops the build.
+
+## Optional material
+
+The paper covers HIPS, SPARTAN and IMPROVE, with CSN and flame soot as evidence about HIPS. Two results are out of it and wait
+for Ann to say whether they come back:
+
+| Folder | Holds |
+|---|---|
+| `optional/sulfate/` | The ceiling and the site exponents against sulfate share: one figure, one table, the results section, and the remarks on it in the abstract, introduction, methods, discussion and limitations |
+| `optional/aethalometer/` | HIPS against the aethalometers in Addis Ababa and Delhi: one figure, three rows of the ceiling figure and table, the methods paragraph, the results, and the remarks on it elsewhere |
+
+To switch one on, name it in `"optional": []` in `paper.json`, or for one build:
+
+    HIPS_OPTIONAL=sulfate npm run build
+    HIPS_OPTIONAL=aethalometer,sulfate npm run build
+
+That brings back the figures, tables, numbers and prose, and renumbers everything. Each folder keeps its passages in `text.md`,
+its captions in `assets.json` and its figure code in `figures.mjs`. In the sections, `[[option:sulfate/abstract]]` marks where a
+passage goes, and `[[option:sulfate/abstract]]words[[/option]]` marks words that it replaces. Keep these marks when rewriting a
+section. The build stops if one that is needed has gone. With both on, the text is the paper as it stood on 23 December 2026,
+apart from three sentences in the discussion and the place of Figure 2.
+
+What the paper leaves out without the aethalometers, for Ann to weigh:
+
+- They give Addis Ababa a lower ceiling than the 2.26 used: 1.90 [1.80, 1.99], and at most 2.18 once errors in the aethalometer
+  are allowed for. With an offset it is 2.15 [1.92, 2.82]. Delhi gives 1.73 [1.43, 2.24].
+- They are the only check of HIPS at a SPARTAN site that does not use FTIR EC. The limitations now say that there is none.
+- The sensitivity range of 1.9 to 2.6 was first set with them ([the position note](../../docs/hips-ceiling-position-2026-12-03.md)).
+  The paper gives the range without that reason. It lies inside the IMPROVE interval of 1.82 to 2.70.
+- They were also the reason to reject the ceiling of 3.00 that Addis Ababa gives with a slope for each season. The paper now only
+  says that the ceiling, the season and the intercept cannot be told apart there.
+- The two-zone deposit model that needs about half the deposit to be thin was fitted to them, so that sentence is parked too.
 
 ## The prose is a scaffold
 
@@ -22,7 +55,8 @@ accept text or interpretation written by generative AI, and it is the target jou
 ([its policy](https://www.atmospheric-measurement-techniques.net/policies/ai_policy.html), read 23 December 2026). Rewrite the
 sections and the captions in your own words before submitting. That includes the newest text, written on 23 December 2026: all of
 "Which ceiling applies to SPARTAN" in `04-discussion.md`, "Estimates of the ceiling" in `91-supplement-checks.md`, every figure
-caption, and the notes in the ceiling table, which are in `figures.mjs`.
+caption, the notes in the ceiling table, which are in `figures.mjs`, and the sentences between `[[option:…]]` and `[[/option]]`.
+The passages in `optional/*/text.md` are scaffold too.
 
 ## Build
 
@@ -68,19 +102,22 @@ The build cannot recompute these because their inputs are not in the repository.
 
 - `tables/tab-onset.md`, `tab-rules.md` and `tab-volume.md`: from the author's draft and
   [the cut sensitivity note](../../docs/hips-cut-sensitivity-2026-12-04.md).
-- `data/improve_sulfate_fifths.json`: from the 6 December sulfate notebook.
-- `data/ceiling_typed.json`: the aethalometer intervals, offset fit and error bound, from
-  [the ceiling evidence note](../../docs/hips-ceiling-evidence-2026-11-30.md), and the CSN ceiling sorted by the previous filter.
-  The gallery export behind the note is not in git.
-- In the text: shares of IMPROVE and Delhi filters past the cut, the aethalometer intervals and log-log slopes, the soot
-  fit, the low-flow results and the CSN fit sorted by the previous filter.
+- `data/ceiling_typed.json`: the CSN ceiling sorted by the previous filter.
+- In the text: shares of IMPROVE and Delhi filters past the cut, the soot fit, the low-flow results and the CSN fit sorted by
+  the previous filter.
+- `optional/sulfate/improve_fifths.json`: from the 6 December sulfate notebook.
+- `optional/aethalometer/ceiling_typed.json`: the intervals, offset fit and error bound, from
+  [the ceiling evidence note](../../docs/hips-ceiling-evidence-2026-11-30.md). The gallery export behind the note is not in git.
+- In the optional text: the ceilings by sulfate fifth, the aethalometer intervals and log-log slopes, and the correlation within
+  Addis Ababa.
 
 ## Decisions still open
 
 - The ceiling: 2.26 for every site, with 1.9 to 2.6 as the sensitivity range, is the author's working choice. It awaits Ann's
   sign-off. The case for it follows [the position note](../../docs/hips-ceiling-position-2026-12-03.md).
 - Authors, affiliations and acknowledgements.
-- How strongly to state the sulfate result. The text calls sulfate a marker, not a cause.
+- Whether the sulfate result, the aethalometer result or both come back (see Optional material). Both wait for Ann. The parked
+  text calls sulfate a marker, not a cause.
 
 ## Decided
 

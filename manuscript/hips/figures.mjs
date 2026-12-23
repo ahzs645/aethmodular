@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { kit } from './kits.mjs'
+import { additions, included } from './optional.mjs'
 
 const { seriesFit } = await kit('GRAPH_KIT', 'dist/report.js')
 const { regression } = await kit('GRAPH_KIT', 'dist/stats.js')
@@ -88,14 +89,6 @@ function zeroIntercept(filters, intercept) {
   return { at: solve(filters), lo: quantile(draws, 0.05), hi: quantile(draws, 0.95) }
 }
 
-function spearman(xs, ys) {
-  const ranks = (v) => v.map((a) => v.filter((b) => b < a).length + (v.filter((b) => b === a).length + 1) / 2)
-  const [p, q] = [ranks(xs), ranks(ys)]
-  const m = (xs.length + 1) / 2
-  const cov = p.reduce((s, a, i) => s + (a - m) * (q[i] - m), 0)
-  return cov / Math.sqrt(p.reduce((s, a) => s + (a - m) ** 2, 0) * q.reduce((s, a) => s + (a - m) ** 2, 0))
-}
-
 const equation = ({ slope, intercept }) =>
   `${slope.toFixed(2)}x ${intercept < 0 ? '−' : '+'} ${Math.abs(intercept).toFixed(2)}`
 const count = (n) => n.toLocaleString('en-US')
@@ -110,7 +103,6 @@ export function build() {
   const linearise = data('hips_linearise/linearise.json')
   const density = data('hips_linearise/improve_density.json')
   const csn = data('hips_linearise/csn.json')
-  const checks = data('meetings/optical-checks-20261211.json').tables
   const sites = read(join(GALLERY, 'src/lib/hipsSites.json')).sites
   const soot = read(join(HERE, 'data/jeronimo_soot.json')).filters.map(([x, y]) => ({ x, y }))
   const improve = linearise.improve_ceilings.find((c) => c.population === 'all sites')
@@ -118,6 +110,8 @@ export function build() {
   const a = improve.unsaturated_fabs_over_ec / (AREA * 100)
   const figures = {}
   const values = {}
+  const tables = {}
+  const added = additions.map((add) => add({ data, C, byX, curve, cutGuide, figures, fitHyperbola, hyperbola, included, panels, print, ray, tables, tau, ticks, values }))
 
   // ---------------------------------------------------------------- 1. IMPROVE against thermal EC
   {
@@ -177,32 +171,7 @@ export function build() {
     })
   }
 
-  // ---------------------------------------------------------------- 3. SPARTAN HIPS against the aethalometers
-  {
-    const e = checks.errors
-    const city = (name) => byX(e.id.flatMap((_, i) => (e.city[i] === name && e.model[i] === '1.90' ? [{ x: e.observed[i], y: e.tau[i] }] : [])))
-    const right = Math.ceil(Math.max(...city('Addis').map((p) => p.x), ...city('Delhi').map((p) => p.x)) / 20) * 20
-    const panel = (name, place) => {
-      const points = city(name)
-      const fit = fitHyperbola(points)
-      const key = name.toLowerCase()
-      values[`${key}_aeth_n`] = points.length
-      values[`${key}_aeth_tau_inf`] = fit.ceiling.toFixed(2)
-      return {
-        label: `${place}, *{n} = ${points.length}, ceiling ${fit.ceiling.toFixed(2)}`, yLabel: tau, unit: '', domain: [0, 2], references: [cutGuide],
-        series: [
-          { name: 'Filters', color: C.data, marksOnly: true, points },
-          { name: 'Fitted curve', color: C.curve, lineOnly: true, points: curve((x) => hyperbola(x, fit.a, fit.ceiling), 0, Math.max(...points.map((p) => p.x)), 2) },
-          { name: 'Its slope at zero loading', color: C.line, dashed: true, points: ray(fit.a, right, 2) },
-        ],
-      }
-    }
-    figures['fig-aethalometer'] = panels('Aethalometer BC (880 nm) on the filter (µg)', [panel('Addis', 'Addis Ababa'), panel('Delhi', 'Delhi')], {
-      domain: [0, right], ticks: ticks(0, right, 20), publication: { aspect: { mode: 'panel', ratio: 1.5 }, panelLabel: '(a)', legend: 'top', markerSizePt: 2.6 },
-    })
-  }
-
-  // ---------------------------------------------------------------- 4. Flame soot is a straight line
+  // ---------------------------------------------------------------- 3. Flame soot is a straight line
   {
     const line = seriesFit({ points: soot.map((p) => [p.x, p.y]), fit: { method: 'origin' } })
     const perArea = a * AREA
@@ -222,30 +191,7 @@ export function build() {
     })
   }
 
-  // ---------------------------------------------------------------- 5. The extra bend against sulfate share
-  {
-    const s = checks.site_points
-    const rows = s.site.flatMap((site, i) => (s.measure[i] === 'Sulfur' && s.group[i] === '< 0.60'
-      ? [{ site: site.split(',')[0], x: 4.125 * s.share[i], y: s.gap[i] }] : []))
-    const low = ['Talca', 'Santiago', 'Addis Ababa']
-    const rho = (r) => spearman(r.map((p) => p.x), r.map((p) => p.y)).toFixed(2)
-    const looks = [{ color: C.dark, marker: 'square' }, { color: '#e69f00', marker: 'triangle' }, { color: C.ink, marker: 'diamond' }]
-    figures['fig-sulfate'] = {
-      kind: 'xy', version: 1,
-      series: [
-        ...low.map((site, i) => ({ name: site, ...looks[i], points: rows.filter((r) => r.site === site).map(({ x, y }) => [x, y]) })),
-        { name: `${rows.length - low.length} other sites`, color: C.data, marker: 'circle', points: byX(rows.filter((r) => !low.includes(r.site))).map(({ x, y }) => [x, y]) },
-      ],
-      options: {
-        view: 'scatter', width: 900, height: 700, legend: 'bottom', title: '', xLabel: 'Median ammonium sulfate share of PM_{2.5} (%)', yLabel: 'Measured minus predicted exponent *{b}',
-        xMin: 0, xMax: 50, xStep: 10, yMin: -0.4, yMax: 0.2, yStep: 0.1,
-      },
-      publication: print({ aspect: { mode: 'panel', ratio: 1.2 }, legend: 'inside-bottom-right', markerSizePt: 4.5, referenceLines: [{ slope: 0, label: 'As predicted', color: C.line }] }),
-    }
-    Object.assign(values, { sulfate_sites: rows.length, sulfate_rho: rho(rows), sulfate_rho_without: rho(rows.filter((r) => !low.includes(r.site))) })
-  }
-
-  // ---------------------------------------------------------------- 6. SPARTAN sites by darkness
+  // ---------------------------------------------------------------- 4. SPARTAN sites by darkness
   {
     const ranked = [...sites].sort((p, q) => q.median_tau - p.median_tau)
     const past = ranked.filter((s) => s.median_tau > CUT)
@@ -269,7 +215,7 @@ export function build() {
     })
   }
 
-  // ---------------------------------------------------------------- 7. Addis before and after
+  // ---------------------------------------------------------------- 5. Addis before and after
   {
     const filters = linearise.filters.map((f) => ({ ...f, ec: f.ftir ?? f.ftir_all }))
     const before = byX(filters.map((f) => ({ x: f.hips_bc, y: f.ec })))
@@ -297,8 +243,7 @@ export function build() {
     })
   }
 
-  // ---------------------------------------------------------------- 8. The ceiling, and every other estimate of it
-  const tables = {}
+  // ---------------------------------------------------------------- 6. The ceiling, and every other estimate of it
   {
     const periods = data('hips_linearise/improve_periods.json').pooled
     const c = data('hips_linearise/ceiling_checks.json')
@@ -355,23 +300,19 @@ export function build() {
       ['CSN', 'Constant between networks', 'Constant between the networks fitted', [free.p[1], free.lo[1], free.hi[1]], 'Days sorted by TOR EC'],
       ['CSN', 'No constant', 'No constant', [tied.p[0], tied.lo[0], tied.hi[0]], 'Days sorted by TOR EC'],
       ['CSN', 'By the previous filter', 'Constant fitted, days sorted by the previous filter’s EC', typed.csn_previous_filter, ''],
-      ['SPARTAN', 'Addis Ababa, aethalometer', 'Addis Ababa, against the aethalometer', typed.addis_aeth, `At most ${typed.addis_aeth_errors_in_x_at_most} with errors in the aethalometer`],
-      ['SPARTAN', 'Same, with an offset', 'Addis Ababa, against the aethalometer with an offset', typed.addis_aeth_offset, ''],
-      ['SPARTAN', 'Delhi, aethalometer', 'Delhi, against the aethalometer', typed.delhi_aeth, `${values.delhi_aeth_n} filters`],
+      ...added.flatMap((a) => a?.estimates ?? []),
       ['SPARTAN', 'Addis Ababa, zero intercept', 'Addis Ababa, FTIR EC intercept of zero', [zero.at, zero.lo, zero.hi], `${addis.length} filters. Depends on FTIR EC`],
       ['SPARTAN', 'Same, a slope per season', 'The same, with a slope for each season', [zeroSeasons.at, zeroSeasons.lo, zeroSeasons.hi], 'Ceiling, season and intercept cannot be told apart in Addis Ababa'],
     ]
-    for (const [key, name] of [['addis', 'addis_aeth'], ['delhi', 'delhi_aeth']])
-      if (values[`${key}_aeth_tau_inf`] !== typed[name][0].toFixed(2)) throw new Error(`data/ceiling_typed.json: ${name} is not the ceiling fitted for the aethalometer figure`)
     const text = ([v, lo, hi]) => [v.toFixed(2), lo === undefined ? '–' : `${lo.toFixed(2)} to ${hi.toFixed(2)}`]
     tables['tab-ceiling'] = ['| Network | Estimate | $\\tau_\\infty$ | 90 % interval | Note |', '|---|---|---|---|---|',
       ...estimates.map(([network, , name, v, note]) => `| ${[network, name, ...(v ? text(v) : ['none', '–']), note || '–'].join(' | ')} |`)].join('\n')
 
     const sensitivity = [1.9, 2.6]
-    const heightMm = 100
     const x = [1, 5]
     const most = 0.16
     const shown = estimates.filter((r) => r[1])
+    const heightMm = Math.round(33.5 + 3.5 * shown.length) // the rows keep their spacing when optional ones are added
     const at = (r) => shown.length - shown.indexOf(r)
     const looks = { IMPROVE: { color: C.data, marker: 'circle' }, CSN: { color: C.curve, marker: 'square' }, SPARTAN: { color: C.ink, marker: 'diamond' } }
     const set = (name, look, some) => ({ name, ...look, points: some.map(([y, [v]]) => [v, y]), xErrors: some.map(([, [v, lo, hi]]) => [v - lo, hi - v]) })
@@ -410,7 +351,6 @@ export function build() {
       ceiling_neighbours: ['two_back', 'three_back', 'next'].map((k) => instrument(k)[0]).sort((p, q) => p - q).filter((_, i) => i !== 1).map(f2).join(' to '),
       ceiling_edges_n: edges.length, ceiling_edges: `${f2(Math.min(...edges))} to ${f2(Math.max(...edges))}`, ceiling_edges_median: f2(median(edges)),
       csn_tied: f2(tied.p[0]), csn_tied_ci: `${f2(tied.lo[0])}, ${f2(tied.hi[0])}`,
-      aeth_offset: f2(typed.addis_aeth_offset[0]), aeth_offset_ci: range(typed.addis_aeth_offset), aeth_at_most: f2(typed.addis_aeth_errors_in_x_at_most), addis_aeth_ci: range(typed.addis_aeth),
       zero_n: addis.length, zero_ceiling: f2(zero.at), zero_ceiling_ci: `${f2(zero.lo)}, ${f2(zero.hi)}`, zero_low: shift(sensitivity[0]), zero_high: shift(sensitivity[1]),
       zero_season: f2(zeroSeasons.at), zero_season_ci: `${f2(zeroSeasons.lo)}, ${f2(zeroSeasons.hi)}`,
       ceiling_own: f2(own[0]), ceiling_own_median: f2(median(rows('own').map((r) => r.tau_inf))), ceiling_within: f2(c.within_site.tau_inf), ceiling_eiv: f2(eiv[0]),

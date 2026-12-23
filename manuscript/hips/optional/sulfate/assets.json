@@ -1,0 +1,4 @@
+[
+  {"after": "fig-soot", "key": "fig-sulfate", "kind": "FIGURE", "name": "Sulfate share", "alt": "Extra bend at SPARTAN sites rising with sulfate share.", "caption": "How much more (negative) or less (positive) each SPARTAN site bends than the IMPROVE curve predicts, against the median ammonium sulfate share of its PM2.5. The exponent $b$ is 1 where HIPS is proportional to EC. Ammonium sulfate is taken as 4.125 times XRF sulfur."},
+  {"after": "tab-onset", "key": "tab-sulfate", "kind": "TABLE", "name": "Ceilings by sulfate share", "columns": [40, 24, 14, 22], "caption": "Fitted ceiling by ammonium sulfate share of PM2.5, taken as 4.125 times XRF sulfur. Wide upper limits mean the group shows little or no bend."}
+]

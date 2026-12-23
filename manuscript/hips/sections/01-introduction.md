@@ -4,8 +4,8 @@ That conversion assumes that absorption is proportional to the BC on the filter.
 
 SPARTAN is where the assumption matters most. Its sites include some of the most polluted cities monitored anywhere, and at the darkest of them HIPS BC and EC from Fourier transform infrared spectra (FTIR EC) disagree. This paper asks which of the two is at fault, and makes five points:
 
-1. HIPS is not proportional to EC on heavily loaded filters in three networks.
+1. HIPS is not proportional to EC on heavily loaded filters [[option:aethalometer/networks]].
 2. The loss becomes measurable at $\tau$ of about 0.3 and reaches about a fifth of the signal at 0.45.
-3. The cause is not the instrument. It is the deposit, and the loss is greatest where the deposit holds little sulfate.
+3. The cause is not the instrument. It is the deposit[[option:sulfate/introduction]].
 4. A correction can be made filter by filter, and is useful as qualitative guidance.
 5. SPARTAN should report FTIR EC, flag compromised absorption, and sample less air at its darkest sites.

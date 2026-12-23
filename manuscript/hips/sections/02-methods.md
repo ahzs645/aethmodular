@@ -4,9 +4,9 @@
 
 **CSN.** CSN draws about a tenth of IMPROVE's air per unit of filter area through the same HIPS method, so its filters stay light while IMPROVE's darken in the same air. We pair {{csn_pairs}} days at four cities where the networks are collocated (Birmingham, Fresno, Phoenix and Seattle), August 2020 to December 2025.
 
-**SPARTAN.** We use the public PTFE filter record: HIPS absorption (Fabs), sampled volume, PM2.5 mass, FTIR EC and ions [@Snider2015; @Snider2016]. Addis Ababa contributes {{addis_n}} filters with absorption, volume and FTIR EC.
+**SPARTAN.** We use the public PTFE filter record: HIPS absorption (Fabs), sampled volume[[option:sulfate/record]], PM2.5 mass and FTIR EC[[/option]] [@Snider2015; @Snider2016]. Addis Ababa contributes {{addis_n}} filters with absorption, volume and FTIR EC.
 
-**Aethalometers.** AethLabs MA350 instruments, part of the ground monitoring for MAIA [@Diner2018], ran beside the SPARTAN samplers in Addis Ababa ({{addis_aeth_n}} paired filters) and Delhi ({{delhi_aeth_n}}). We use the 880 nm channel.
+[[option:aethalometer/methods]]
 
 **Flame soot.** Jeronimo et al. [-@Jeronimo2020] published {{soot_n}} laboratory flame-soot filters collected side by side on PTFE, read by HIPS, and on quartz, read by TOR.
 

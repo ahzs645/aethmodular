@@ -4,13 +4,11 @@ On light IMPROVE filters $\tau$ rises in proportion to TOR EC. On heavier filter
 
 [[asset:fig-improve]]
 
-TOR EC could in principle be the measurement that bends. Two comparisons argue against it. The first replaces TOR with CSN ([#fig-csn]). The CSN filter is light, so its absorption gives the optical depth the IMPROVE filter should have reached that day. IMPROVE follows CSN to $\tau$ of about 0.4 and then falls away, with a ceiling of {{csn_tau_inf}} [{{csn_tau_inf_ci}}]. TOR is used here only to sort the days. The ceiling does depend on that sorting: ordering the days by the previous filter's EC gives 1.48 [1.36, 1.81].
+TOR EC could in principle be the measurement that bends. [[option:aethalometer/comparisons]]Replacing TOR with CSN argues against it ([#fig-csn]).[[/option]] The CSN filter is light, so its absorption gives the optical depth the IMPROVE filter should have reached that day. IMPROVE follows CSN to $\tau$ of about 0.4 and then falls away, with a ceiling of {{csn_tau_inf}} [{{csn_tau_inf_ci}}]. TOR is used here only to sort the days. The ceiling does depend on that sorting: ordering the days by the previous filter's EC gives 1.48 [1.36, 1.81]. [[option:aethalometer/result]]The simplest reading of the TOR and CSN comparisons is that HIPS is the measurement that bends at IMPROVE, and the flame-soot test below is consistent with it.[[/option]]
 
 [[asset:fig-csn]]
 
-The second comparison uses the aethalometers at two SPARTAN sites ([#fig-aethalometer]). HIPS bends against them in Addis Ababa ($\tau_\infty$ {{addis_aeth_tau_inf}} [1.80, 1.99]) and in Delhi ({{delhi_aeth_tau_inf}} [1.43, 2.24]). The aethalometers themselves are close to proportional to FTIR EC, with log-log slopes of 1.10 in Addis Ababa and 1.00 in Delhi. The simplest reading of all three comparisons is that HIPS is the measurement that bends.
-
-[[asset:fig-aethalometer]]
+[[option:aethalometer/figure]]
 
 ## Where the loss starts
 
@@ -32,17 +30,7 @@ A ceiling could mean that HIPS cannot measure darker filters. The flame-soot fil
 
 The test has limits. It has {{soot_n}} filters from one burner. The PTFE and quartz filters were collected side by side and are not the same filter. Each was loaded in seconds, while SPARTAN deposits build up over days.
 
-## The ceiling depends on the deposit
-
-If the ceiling belongs to the deposit, it should change with composition. Sulfate, as the ammonium sulfate share of PM2.5 (4.125 times XRF sulfur), is the one measure that separates the ceilings in both networks ([#tab-sulfate]). The IMPROVE fifth with the least sulfate has a ceiling of 1.77, and the other four range from 3.2 to 7.1. Within the lowest fifth the bend is confined to July to October, the wildfire season.
-
-[[asset:tab-sulfate]]
-
-SPARTAN shows the same ordering between sites ([#fig-sulfate]). For each site we take the measured exponent $b$ less the exponent the IMPROVE curve predicts for the same filters. A negative value means the site bends more than IMPROVE does. Across the {{sulfate_sites}} sites with a well-measured exponent the difference rises with sulfate share (Spearman $\rho$ {{sulfate_rho}}), and still does without the three lowest-sulfate sites ({{sulfate_rho_without}}).
-
-[[asset:fig-sulfate]]
-
-This is a relation between groups and not a correction for single filters. Within Addis Ababa, sulfate share does not predict the bend from filter to filter ($\rho$ −0.16).
+[[option:sulfate/result]]
 
 ## Correcting single filters
 

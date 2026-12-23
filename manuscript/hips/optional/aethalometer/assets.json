@@ -1,0 +1,3 @@
+[
+  {"after": "fig-csn", "key": "fig-aethalometer", "kind": "FIGURE", "name": "Aethalometers", "alt": "HIPS optical depth against aethalometer black carbon in Addis Ababa and Delhi, both bending.", "caption": "HIPS optical depth against aethalometer BC over the same air in (a) Addis Ababa ({{addis_aeth_n}} filters) and (b) Delhi ({{delhi_aeth_n}}). No filter in Addis Ababa is light enough to test the slope at zero loading directly. $\\tau$ 0.45 is the cut, as in [#fig-improve]."}
+]

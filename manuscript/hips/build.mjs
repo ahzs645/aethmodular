@@ -10,6 +10,7 @@ import { Resvg } from '@resvg/resvg-js'
 import { strToU8, zipSync } from 'fflate'
 import { build } from './figures.mjs'
 import { kit } from './kits.mjs'
+import { assets as listed, bibliographies, included, withOptions } from './optional.mjs'
 
 const HERE = fileURLToPath(new URL('.', import.meta.url))
 const OUT = join(HERE, 'output')
@@ -20,27 +21,24 @@ if (!dk.equation || !dk.parseEquation) throw new Error('This Document Kit has no
 
 const text = (path) => readFileSync(join(HERE, path), 'utf8')
 const paper = JSON.parse(text('paper.json'))
-const references = JSON.parse(text('references.csl.json'))
+const references = bibliographies.flatMap((path) => JSON.parse(readFileSync(path, 'utf8')))
 const { figures, values, tables: computed } = build()
 
-// ------------------------------------------------------------------ text: values, then asset numbers
+// ------------------------------------------------------------------ text: optional passages, values, then asset numbers
 const fill = (source, where) =>
   source.replace(/\{\{(\w+)\}\}/g, (_, name) => {
     if (!(name in values)) throw new Error(`${where}: no value called {{${name}}} in figures.mjs`)
     return String(values[name])
   })
-const sections = paper.sections.map((s) => ({ ...s, content: fill(text(`sections/${s.file}`), s.file).trim() }))
-const assets = new Map(paper.assets.map((a) => [a.key, { placement: 'MAIN', ...a, caption: a.caption && fill(a.caption, a.key) }]))
-const sulfate = JSON.parse(text('data/improve_sulfate_fifths.json'))
+const sections = paper.sections.map((s) => ({ ...s, content: fill(withOptions(text(`sections/${s.file}`), s.file), s.file).trim() }))
+const assets = new Map(listed.map((a) => [a.key, { placement: 'MAIN', ...a, caption: a.caption && fill(a.caption, a.key) }]))
 for (const a of assets.values()) {
   if (a.kind === 'FIGURE') {
     const { parts = [figures[a.key]], gapMm = 0, shade = [] } = figures[a.key]
     Object.assign(a, { parts: parts.map(readFigure), gapMm, shade })
   }
   if (a.kind === 'TABLE')
-    a.table = a.key === 'tab-sulfate'
-      ? ['| Group | Ammonium sulfate share of PM2.5 | Ceiling $\\tau_\\infty$ | 5 to 95 % |', '|---|---|---|---|', ...sulfate.rows.map((r) => `| ${r.join(' | ')} |`)].join('\n')
-      : computed[a.key] ?? fill(text(`tables/${a.key}.md`), a.key).trim()
+    a.table = computed[a.key] ?? fill(text(`tables/${a.key}.md`), a.key).trim()
 }
 // Numbered where they are placed, in order; a figure or table must be placed exactly once.
 const counts = {}
@@ -69,7 +67,7 @@ const pandoc = (markdown) =>
   JSON.parse(
     execFileSync(
       'pandoc',
-      ['-f', 'markdown-smart-implicit_figures', '-t', 'json', '--citeproc', '--bibliography', join(HERE, 'references.csl.json'),
+      ['-f', 'markdown-smart-implicit_figures', '-t', 'json', '--citeproc', ...bibliographies.flatMap((path) => ['--bibliography', path]),
         '--csl', join(HERE, '../citations/styles/copernicus-publications.csl')],
       { input: markdown, maxBuffer: 1 << 26 },
     ),
@@ -283,4 +281,4 @@ const cited = new Set([...sections.map((s) => s.content), ...tables.map((t) => t
 const known = new Set(references.map((r) => r.id))
 for (const k of cited) if (!known.has(k)) throw new Error(`[@${k}] is not in references.csl.json`)
 const idle = [...known].filter((k) => !cited.has(k))
-console.log(`${sections.reduce((n, s) => n + words(s.content), 0)} words, ${pictures.size} figures, ${cited.size} references cited${idle.length ? `; not cited: ${idle.join(', ')}` : ''}`)
+console.log(`${included.length ? `With optional ${included.join(' and ')}: ` : ''}${sections.reduce((n, s) => n + words(s.content), 0)} words, ${pictures.size} figures, ${cited.size} references cited${idle.length ? `; not cited: ${idle.join(', ')}` : ''}`)

@@ -1,0 +1,8 @@
+{
+  "source": "Estimates of the ceiling copied from docs/hips-ceiling-evidence-2026-11-30.md: the Addis Ababa and Delhi intervals, the offset fit and the bound for errors in x. Its export, experimental/hips_ceiling_evidence.json, is not committed.",
+  "columns": ["ceiling", "5 %", "95 %"],
+  "addis_aeth": [1.90, 1.80, 1.99],
+  "addis_aeth_offset": [2.15, 1.92, 2.82],
+  "addis_aeth_errors_in_x_at_most": 2.18,
+  "delhi_aeth": [1.73, 1.43, 2.24]
+}
