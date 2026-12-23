@@ -18,6 +18,7 @@ const GALLERY = join(HERE, '../../gallery/app')
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const AREA = 3.53 // cm2
 const CUT = 0.45
+const LATEST = '2025-08-01' // SPARTAN FTIR EC may read low on filters sampled from this date on
 const LAMBDA = 2.96 // variance of the FTIR EC error over variance of the HIPS BC error at MAC 10, as GraphKit defines it
 // Told apart by colour-blind readers, and by lightness, marker or line where they meet in one figure.
 const C = { data: '#0072b2', curve: '#d55e00', line: '#444444', dark: '#8c2f39', light: '#9cc5d6', cut: '#777777', ink: '#000000' }
@@ -220,6 +221,16 @@ export function build() {
     const filters = linearise.filters.map((f) => ({ ...f, ec: f.ftir ?? f.ftir_all }))
     const before = byX(filters.map((f) => ({ x: f.hips_bc, y: f.ec })))
     const after = byX(filters.map((f) => ({ x: f.hips_bc / (1 - f.tau / T), y: f.ec })))
+    // The same fit without the latest filters, and at the two ends of the ceiling's interval.
+    const sampled = new Map(data('spartan_reference.json').rows.map((r) => [r.id, r.date]))
+    const undated = filters.filter((f) => !sampled.has(f.id))
+    if (undated.length) throw new Error(`No sampling date for ${undated.length} Addis Ababa filters, such as ${undated[0].id}`)
+    const early = filters.filter((f) => sampled.get(f.id) < LATEST)
+    const fitted = (some, t) => {
+      const r = regression(some.map((f) => f.hips_bc / (1 - f.tau / t)), some.map((f) => f.ec), { errorsInVariables: true, lambda: LAMBDA })
+      return { slope: r.demingSlope, intercept: r.demingIntercept }
+    }
+    const mac = (t) => (10 / fitted(filters, t).slope).toFixed(0)
     // One pair of limits for both panels, so that they can be compared.
     const top = Math.ceil(Math.max(...[...before, ...after].flatMap((p) => [p.x, p.y])) / 5) * 5
     const crossPlot = (state, points, panelLabel) => {
@@ -238,6 +249,8 @@ export function build() {
     figures['fig-correction'] = { parts: [p.spec, q.spec], gapMm: 3 }
     Object.assign(values, {
       addis_n: filters.length, addis_before: equation(p.fit), addis_after: equation(q.fit), addis_mac: (10 / q.fit.slope).toFixed(1),
+      addis_mac_low: mac(improve.tau_inf_hi), addis_mac_high: mac(improve.tau_inf_lo),
+      addis_latest_n: filters.length - early.length, addis_without_latest: equation(fitted(early, T)),
       addis_past: Math.round((100 * filters.filter((f) => f.tau > CUT).length) / filters.length),
       addis_tau_min: Math.min(...filters.map((f) => f.tau)).toFixed(2), addis_tau_max: Math.max(...filters.map((f) => f.tau)).toFixed(2),
     })
@@ -283,7 +296,7 @@ export function build() {
     const published = [T, improve.tau_inf_lo, improve.tau_inf_hi]
     // [network, name in the figure (null: table only), name in the table, estimate, what to know about it]
     const estimates = [
-      ['IMPROVE', 'Previous sample', 'Groups by the previous sample’s EC, used here', published, 'No error shared with either reading'],
+      ['IMPROVE', 'Previous sample, used here', 'Groups by the previous sample’s EC, used here', published, 'No error shared with either reading'],
       ['IMPROVE', 'Sample two back', 'Groups by the sample two back', instrument('two_back'), ''],
       ['IMPROVE', 'Sample three back', 'Groups by the sample three back', instrument('three_back'), ''],
       ['IMPROVE', 'Next sample', 'Groups by the next sample', instrument('next'), ''],
@@ -308,11 +321,11 @@ export function build() {
     tables['tab-ceiling'] = ['| Network | Estimate | $\\tau_\\infty$ | 90 % interval | Note |', '|---|---|---|---|---|',
       ...estimates.map(([network, , name, v, note]) => `| ${[network, name, ...(v ? text(v) : ['none', '–']), note || '–'].join(' | ')} |`)].join('\n')
 
-    const sensitivity = [1.9, 2.6]
+    const sensitivity = published.slice(1) // the 90 % interval of the IMPROVE fit itself
     const x = [1, 5]
     const most = 0.16
     const shown = estimates.filter((r) => r[1])
-    const heightMm = Math.round(33.5 + 3.5 * shown.length) // the rows keep their spacing when optional ones are added
+    const heightMm = Math.round(30 + 3.5 * shown.length) // the rows keep their spacing when optional ones are added
     const at = (r) => shown.length - shown.indexOf(r)
     const looks = { IMPROVE: { color: C.data, marker: 'circle' }, CSN: { color: C.curve, marker: 'square' }, SPARTAN: { color: C.ink, marker: 'diamond' } }
     const set = (name, look, some) => ({ name, ...look, points: some.map(([y, [v]]) => [v, y]), xErrors: some.map(([, [v, lo, hi]]) => [v - lo, hi - v]) })
@@ -330,12 +343,11 @@ export function build() {
         {
           kind: 'xy', version: 1,
           series: [
-            set('Used here', { color: C.cut, marker: 'triangle' }, [[shown.length + 1, [T, ...sensitivity]]]),
             ...Object.entries(looks).map(([network, look]) => set(network, look, shown.filter((r) => r[0] === network).map((r) => [at(r), r[3]]))),
           ],
           options: {
-            view: 'scatter', width: 900, height: 900, legend: 'bottom', title: '', xLabel: 'Ceiling *{τ}_{∞}', xMin: x[0], xMax: x[1], xStep: 1, yMin: 0.2, yMax: shown.length + 3.1,
-            yTicks: [...shown.map((r) => ({ value: at(r), label: r[1] })).reverse(), { value: shown.length + 1, label: `Used here, ${sensitivity.map((v) => v.toFixed(1)).join(' to ')}` }],
+            view: 'scatter', width: 900, height: 900, legend: 'bottom', title: '', xLabel: 'Ceiling *{τ}_{∞}', xMin: x[0], xMax: x[1], xStep: 1, yMin: 0.2, yMax: shown.length + 2.1,
+            yTicks: shown.map((r) => ({ value: at(r), label: r[1] })).reverse(),
             annotations: [{ axis: 'x', value: T, label: T.toFixed(2) }],
           },
           publication: print({ widthMm: 100, heightMm, panelLabel: '(b)', legend: 'top' }),
@@ -352,6 +364,7 @@ export function build() {
       ceiling_edges_n: edges.length, ceiling_edges: `${f2(Math.min(...edges))} to ${f2(Math.max(...edges))}`, ceiling_edges_median: f2(median(edges)),
       csn_tied: f2(tied.p[0]), csn_tied_ci: `${f2(tied.lo[0])}, ${f2(tied.hi[0])}`,
       zero_n: addis.length, zero_ceiling: f2(zero.at), zero_ceiling_ci: `${f2(zero.lo)}, ${f2(zero.hi)}`, zero_low: shift(sensitivity[0]), zero_high: shift(sensitivity[1]),
+      sensitivity_low: f2(sensitivity[0]), sensitivity_high: f2(sensitivity[1]),
       zero_season: f2(zeroSeasons.at), zero_season_ci: `${f2(zeroSeasons.lo)}, ${f2(zeroSeasons.hi)}`,
       ceiling_own: f2(own[0]), ceiling_own_median: f2(median(rows('own').map((r) => r.tau_inf))), ceiling_within: f2(c.within_site.tau_inf), ceiling_eiv: f2(eiv[0]),
       ceiling_early: f2(era('2005–2014')[0]), ceiling_late: f2(era('2015–2025')[0]), ceiling_cool: f2(season('rest')[0]), ceiling_fire: f2(season('fire')[0]),
