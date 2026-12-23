@@ -123,5 +123,6 @@ The build cannot recompute these because their inputs are not in the repository.
 ## Decided
 
 - The target journal is Atmospheric Measurement Techniques.
-- The deposit area is 3.53 cm². Ann should confirm it before submission, because the 2019 BC SOP says 3.1. That would move Fabs
+- The deposit area is 3.53 cm². Anwar's 2025 dissertation, supervised by Ann, uses the same value for SPARTAN filters (section 2.2.2.2).
+  Ann should still confirm it for HIPS before submission, because the 2019 BC SOP says 3.1. That would move Fabs
   and MAC by about 14 %, but not $\tau$ or the cut.

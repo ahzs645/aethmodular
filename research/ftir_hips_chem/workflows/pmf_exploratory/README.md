@@ -82,6 +82,8 @@ that folder. `AETHMODULAR_PMF_WORKERS` sets the number of processes (default 2).
 | `06_score_network.py` | Scores every prepared site and lists how well the factors fit | 1 min |
 | `07_check_against_chemistry.py` | Compares those scores with the public chemistry | seconds |
 | `08_fit_each_site.py` | Fits each site's own three and five factors | 5 min |
+| `09_check_against_dissertation.py` | Compares the recovered factors and seasonal shares with the figures of Anwar's published dissertation | seconds |
+| `10_pretoria.py` | Fits two and seven factors at Pretoria, the dissertation's other site | 1 min |
 
 ### Results
 
@@ -96,4 +98,19 @@ that folder. `AETHMODULAR_PMF_WORKERS` sets the number of processes (default 2).
 - **Elsewhere the fit is a likeness, not a source.** The factors fit ETBI nearly as well as Addis. At every other site the
   site's own five factors fit much better.
 
-The paper does not say which 12 field blanks it used. The two sets here are candidates, 24 filters apart.
+- **The published figures confirm the recovery.** The five spectra printed in the
+  [dissertation](https://escholarship.org/uc/item/0nm8n2xr) (Fig. 2.6) match the recovered ones with a cosine of 0.994 to
+  1.000, and no factor matches another's spectrum better. The archived `K_F` gives its seasonal shares (Fig. S2.11) to
+  within 2.3 percentage points. `dissertation_values.json` holds the values read from the figures.
+- **Two names need care.** "Sea salt mixed" has narrow bands near 3691, 3617, 3529, 3396 and 1621 cm⁻¹, where clay and gypsum
+  absorb. It follows silicon (r 0.81) and the 3695 cm⁻¹ band (r 0.83), but not sodium (r 0.12). "Fossil fuel" has the
+  ammonium bands near 3200 and 3040 cm⁻¹ and follows sulfate (r 0.87) and ammonium (r 0.82). The dissertation notes the links
+  with dust and sulfur. The band assignments are ours and need a reference. The published names stay in use.
+- **Pretoria: two groups come back, seven factors do not.** Two factors give a biomass share of organic matter of 45 %
+  (dissertation 51 %), highest in winter and spring and lowest in summer, and the same from three starts. With seven factors
+  it runs from 25 to 39 %. The spectra here start in April 2022 and the dissertation's in April 2021, so this is a check of
+  the method, not a replication.
+
+Neither the paper nor the dissertation says which 12 field blanks it used, or which FPEAK it chose. The dissertation adds that
+570 solutions were compared: 4 to 13 factors, FPEAK from −1.8 to 1.8, and seeds 1, 10 and 100. The two blank sets here are
+candidates, 24 filters apart.

@@ -38,7 +38,8 @@ form above works directly and has the same command vocabulary.
 ## Default: the published five-factor Addis Ababa solution
 
 Unless someone asks for another model, PMF here means the solution in the Addis
-Ababa FTIR paper (Anwar et al., draft): five factors from 102 ETAD filters of 2023,
+Ababa FTIR paper (Anwar et al., draft, and chapter 2 of
+[Anwar's 2025 dissertation](https://escholarship.org/uc/item/0nm8n2xr)): five factors from 102 ETAD filters of 2023,
 AIRSpec baseline, 4000–2500 and 2300–1520 cm⁻¹, uncertainty from 12 field blanks.
 Keep its factors and names; do not refit to "improve" it. The `fit` engines below
 are options for comparison.
@@ -66,6 +67,7 @@ factor has the same source there.
   reproduces the paper's shares. Normalized `GF` values do not.
 - The paper does not name its 12 blanks, its FPEAK or its exact 1,656 channels. The
   blanks used here are an assumption recorded in `model.json`; `--blanks` replaces them.
+- The recovered spectra match those printed in the dissertation (cosine 0.994 to 1.000), an outside check on the recovery.
 - ETAD-0037-5 is left out of the recovery because its archived scan is flat.
 - Models and scores come from laboratory data. Keep them in private run folders.
 - Checks of this solution (random starts, held-out dates, other sites) and an exploratory PMF of the public chemistry are in

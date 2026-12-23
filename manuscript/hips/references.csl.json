@@ -1,5 +1,26 @@
 [
  {
+  "id": "Anwar2025",
+  "type": "thesis",
+  "genre": "PhD dissertation",
+  "title": "Carbonaceous composition analysis of PM2.5 and source apportionment of organic matter (OM) employing Fourier Transform-Infrared Spectroscopy (FT-IR) at low- and middle-income countries",
+  "publisher": "University of California, Davis",
+  "URL": "https://escholarship.org/uc/item/0nm8n2xr",
+  "issued": {
+   "date-parts": [
+    [
+     2025
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Anwar",
+    "given": "Muhammad Naveed"
+   }
+  ]
+ },
+ {
   "id": "Bond1999",
   "type": "article-journal",
   "title": "Calibration and intercomparison of filter-based measurements of visible light absorption by aerosols",

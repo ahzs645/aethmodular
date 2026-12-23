@@ -16,7 +16,7 @@ The variable throughout is the HIPS optical depth,
 
 [[asset:eq-tau]]
 
-where $F_{\mathrm{abs}}$ is the reported absorption, $V$ the sampled volume and $A$ = 3.53 cm² the deposit area. We work in $\tau$ because it is what the instrument measures. The same bend appears in $F_{\mathrm{abs}}$, but at about 24 Mm⁻¹ in IMPROVE and 110 Mm⁻¹ in Addis Ababa, because it is set by what is on the filter and not by the concentration in air.
+where $F_{\mathrm{abs}}$ is the reported absorption, $V$ the sampled volume and $A$ = 3.53 cm² the deposit area. We work in $\tau$ because it is what the instrument measures and because the loss is set by what is on the filter, not by the concentration in air.
 
 We compare $\tau$ with the optical depth $L$ a filter would have if every µg of EC were read as it is on a light filter,
 

@@ -38,7 +38,7 @@ Inverting the curve gives the optical depth a filter would have had without the 
 
 [[asset:eq-inverse]]
 
-In Addis Ababa, FTIR EC against HIPS BC is {{addis_before}} as reported and {{addis_after}} after each filter is corrected ([#fig-correction]). The large negative intercept, which had looked like a constant offset between the methods, disappears without being forced. The slope that remains corresponds to a MAC of {{addis_mac}} m² g⁻¹ instead of 10, and to between {{addis_mac_low}} and {{addis_mac_high}} m² g⁻¹ over the interval of the ceiling. The fit does not depend on the latest filters, on which SPARTAN FTIR EC may read low: without the {{addis_latest_n}} sampled from August 2025 on it is {{addis_without_latest}}.
+In Addis Ababa, FTIR EC against HIPS BC is {{addis_before}} as reported and {{addis_after}} after each filter is corrected ([#fig-correction]). An earlier part of this record gives the same pattern with a smaller slope and intercept, 1.8x − 3.9 [@Anwar2025]. The large negative intercept, which had looked like a constant offset between the methods, disappears without being forced. The slope that remains corresponds to a MAC of {{addis_mac}} m² g⁻¹ instead of 10, and to between {{addis_mac_low}} and {{addis_mac_high}} m² g⁻¹ over the interval of the ceiling. The fit does not depend on the latest filters, on which SPARTAN FTIR EC may read low: without the {{addis_latest_n}} sampled from August 2025 on it is {{addis_without_latest}}.
 
 [[asset:fig-correction]]
 
