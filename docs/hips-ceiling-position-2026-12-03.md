@@ -94,7 +94,7 @@ Drop Beijing from the ceiling evidence and list it with Santiago, Mexico City, A
 relation is not a loading effect. The HIPS-side checks (blanks, lots) need the HIPS bundle:
 [`beijing_hips_lots_20261203.py`](../research/improve_hips_offset/beijing_hips_lots_20261203.py), run on 23 December 2026 on the 19 October bundle. Neither explains Beijing:
 
-- **Field blanks:** median τ 0.004 (n 29), against 0.006 at the other sites (n 498), each from its own lot's calibration line.
+- **Field blanks:** median τ 0.0038 (n 29), against 0.0045 at the other sites (n 498), each from its own lot's calibration line.
 - **Filter lots:** on light filters Fabs per FTIR EC is 9.3 for lot 248 (n 13) and 10.7 for lot 251 (n 71), a ratio of 1.16.
   That is under the 1.2 set in advance as worth reporting.
 
