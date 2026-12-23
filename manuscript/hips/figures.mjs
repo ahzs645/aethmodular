@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { kit } from './kits.mjs'
 
 const { seriesFit } = await kit('GRAPH_KIT', 'dist/report.js')
+const { regression } = await kit('GRAPH_KIT', 'dist/stats.js')
 if (!seriesFit) throw new Error('This GraphKit cannot fit lines. Use f29bd5a or later.')
 
 const HERE = fileURLToPath(new URL('.', import.meta.url))
@@ -53,7 +54,38 @@ function fitHyperbola(points) {
   const loss = (a, t) => points.reduce((sum, p) => sum + (Math.log(hyperbola(p.x, a, t)) - Math.log(p.y)) ** 2, 0)
   const bestA = (t) => Math.exp(golden((q) => loss(Math.exp(q), t), Math.log(1e-3), Math.log(2)))
   const ceiling = Math.exp(golden((q) => loss(bestA(Math.exp(q)), Math.exp(q)), Math.log(0.4), Math.log(60)))
-  return { a: bestA(ceiling), ceiling }
+  // The error is the root mean square of ln tau, with a solved again at the ceiling asked for.
+  return { a: bestA(ceiling), ceiling, error: (t) => Math.sqrt(loss(bestA(t), t) / points.length) }
+}
+
+/** A repeatable random number from 0 to 1 (mulberry32), so that a build gives the same intervals every time. */
+function random(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Where a function that falls through zero does so, or null outside the range. */
+function crossing(f, lo, hi) {
+  if (!(f(lo) > 0 && f(hi) < 0)) return null
+  for (let i = 0; i < 24; i += 1) {
+    const at = (lo + hi) / 2
+    if (f(at) > 0) lo = at
+    else hi = at
+  }
+  return (lo + hi) / 2
+}
+
+/** The ceiling at which FTIR EC on corrected HIPS BC passes through zero, with a 90 % interval from 2000 resamples of filters. */
+function zeroIntercept(filters, intercept) {
+  const next = random(20261223)
+  const from = Math.max(1.6, 1.01 * Math.max(...filters.map((f) => f.tau)))
+  const solve = (some) => crossing((t) => intercept(some, t), from, 12)
+  const draws = Array.from({ length: 2000 }, () => solve(filters.map(() => filters[Math.floor(next() * filters.length)]))).filter((v) => v !== null)
+  return { at: solve(filters), lo: quantile(draws, 0.05), hi: quantile(draws, 0.95) }
 }
 
 function spearman(xs, ys) {
@@ -264,7 +296,130 @@ export function build() {
       addis_tau_min: Math.min(...filters.map((f) => f.tau)).toFixed(2), addis_tau_max: Math.max(...filters.map((f) => f.tau)).toFixed(2),
     })
   }
-  return { figures, values }
+
+  // ---------------------------------------------------------------- 8. The ceiling, and every other estimate of it
+  const tables = {}
+  {
+    const periods = data('hips_linearise/improve_periods.json').pooled
+    const c = data('hips_linearise/ceiling_checks.json')
+    const sweep = data('hips_linearise/improve_groupings.json').sweep
+    const typed = read(join(HERE, 'data/ceiling_typed.json'))
+    const strata = linearise.strata.filter((s) => s.population === 'all sites').map((s) => ({ x: s.loading_ug, y: s.tau }))
+    const fit = fitHyperbola(strata)
+    if (Math.abs(fit.ceiling - T) > 0.005) throw new Error(`The fit error is lowest at ${fit.ceiling.toFixed(3)}, not at the published ceiling ${T}`)
+
+    // Addis Ababa: FTIR EC on HIPS BC corrected at a ceiling. The filters are those with the published FTIR EC.
+    const addis = linearise.filters.filter((f) => f.ftir !== null)
+    const corrected = (f, t) => f.hips_bc / (1 - f.tau / t)
+    const pooled = (some, t) => {
+      const r = regression(some.map((f) => corrected(f, t)), some.map((f) => f.ftir), { errorsInVariables: true, lambda: LAMBDA })
+      return { slope: r.demingSlope, intercept: r.demingIntercept }
+    }
+    const zero = zeroIntercept(addis, (some, t) => pooled(some, t).intercept)
+    // Least squares with one intercept and a slope for each season. Only the sign of the intercept is needed here.
+    const seasons = [...new Set(addis.map((f) => f.season))]
+    const zeroSeasons = zeroIntercept(addis, (some, t) => seasons.reduce((total, season) => {
+      const part = some.filter((f) => f.season === season).map((f) => ({ x: corrected(f, t), y: f.ftir }))
+      const sum = (f) => part.reduce((s, p) => s + f(p), 0)
+      return part.length ? total + sum((p) => p.y) - (sum((p) => p.x * p.y) * sum((p) => p.x)) / sum((p) => p.x * p.x) : total
+    }, 0))
+
+    const of = (r) => [r.tau_inf, r.tau_inf_lo, r.tau_inf_hi]
+    const era = (name) => of(linearise.improve_ceilings.find((r) => r.population === name))
+    const instrument = (key) => of(c.instruments.find((r) => r.key === key))
+    const season = (key) => { const r = periods.find((q) => q.season === key); return [r.tau_inf, 1 / r.bend_hi, 1 / r.bend_lo] }
+    const rows = (basis) => sweep.filter((r) => r.basis === basis)
+    const own = of(rows('own').find((r) => r.rule === 'count' && r.groups === 17))
+    const edges = rows('previous').map((r) => r.tau_inf)
+    const { curve: free, curve1: tied } = csn.sets.find((s) => s.key === 'all').fits
+    const eiv = of(c.eiv.find((r) => r.key === 'measured_real'))
+    const shape = (key) => c.shapes.find((r) => r.key === key)
+    if (rows('tau').some((r) => r.tau_inf < 98)) throw new Error('A grouping by HIPS itself now gives a ceiling. The text says that none does.')
+    const published = [T, improve.tau_inf_lo, improve.tau_inf_hi]
+    // [network, name in the figure (null: table only), name in the table, estimate, what to know about it]
+    const estimates = [
+      ['IMPROVE', 'Previous sample', 'Groups by the previous sample’s EC, used here', published, 'No error shared with either reading'],
+      ['IMPROVE', 'Sample two back', 'Groups by the sample two back', instrument('two_back'), ''],
+      ['IMPROVE', 'Sample three back', 'Groups by the sample three back', instrument('three_back'), ''],
+      ['IMPROVE', 'Next sample', 'Groups by the next sample', instrument('next'), ''],
+      ['IMPROVE', null, `Groups by the previous sample, ${edges.length} choices of edges`, [median(edges)], `Median. The range is ${Math.min(...edges).toFixed(2)} to ${Math.max(...edges).toFixed(2)}`],
+      ['IMPROVE', '2005 to 2014', '2005 to 2014', era('2005–2014'), ''],
+      ['IMPROVE', '2015 to 2025', '2015 to 2025', era('2015–2025'), ''],
+      ['IMPROVE', 'November to June', 'November to June, 2008 to 2025', season('rest'), ''],
+      ['IMPROVE', 'July to October', 'July to October, 2008 to 2025', season('fire'), 'The wildfire season'],
+      ['IMPROVE', 'Within sites', 'Within sites, each with its own absorption per µg of EC', of(c.within_site), ''],
+      ['IMPROVE', 'Errors in both axes', 'Single filters, errors in both axes', eiv, 'Depends on the errors assumed'],
+      ['IMPROVE', 'Own EC', '17 equal groups by the filter’s own EC', own, 'Biased low: error in TOR helps to choose the group'],
+      ['IMPROVE', null, 'Groups by the filter’s own HIPS $\\tau$', null, 'No ceiling: error in HIPS helps to choose the group and hides the bend'],
+      ['IMPROVE', null, 'Another curve: exponential approach', [shape('exponential').ceiling], 'Fits the medians as well. Below the darkest Addis Ababa filters'],
+      ['CSN', 'Constant between networks', 'Constant between the networks fitted', [free.p[1], free.lo[1], free.hi[1]], 'Days sorted by TOR EC'],
+      ['CSN', 'No constant', 'No constant', [tied.p[0], tied.lo[0], tied.hi[0]], 'Days sorted by TOR EC'],
+      ['CSN', 'By the previous filter', 'Constant fitted, days sorted by the previous filter’s EC', typed.csn_previous_filter, ''],
+      ['SPARTAN', 'Addis Ababa, aethalometer', 'Addis Ababa, against the aethalometer', typed.addis_aeth, `At most ${typed.addis_aeth_errors_in_x_at_most} with errors in the aethalometer`],
+      ['SPARTAN', 'Same, with an offset', 'Addis Ababa, against the aethalometer with an offset', typed.addis_aeth_offset, ''],
+      ['SPARTAN', 'Delhi, aethalometer', 'Delhi, against the aethalometer', typed.delhi_aeth, `${values.delhi_aeth_n} filters`],
+      ['SPARTAN', 'Addis Ababa, zero intercept', 'Addis Ababa, FTIR EC intercept of zero', [zero.at, zero.lo, zero.hi], `${addis.length} filters. Depends on FTIR EC`],
+      ['SPARTAN', 'Same, a slope per season', 'The same, with a slope for each season', [zeroSeasons.at, zeroSeasons.lo, zeroSeasons.hi], 'Ceiling, season and intercept cannot be told apart in Addis Ababa'],
+    ]
+    for (const [key, name] of [['addis', 'addis_aeth'], ['delhi', 'delhi_aeth']])
+      if (values[`${key}_aeth_tau_inf`] !== typed[name][0].toFixed(2)) throw new Error(`data/ceiling_typed.json: ${name} is not the ceiling fitted for the aethalometer figure`)
+    const text = ([v, lo, hi]) => [v.toFixed(2), lo === undefined ? '–' : `${lo.toFixed(2)} to ${hi.toFixed(2)}`]
+    tables['tab-ceiling'] = ['| Network | Estimate | $\\tau_\\infty$ | 90 % interval | Note |', '|---|---|---|---|---|',
+      ...estimates.map(([network, , name, v, note]) => `| ${[network, name, ...(v ? text(v) : ['none', '–']), note || '–'].join(' | ')} |`)].join('\n')
+
+    const sensitivity = [1.9, 2.6]
+    const heightMm = 100
+    const x = [1, 5]
+    const most = 0.16
+    const shown = estimates.filter((r) => r[1])
+    const at = (r) => shown.length - shown.indexOf(r)
+    const looks = { IMPROVE: { color: C.data, marker: 'circle' }, CSN: { color: C.curve, marker: 'square' }, SPARTAN: { color: C.ink, marker: 'diamond' } }
+    const set = (name, look, some) => ({ name, ...look, points: some.map(([y, [v]]) => [v, y]), xErrors: some.map(([, [v, lo, hi]]) => [v - lo, hi - v]) })
+    figures['fig-ceiling'] = {
+      gapMm: 3,
+      parts: [
+        panels('Ceiling *{τ}_{∞}', [{
+          label: '', yLabel: 'Fit error, RMS of ln *{τ}', unit: '', domain: [0, most],
+          series: [
+            { name: 'Ceiling', band: '90 % interval', bandOnly: true, color: C.data, points: published.slice(1).map((v) => ({ x: v, y: 0, range: [0, most] })) },
+            { name: 'Fit error', color: C.curve, lineOnly: true, points: grid(...x, 160).map((t) => ({ x: t, y: fit.error(t) })).filter((p) => p.y <= most) },
+            { name: `Lowest, at ${T.toFixed(2)}`, color: C.ink, marksOnly: true, points: [{ x: fit.ceiling, y: fit.error(fit.ceiling) }] },
+          ],
+        }], { domain: x, ticks: ticks(...x, 1), publication: { widthMm: 62, heightMm: 72, panelLabel: '(a)', legend: 'top' } }),
+        {
+          kind: 'xy', version: 1,
+          series: [
+            set('Used here', { color: C.cut, marker: 'triangle' }, [[shown.length + 1, [T, ...sensitivity]]]),
+            ...Object.entries(looks).map(([network, look]) => set(network, look, shown.filter((r) => r[0] === network).map((r) => [at(r), r[3]]))),
+          ],
+          options: {
+            view: 'scatter', width: 900, height: 900, legend: 'bottom', title: '', xLabel: 'Ceiling *{τ}_{∞}', xMin: x[0], xMax: x[1], xStep: 1, yMin: 0.2, yMax: shown.length + 3.1,
+            yTicks: [...shown.map((r) => ({ value: at(r), label: r[1] })).reverse(), { value: shown.length + 1, label: `Used here, ${sensitivity.map((v) => v.toFixed(1)).join(' to ')}` }],
+            annotations: [{ axis: 'x', value: T, label: T.toFixed(2) }],
+          },
+          publication: print({ widthMm: 100, heightMm, panelLabel: '(b)', legend: 'top' }),
+        },
+      ],
+      // GraphKit cannot shade a range of X in a scatter chart, so build.mjs lays it under the plot.
+      shade: [null, { from: sensitivity[0], to: sensitivity[1], axis: x, color: '#e3e3e3' }],
+    }
+    const shift = (t) => { const r = pooled(addis, t); return equation(r) }
+    const range = (v) => `${v[1].toFixed(2)}, ${v[2].toFixed(2)}`
+    const f2 = (v) => v.toFixed(2)
+    Object.assign(values, {
+      ceiling_neighbours: ['two_back', 'three_back', 'next'].map((k) => instrument(k)[0]).sort((p, q) => p - q).filter((_, i) => i !== 1).map(f2).join(' to '),
+      ceiling_edges_n: edges.length, ceiling_edges: `${f2(Math.min(...edges))} to ${f2(Math.max(...edges))}`, ceiling_edges_median: f2(median(edges)),
+      csn_tied: f2(tied.p[0]), csn_tied_ci: `${f2(tied.lo[0])}, ${f2(tied.hi[0])}`,
+      aeth_offset: f2(typed.addis_aeth_offset[0]), aeth_offset_ci: range(typed.addis_aeth_offset), aeth_at_most: f2(typed.addis_aeth_errors_in_x_at_most), addis_aeth_ci: range(typed.addis_aeth),
+      zero_n: addis.length, zero_ceiling: f2(zero.at), zero_ceiling_ci: `${f2(zero.lo)}, ${f2(zero.hi)}`, zero_low: shift(sensitivity[0]), zero_high: shift(sensitivity[1]),
+      zero_season: f2(zeroSeasons.at), zero_season_ci: `${f2(zeroSeasons.lo)}, ${f2(zeroSeasons.hi)}`,
+      ceiling_own: f2(own[0]), ceiling_own_median: f2(median(rows('own').map((r) => r.tau_inf))), ceiling_within: f2(c.within_site.tau_inf), ceiling_eiv: f2(eiv[0]),
+      ceiling_early: f2(era('2005–2014')[0]), ceiling_late: f2(era('2015–2025')[0]), ceiling_cool: f2(season('rest')[0]), ceiling_fire: f2(season('fire')[0]),
+      ceiling_exponential: f2(shape('exponential').ceiling), darkest_group: f2(c.support.darkest_group_tau), addis_beyond: Math.round(100 * c.support.addis_beyond_darkest_group),
+      lost_at_cut_low: Math.round((100 * CUT) / sensitivity[1]), lost_at_cut_high: Math.round((100 * CUT) / sensitivity[0]),
+    })
+  }
+  return { figures, values, tables }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(build().values)

@@ -21,7 +21,7 @@ if (!dk.equation || !dk.parseEquation) throw new Error('This Document Kit has no
 const text = (path) => readFileSync(join(HERE, path), 'utf8')
 const paper = JSON.parse(text('paper.json'))
 const references = JSON.parse(text('references.csl.json'))
-const { figures, values } = build()
+const { figures, values, tables: computed } = build()
 
 // ------------------------------------------------------------------ text: values, then asset numbers
 const fill = (source, where) =>
@@ -34,13 +34,13 @@ const assets = new Map(paper.assets.map((a) => [a.key, { placement: 'MAIN', ...a
 const sulfate = JSON.parse(text('data/improve_sulfate_fifths.json'))
 for (const a of assets.values()) {
   if (a.kind === 'FIGURE') {
-    const { parts = [figures[a.key]], gapMm = 0 } = figures[a.key]
-    Object.assign(a, { parts: parts.map(readFigure), gapMm })
+    const { parts = [figures[a.key]], gapMm = 0, shade = [] } = figures[a.key]
+    Object.assign(a, { parts: parts.map(readFigure), gapMm, shade })
   }
   if (a.kind === 'TABLE')
     a.table = a.key === 'tab-sulfate'
       ? ['| Group | Sulfate share of PM2.5 | Ceiling $\\tau_\\infty$ | 5 to 95 % |', '|---|---|---|---|', ...sulfate.rows.map((r) => `| ${r.join(' | ')} |`)].join('\n')
-      : fill(text(`tables/${a.key}.md`), a.key).trim()
+      : computed[a.key] ?? fill(text(`tables/${a.key}.md`), a.key).trim()
 }
 // Numbered where they are placed, in order; a figure or table must be placed exactly once.
 const counts = {}
@@ -127,9 +127,16 @@ function inlines(list, style = {}) {
 
 // Drawn at the printed size: one unit of the SVG is a point. The panels of a figure go side by side in one file, as journals ask.
 const POINTS_PER_MM = 72 / 25.4
-function draw({ parts, gapMm }) {
-  const drawn = parts.map((spec) => {
-    const svg = renderChartSvg(spec)
+/** Shades a range of X behind the marks. The plot is the only unfilled rectangle in the drawing. */
+function shaded(svg, { from, to, axis: [lo, hi], color }) {
+  const [left, top, width, height] = /<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="none"/.exec(svg).slice(1).map(Number)
+  const at = (v) => left + ((v - lo) / (hi - lo)) * width
+  const patch = `<rect x="${at(from).toFixed(2)}" y="${top}" width="${(at(to) - at(from)).toFixed(2)}" height="${height}" fill="${color}"/>`
+  return svg.replace(/<rect width="100%" height="100%"[^>]*\/>/, (page) => page + patch)
+}
+function draw({ parts, gapMm, shade }) {
+  const drawn = parts.map((spec, i) => {
+    const svg = shade[i] ? shaded(renderChartSvg(spec), shade[i]) : renderChartSvg(spec)
     const [, , width, height] = /viewBox="([^"]+)"/.exec(svg)[1].split(' ').map(Number)
     return { svg, width, height }
   })

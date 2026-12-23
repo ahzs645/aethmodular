@@ -20,7 +20,9 @@ and `{{tau_inf}}` is a number from `figures.mjs`. An unknown key or value stops 
 The section text was drafted with an AI tool from the author's own draft and outline. Atmospheric Measurement Techniques does not
 accept text or interpretation written by generative AI, and it is the target journal
 ([its policy](https://www.atmospheric-measurement-techniques.net/policies/ai_policy.html), read 23 December 2026). Rewrite the
-sections and the captions in your own words before submitting.
+sections and the captions in your own words before submitting. That includes the newest text, written on 23 December 2026: all of
+"Which ceiling applies to SPARTAN" in `04-discussion.md`, "Estimates of the ceiling" in `91-supplement-checks.md`, every figure
+caption, and the notes in the ceiling table, which are in `figures.mjs`.
 
 ## Build
 
@@ -33,7 +35,7 @@ It needs Node 22, `pandoc`, and built copies of two kits:
 
 - `output/hips-paper.docx`: numbered lines, Word equations, figures as vectors, linked cross-references.
 - `output/hips-paper.zip`: import it in Researcher. Each figure carries its data as well as its picture, except
-  the correction figure, which is two charts in one picture.
+  the correction and ceiling figures, which are two charts in one picture each.
 - `output/figures/`: each figure as `fig01.png` and so on at 600 dpi, as SVG, and as its GraphKit JSON.
 
 `npm run values` prints every number the text can quote. It needs `GRAPH_KIT` too, which does the straight-line fits.
@@ -45,7 +47,8 @@ least 80 mm wide and 300 dpi, one file for each figure, panels marked (a) and (b
 the caption, exponents in units, one typeface, and colours that colour-blind readers can tell apart.
 
 - Most are 83 mm wide, the one-column width in the Copernicus LaTeX template. Its two-column example is 120 mm, and its text
-  is 177 mm wide. The correction figure is 165 mm, the widest that fits this Word file at full size.
+  is 177 mm wide. The correction and ceiling figures are 165 mm, the widest that fits this
+  Word file at full size.
 - Type is 8 pt and no line is under 0.5 pt at that width. AMT gives no type size.
 - Two axes that hold the same quantity get one pair of limits, a square panel and a 1:1 line. Others get neither.
 - AMT prefers vector PDF or EPS with the fonts embedded. The build writes neither, so convert the SVG or submit the PNG.
@@ -66,12 +69,16 @@ The build cannot recompute these because their inputs are not in the repository.
 - `tables/tab-onset.md`, `tab-rules.md` and `tab-volume.md`: from the author's draft and
   [the cut sensitivity note](../../docs/hips-cut-sensitivity-2026-12-04.md).
 - `data/improve_sulfate_fifths.json`: from the 6 December sulfate notebook.
+- `data/ceiling_typed.json`: the aethalometer intervals, offset fit and error bound, from
+  [the ceiling evidence note](../../docs/hips-ceiling-evidence-2026-11-30.md), and the CSN ceiling sorted by the previous filter.
+  The gallery export behind the note is not in git.
 - In the text: shares of IMPROVE and Delhi filters past the cut, the aethalometer intervals and log-log slopes, the soot
   fit, the low-flow results and the CSN fit sorted by the previous filter.
 
 ## Decisions still open
 
-- Which ceiling to use for SPARTAN: 2.26 with a range of 1.9 to 2.6 (used here), or one that depends on sulfate.
+- The ceiling: 2.26 for every site, with 1.9 to 2.6 as the sensitivity range, is the author's working choice. It awaits Ann's
+  sign-off. The case for it follows [the position note](../../docs/hips-ceiling-position-2026-12-03.md).
 - Authors, affiliations and acknowledgements.
 - How strongly to state the sulfate result. The text calls sulfate a marker, not a cause.
 

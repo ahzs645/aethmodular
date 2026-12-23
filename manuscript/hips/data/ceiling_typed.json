@@ -1,0 +1,9 @@
+{
+  "source": "Estimates of the ceiling whose inputs are not in the repository, copied from docs/hips-ceiling-evidence-2026-11-30.md (the Addis Ababa and Delhi aethalometer intervals, the offset fit and the bound for errors in x; its export, experimental/hips_ceiling_evidence.json, is not committed) and from the results text of this paper (CSN days sorted by the previous filter).",
+  "columns": ["ceiling", "5 %", "95 %"],
+  "addis_aeth": [1.90, 1.80, 1.99],
+  "addis_aeth_offset": [2.15, 1.92, 2.82],
+  "addis_aeth_errors_in_x_at_most": 2.18,
+  "delhi_aeth": [1.73, 1.43, 2.24],
+  "csn_previous_filter": [1.48, 1.36, 1.81]
+}
