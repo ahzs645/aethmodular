@@ -178,7 +178,7 @@ def score(data, G, H):
     orders = torch.tensor(list(itertools.permutations(range(5))), device=H.device)
     each = cosine[:, torch.arange(5, device=H.device), orders]
     best = each.sum(2).argmax(1)
-    column, lowest = orders[best].cpu().numpy(), each[torch.arange(len(best)), best].amin(1).cpu().numpy()
+    column, lowest = orders[best].cpu().numpy(), each[torch.arange(len(best), device=H.device), best].amin(1).cpu().numpy()
     G, K, V, mass = G.cpu().numpy(), data.K, data.V, data.K.sum(1) * data.V
     lines = np.zeros((len(G), len(SCORES)), np.float32)
     for i, (g, c) in enumerate(zip(G, column)):
