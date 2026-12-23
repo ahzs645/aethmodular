@@ -48,6 +48,11 @@ Detailed methods and caveats come from the executed notebook into speaker notes.
 Keep reusable analysis functions in `../scripts/`. Move code from workflows
 into `../scripts/` only when more than one notebook or workflow needs it.
 
+## Exploratory PMF
+
+[`pmf_exploratory/`](pmf_exploratory/README.md) holds a PMF of the public Addis chemistry and checks of the published
+FTIR PMF (reproduction, fixed-factor scoring, other sites). They are options; the published five factors stay the default.
+
 ## Conference-inspired experiments
 
 `run_conference_experiments.py` runs the seven scientific questions as explicit

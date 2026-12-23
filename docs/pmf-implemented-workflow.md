@@ -68,6 +68,8 @@ factor has the same source there.
   blanks used here are an assumption recorded in `model.json`; `--blanks` replaces them.
 - ETAD-0037-5 is left out of the recovery because its archived scan is flat.
 - Models and scores come from laboratory data. Keep them in private run folders.
+- Checks of this solution (random starts, held-out dates, other sites) and an exploratory PMF of the public chemistry are in
+  [`workflows/pmf_exploratory/`](../research/ftir_hips_chem/workflows/pmf_exploratory/README.md).
 
 ## 1. Prepare a new raw-data snapshot
 

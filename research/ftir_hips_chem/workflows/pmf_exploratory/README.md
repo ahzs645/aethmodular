@@ -1,0 +1,99 @@
+# Exploratory PMF scripts (December 2026)
+
+Two sets of scripts from a review of source apportionment at Addis Ababa. They are options, for comparison only.
+**The default PMF is still the published one**: five factors from the FTIR spectra of 102 filters of 2023, with its
+factor order, names and `K_F` contributions. `aeth pmf published-build` and `published-score` apply it to new filters
+(see [the PMF workflow](../../../../docs/pmf-implemented-workflow.md)). Nothing here feeds the gallery or a notebook.
+
+| Folder | Question | Inputs |
+|---|---|---|
+| `chemistry/` | What would PMF of the public filter chemistry give, and can it score later filters? | Files in this repository |
+| `published_checks/` | Can the published solution be reproduced and applied to new filters and other sites? | Laboratory FTIR spectra (private) |
+
+Run each script by its path with the repository environment, in number order:
+
+```bash
+uv run python research/ftir_hips_chem/workflows/pmf_exploratory/chemistry/01_published_contributions.py
+```
+
+## `chemistry/`
+
+The solver in `pmf_chem.py` minimises the PMF objective with non-negative factors from many random starts. It is not
+EPA PMF5 or ME-2. It reads 20 species and PM2.5 mass for 244 filters (December 2022 to March 2026).
+
+| Script | What it does | Time |
+|---|---|---|
+| `01_published_contributions.py` | Joins the published `GF` and `K_F` to the chemistry; compares the two kinds of share | seconds |
+| `02_uncertainty_units.py` | Tests what area or volume the XRF uncertainties refer to | seconds |
+| `03_rank_scan.py` | Signal-to-noise by species; fits with 2 to 9 factors | 3 min |
+| `04_profiles.py 5` | Profiles, months and correlation with the published factors | seconds |
+| `05_bootstrap.py 5` | Block bootstrap; saves the base fit that 06, 09 and 11 read | 2 min |
+| `06_displacement.py 5 4 15` | How far each profile value can move for a given rise in Q | 3 min |
+| `07_sensitivity.py 5` | Refits under other error models, species and periods | 1 min |
+| `08_project_later_filters.py 5 2024-07-01` | Fixes profiles on earlier filters, scores later ones; add `noions` to drop the ions | seconds |
+| `09_validate.py` | Compares factors with measurements not used in the fit, season, weekday and other sites | seconds |
+| `10_compare_scoring_methods.py` | Fixed profiles, bounded refit, random forest and ridge on the same later filters | 1 min |
+| `11_figures.py` | Three figures; needs 01, 05, 08 and 09 | seconds |
+| `12_release_check.py FILE` | Compares the committed ions with a newer public release; follows Mn at every site | seconds |
+| `13_export_cli_inputs.py` | Writes X and U for `aeth pmf fit` | seconds |
+
+Inputs are the gallery's committed `spartan_reference.json`, aethalometer and weather files, and
+`Filter Data/ETAD Factor Contributions .csv`. Only `12` needs a download: the site's ChemSpec PM2.5 CSV, from
+`aeth spartan pull` or the SPARTAN website. Tables and figures go to the gitignored
+`research/ftir_hips_chem/output/tables/pmf_exploratory/chemistry/`, or to `AETHMODULAR_PMF_OUTPUT`. Several hold one
+row per filter, so keep them out of git.
+
+### Results
+
+- **Shares:** `K_F` is a constant per factor times `GF` over the sampled volume, and the `K_F` total is the measured
+  organic matter (r 0.97, median ratio 0.96). The largest source differs between `GF` and `K_F` on 40 of the 102 filters.
+- **Uncertainties:** the public files label XRF uncertainty and detection limit ng/m³. The scatter of elements near zero
+  fits µg/cm² of deposit instead, so the scripts multiply by 3.53 cm² and divide by the volume. SPARTAN should confirm this.
+- **Number of factors:** Q for the well-measured species reaches its expected value at five factors. All five factors
+  were matched in 100 of 100 bootstrap runs; with six, one factor was matched in only 67.
+- **Five factors:** combustion (EC, OC, K) 42 % of PM2.5, sulfate 18 %, mineral dust 17 %, a Ca–Cl mixture 14 % and
+  Zn–Pb 7 %. These names are labels for this fit.
+- **Against the published factors:** combustion follows Charcoal (r 0.80), sulfate follows Fossil Fuel (r 0.84) and dust
+  follows Sea Salt Mixed (r 0.81). Chemistry does not separate charcoal from wood burning.
+- **Error model and species:** each factor keeps r of at least 0.95 with the base fit in 18 of 19 variants. Without
+  EC and OC, combustion drops to 0.90.
+- **Later filters:** profiles fixed before July 2024 reproduce a full refit of the next 75 filters with r 0.95 to 1.00,
+  except dust (0.77). A random forest trained on the same contributions does worse for four of the five factors.
+- **Drift:** Mn/Fe rises from about 0.03 to 0.06–0.08 from late 2025. In the committed reference, 28 sulfate and 36
+  potassium values of July 2024 to May 2025 are older than the 4 December 2026 release, which raised them.
+- **Other sites:** the Addis profiles fit 62 % of ETBI filters as well as they fit Addis filters, and at most 34 % at the
+  other ten sites tested. Each site needs its own factors.
+
+## `published_checks/`
+
+Set `AETHMODULAR_PMF_PRIVATE` (shell or `.env`) to a folder outside the repository; the scripts refuse one inside it.
+It holds `prep/<SITE>/`, made by `aeth pmf prepare` or by `01`, and receives `checks/`. The native FTIR tables come from
+the laboratory's database export described in
+[the network data notes](../../../../docs/spartan-network-data-pulls.md). Factor spectra and per-filter scores stay in
+that folder. `AETHMODULAR_PMF_WORKERS` sets the number of processes (default 2).
+
+| Script | What it does | Time |
+|---|---|---|
+| `01_prepare_sites.py RAW_DIR` | Prepares every site's native scans with the published settings | minutes per site |
+| `02_recover_factors.py` | Finds the `K_F` constants and the factor spectra that the archived `GF` implies | seconds |
+| `03_score_with_published_factors.py` | Scores filters with those factors fixed, in sample and in held-out blocks | seconds |
+| `04_replicate.py` | Refits five factors from three random starts under five error models | 10 min |
+| `05_compare_starts.py` | Compares eight random starts with a start at the published solution | 5 min |
+| `06_score_network.py` | Scores every prepared site and lists how well the factors fit | 1 min |
+| `07_check_against_chemistry.py` | Compares those scores with the public chemistry | seconds |
+| `08_fit_each_site.py` | Fits each site's own three and five factors | 5 min |
+
+### Results
+
+- **The archive is consistent.** The archived `GF` and the recovered spectra explain the 101 usable spectra with an
+  uncentred R² of 0.998. ETAD-0037-5 is left out because its archived scan is flat.
+- **Fixed factors score filters well.** With blank-error weights, held-out blocks of dates give r 0.96, 0.98, 0.97, 0.99
+  and 1.00 with the published `K_F`, in the published order, and the same largest source on 89 % of filters.
+- **A refit does not return the same split.** All nine starts end within 0.21 % of the lowest objective, but wood burning
+  ranges from 20 to 40 % of organic matter and charcoal from 25 to 36 %. Their sum is steadier, at 56 to 65 %.
+  Across the 15 fits of `04`, the largest source matches the published one on 60 to 78 % of filters. Score new filters
+  with the fixed factors instead of refitting.
+- **Elsewhere the fit is a likeness, not a source.** The factors fit ETBI nearly as well as Addis. At every other site the
+  site's own five factors fit much better.
+
+The paper does not say which 12 field blanks it used. The two sets here are candidates, 24 filters apart.
