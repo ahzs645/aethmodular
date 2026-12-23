@@ -14,6 +14,13 @@ gallery publishes, and one command builds the Word file and a paper file that Re
 In the text, `[@Key]` cites, `[#fig-improve]` refers to a figure, `[[asset:fig-improve]]` places it, `$\tau$` is mathematics
 and `{{tau_inf}}` is a number from `figures.mjs`. An unknown key or value stops the build.
 
+## The prose is a scaffold
+
+The section text was drafted with an AI tool from the author's own draft and outline. Atmospheric Measurement Techniques does not
+accept text or interpretation written by generative AI, and other journals ask for it to be declared. Rewrite the
+sections in your own words before submitting, and check the target journal's policy
+([AMT's](https://www.atmospheric-measurement-techniques.net/policies/ai_policy.html), read 23 December 2026).
+
 ## Build
 
 It needs Node 22, `pandoc`, and built copies of two kits:
