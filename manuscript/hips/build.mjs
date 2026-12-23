@@ -39,7 +39,7 @@ for (const a of assets.values()) {
   }
   if (a.kind === 'TABLE')
     a.table = a.key === 'tab-sulfate'
-      ? ['| Group | Sulfate share of PM2.5 | Ceiling $\\tau_\\infty$ | 5 to 95 % |', '|---|---|---|---|', ...sulfate.rows.map((r) => `| ${r.join(' | ')} |`)].join('\n')
+      ? ['| Group | Ammonium sulfate share of PM2.5 | Ceiling $\\tau_\\infty$ | 5 to 95 % |', '|---|---|---|---|', ...sulfate.rows.map((r) => `| ${r.join(' | ')} |`)].join('\n')
       : computed[a.key] ?? fill(text(`tables/${a.key}.md`), a.key).trim()
 }
 // Numbered where they are placed, in order; a figure or table must be placed exactly once.

@@ -237,7 +237,7 @@ export function build() {
         { name: `${rows.length - low.length} other sites`, color: C.data, marker: 'circle', points: byX(rows.filter((r) => !low.includes(r.site))).map(({ x, y }) => [x, y]) },
       ],
       options: {
-        view: 'scatter', width: 900, height: 700, legend: 'bottom', title: '', xLabel: 'Median sulfate share of PM_{2.5} (%)', yLabel: 'Measured minus predicted exponent *{b}',
+        view: 'scatter', width: 900, height: 700, legend: 'bottom', title: '', xLabel: 'Median ammonium sulfate share of PM_{2.5} (%)', yLabel: 'Measured minus predicted exponent *{b}',
         xMin: 0, xMax: 50, xStep: 10, yMin: -0.4, yMax: 0.2, yStep: 0.1,
       },
       publication: print({ aspect: { mode: 'panel', ratio: 1.2 }, legend: 'inside-bottom-right', markerSizePt: 4.5, referenceLines: [{ slope: 0, label: 'As predicted', color: C.line }] }),

@@ -34,7 +34,7 @@ The test has limits. It has {{soot_n}} filters from one burner. The PTFE and qua
 
 ## The ceiling depends on the deposit
 
-If the ceiling belongs to the deposit, it should change with composition. Sulfate as a share of PM2.5 is the one measure that separates the ceilings in both networks ([#tab-sulfate]). The IMPROVE fifth with the least sulfate has a ceiling of 1.77, and the other four range from 3.2 to 7.1. Within the lowest fifth the bend is confined to July to October, the wildfire season.
+If the ceiling belongs to the deposit, it should change with composition. Sulfate, as the ammonium sulfate share of PM2.5 (4.125 times XRF sulfur), is the one measure that separates the ceilings in both networks ([#tab-sulfate]). The IMPROVE fifth with the least sulfate has a ceiling of 1.77, and the other four range from 3.2 to 7.1. Within the lowest fifth the bend is confined to July to October, the wildfire season.
 
 [[asset:tab-sulfate]]
 
