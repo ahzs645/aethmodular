@@ -337,7 +337,8 @@ they close, no PMF output counts as a qualified source result:
    records those two fields as overflowed and the pin moved to blob `4dcafa9e…` (see
    [the workflow doc](pmf-implemented-workflow.md#4-run-the-actual-epa-me-2-engine)). Results (private) are in
    `ETAD-native-gate1-20261203-111259.zip` on Drive beside the network exports. That 20 % of large residuals feeds
-   gate 3.
+   gate 3. Compared with the published factors on 23 December 2026: charcoal plus wood agrees, the split between them
+   does not (`published_checks/11_epa_native_run.py`).
 2. **ESAT on signed data.** Stock ESAT is not qualified for signed (partly negative) inputs. The opt-in repaired
    semi-NMF path allows signed contributions, so it must not be reported as conventional PMF.
 3. **Scientific review.** Laboratory uncertainty provenance, baseline residuals, factor count and stability, and

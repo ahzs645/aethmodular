@@ -84,6 +84,7 @@ that folder. `AETHMODULAR_PMF_WORKERS` sets the number of processes (default 2).
 | `08_fit_each_site.py` | Fits each site's own three and five factors | 5 min |
 | `09_check_against_dissertation.py` | Compares the recovered factors and seasonal shares with the figures of Anwar's published dissertation | seconds |
 | `10_pretoria.py` | Fits two and seven factors at Pretoria, the dissertation's other site | 1 min |
+| `11_epa_native_run.py RUN_DIR MODEL_NPZ` | Compares the official EPA PMF 5.0 run of 3 December 2026 with the published factors | seconds |
 
 ### Results
 
@@ -110,6 +111,13 @@ that folder. `AETHMODULAR_PMF_WORKERS` sets the number of processes (default 2).
   (dissertation 51 %), highest in winter and spring and lowest in summer, and the same from three starts. With seven factors
   it runs from 25 to 39 %. The spectra here start in April 2022 and the dissertation's in April 2021, so this is a check of
   the method, not a replication.
+
+- **The official EPA program gives the same answer as our Python one.** On 246 filters with five factors, each EPA factor follows
+  its Python PMF partner with r 0.9996 or higher, and the three EPA starts agree. Against the published factors on the 102 shared
+  filters, r is 0.94 (sea salt mixed), 0.54 (wood), 0.82 (charcoal), 0.91 (polluted marine) and 0.94 (fossil fuel). Charcoal plus
+  wood is 59.5 % of organic matter against 60.6 % published (R² 0.91 filter by filter), but EPA puts 55 % in charcoal and 4 % in
+  wood, where the published solution has 36 and 25 %. So the split does not depend on the program. The run used all 246 filters
+  and other blank errors than the paper, so it does not test the published solution on its own data.
 
 Neither the paper nor the dissertation says which 12 field blanks it used, or which FPEAK it chose. The dissertation adds that
 570 solutions were compared: 4 to 13 factors, FPEAK from −1.8 to 1.8, and seeds 1, 10 and 100. The two blank sets here are
