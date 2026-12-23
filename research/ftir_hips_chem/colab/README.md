@@ -170,3 +170,9 @@ Completion record: `../output/tables/vibes_colab_cloud/COMPLETION.json`.
 
 Executed preview: `../notebooks/archive/executed/VIBES_AIRSpec_Colab_smoke_executed.ipynb`.
 Local validation record: `../output/tables/vibes_colab_validation/VALIDATION.json`.
+
+# Every set of 12 field blanks for the published PMF
+
+`PMF_Every_Blank_Set_Colab.ipynb` refits the published 2023 Addis filters with all 50,388 sets of 12 field blanks, on a GPU. It
+needs one private input file and saves its results in Drive, so it can stop and go on. See
+[the guide](../../../docs/pmf-every-blank-set-guide.md).

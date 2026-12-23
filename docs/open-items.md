@@ -58,6 +58,22 @@ another dominant source on 40 of the 102 filters. Three things still rest on the
    gallery offers their rule as an option next to the default.
 3. **`deliverables/`** copies are frozen and keep the old rule.
 
+### Questions that wait for someone else (23 Dec 2026)
+
+| Who | Question | Why it matters |
+|---|---|---|
+| Naveed Anwar | Which 12 field blanks, which FPEAK, and was robust mode on in the published Addis PMF? | The three settings decide the split between wood and charcoal. Many combinations come close, so refitting cannot tell which was used ([results](../research/ftir_hips_chem/workflows/pmf_exploratory/README.md), [how to test every set](pmf-every-blank-set-guide.md)) |
+| Naveed Anwar | Was the Addis paper resubmitted? | Decides how it is cited |
+| FTIR team | What was done to instrument 151 between 24 October and 24 November 2025? Can about ten earlier filters be measured again? | Would settle [the FTIR EC step](ftir-ec-step-2026-12-23.md) |
+| Ann, FTIR team | Can 10 to 15 SPARTAN filters get thermal EC? | The only direct test of FTIR EC at Addis |
+| SPARTAN | Is the public FTIR EC detection limit divided by the volume twice? It is 0.06 µg/m³; the laboratory file has 0.41 µg/m³, or 3 µg per filter | 0.41 over a 7 m³ sample is 0.06, so it looks like a unit slip. Do not quote the public value until answered |
+| Ann | Is 3.53 cm² agreed as the deposit area in the HIPS paper? | Used throughout, cited to the SPARTAN procedures |
+
+### Run every set of 12 field blanks for the published PMF (23 Dec 2026)
+
+The script and the Colab notebook are ready and checked; the run needs a GPU and the private input file. Follow
+[the guide](pmf-every-blank-set-guide.md), then add the result to the PMF scripts' README.
+
 ### Decide four season-calendar questions the climate check raised (11 Nov 2026)
 
 Every calendar is now scored against 1991–2020 ERA5 normals (how much of the year's cycle in rain and temperature falls
@@ -458,6 +474,16 @@ reach it only through a new release: run the script from the Mac after the next 
 "VIBES on one spectrum" solves with (`experimental/vibes_background.json` and `.bin`)
 are committed for that reason, as an exception to the Experimental ignore rule; drop the exception once a release
 carries them, if the repo should not hold them.
+
+**Waiting since 23 December 2026:** the live gallery still shows the old BCc names and the PMF shares from `GF`. Its data release
+(`data-b87b4dd3ef67`) holds the old `pmf.json`, and that copy wins over the one committed here. The new pages read a field the old
+file lacks, so the code cannot be deployed without new data. From `main`, on a machine that can upload:
+
+```bash
+git checkout main && git pull && python3 gallery/share/publish_pages.py
+```
+
+The current code was built with that release plus the new `pmf.json`: the data tests pass and the changed pages open without errors.
 
 ## Explicitly declined—not open
 

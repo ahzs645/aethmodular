@@ -87,6 +87,7 @@ that folder. `AETHMODULAR_PMF_WORKERS` sets the number of processes (default 2).
 | `11_epa_native_run.py RUN_DIR MODEL_NPZ` | Compares the official EPA PMF 5.0 run of 3 December 2026 with the published factors | seconds |
 | `12_reproduce_102.py` | Refits only the published 2023 filters, to full convergence, with every candidate set of 12 blanks and both losses | 15 min on 4 cores |
 | `13_blanks_loss_rotation.py quick`, then `refit` | Ranks every set of 12 blanks, then refits under both losses and small rotations (a stand-in for FPEAK) | 1 min, then hours |
+| `14_every_blank_set.py` | Refits all 50,388 sets on a GPU, with a report. Use the Colab notebook: see [the guide](../../../../docs/pmf-every-blank-set-guide.md) | about half a day (estimate) |
 
 ### Results
 
@@ -142,6 +143,8 @@ that folder. `AETHMODULAR_PMF_WORKERS` sets the number of processes (default 2).
   wood is 59.5 % of organic matter against 60.6 % published (R² 0.91 filter by filter), but EPA puts 55 % in charcoal and 4 % in
   wood, where the published solution has 36 and 25 %. So the split does not depend on the program. The run used all 246 filters
   and other blank errors than the paper, so it does not test the published solution on its own data; `12` does.
+
+**Not run yet:** `14` on all 50,388 sets. Its fits were checked against `src/pmf/solver.py` and `13` on 23 December 2026 and agree.
 
 Neither the paper nor the dissertation says which 12 field blanks it used, or which FPEAK it chose. The dissertation adds that
 570 solutions were compared: 4 to 13 factors, FPEAK from −1.8 to 1.8, and seeds 1, 10 and 100. The two blank sets here are

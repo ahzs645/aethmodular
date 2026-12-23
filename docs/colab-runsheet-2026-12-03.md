@@ -82,7 +82,7 @@ Do the same with `AETHMODULAR_SPARTAN_HIPS_BUNDLE` if step 5 of the log says SKI
 | either Beijing check unremarkable | | Beijing stays "site composition, not loading" |
 
 The Beijing rows were run on 23 December 2026 and are unremarkable (result in
-[hips-ceiling-position-2026-12-03.md](hips-ceiling-position-2026-12-03.md), section C). The minute-window row is still open.
+[hips-ceiling-position-2026-12-03.md](hips-ceiling-position-2026-12-03.md), section C). The minute-window row was run the same day (1.90 → 1.96).
 
 Send back `out_20261203.tgz`; its `run.log` has everything printed.
 

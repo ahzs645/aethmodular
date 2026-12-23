@@ -118,7 +118,9 @@ The build cannot recompute these because their inputs are not in the repository.
   sign-off. The case for it follows [the position note](../../docs/hips-ceiling-position-2026-12-03.md).
 - Authors, affiliations and acknowledgements.
 - Whether the sulfate result, the aethalometer result or both come back (see Optional material). Both wait for Ann. The parked
-  text calls sulfate a marker, not a cause.
+  text calls sulfate a marker, not a cause. Before it comes back: a check on 23 December 2026 found that the relation between
+  sites (ρ 0.87) falls to 0.52 (p 0.08) once month averages are removed, and that it leans on the two Chilean sites. The check
+  has no committed script, so repeat it before quoting it.
 
 ## Decided
 
