@@ -27,6 +27,14 @@ keeps the formula and replaces the live K with one k for the record, applied whe
 The two criteria agree within 1 %, so the corrected aethalometer is not tuned to FTIR. His sanity rules: the correction
 should not more than triple BC, shrink it, or flip its sign.
 
+## Names
+
+Both are BC1 / (1 − k·ATN1), and both appear in files as `BCc`:
+
+- **BCc (dynamic k)**: the instrument's own column in the raw MA350 export, with k solved every minute from the two spots.
+- **BCc (fixed k, AethLabs fix)**: one k for the record, 0.0118 for Jacros IR (no correlation of BC with ATN1). The `BCc` columns in
+  the Addis 9am pickles (`df_Jacros_9am_resampled.pkl`, `df_Addis_Ababa_9am_resampled.pkl`) are this one, not the instrument's.
+
 ## What the page adds
 
 - Every chart follows one k (Page options): the instrument's own K, any of the three choices above, a tape-advance k,

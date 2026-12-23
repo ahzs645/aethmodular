@@ -50,14 +50,14 @@ const COMMAND = 'uv run python gallery/data/export_aeth_loading_k.py'
 const MODES = ['instrument', 'median', 'bcatn', 'step', 'residual', 'custom'] as const
 type Mode = (typeof MODES)[number]
 const MODE_LABEL: Record<Mode, string> = {
-  instrument: 'The instrument’s own K, minute by minute',
+  instrument: 'BCc (dynamic k): the instrument’s own K, minute by minute',
   median: 'Median of the instrument’s K (ATN1 > 3)',
-  bcatn: 'k that leaves BC uncorrelated with ATN1',
+  bcatn: 'BCc (fixed k, AethLabs fix): k that leaves BC uncorrelated with ATN1',
   step: 'k that removes the tape-advance step',
   residual: 'k that leaves FTIR EC residuals uncorrelated with ATN1',
   custom: 'Your own k',
 }
-const SHORT: Record<Mode, string> = { instrument: 'instrument K', median: 'median K', bcatn: 'BC–ATN', step: 'tape step', residual: 'FTIR residual', custom: 'your k' }
+const SHORT: Record<Mode, string> = { instrument: 'dynamic k', median: 'median K', bcatn: 'BC–ATN', step: 'tape step', residual: 'FTIR residual', custom: 'your k' }
 const SITE_LABEL: Record<string, string> = { 'ETAD-JACROS': 'Addis Ababa', USPA: 'Pasadena' }
 
 // ---------------------------------------------------------------------------------------------- numbers
@@ -142,7 +142,7 @@ function useLoading(d: LoadingData) {
 type Loading = ReturnType<typeof useLoading>
 
 function Options({ m }: { m: Loading }) {
-  return <SidebarControls title="Loading k" tabNote={m.mode === 'instrument' ? 'instrument K' : `k ${fmt(m.k, 4)}`}>
+  return <SidebarControls title="Loading k" tabNote={m.mode === 'instrument' ? 'dynamic k' : `k ${fmt(m.k, 4)}`}>
     <div role="group" aria-label="Loading k" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
       <Segmented label="Site" value={m.siteKey} options={m.siteKeys} optionLabel={(s) => SITE_LABEL[s] ?? s} onChange={m.setSite} />
       <Segmented label="Channel" value={m.ch} options={m.d.settings.channels} onChange={m.setCh} />
@@ -201,7 +201,7 @@ function LoadingEquations({ m, local }: { m?: Loading; local?: boolean }) {
 }
 
 const runLine = (m: Loading) => `export_aeth_loading_k.py · ${m.site.label} · ${m.site.minutes.toLocaleString()} minutes, ${m.site.span[0]} to ${m.site.span[1]} · ${m.ch}`
-const kLabel = (m: Loading) => m.mode === 'instrument' ? 'the instrument’s own K' : `k ${fmt(m.k, 4)} (${SHORT[m.mode]})`
+const kLabel = (m: Loading) => m.mode === 'instrument' ? 'the instrument’s dynamic k' : `k ${fmt(m.k, 4)} (${SHORT[m.mode]})`
 
 // ---------------------------------------------------------------------------------------------- explainer
 function Explain({ m }: { m: Loading }) {
@@ -216,12 +216,12 @@ function Explain({ m }: { m: Loading }) {
   return (
     <ExplainOnly>
       <ChartFrame id="xk-findings" title="How the MA350 corrects for loading" finding="What Kyan changed" exportable={false}>
-        <FindingsList note={<>{runLine(m)}. Kyan Shlipak’s numbers for Jacros IR (EC_BC deck): median K {m.d.settings.kyan.median}, BC–ATN {m.d.settings.kyan.bc_atn}, FTIR residual {m.d.settings.kyan.residual}. The tape-advance check is added here; it is not in his deck.</>}>
+        <FindingsList note={<>{runLine(m)}. Kyan Shlipak’s numbers for Jacros IR (EC_BC deck): median K {m.d.settings.kyan.median}, BC–ATN {m.d.settings.kyan.bc_atn}, FTIR residual {m.d.settings.kyan.residual}. The tape-advance check is added here; it is not in the deck.</>}>
           <li><strong>The tape darkens.</strong> ATN = 100·ln(I₀/I). BC comes from how fast ATN rises: b<sub>ATN</sub> = (A/Q)·ΔATN/Δt, BC1 = b<sub>ATN</sub>/σ.</li>
           <li><strong>The loading effect.</strong> On a dark spot the same air raises ATN less, so BC1 reads low as ATN1 climbs, then jumps back up when the tape advances to a clean spot.</li>
           <li><strong>The MA350’s fix.</strong> BCc = BC1 / (1 − k·ATN1). The instrument solves k every minute from a second spot that takes less of the flow (target 75:25, Flow1/Flow2 = 3).</li>
           <li><strong>Why that fails here.</strong> {flowMedian != null ? <>The median Flow1/Flow2 at {SITE_LABEL[m.siteKey] ?? m.siteKey} is {f2(flowMedian)}. </> : null}When the two spots load almost alike, the live K is noise: some minutes get a negative denominator (BC changes sign) or one above 1 (BC shrinks).</li>
-          <li><strong>Kyan’s fix: one k for the whole record.</strong> Either the median of the instrument’s K ({fmt(p.median, 4)} here), the k that leaves BC uncorrelated with ATN1 ({fmt(p.bcatn, 4)}, no FTIR used), or the k that leaves FTIR EC residuals uncorrelated with ATN1 ({fmt(p.residual, 4)}). Below ATN1 {m.d.settings.atn_min} the minute keeps BC1.</li>
+          <li><strong>Kyan’s fix, BCc (fixed k, AethLabs fix): one k for the whole record.</strong> Either the median of the instrument’s K ({fmt(p.median, 4)} here), the k that leaves BC uncorrelated with ATN1 ({fmt(p.bcatn, 4)}, no FTIR used), or the k that leaves FTIR EC residuals uncorrelated with ATN1 ({fmt(p.residual, 4)}). Below ATN1 {m.d.settings.atn_min} the minute keeps BC1.</li>
           <li><strong>A check that needs no other instrument.</strong> At a tape advance the air does not change, so the right k makes BC the same just before and just after. Here that k is {fmt(p.step, 4)}, from {cd.advances_used.toLocaleString()} advances.</li>
           <li><strong>Same form as the HIPS correction, with one difference.</strong> HIPS linearised is 1/(1 − τ/τ∞). The aethalometer can find its own k because one spot keeps loading under the same air; HIPS reads each filter once, so its ceiling needs an outside reference.</li>
         </FindingsList>
@@ -291,7 +291,7 @@ function Denominator({ m }: { m: Loading }) {
   // densities, so bins of different widths compare: share of minutes per 0.01 of the denominator
   const density = (counts: number[], width: number, total: number) => counts.map((c) => c * (0.01 / width) / total)
   const series = [
-    histogramSeries({ id: 'inst', label: 'instrument K, minute by minute', color: INK.identity, fill: 0.25,
+    histogramSeries({ id: 'inst', label: 'dynamic k, minute by minute', color: INK.identity, fill: 0.25,
       edges: Array.from({ length: inst.counts.length + 1 }, (_, i) => inst.lo + i * inst.step), counts: density(inst.counts, inst.step, inst.n) }),
     ...(ours ? [histogramSeries({ id: 'ours', label: kLabel(m), color: INK.accent, fill: 0.4, edges: ours.edges,
       counts: density(ours.counts, m.k * cd.atn.step, ours.total) })] : []),
@@ -347,7 +347,7 @@ function Cross({ m }: { m: Loading }) {
 function Table({ m }: { m: Loading }) {
   const f = m.site.filters, cd = m.cd
   const rows: { key: string; label: string; k: number | null; bc: (i: number) => Num; stepK?: number }[] = [
-    { key: 'instrument', label: 'Instrument BCc (live K)', k: null, bc: (i) => cd.filters.bc_instrument[i] },
+    { key: 'instrument', label: 'BCc (dynamic k)', k: null, bc: (i) => cd.filters.bc_instrument[i] },
     { key: 'bc1', label: 'BC1, no correction', k: 0, bc: (i) => cd.filters.bc1[i] },
     { key: 'bc2', label: 'BC2, no correction', k: null, bc: (i) => cd.filters.bc2[i] },
     ...(['median', 'bcatn', 'step', 'residual'] as Mode[]).map((md) => ({ key: md, label: MODE_LABEL[md], k: m.presets[md], bc: (i: number) => m.bcOf(i, md) })),
@@ -379,7 +379,7 @@ function Table({ m }: { m: Loading }) {
           </tr>)}</tbody>
         </table>
       </div>
-      <Note>Kyan’s Jacros IR table: instrument BCc 0.60x + 0.77 (r 0.83), BC1 1.03x + 0.25, BC2 0.94x + 0.31, BCc with his k 0.65x + 0.14 (r 0.94). His daily means used 9am–9am days; this page uses each filter’s own window, so expect small differences.</Note>
+      <Note>Kyan’s Jacros IR table: BCc (dynamic k) 0.60x + 0.77 (r 0.83), BC1 1.03x + 0.25, BC2 0.94x + 0.31, BCc (fixed k) 0.65x + 0.14 (r 0.94). That table’s daily means used 9am–9am days; this page uses each filter’s own window, so expect small differences.</Note>
     </ChartFrame>
   )
 }
@@ -389,7 +389,7 @@ function TimeSeries({ m }: { m: Loading }) {
   const f = m.site.filters, cd = m.cd
   const pts = (get: (i: number) => Num) => m.counted.map((i) => ({ x: new Date(f.date[i]), y: get(i), id: f.id[i], tip: [f.id[i], f.date[i], fmt(get(i), 2)] }))
   const series: SweepSeries[] = [
-    { id: 'inst', label: 'instrument BCc', color: INK.identity, points: pts((i) => cd.filters.bc_instrument[i]), marks: false, width: 1.2 },
+    { id: 'inst', label: 'BCc (dynamic k)', color: INK.identity, points: pts((i) => cd.filters.bc_instrument[i]), marks: false, width: 1.2 },
     ...(m.mode !== 'instrument' ? [{ id: 'k', label: `BC, ${kLabel(m)}`, color: INK.accent, points: pts((i) => m.bcOf(i)), marks: false, width: 1.6 }] : []),
     { id: 'ec', label: 'FTIR EC', color: INK.negative, points: pts((i) => f.ec[i]), marks: true, line: false, r: 2.5 },
   ]
@@ -410,7 +410,7 @@ function Diurnal({ m }: { m: Loading }) {
     return interp(m.grid, m.grid.map((_, g) => cd.hourly[g]?.[h] ?? null), m.k)
   }
   const series: SweepSeries[] = [
-    { id: 'inst', label: 'instrument BCc', color: INK.identity, points: hours.map((h) => ({ x: h, y: cd.hourly_instrument[h] })), width: 1.4 },
+    { id: 'inst', label: 'BCc (dynamic k)', color: INK.identity, points: hours.map((h) => ({ x: h, y: cd.hourly_instrument[h] })), width: 1.4 },
     { id: 'bc1', label: 'BC1 (k 0)', color: RESEARCH_SERIES[1], dash: '4 3', points: hours.map((h) => ({ x: h, y: cd.hourly[0]?.[h] ?? null })), width: 1.2 },
     ...(m.mode !== 'instrument' ? [{ id: 'k', label: kLabel(m), color: INK.accent, points: hours.map((h) => ({ x: h, y: atK(h) })), width: 1.8 }] : []),
   ]

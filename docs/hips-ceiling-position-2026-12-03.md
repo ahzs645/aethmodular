@@ -55,9 +55,12 @@ Addis Jacros MA350 9am daily pickle, filter windows from SPARTAN's own start and
 
 | Aethalometer channel | One absorption per µg: τ∞ [90 %] | One per season: τ∞ [90 %] | ΔAIC (season − one) | With an offset in τ |
 |---|---|---|---|---|
-| IR BCc (live DualSpot K) | 1.85 [1.73, 1.97] | 1.92 [1.77, 2.09] | −0.9 | 2.54 (c 0.34) |
-| Red BCc (625 nm, HIPS's wavelength) | 1.83 [1.70, 1.96] | 1.89 [1.73, 2.07] | −0.7 | 2.68 (c 0.37) |
+| IR BCc (fixed k, AethLabs fix) | 1.85 [1.73, 1.97] | 1.92 [1.77, 2.09] | −0.9 | 2.54 (c 0.34) |
+| Red BCc (625 nm, HIPS's wavelength; fixed k) | 1.83 [1.70, 1.96] | 1.89 [1.73, 2.07] | −0.7 | 2.68 (c 0.37) |
 | IR BC1, no loading correction | 1.75 [1.62, 1.90] | 1.78 [1.62, 1.98] | −0.4 | 3.60 (c 0.45) |
+
+Corrected 23 December 2026: the IR row was labelled "live DualSpot K". The daily pickle's `BCc` columns hold the fixed-k values (IR k
+0.0118, within 0.14 % of the minutes over 717 days; the instrument's own BCc differs by 9 %). The numbers stand, as fixed-k results.
 
 HIPS per unit of aethalometer loading, linearised at each ceiling, Bega ÷ Kiremt (IR BCc): 1.6 → 0.89, **1.9 → 1.02**, 2.0 → 1.04,
 2.26 → 1.13, 2.5 → 1.18, 3.0 → 1.27. The minute-window fit of 30 Nov (tape-step k) gave 1.90 [1.80, 1.99]; the pickle agrees.
