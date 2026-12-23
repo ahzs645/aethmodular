@@ -75,7 +75,7 @@ Do the same with `AETHMODULAR_SPARTAN_HIPS_BUNDLE` if step 5 of the log says SKI
 
 | Output | Outcome | Meaning |
 |---|---|---|
-| `ceiling_season_test.txt`, line `B  Addis, minute windows` | "a per season" τ∞ within about 0.2 of "one a" (pickle: 1.85 → 1.92) | The 3 Dec position holds on verified windows. Done |
+| `ceiling_season_test.txt`, line `B  Addis, minute windows` | "a per season" τ∞ within about 0.2 of "one a" (pickle: 1.85 → 1.92) | The 3 Dec position holds on verified windows. **Run on 23 December 2026: 1.90 → 1.96. Done** |
 | same | "a per season" rises to 2.6 or more | The season effect is partly real absorption. Widen the sensitivity to 1.9 to 3.0 and say so |
 | `beijing_hips_lots.txt`, `hips_on_field_blanks` | CHTS blank median well above the network's | A blank offset flattens Beijing's HIPS; report it to SPARTAN |
 | same, `lots.ratio_spread_between_lots` | above about 1.2 on light filters | A lot step reads as a bend at Beijing; report it |

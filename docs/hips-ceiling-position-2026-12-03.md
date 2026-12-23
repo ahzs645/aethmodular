@@ -58,6 +58,7 @@ Addis Jacros MA350 9am daily pickle, filter windows from SPARTAN's own start and
 | IR BCc (fixed k, AethLabs fix) | 1.85 [1.73, 1.97] | 1.92 [1.77, 2.09] | −0.9 | 2.54 (c 0.34) |
 | Red BCc (625 nm, HIPS's wavelength; fixed k) | 1.83 [1.70, 1.96] | 1.89 [1.73, 2.07] | −0.7 | 2.68 (c 0.37) |
 | IR BC1, no loading correction | 1.75 [1.62, 1.90] | 1.78 [1.62, 1.98] | −0.4 | 3.60 (c 0.45) |
+| IR BC1 at the tape-step k, one-minute windows (n 168) | 1.90 [1.80, 2.00] | 1.96 [1.83, 2.11] | +2.0 | 2.27 [1.96, 3.15] (c 0.29) |
 
 Corrected 23 December 2026: the IR row was labelled "live DualSpot K". The daily pickle's `BCc` columns hold the fixed-k values (IR k
 0.0118, within 0.14 % of the minutes over 717 days; the instrument's own BCc differs by 9 %). The numbers stand, as fixed-k results.
@@ -71,7 +72,8 @@ HIPS per unit of aethalometer loading, linearised at each ceiling, Bega ÷ Kirem
   season question, not a loading one, and it explains most of the 11 Nov "Bega 1.36× Kiremt after correcting, unexplained".
 - The offset model is what keeps the upper edge open: a constant τ of 0.3 to 0.45 that HIPS sees and the aethalometer does not
   (a HIPS blank, or absorption one instrument misses) lifts τ∞ to 2.5 to 3.6. On the minute windows the ceiling without an offset
-  beat a line with one by 10 to 13 AIC (30 Nov). The minute rerun with season terms (`--minute`) is the one check left here.
+  beat a line with one by 10 to 13 AIC (30 Nov). The minute rerun with season terms (last row, run on 23 December 2026) gives the same answer:
+  τ∞ moves by 0.06, inside the 0.2 set in advance, and Bega ÷ Kiremt is again 1.02 at 1.9. Its offset fit gives 2.27.
 - The aethalometer itself is linear against FTIR EC at Addis (Deming log-log 1.10) and Delhi (1.00), so it is a fair reference there.
 
 ## C. Beijing is not evidence about the ceiling
@@ -120,7 +122,7 @@ run). The public network data cannot separate 2.2 from 3. Only a designed contra
 ## Limits
 
 - B uses the legacy 9am daily pickles, whose timestamps were audited (10 Sep) as aggregates, not verified windows. The minute
-  windows give the same one-a ceiling (1.90); the season terms on minute windows are the `--minute` run.
+  windows give the same ceiling, with and without season terms (1.90 and 1.96).
 - The flat Bega/Kiremt ratio at 1.9 is not independent of the one-a fit. The independent evidence is that season terms neither move
   τ∞ nor improve the fit.
 - An absorption offset seen only by HIPS (B, last column) is not excluded. HIPS on Addis field blanks would test it (Colab run sheet).
