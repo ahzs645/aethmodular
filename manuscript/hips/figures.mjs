@@ -6,14 +6,21 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
+import { kit } from './kits.mjs'
+
+const { seriesFit } = await kit('GRAPH_KIT', 'dist/report.js')
+if (!seriesFit) throw new Error('This GraphKit cannot fit lines. Use f29bd5a or later.')
 
 const HERE = fileURLToPath(new URL('.', import.meta.url))
 const GALLERY = join(HERE, '../../gallery/app')
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const AREA = 3.53 // cm2
 const CUT = 0.45
-const LAMBDA = 2.96 // Deming error-variance ratio, FTIR EC on HIPS BC at MAC 10
-const C = { data: '#1f6f8b', curve: '#b5446e', line: '#6b7280', second: '#d08c2c', cut: '#b45309', dark: '#8c2f39' }
+const LAMBDA = 2.96 // variance of the FTIR EC error over variance of the HIPS BC error at MAC 10, as GraphKit defines it
+// Told apart by colour-blind readers, and by lightness, marker or line where they meet in one figure.
+const C = { data: '#0072b2', curve: '#d55e00', line: '#444444', dark: '#8c2f39', light: '#9cc5d6', cut: '#777777', ink: '#000000' }
+// 83 mm and 120 mm are the one- and two-column widths in the Copernicus LaTeX template. Its text is 177 mm wide.
+const COLUMN = 83
 
 const hyperbola = (x, a, ceiling) => (a * x) / (1 + (a * x) / ceiling)
 const median = (values) => quantile(values, 0.5)
@@ -26,6 +33,9 @@ function quantile(values, p) {
 const grid = (from, to, n) => Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n)
 const byX = (points) => [...points].sort((p, q) => p.x - q.x)
 const curve = (f, from, to, top, n = 80) => grid(from, to, n).map((x) => ({ x, y: f(x) })).filter((p) => p.y <= top)
+
+/** A line from zero to the edge of the plot. */
+const ray = (slope, right, top) => [{ x: 0, y: 0 }, { x: Math.min(right, top / slope), y: Math.min(slope * right, top) }]
 
 /** Least squares on log optical depth for tau = aL / (1 + aL/ceiling): a golden search in the ceiling, a solved inside. */
 function fitHyperbola(points) {
@@ -46,20 +56,6 @@ function fitHyperbola(points) {
   return { a: bestA(ceiling), ceiling }
 }
 
-function deming(points, lambda) {
-  const mean = (k) => points.reduce((s, p) => s + p[k], 0) / points.length
-  const mx = mean('x'), my = mean('y')
-  let xx = 0, yy = 0, xy = 0
-  for (const p of points) {
-    xx += (p.x - mx) ** 2
-    yy += (p.y - my) ** 2
-    xy += (p.x - mx) * (p.y - my)
-  }
-  const d = yy - lambda * xx
-  const slope = (d + Math.sqrt(d * d + 4 * lambda * xy * xy)) / (2 * xy)
-  return { slope, intercept: my - slope * mx }
-}
-
 function spearman(xs, ys) {
   const ranks = (v) => v.map((a) => v.filter((b) => b < a).length + (v.filter((b) => b === a).length + 1) / 2)
   const [p, q] = [ranks(xs), ranks(ys)]
@@ -71,8 +67,11 @@ function spearman(xs, ys) {
 const equation = ({ slope, intercept }) =>
   `${slope.toFixed(2)}x ${intercept < 0 ? '−' : '+'} ${Math.abs(intercept).toFixed(2)}`
 const count = (n) => n.toLocaleString('en-US')
-const panels = (xLabel, list, extra = {}) => ({ kind: 'panels', version: 1, options: { title: '' }, xLabel, panels: list, ...extra })
-const cutGuide = { value: CUT, label: 'τ 0.45', color: C.cut }
+const tau = 'HIPS optical depth *{τ}'
+const print = (more = {}) => ({ preset: 'journal', widthMm: COLUMN, ...more })
+const ticks = (from, to, step) => grid(from, to, Math.round((to - from) / step)).map((value) => ({ value, label: value.toFixed(step < 1 ? 1 : 0) }))
+const panels = (xLabel, list, { publication, ...extra } = {}) => ({ kind: 'panels', version: 1, options: { title: '' }, xLabel, panels: list, ...extra, publication: print(publication) })
+const cutGuide = { value: CUT, label: `Cut at *{τ} = ${CUT}`, color: C.cut, dashed: false }
 
 export function build() {
   const data = (name) => read(join(GALLERY, 'public/data', name))
@@ -90,7 +89,7 @@ export function build() {
 
   // ---------------------------------------------------------------- 1. IMPROVE against thermal EC
   {
-    const top = 48
+    const top = 50
     const { x: gx, y: gy, cells } = density.loading
     const columns = new Map()
     for (const [i, j, n] of cells) {
@@ -111,14 +110,14 @@ export function build() {
       .map((c) => ({ x: c.x, y: share(c.column, 0.5), range: [share(c.column, 0.05), share(c.column, 0.95)] }))
     const strata = linearise.strata.filter((s) => s.population === 'all sites')
     figures['fig-improve'] = panels('Thermal (TOR) EC on the filter (µg)', [{
-      label: 'HIPS optical depth τ', unit: 'IMPROVE', domain: [0, 1.8], references: [cutGuide],
+      label: '', yLabel: tau, unit: '', domain: [0, 2], references: [cutGuide],
       series: [
         { name: 'Filters', band: 'middle 90 %', bandOnly: true, color: C.data, points: band },
-        { name: 'Proportional, as on light filters', color: C.line, dashed: true, points: [{ x: 0, y: 0 }, { x: top, y: a * top }].filter((p) => p.y <= 1.8) },
-        { name: `Fitted curve, ceiling ${T.toFixed(2)}`, color: C.curve, lineOnly: true, points: curve((x) => hyperbola(x, a, T), 0, top, 1.8) },
-        { name: `Medians of ${strata.length} loading groups`, color: '#193940', marksOnly: true, points: byX(strata.map((s) => ({ x: s.loading_ug, y: s.tau }))) },
+        { name: 'Proportional, as on light filters', color: C.line, dashed: true, points: ray(a, top, 2) },
+        { name: `Fitted curve, ceiling ${T.toFixed(2)}`, color: C.curve, lineOnly: true, points: curve((x) => hyperbola(x, a, T), 0, top, 2) },
+        { name: `Medians of ${strata.length} loading groups`, color: C.ink, marksOnly: true, points: byX(strata.map((s) => ({ x: s.loading_ug, y: s.tau }))) },
       ],
-    }], { domain: [0, top], zeroBaseline: true })
+    }], { domain: [0, top], ticks: ticks(0, top, 10), publication: { aspect: { mode: 'panel', ratio: 1.2 } } })
     Object.assign(values, {
       improve_n: count(improve.samples), improve_sites: improve.sites, improve_groups: strata.length,
       tau_inf: T.toFixed(2), tau_inf_ci: `${improve.tau_inf_lo.toFixed(2)}, ${improve.tau_inf_hi.toFixed(2)}`,
@@ -132,15 +131,14 @@ export function build() {
     const all = csn.sets.find((s) => s.key === 'all')
     const [constant, ceiling] = all.fits.curve.p
     const points = byX(all.groups.map((g) => ({ x: g.x, y: g.tau, range: [g.x / g.hi, g.x / g.lo] })))
-    const top = 2.8
+    const top = 3
     figures['fig-csn'] = panels('Optical depth expected from CSN on the same day', [{
-      label: 'HIPS optical depth τ', unit: 'IMPROVE', domain: [0, 1.8], references: [cutGuide],
+      label: '', yLabel: `IMPROVE ${tau}`, unit: '', domain: [0, top], references: [cutGuide],
       series: [
-        { name: 'One to one', color: C.line, dashed: true, points: [{ x: 0, y: 0 }, { x: 1.8, y: 1.8 }] },
-        { name: `Fitted curve, ceiling ${ceiling.toFixed(2)}`, color: C.curve, lineOnly: true, points: curve((x) => hyperbola(x, constant, ceiling), 0, top, 1.8) },
+        { name: `Fitted curve, ceiling ${ceiling.toFixed(2)}`, color: C.curve, lineOnly: true, points: curve((x) => hyperbola(x, constant, ceiling), 0, top, top) },
         { name: 'Groups of paired days', band: '90 % interval', color: C.data, marksOnly: true, points },
       ],
-    }], { domain: [0, top] })
+    }], { domain: [0, top], ticks: ticks(0, top, 0.5), publication: { aspect: { mode: 'equal' }, referenceLines: [{ slope: 1, label: '1:1', color: C.line }] } })
     Object.assign(values, {
       csn_pairs: count(all.pairs), csn_tau_inf: ceiling.toFixed(2),
       csn_tau_inf_ci: `${all.fits.curve.lo[1].toFixed(2)}, ${all.fits.curve.hi[1].toFixed(2)}`,
@@ -151,41 +149,41 @@ export function build() {
   {
     const e = checks.errors
     const city = (name) => byX(e.id.flatMap((_, i) => (e.city[i] === name && e.model[i] === '1.90' ? [{ x: e.observed[i], y: e.tau[i] }] : [])))
-    const panel = (name, color) => {
+    const right = Math.ceil(Math.max(...city('Addis').map((p) => p.x), ...city('Delhi').map((p) => p.x)) / 20) * 20
+    const panel = (name, place) => {
       const points = city(name)
       const fit = fitHyperbola(points)
       const key = name.toLowerCase()
       values[`${key}_aeth_n`] = points.length
       values[`${key}_aeth_tau_inf`] = fit.ceiling.toFixed(2)
       return {
-        label: name, unit: 'HIPS optical depth τ', domain: [0, 1.8], references: [cutGuide],
+        label: `${place}, *{n} = ${points.length}, ceiling ${fit.ceiling.toFixed(2)}`, yLabel: tau, unit: '', domain: [0, 2], references: [cutGuide],
         series: [
-          { name: `${points.length} filters`, color, marksOnly: true, points },
-          { name: `Fitted curve, ceiling ${fit.ceiling.toFixed(2)}`, color: C.curve, lineOnly: true, points: curve((x) => hyperbola(x, fit.a, fit.ceiling), 0, Math.max(...points.map((p) => p.x)), 1.8) },
-          { name: 'Its slope on light filters', color: C.line, dashed: true, points: curve((x) => fit.a * x, 0, 130, 1.8) },
+          { name: 'Filters', color: C.data, marksOnly: true, points },
+          { name: 'Fitted curve', color: C.curve, lineOnly: true, points: curve((x) => hyperbola(x, fit.a, fit.ceiling), 0, Math.max(...points.map((p) => p.x)), 2) },
+          { name: 'Its slope at zero loading', color: C.line, dashed: true, points: ray(fit.a, right, 2) },
         ],
       }
     }
-    const list = [panel('Addis', C.data), panel('Delhi', C.second)]
-    list[0].label = 'Addis Ababa'
-    const most = Math.max(...city('Addis').map((p) => p.x), ...city('Delhi').map((p) => p.x))
-    const right = Math.ceil(most / 10) * 10
-    for (const p of list) for (const s of p.series) s.points = s.points.filter((q) => q.x <= right)
-    figures['fig-aethalometer'] = panels('Aethalometer BC (880 nm) on the filter (µg)', list, { domain: [0, right] })
+    figures['fig-aethalometer'] = panels('Aethalometer BC (880 nm) on the filter (µg)', [panel('Addis', 'Addis Ababa'), panel('Delhi', 'Delhi')], {
+      domain: [0, right], ticks: ticks(0, right, 20), publication: { aspect: { mode: 'panel', ratio: 1.5 }, panelLabel: '(a)', legend: 'top', markerSizePt: 2.6 },
+    })
   }
 
   // ---------------------------------------------------------------- 4. Flame soot is a straight line
   {
-    const slope = soot.reduce((s, p) => s + p.x * p.y, 0) / soot.reduce((s, p) => s + p.x * p.x, 0)
+    const line = seriesFit({ points: soot.map((p) => [p.x, p.y]), fit: { method: 'origin' } })
     const perArea = a * AREA
-    figures['fig-soot'] = panels('Thermal (TOR) EC (µg/cm²)', [{
-      label: 'HIPS optical depth τ', unit: 'laboratory flame soot', domain: [0, 3],
+    const right = 25
+    figures['fig-soot'] = panels('Thermal (TOR) EC (µg cm^{-2})', [{
+      label: '', yLabel: tau, unit: '', domain: [0, 3],
       series: [
-        { name: 'Straight line through zero', color: C.line, dashed: true, points: [{ x: 0, y: 0 }, { x: 26, y: slope * 26 }] },
-        { name: 'IMPROVE curve', color: C.curve, lineOnly: true, points: curve((x) => hyperbola(x, perArea, T), 0, 26, 3) },
-        { name: `${soot.length} soot filters`, color: '#193940', marksOnly: true, points: soot },
+        { name: `${soot.length} flame-soot filters`, color: C.ink, marksOnly: true, points: soot },
+        { name: 'Line through zero', color: C.line, dashed: true, points: ray(line.slope, right, 3) },
+        { name: 'IMPROVE curve', color: C.curve, lineOnly: true, points: curve((x) => hyperbola(x, perArea, T), 0, right, 3) },
       ],
-    }], { domain: [0, 26] })
+    }], { domain: [0, right], ticks: ticks(0, right, 5), publication: { aspect: { mode: 'panel', ratio: 1.2 } } })
+    Object.assign(values, { soot_slope: line.slope.toFixed(3), soot_rmse: line.rmse.toFixed(3), deposit_area: AREA })
     Object.assign(values, {
       soot_n: soot.length, soot_min: soot[0].y.toFixed(2), soot_max: soot.at(-1).y.toFixed(2),
       soot_mac_light: ((100 * soot[0].y) / soot[0].x).toFixed(1), soot_mac_dark: ((100 * soot.at(-1).y) / soot.at(-1).x).toFixed(1),
@@ -199,14 +197,19 @@ export function build() {
       ? [{ site: site.split(',')[0], x: 4.125 * s.share[i], y: s.gap[i] }] : []))
     const low = ['Talca', 'Santiago', 'Addis Ababa']
     const rho = (r) => spearman(r.map((p) => p.x), r.map((p) => p.y)).toFixed(2)
-    const colours = [C.dark, C.second, C.curve]
-    figures['fig-sulfate'] = panels('Sulfate, share of PM2.5 (%), median of the site’s filters', [{
-      label: 'Exponent, measured less predicted', unit: 'SPARTAN sites', domain: [-0.4, 0.2],
+    const looks = [{ color: C.dark, marker: 'square' }, { color: '#e69f00', marker: 'triangle' }, { color: C.ink, marker: 'diamond' }]
+    figures['fig-sulfate'] = {
+      kind: 'xy', version: 1,
       series: [
-        ...low.map((site, i) => ({ name: site, color: colours[i], marksOnly: true, points: rows.filter((r) => r.site === site).map(({ x, y }) => ({ x, y })) })),
-        { name: `${rows.length - low.length} other sites`, color: C.data, marksOnly: true, points: byX(rows.filter((r) => !low.includes(r.site)).map(({ x, y, site }) => ({ x, y, note: site }))) },
+        ...low.map((site, i) => ({ name: site, ...looks[i], points: rows.filter((r) => r.site === site).map(({ x, y }) => [x, y]) })),
+        { name: `${rows.length - low.length} other sites`, color: C.data, marker: 'circle', points: byX(rows.filter((r) => !low.includes(r.site))).map(({ x, y }) => [x, y]) },
       ],
-    }], { domain: [5, 50] })
+      options: {
+        view: 'scatter', width: 900, height: 700, legend: 'bottom', title: '', xLabel: 'Median sulfate share of PM_{2.5} (%)', yLabel: 'Measured minus predicted exponent *{b}',
+        xMin: 0, xMax: 50, xStep: 10, yMin: -0.4, yMax: 0.2, yStep: 0.1,
+      },
+      publication: print({ aspect: { mode: 'panel', ratio: 1.2 }, legend: 'inside-bottom-right', markerSizePt: 4.5, referenceLines: [{ slope: 0, label: 'As predicted', color: C.line }] }),
+    }
     Object.assign(values, { sulfate_sites: rows.length, sulfate_rho: rho(rows), sulfate_rho_without: rho(rows.filter((r) => !low.includes(r.site))) })
   }
 
@@ -214,14 +217,18 @@ export function build() {
   {
     const ranked = [...sites].sort((p, q) => q.median_tau - p.median_tau)
     const past = ranked.filter((s) => s.median_tau > CUT)
+    // The lightest site is first, so that the label of the cut stands beside the short bars and not on the long ones.
+    const rows = [...ranked].reverse()
+    const bars = (name, color, keep) => ({ name, color, points: rows.flatMap((s, i) => (keep(s) ? [[i, s.median_tau]] : [])) })
     figures['fig-sites'] = {
       kind: 'xy', version: 1,
-      series: [{ name: 'Median τ', color: C.data, points: ranked.map((s, i) => [i, s.median_tau]), colors: ranked.map((s) => (s.median_tau > CUT ? C.dark : C.data)) }],
+      series: [bars('Median at or below the cut', C.light, (s) => s.median_tau <= CUT), bars('Median past the cut', C.dark, (s) => s.median_tau > CUT)],
       options: {
-        view: 'bar', horizontal: true, width: 900, height: 760, legend: 'none', title: '', yLabel: 'Median HIPS optical depth τ',
-        yMin: 0, yMax: 1, yStep: 0.2, tickLabelSize: 14, axisTitleSize: 16, categories: ranked.map((s) => `${s.site.split(',')[0]} (${s.filters})`),
-        annotations: [{ axis: 'y', value: CUT, label: 'τ 0.45' }],
+        view: 'bar', horizontal: true, stacked: true, width: 900, height: 1200, legend: 'bottom', title: '', yLabel: `Median ${tau}`,
+        yMin: 0, yMax: 1, yStep: 0.2, categories: rows.map((s) => `${s.site.split(',')[0]} (${s.filters})`),
+        annotations: [{ axis: 'y', value: CUT, label: `Cut at *{τ} = ${CUT}` }],
       },
+      publication: print({ heightMm: 135, legend: 'top' }),
     }
     const under = past.map((s) => s.median_tau / T)
     Object.assign(values, {
@@ -235,25 +242,22 @@ export function build() {
     const filters = linearise.filters.map((f) => ({ ...f, ec: f.ftir ?? f.ftir_all }))
     const before = byX(filters.map((f) => ({ x: f.hips_bc, y: f.ec })))
     const after = byX(filters.map((f) => ({ x: f.hips_bc / (1 - f.tau / T), y: f.ec })))
-    const right = Math.ceil(Math.max(...after.map((p) => p.x)) / 5) * 5
-    const top = Math.ceil(Math.max(...before.map((p) => p.y)) / 5) * 5
-    const panel = (label, points) => {
-      const fit = deming(points, LAMBDA)
-      const from = Math.max(0, -fit.intercept / fit.slope)
+    // One pair of limits for both panels, so that they can be compared.
+    const top = Math.ceil(Math.max(...[...before, ...after].flatMap((p) => [p.x, p.y])) / 5) * 5
+    const crossPlot = (state, points, panelLabel) => {
+      const series = { name: `${points.length} filters`, color: C.data, marker: 'circle', open: true, points: points.map((p) => [p.x, p.y]), fit: { method: 'deming', lambda: LAMBDA, show: ['method', 'equation', 'r2', 'rmse', 'n'] } }
       return {
-        fit,
+        fit: seriesFit(series),
         spec: {
-          label, unit: 'FTIR EC (µg/m³)', domain: [0, top],
-          series: [
-            { name: 'One to one', color: C.line, dashed: true, points: [{ x: 0, y: 0 }, { x: Math.min(right, top), y: Math.min(right, top) }] },
-            { name: `Fit: ${equation(fit)}`, color: C.curve, lineOnly: true, points: curve((x) => fit.slope * x + fit.intercept, from, right, top) },
-            { name: `${points.length} filters`, color: C.data, marksOnly: true, points },
-          ],
+          kind: 'xy', version: 1, series: [series],
+          options: { view: 'scatter', width: 900, height: 900, legend: 'none', title: '', xLabel: `HIPS BC, ${state} (µg m^{-3})`, yLabel: 'FTIR EC (µg m^{-3})', xMin: 0, xMax: top, xStep: 5, yMin: 0, yMax: top, yStep: 5 },
+          publication: print({ widthMm: 81, aspect: { mode: 'equal' }, panelLabel, markerSizePt: 3, referenceLines: [{ slope: 1, label: '1:1', color: C.line }] }),
         },
       }
     }
-    const [p, q] = [panel('As reported', before), panel('Corrected filter by filter', after)]
-    figures['fig-correction'] = panels('HIPS BC (µg/m³, MAC 10 m²/g)', [p.spec, q.spec], { domain: [0, right] })
+    const [p, q] = [crossPlot('as reported', before, '(a)'), crossPlot('corrected', after, '(b)')]
+    // Only a scatter chart carries its fit, so the panels are two charts, which build.mjs puts side by side in one file.
+    figures['fig-correction'] = { parts: [p.spec, q.spec], gapMm: 3 }
     Object.assign(values, {
       addis_n: filters.length, addis_before: equation(p.fit), addis_after: equation(q.fit), addis_mac: (10 / q.fit.slope).toFixed(1),
       addis_past: Math.round((100 * filters.filter((f) => f.tau > CUT).length) / filters.length),

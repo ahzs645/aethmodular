@@ -3,24 +3,19 @@
  * with every figure drawn by GraphKit from figures.mjs. See README.md for the two kits it needs.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { Resvg } from '@resvg/resvg-js'
 import { strToU8, zipSync } from 'fflate'
 import { build } from './figures.mjs'
+import { kit } from './kits.mjs'
 
 const HERE = fileURLToPath(new URL('.', import.meta.url))
 const OUT = join(HERE, 'output')
-const kit = (name, fallback, entry) => {
-  const folder = resolve(HERE, process.env[name] ?? fallback)
-  const path = join(folder, entry)
-  if (!existsSync(path)) throw new Error(`${path} is missing. Build that kit, or set ${name} to its folder.`)
-  return import(pathToFileURL(path).href)
-}
-const { renderChartSvg, readFigure } = await kit('GRAPH_KIT', '../../gallery/packages/graph-kit', 'dist/report.js')
-const dk = await kit('DOCUMENT_KIT', '../../../document-kit', 'dist/index.js')
-const { writeDocx } = await kit('DOCUMENT_KIT', '../../../document-kit', 'dist/docx.js')
+const { renderChartSvg, readFigure } = await kit('GRAPH_KIT', 'dist/report.js')
+const dk = await kit('DOCUMENT_KIT', 'dist/index.js')
+const { writeDocx } = await kit('DOCUMENT_KIT', 'dist/docx.js')
 if (!dk.equation || !dk.parseEquation) throw new Error('This Document Kit has no equation block. Apply patches/document-kit-manuscripts.patch to it.')
 
 const text = (path) => readFileSync(join(HERE, path), 'utf8')
@@ -38,7 +33,10 @@ const sections = paper.sections.map((s) => ({ ...s, content: fill(text(`sections
 const assets = new Map(paper.assets.map((a) => [a.key, { placement: 'MAIN', ...a, caption: a.caption && fill(a.caption, a.key) }]))
 const sulfate = JSON.parse(text('data/improve_sulfate_fifths.json'))
 for (const a of assets.values()) {
-  if (a.kind === 'FIGURE') a.spec = readFigure(figures[a.key])
+  if (a.kind === 'FIGURE') {
+    const { parts = [figures[a.key]], gapMm = 0 } = figures[a.key]
+    Object.assign(a, { parts: parts.map(readFigure), gapMm })
+  }
   if (a.kind === 'TABLE')
     a.table = a.key === 'tab-sulfate'
       ? ['| Group | Sulfate share of PM2.5 | Ceiling $\\tau_\\infty$ | 5 to 95 % |', '|---|---|---|---|', ...sulfate.rows.map((r) => `| ${r.join(' | ')} |`)].join('\n')
@@ -66,7 +64,7 @@ const citeText = (s) =>
   s.replace(/\[#([^\]\s]+)\]/g, (_, key) => {
     if (!assets.has(key)) throw new Error(`no asset ${key}`)
     return `[${label(assets.get(key))}](#${anchor(key)})`
-  }).replace(/\[\[asset:([^\]]+)\]\]/g, 'ASSETPLACE$1').replace(/(\d) (?=%|µg|m³|m²|cm²|Mm⁻¹|nm)/g, '$1\u00a0')
+  }).replace(/\[\[asset:([^\]]+)\]\]/g, 'ASSETPLACE$1').replace(/PM2\.5/g, 'PM~2.5~').replace(/(\d) (?=%|µg|m³|m²|cm²|Mm⁻¹|nm)/g, '$1\u00a0')
 const pandoc = (markdown) =>
   JSON.parse(
     execFileSync(
@@ -127,12 +125,36 @@ function inlines(list, style = {}) {
   }, [])
 }
 
+// Drawn at the printed size: one unit of the SVG is a point. The panels of a figure go side by side in one file, as journals ask.
+const POINTS_PER_MM = 72 / 25.4
+function draw({ parts, gapMm }) {
+  const drawn = parts.map((spec) => {
+    const svg = renderChartSvg(spec)
+    const [, , width, height] = /viewBox="([^"]+)"/.exec(svg)[1].split(' ').map(Number)
+    return { svg, width, height }
+  })
+  if (drawn.length === 1) return drawn[0]
+  const height = Math.max(...drawn.map((d) => d.height))
+  let width = 0
+  const groups = drawn.map((d) => {
+    const inner = d.svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '').replace(/<title>.*?<\/title>/, '').replace(/<rect width="100%" height="100%"[^>]*\/>/, '')
+    const at = width
+    width += d.width + gapMm * POINTS_PER_MM
+    return `<g transform="translate(${at.toFixed(2)} 0)">${inner}</g>`
+  })
+  width -= gapMm * POINTS_PER_MM
+  const size = `width="${((width * 96) / 72).toFixed(2)}" height="${((height * 96) / 72).toFixed(2)}" viewBox="0 0 ${width.toFixed(2)} ${height}"`
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" ${size} role="img"><rect width="100%" height="100%" fill="#ffffff"/>${groups.join('')}</svg>`, width, height }
+}
+const TEXT_WIDTH = 468
+const DPI = 600
 const pictures = new Map()
 for (const a of assets.values()) {
   if (a.kind !== 'FIGURE') continue
-  const svg = renderChartSvg(a.spec)
-  const image = new Resvg(svg, { fitTo: { mode: 'width', value: 2000 }, background: '#ffffff', font: { loadSystemFonts: true, defaultFontFamily: 'Liberation Sans' } }).render()
-  pictures.set(a.key, { svg, png: new Uint8Array(image.asPng()), width: image.width, height: image.height })
+  const { svg, width: printed } = draw(a)
+  if (printed > TEXT_WIDTH) throw new Error(`${a.key} is wider than the text of the Word file, which would shrink its type`)
+  const image = new Resvg(svg, { fitTo: { mode: 'width', value: Math.round((printed / 72) * DPI) }, background: '#ffffff', font: { loadSystemFonts: true, defaultFontFamily: 'Liberation Sans' } }).render()
+  pictures.set(a.key, { svg, png: new Uint8Array(image.asPng()), width: image.width, height: image.height, printed })
 }
 const parts = new Map()
 for (const block of ast) {
@@ -141,7 +163,6 @@ for (const block of ast) {
   else [...parts.values()].at(-1).push(block)
 }
 const captionOf = (a) => [{ type: 'text', text: `${{ FIGURE: 'Figure', TABLE: 'Table' }[a.kind]} ${a.number}. `, bold: true }, ...inlines(parts.get(a.key)[0].c)]
-const TEXT_WIDTH = 468
 function assetBlocks(a) {
   if (a.kind === 'EQUATION') return [dk.equation(a.latex, { number: `(${a.number})`, bookmark: anchor(a.key) })]
   const caption = { text: captionOf(a), numbered: false, bookmark: anchor(a.key) }
@@ -150,7 +171,7 @@ function assetBlocks(a) {
     return [dk.table([dk.headerRow(head), ...rows.map((r) => dk.row(r))], { caption, columnWidths: a.columns, keepTogether: true, size: 9 })]
   }
   const p = pictures.get(a.key)
-  return [dk.figure({ bytes: p.png, width: p.width, height: p.height, svg: p.svg }, { caption, fit: { width: (TEXT_WIDTH * (a.width ?? 100)) / 100, upscale: true }, alt: a.alt, align: 'left' })]
+  return [dk.figure({ bytes: p.png, width: p.width, height: p.height, svg: p.svg }, { caption, fit: { width: p.printed, height: 640, upscale: true }, alt: a.alt, align: 'left' })]
 }
 function blocks(list, heading = () => []) {
   return list.flatMap((b) => {
@@ -231,8 +252,10 @@ const manifest = {
     if (a.kind === 'TABLE') return { ...common, tableData: a.table }
     const imagePath = `portable-assets/${a.key}.png`
     files[imagePath] = pictures.get(a.key).png
-    // Researcher redraws a figure from diagramSource when it can, and shows the picture when it cannot.
-    return { ...common, imageSource: 'DIAGRAM', imagePath, diagramSource: JSON.stringify(a.spec), altText: a.alt, widthPercent: a.width ?? 100 }
+    const picture = { ...common, imagePath, altText: a.alt, widthPercent: Math.round((100 * pictures.get(a.key).printed) / TEXT_WIDTH) }
+    // Researcher redraws a figure from diagramSource when it can, and shows the picture when it cannot. It holds one chart
+    // for each figure, so one made of several charts goes in as a picture.
+    return a.parts.length > 1 ? { ...picture, imageSource: 'UPLOAD' } : { ...picture, imageSource: 'DIAGRAM', diagramSource: JSON.stringify(a.parts[0]) }
   }),
   references: references.map((r, i) => ({
     key: `reference-${i + 1}`, name: r.title, citationKey: r.id, cslType: r.type, authors: r.author.map((p) => (p.family ? `${p.family}, ${p.given}` : p.literal)).join('; '),
@@ -246,7 +269,8 @@ files['research-paper.json'] = strToU8(JSON.stringify(manifest, null, 2))
 writeFileSync(join(OUT, 'hips-paper.zip'), zipSync(files))
 for (const [key, p] of pictures) {
   writeFileSync(join(OUT, 'figures', `${key}.svg`), p.svg)
-  writeFileSync(join(OUT, 'figures', `${key}.graphkit.json`), JSON.stringify(assets.get(key).spec, null, 1))
+  writeFileSync(join(OUT, 'figures', `fig${assets.get(key).number.padStart(2, '0')}.png`), p.png)
+  assets.get(key).parts.forEach((spec, i, all) => writeFileSync(join(OUT, 'figures', `${key}${all.length > 1 ? '-' + 'abcdef'[i] : ''}.graphkit.json`), JSON.stringify(spec, null, 1)))
 }
 const cited = new Set([...sections.map((s) => s.content), ...tables.map((t) => t.table)].flatMap((s) => [...s.matchAll(/@([A-Z][A-Za-z]+\d{4})/g)].map((m) => m[1])))
 const known = new Set(references.map((r) => r.id))
