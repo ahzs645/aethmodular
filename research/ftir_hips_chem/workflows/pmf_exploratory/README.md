@@ -86,6 +86,7 @@ that folder. `AETHMODULAR_PMF_WORKERS` sets the number of processes (default 2).
 | `10_pretoria.py` | Fits two and seven factors at Pretoria, the dissertation's other site | 1 min |
 | `11_epa_native_run.py RUN_DIR MODEL_NPZ` | Compares the official EPA PMF 5.0 run of 3 December 2026 with the published factors | seconds |
 | `12_reproduce_102.py` | Refits only the published 2023 filters, to full convergence, with every candidate set of 12 blanks and both losses | 15 min on 4 cores |
+| `13_blanks_loss_rotation.py quick`, then `refit` | Ranks every set of 12 blanks, then refits under both losses and small rotations (a stand-in for FPEAK) | 1 min, then hours |
 
 ### Results
 
@@ -113,16 +114,26 @@ that folder. `AETHMODULAR_PMF_WORKERS` sets the number of processes (default 2).
   it runs from 25 to 39 %. The spectra here start in April 2022 and the dissertation's in April 2021, so this is a check of
   the method, not a replication.
 
-- **Refitting only the published filters largely reproduces the published factors (23 December 2026).** With the robust loss, blank
-  set A and full convergence, all six random starts end in one solution. Against the published factors (n 101) r is 0.97 (sea salt
-  mixed), 0.94 (wood), 0.93 (charcoal), 0.98 (polluted marine) and 0.92 (fossil fuel), with spectrum cosines of 0.92 to 1.00.
-  Shares of organic matter are 7, 28, 28, 11 and 26 %, against 10, 25, 36, 12 and 17 % published. Charcoal plus wood is 56 % against
-  61 %, R² 0.97 filter by filter. What is left open:
-  - The 12 blanks. Four of the seven candidate sets give this split (wood 25 to 28 %); the other three give wood 12 to 13 % and
-    charcoal 38 to 39 %.
-  - The loss. The ordinary quadratic loss gives wood 9 to 11 % with the same four sets, and loses the polluted marine factor's mass
-    with the other three.
-  - FPEAK, which the paper varied and did not report. It could account for the difference in charcoal and fossil fuel; this is untested.
+- **Refitting only the published filters reproduces the published factors (23 December 2026).** With blank set A, the robust loss and
+  full convergence, all six random starts end in one solution. Against the published factors (n 101) r is 0.97 (sea salt mixed), 0.94
+  (wood), 0.93 (charcoal), 0.98 (polluted marine) and 0.92 (fossil fuel). Shares of organic matter are 7, 28, 28, 11 and 26 %, against
+  10, 25, 36, 12 and 17 % published. `13` then varies the three settings the paper leaves open:
+  - **Closest match:** 9, 23, 37, 14 and 17 %, r 0.975 or higher for each factor, with the quadratic loss and a small rotation. It was picked
+    from about 3,800 fits because it matches, so it shows that the published result can be reached, not which settings were used.
+    28 of the 240 sets tested closely come nearly as close (misfit under 0.15).
+  - **The 12 blanks decide the split.** All 50,388 sets of 12 of the 19 scanned blanks were ranked with the spectra held fixed.
+    Blanks 0007, 0039 and 0119 are almost never in the best sets and 0023 always is. Over 80 random sets, without rotation, wood runs
+    from 5 to 20 % with the quadratic loss and from 12 to 40 % with the robust one (5th to 95th percentile).
+  - **A small rotation moves fossil fuel first, then wood and charcoal.** It costs 0.1 % of the objective and takes fossil fuel from
+    18 to 16 %; at 0.5 % wood has gone from 17 to 24 % and charcoal from 40 to 33 % (medians of 240 sets).
+  - **The quadratic loss has two answers.** For the 24 closest sets, six starts each: 91 of 144 starts give the published pattern, the
+    rest give wood near 44 %, charcoal 24 % and almost no polluted marine. The two differ by at most 0.26 % in the objective, and the
+    second is the lower one for 19 of the 24 sets. With the robust loss and a limit of four standard deviations of the blanks, 23 of
+    24 starts (four sets) give the published pattern.
+  - **Charcoal plus wood is steadier:** 53 to 58 % over the random sets with the quadratic loss (5th to 95th percentile) and 54 to 64 %
+    with the robust one, against 61 % published. The second answer above puts it near 69 %.
+  These numbers come from the development runs of `13` (one start for the 240 sets, two for the random ones). Its `quick` stage was rerun
+  as committed; its `refit` stage, which uses three starts everywhere, was tested on one set only.
   The refits of `04` and `05` stopped at 1,500 and 2,500 iterations, which is too early: the split still moves by 10 points or more
   after that, so part of the spread they report is unfinished fitting.
 - **The official EPA program gives the same answer as our Python one.** On 246 filters with five factors, each EPA factor follows
