@@ -29,7 +29,7 @@ just saturating?") with an independent, public dataset.
 **Risks, in order:**
 1. **Deposit area (3.1 or 3.53 cm²).**
    - Affects every Fabs-based number and MAC by 14 %, but not τ or the cut.
-   - Cheap to resolve: one question to SPARTAN.
+   - Settled on 23 December 2026: 3.53, from SPARTAN's XRF procedure (revision 2.3, 5 December 2025, section 5.2).
 2. **Which τ∞ to use at SPARTAN.**
    - The deposit-specific reading makes the IMPROVE value (2.26) need a justification.
    - SPARTAN's own value (about 1.9) implies an odd Addis MAC.
@@ -65,7 +65,8 @@ just saturating?") with an independent, public dataset.
 
 ### Questions for SPARTAN (Randall and Chris, as Ann named them on 3 Dec; through Ann)
 
-1. Is the PM2.5 deposit 3.1 or 3.53 cm²? (The BC SOP of 2019 and the XRF SOP of 2026 differ; AQRC's HIPS Fabs uses 3.53.)
+1. Is the PM2.5 deposit 3.1 or 3.53 cm²? (Settled: 3.53, from the XRF SOP, revision 2.3 of 5 December 2025.
+   The 2019 BC SOP has the older 3.1.)
 2. What supports the filter in the SS5 cartridge (the grid in Oxford et al. Fig. S7)?
 3. May we have the routine UV-Vis readings for the Addis filters (an independent optical check at a second wavelength)?
 4. May we have the full-resolution template photos of the Addis filters? These would let us measure each deposit's pattern

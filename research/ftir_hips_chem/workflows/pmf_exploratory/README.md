@@ -102,10 +102,10 @@ that folder. `AETHMODULAR_PMF_WORKERS` sets the number of processes (default 2).
   [dissertation](https://escholarship.org/uc/item/0nm8n2xr) (Fig. 2.6) match the recovered ones with a cosine of 0.994 to
   1.000, and no factor matches another's spectrum better. The archived `K_F` gives its seasonal shares (Fig. S2.11) to
   within 2.3 percentage points. `dissertation_values.json` holds the values read from the figures.
-- **Two names need care.** "Sea salt mixed" has narrow bands near 3691, 3617, 3529, 3396 and 1621 cm⁻¹, where clay and gypsum
+- **The published source names are kept (decided 23 December 2026).** For the record, "sea salt mixed" has narrow bands near 3691, 3617, 3529, 3396 and 1621 cm⁻¹, where clay and gypsum
   absorb. It follows silicon (r 0.81) and the 3695 cm⁻¹ band (r 0.83), but not sodium (r 0.12). "Fossil fuel" has the
   ammonium bands near 3200 and 3040 cm⁻¹ and follows sulfate (r 0.87) and ammonium (r 0.82). The dissertation notes the links
-  with dust and sulfur. The band assignments are ours and need a reference. The published names stay in use.
+  with dust and sulfur. The band assignments are ours and need a reference.
 - **Pretoria: two groups come back, seven factors do not.** Two factors give a biomass share of organic matter of 45 %
   (dissertation 51 %), highest in winter and spring and lowest in summer, and the same from three starts. With seven factors
   it runs from 25 to 39 %. The spectra here start in April 2022 and the dissertation's in April 2021, so this is a check of
