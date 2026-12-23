@@ -58,7 +58,7 @@ function Matrix({ rows, cols, cell }: { rows: string[]; cols: string[]; cell: (r
  * PMF factors against the weather and the method agreement by source (Addis): factor × meteorology Spearman
  * correlations, rain washout by factor, the temperature range against each factor, and HIPS / FTIR /
  * aethalometer slopes by dominant source and by dominance threshold, with factors as concentrations (K_F),
- * not the GF fractions the meeting set aside.
+ * not the GF amplitudes the meeting set aside.
  */
 export function SourceWeather({ rows: viewRows, meta: viewMeta }: SectionPageProps) {
   const { rows, meta } = useAddisMet(viewRows, viewMeta)

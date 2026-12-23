@@ -19,10 +19,9 @@ const OPENS_RIGHT = 'Precipitation (station)'
  * what the former 'Source apportionment by season' chart drew (its Dashboard tile opens this one by season).
  *
  * Concentration stacks the K_Fn contributions in µg/m³, so a stack's height is the apportioned
- * mass. Share stacks the normalised relative contributions (normalize_gf_fractions), not the
- * µg/m³ divided by their sum (the two differ by up to 25 points); the raw GF1-GF5 columns are
- * PM2.5 mass fractions summing to 0.03-0.46 and would be wrong to stack directly. Sources stack
- * in the paper's order, Fossil Fuel at the bottom up to Charcoal.
+ * organic matter. Share stacks the same contributions over the filter's K_F total, the paper's
+ * shares of organic matter (pmf.json `fraction`); the GF columns are spectral amplitudes and are
+ * not drawn here. Sources stack in the paper's order, Fossil Fuel at the bottom up to Charcoal.
  *
  * `fieldRows` are the site's filter rows: each PMF day takes that filter's other fields, so the time view's Right
  * axis can draw any of them over the stack. It opens on the airport station's precipitation, as the paper's Figure 7
@@ -59,7 +58,7 @@ export function SourceStack({ pmf, rows: inView, fieldRows, meta, id = 'sourcest
     return ['dominant source', r?.dominant_source ? `${labelOfKey(r.dominant_source)} (${pct(r.dominant_fraction ?? 0)})` : null]
   }
 
-  // dominant_source is meaningful only on the normalised fractions: on the raw GF columns the largest tops out near 0.24
+  // the export's dominant source: the largest share of the filter's organic matter
   const dominantOf = useCallback((row: FilterRow) => {
     const r = byId.get(row.id)
     return r?.dominant_source ? { label: labelOfKey(r.dominant_source), share: r.dominant_fraction ?? 0 } : null
@@ -73,7 +72,7 @@ export function SourceStack({ pmf, rows: inView, fieldRows, meta, id = 'sourcest
     extraTip={(row) => { const [k, v] = dominant(row); return v ? [`${k}: ${v}`] : [] }}
     extraFields={(row) => [dominant(row)]}
     title={title}
-    subtitle={`${pmf.n} ETAD filters with a PMF solution. Share stacks each filter's normalised source mix to 100 % (the paper's fractions); concentration stacks the K_Fn contributions in µg/m³, so a stack's height is the apportioned mass. Per site and by season draw the mean or median over the filters instead (seasons from the Seasons choice) and count the filters one source dominates above a chosen share. The dots are the rain over each filter's sampling window, on the right axis: the Addis airport station, the source nearer the paper's seasonal rain; Right axis picks ERA5, another variable or None. Click a source in the legend to drop it from the stack; shares are then of the sources shown.`}
+    subtitle={`${pmf.n} ETAD filters with a PMF solution. Share stacks each source's part of the filter's organic matter (K_F over the five sources' total) to 100 %; concentration stacks the K_F contributions in µg/m³, so a stack's height is the apportioned organic matter. Per site and by season draw the mean or median over the filters instead (seasons from the Seasons choice): a mean of concentrations gives the paper's overall shares (37 % charcoal, 25 % wood burning), a mean of filter shares weights clean and polluted days alike and count the filters one source dominates above a chosen share. The dots are the rain over each filter's sampling window, on the right axis: the Addis airport station, the source nearer the paper's seasonal rain; Right axis picks ERA5, another variable or None. Click a source in the legend to drop it from the stack; shares are then of the sources shown.`}
     provenance="the estate has exactly 1 stacked-area figure in 827 · react-graph-gallery.com/stacked-area-plot · /streamchart · same chart as Part of whole › Stacked bars" />
     <ExcludedNote count={nMarked} /></>
 }

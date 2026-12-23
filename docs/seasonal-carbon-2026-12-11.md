@@ -32,16 +32,18 @@ The ERA5 median boundary-layer height falls from 658 m in Bega to 406 m in Kirem
 
 ## Historical positive matrix factorization
 
-The 102 filters from 2023 have five normalized factor shares. The median share assigned to the provisional charcoal factor rises from 4.1% in Bega to 13.6% in Belg and 23.5% in Kiremt. These percentages describe the modeled mixture. They cannot be read as charcoal's contribution to PM₂.₅.
+The 102 filters from 2023 have five factor shares of organic matter (each factor's K_F over the filter's total, as the PMF paper reports them). The median share assigned to the provisional charcoal factor rises from 9.3% in Bega to 23.6% in Belg and 38.6% in Kiremt. The wood-burning median is highest in Belg (28.5%, against 25.2% in Kiremt). These percentages describe the modeled organic matter. They cannot be read as charcoal's contribution to PM₂.₅.
 
 | Adjustment on the same 102 filters | Charcoal vs EC share | Charcoal vs OC share |
 | --- | ---: | ---: |
-| Pooled | 0.62 | 0.72 |
-| Season within October–September cycle | 0.57 | 0.65 |
-| Season within cycle and weather | 0.39 | 0.51 |
-| Month within year and weather | 0.32 | 0.46 |
+| Pooled | 0.58 | 0.67 |
+| Season within October–September cycle | 0.52 | 0.59 |
+| Season within cycle and weather | 0.37 | 0.46 |
+| Month within year and weather | 0.30 | 0.42 |
 
-With the last adjustment, omitting one whole month at a time gives 0.27–0.39 for EC and 0.41–0.51 for OC. The charcoal relationship survives every omission. The corresponding full-sample correlations with the wood-burning share are 0.11 and 0.32. Shares compete because they sum to one. In addition, both the source model and the carbon estimates use FTIR information. Independent source tracers and matched thermal EC would help distinguish a combustion signal from a shared spectral response.
+With the last adjustment, omitting one whole month at a time gives 0.25–0.36 for EC and 0.36–0.45 for OC. The charcoal relationship survives every omission. The corresponding full-sample correlations with the wood-burning share are 0.01 and 0.15. Shares compete because they sum to one. In addition, both the source model and the carbon estimates use FTIR information. Independent source tracers and matched thermal EC would help distinguish a combustion signal from a shared spectral response.
+
+This section was recalculated on 23 December 2026. The 11 December version used the normalized GF amplitudes, which are not shares of mass. It gave charcoal medians of 4.1%, 13.6% and 23.5%, a largest wood-burning share in Kiremt, and last-row correlations of 0.32 and 0.46 for charcoal and 0.11 and 0.32 for wood burning. The charcoal result holds on both; the wood-burning one does not.
 
 ## Reproduce the comparisons
 

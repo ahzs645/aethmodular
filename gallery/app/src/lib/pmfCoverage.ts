@@ -5,8 +5,8 @@
  *  - which filters of the PMF site the PMF analysed (ETAD_Factor_Analysis c11–13: a filter "has PMF" when a PMF day
  *    lies within one day of it; here first by filter id, which every exported PMF row carries, then by that date rule);
  *  - how dominant the dominant factor is (dominant_source_threshold_analysis c12): the largest source's share of the
- *    day's total, on the normalised GF fractions or on the K_F contributions in µg/m³;
- *  - the biomass share (ETAD_Factor_Analysis c36–38): Wood Burning + Charcoal as a % of the explained sources.
+ *    day's total, on the K_F contributions in µg/m³ (organic matter, as published) or on the GF spectral amplitudes;
+ *  - the biomass share (ETAD_Factor_Analysis c36–38, there on GF): Wood Burning + Charcoal as a % of the five sources.
  */
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -26,7 +26,7 @@ export function dominantShare(values: Record<string, number | null | undefined>,
 /** the PMF sources ETAD_Factor_Analysis counts as biomass burning */
 export const BIOMASS_SOURCES = ['Wood Burning', 'Charcoal'] as const
 
-/** biomass as a % of the explained sources (`(GF wood + GF charcoal) / sum(GF) × 100`); null without both or a total */
+/** biomass as a % of the sources given (K_F shares: % of organic matter; the notebook used GF); null without both or a total */
 export function biomassPct(fraction: Record<string, number | null | undefined>, labels: readonly string[], biomass: readonly string[] = BIOMASS_SOURCES): number | null {
   let total = 0, part = 0, seen = 0
   for (const l of labels) {

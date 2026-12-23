@@ -92,7 +92,7 @@ const seasonNameOf = (row: FilterRow, seasons: readonly SeasonMeta[]) =>
  * band). One panel per site; Panel axes Shared puts every panel on the same dates and range.
  *
  * Values are each filter's own: concentration in µg/m³, or its share of the shown total
- * (`share` gives a chart's own share instead, the PMF paper's normalised fractions). A filter
+ * (`share` gives a chart's own share instead, the PMF sources' shares of organic matter). A filter
  * missing a shown species is left out unless `completeOnly` is off; then the missing species
  * adds nothing to its stack (the tooltip names it). Negative values stack as zero. An area is broken
  * across a sampling gap rather than drawn through it.

@@ -33,7 +33,7 @@ export const TERMS: Term[] = [
   { term: 'Ratio', text: 'A measurement divided by another on the same filter, e.g. EC / PM2.5 mass (the EC fraction of PM2.5) or OC / EC. Presets and your own ratios sit in every field picker under Ratios.' },
   { term: 'XRF, ICP-MS, IC', text: 'How SPARTAN measures elements and ions: X-ray fluorescence and inductively coupled plasma mass spectrometry for elements, ion chromatography for ions (sulfate, nitrate …). Fields marked "(element)" are the XRF element where an ion of the same name also exists.' },
   { term: 'MDL', long: 'method detection limit', text: 'The smallest value the method can tell apart from zero.' },
-  { term: 'PMF', long: 'positive matrix factorization', text: 'A statistical split of each filter\'s chemistry into source factors (sea salt, wood, charcoal, fossil fuel …). Available for Addis.' },
+  { term: 'PMF', long: 'positive matrix factorization', text: 'A statistical split of the filters\' FTIR spectra into source factors, reported here as shares of organic matter (sea salt, wood, charcoal, fossil fuel …). Available for Addis.' },
   { term: 'AERONET', text: 'NASA\'s global sun-photometer network; the gallery averages the retrievals inside each filter\'s sampling window at the nearest station.' },
   { term: 'ERA5', text: 'A global weather reanalysis; the gallery averages it over each filter\'s sampling window.' },
 ]
@@ -82,7 +82,7 @@ const ION = /^(Sulfate|Nitrate|Nitrite|Ammonium|Phosphate|Bromide|Chloride|Lithi
 const ELEMENT = /^(Aluminum|Silicon|Iron|Titanium|Zinc|Copper|Lead|Antimony|Arsenic|Barium|Cadmium|Cerium|Chlorine|Chromium|Cobalt|Manganese|Nickel|Phosphorus|Rubidium|Selenium|Strontium|Sulfur|Tin|Vanadium)$/
 export function fieldOrigin(f: string): string {
   const name = f.replace(/ share \(PMF\)$/, '')
-  if (/ share \(PMF\)$/.test(f)) return `Model output: positive matrix factorization of the Addis filter chemistry; this is the ${name} factor's share of the day's PMF total.`
+  if (/ share \(PMF\)$/.test(f)) return `Model output: positive matrix factorization of the Addis filter chemistry; this is the ${name} factor's share of the day's organic matter (K_F over the five factors' total).`
   if (f.includes(' / ')) return 'Derived: the ratio of two measurements on the same filter, computed in the gallery.'
   if (/\(ERA5\)$/.test(f)) return 'Reanalysis: ECMWF ERA5 hourly fields, via the Open-Meteo archive.'
   if (/\(station\)$/.test(f)) return 'Measured: Bole airport weather station (Meteostat, WMO 63450). Addis only.'

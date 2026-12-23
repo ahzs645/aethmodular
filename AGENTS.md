@@ -492,16 +492,22 @@ absorption trusted only where AOD 440 ≥ 0.4), is in [docs/gallery-data-pipelin
 
 ## Data join quirks (easy to get wrong)
 
-- **PMF GF fractions need normalization.** Raw `GF1`–`GF5` values in
-  `ETAD Factor Contributions .csv` are PM2.5 mass fractions (sum ≈ 0.03–0.46
-  per row), not relative source contributions. Without normalization,
-  `dominant_fraction` max is ~0.24 and no samples cross a 30 % threshold; with
-  it, mean ≈ 46 %. **Don't hand-roll this** — use the helpers:
+- **PMF source shares are K_F shares of organic matter.** In
+  `ETAD Factor Contributions .csv`, `K_F1`–`K_F5` are each source's organic
+  matter in µg/m³, and the paper reports its sources from them (charcoal 37 %,
+  wood 25 %, fossil fuel 17 %, polluted marine 12 %, sea salt 9 % over the 102
+  filters pooled). `GF1`–`GF5` are the factors' *spectral amplitudes* (sum
+  0.03–0.46 per row): `K_F = k × GF / volume`, with one `k` per factor, and `k`
+  differs up to 3.6-fold between factors. They are not mass fractions of
+  anything, and normalizing them gives other shares (charcoal 20 %, fossil fuel
+  26 % pooled) and another dominant source on 40 of the 102 filters. Keep the
+  published factor order and names. **Don't hand-roll this**; use the helpers:
   ```python
-  from etad_factors import normalize_gf_fractions, add_dominant_source
-  factors = add_dominant_source(normalize_gf_fractions(load_etad_factors_with_filter_ids()))
+  from etad_factors import source_shares, add_dominant_source
+  factors = add_dominant_source(source_shares(load_etad_factors_with_filter_ids()))
+  # option, for the notebooks that used the amplitudes: source_shares(factors, basis="GF")
   ```
-  They also guard the all-zero row (NaN rather than inf) and the all-NA
+  `normalize_gf_fractions` still works and is that `GF` option. The helpers also guard the all-zero row (NaN rather than inf) and the all-NA
   `idxmax` that raises in newer pandas.
 - **ETAD join chain:** `ETAD Factor Contributions .csv` (oldDate `M/D/YYYY`) →
   `ETAD Filter ID.csv` (oldDate `YYYY-MM-DD`) → merged on parsed `date`. Use

@@ -94,11 +94,11 @@ export function rollingMean(values: readonly (number | null | undefined)[], wind
 
 /**
  * The two ways the notebooks called a PMF day's dominant source (dominant_source_comparison.ipynb):
- * the largest normalised GF fraction ("GF"), or the largest K_F contribution in µg/m³ ("K_F"). Each
+ * the largest normalised GF amplitude ("GF"), or the largest K_F contribution to organic matter in µg/m³ ("K_F", the PMF paper's). Each
  * comes with the dominant share of its own total, which the threshold notebooks sweep.
  */
 export type Dominance = 'GF' | 'K_F'
-export const DOMINANCE_LABEL: Record<Dominance, string> = { GF: 'GF (normalised fraction)', K_F: 'K_F (µg/m³ contribution)' }
+export const DOMINANCE_LABEL: Record<Dominance, string> = { GF: 'GF (normalised spectral amplitude)', K_F: 'K_F (µg/m³ of organic matter)' }
 export function dominantOf(values: Record<string, number | null | undefined>, labels: readonly string[]): { source: string; share: number } | null {
   let best: string | null = null, top = -Infinity, total = 0
   for (const l of labels) {

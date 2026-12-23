@@ -263,7 +263,7 @@ def band_1617() -> Page:
         f"below every IMPROVE group (medians ≥ {improve_min:.0f}). Under a neutral baseline the feature stays at "
         f"Addis ({sites.set_index('site').loc['Addis', 'median_peak_cm1']:.0f}) and Bishoftu "
         f"({sites.set_index('site').loc['Bishoftu', 'median_peak_cm1']:.0f}), while Delhi and Beijing peak at the 1680 edge. "
-        f"Its per-filter strength has no adjusted association with the PMF charcoal fraction "
+        f"Its per-filter strength has no adjusted association with the PMF charcoal factor, taken as ftir_38 did from the normalised GF amplitudes "
         f"(partial r = {charcoal.partial_r:.2f}, q = {charcoal.fdr_q:.2f}, n = {int(charcoal.n)}).")
     return p
 

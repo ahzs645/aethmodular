@@ -63,7 +63,7 @@ def test_rank_controls_and_month_omission(cohorts):
     )
     result = sc.links(old, x, y, [sc.ADJUSTED, sc.MONTH_MET], sensitivity=True)
     assert set(result.months) == {12}
-    np.testing.assert_allclose(result.rho, [0.3922, 0.5071, 0.324, 0.464], atol=0.0006)
+    np.testing.assert_allclose(result.rho, [0.3668, 0.4595, 0.3027, 0.4152], atol=0.0006)
     assert (result.lo > 0).all() and (result.lo < result.hi).all()
     with pytest.raises(ValueError, match="complete"):
         sc.rank_matrix(old.assign(Charcoal=np.nan), x, y, sc.POOLED)

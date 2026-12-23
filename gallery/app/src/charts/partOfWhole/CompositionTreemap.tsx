@@ -61,8 +61,8 @@ interface Node { name: string; family?: string; children?: Node[]; value?: numbe
  * groups (FunctionalGroups) and the PMF sources (charts/pmf/SourceStack) all draw through it, so
  * they share their options. View: per site and by season stack the mean or median of each species;
  * over time stacks every filter on a date axis (CompositionTimeline: stacked area, daily bars or
- * streamgraph, with a season strip). A caller can give its own share (`share`, the PMF paper's
- * normalised fractions), extra season strips (`calendars`) and the nouns its readouts use.
+ * streamgraph, with a season strip). A caller can give its own share (`share`, the PMF sources'
+ * shares of organic matter), extra season strips (`calendars`) and the nouns its readouts use.
  *
  * The estate has almost nothing in this category (1 stackplot, 2 pie calls),
  * because matplotlib makes it awkward. It is the natural reading of the
@@ -81,7 +81,7 @@ export function CompositionTreemap({ rows: allRows, meta, initialGrouping = 'per
   /** the views offered (the meeting page keeps its per-site and per-season bars) */
   views?: readonly (typeof GROUPINGS)[number][]
   initialUnits?: (typeof UNIT_MODES)[number]; initialShape?: TimeShape
-  /** a filter's share of a species, in place of its µg/m³ over the shown total (PMF: the normalised fractions) */
+  /** a filter's share of a species, in place of its µg/m³ over the shown total (PMF: shares of organic matter) */
   share?: (row: FilterRow, field: string) => number | null
   /** the measured mass the bars are read against; null for none (PMF sources) */
   massField?: string | null
@@ -240,7 +240,7 @@ export function CompositionTreemap({ rows: allRows, meta, initialGrouping = 'per
 
   // Built from the live subset so the season/site filters above apply here too.
   const pct = unitMode === 'composition (%)'
-  // a caller's share (PMF fractions), as a percentage, stands in for µg/m³ when the units are a share
+  // a caller's share (PMF shares), as a percentage, stands in for µg/m³ when the units are a share
   const ownShare = pct && !!share
   const UNITS_SHOWN = ownShare ? '%' : UNITS
   const composition = useMemo(() => {

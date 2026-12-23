@@ -1118,16 +1118,25 @@ The saved views prefixed "Addis ·" and "Focus sites ·" with "AERONET" in
 
 The **PMF sources** tab reads the ETAD factor solution (102 filters,
 Jan–Dec 2023) through `etad_factors.load_etad_factors_with_filter_ids()` →
-`normalize_gf_fractions()` → `add_dominant_source()`.
+`source_shares()` → `add_dominant_source()`.
 
-That normalisation step is not optional. Raw `GF1`–`GF5` are PM2.5 *mass*
-fractions summing to 0.03–0.46 per row, not relative source contributions —
-stacked directly they are wrong, `dominant_fraction` tops out near 0.24, and no
-filter ever crosses a 30 % threshold. After normalisation the mean dominant
-fraction is **0.462**, which the exporter prints on every run as a check.
+A source's share is its **organic matter** (`K_F`, µg/m³) over the filter's
+`K_F` total, the quantity the PMF paper reports, in the paper's factor order.
+Pooled over the 102 filters the `K_F` columns give the paper's shares to within
+about a point (charcoal 36 %, wood burning 25 %, fossil fuel 17 %, polluted
+marine 13 %, sea salt 10 %). The mean of the per-filter shares is another
+number (29 / 26 / 17 / 17 / 10 %), because it weights clean and polluted days
+alike. The mean dominant fraction is **0.478**, which the exporter prints on
+every run as a check.
+
+`GF1`–`GF5` are spectral amplitudes, not mass fractions. Their normalised
+values stay in `pmf.json` as `gf_fraction`, an option for the charts that
+compare the two rules (dominance histogram, Aethalometer › Sources); they name
+another dominant source on 40 of the 102 filters. Until 23 Dec 2026 the gallery
+used them for every share.
 
 Five sources: charcoal, wood burning, fossil fuel, polluted marine, sea salt
-mixed. `pmf.json` carries both the normalised fractions and the absolute
+mixed. `pmf.json` carries both the shares of organic matter and the absolute
 `K_Fn` µg/m³ contributions, so the stacked area can switch between a
 100 %-relative mix and apportioned mass. Each source ships an explicit `key`
 matching what `add_dominant_source` writes, so the app never has to match a

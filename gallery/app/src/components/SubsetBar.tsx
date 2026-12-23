@@ -616,7 +616,7 @@ export function SubsetBar({
                   title="Switch on to keep only filters with an ETAD PMF day (102 days of 2023), then narrow by source" />
                 {pmfOn && (
                   <>
-                    <Segmented value={s.pmfScheme ?? PMF_SCHEMES[0]} options={PMF_SCHEMES} onChange={(v) => a.onPmfScheme?.(v)} title="Dominant source: the largest of the five ETAD PMF factors that day · Marine vs combustion: the Sea Salt + Polluted Marine factors against wood, charcoal and fossil fuel" />
+                    <Segmented value={s.pmfScheme ?? PMF_SCHEMES[0]} options={PMF_SCHEMES} onChange={(v) => a.onPmfScheme?.(v)} title="Dominant source: the largest of the five ETAD PMF factors' organic matter (K_F) that day · Marine vs combustion: the Sea Salt + Polluted Marine factors against wood, charcoal and fossil fuel" />
                     <div className="season-chips">
                       <Chip active={allPmf} color="var(--ink-muted)" onClick={() => a.onAllPmf?.()} label="All" />
                       {s.pmfGroups.map((g) => {

@@ -39,7 +39,7 @@ test('reproduces the notebook\'s dominance distribution from pmf.json', { skip: 
   const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length
   const median = (v) => { const s = [...v].sort((a, b) => a - b); return (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 }
   const T = [30, 40, 50, 60, 70]
-  const gf = pct('fraction'), kf = pct('ugm3')
+  const gf = pct('gf_fraction'), kf = pct('ugm3')
   assert.equal(gf.length, 102)
   assert.equal(mean(gf).toFixed(1), '46.2')
   assert.equal(median(gf).toFixed(1), '45.5')
@@ -47,6 +47,20 @@ test('reproduces the notebook\'s dominance distribution from pmf.json', { skip: 
   assert.equal(mean(kf).toFixed(1), '47.8')
   assert.equal(median(kf).toFixed(1), '44.9')
   assert.deepEqual(belowAbove(kf, T).map((b) => [b.below, b.above]), [[3, 99], [34, 68], [66, 36], [85, 17], [94, 8]])
-  // the export's own dominant_fraction is the GF share
-  pmf.rows.forEach((r, i) => assert.ok(Math.abs(100 * r.dominant_fraction - gf[i]) < 1e-3, r.id))
+  // the export's own shares and dominant source are the K_F ones, the paper's quantity
+  pmf.rows.forEach((r, i) => {
+    assert.ok(Math.abs(100 * r.dominant_fraction - kf[i]) < 1e-2, r.id)
+    const top = dominantShare(r.ugm3, labels).source
+    assert.equal(r.dominant_source, pmf.sources.find((s) => s.label === top).key, r.id)
+  })
+})
+
+// Anwar et al. (Addis Ababa): charcoal 37 %, wood 25 %, fossil fuel 17 %, polluted marine 12 %, sea salt 9 % of organic matter
+test('the pooled K_F contributions are the paper\'s shares of organic matter, in its factor order', { skip: !fs.existsSync(PMF) }, () => {
+  const pmf = JSON.parse(fs.readFileSync(PMF, 'utf8'))
+  assert.deepEqual(pmf.sources.map((s) => s.key), ['sea_salt', 'wood', 'charcoal', 'polluted_marine', 'fossil_fuel'])
+  const total = (l) => pmf.rows.reduce((a, r) => a + r.ugm3[l], 0)
+  const all = pmf.sources.reduce((a, s) => a + total(s.label), 0)
+  const paper = { sea_salt: 9, wood: 25, charcoal: 37, polluted_marine: 12, fossil_fuel: 17 }
+  for (const s of pmf.sources) assert.ok(Math.abs((100 * total(s.label)) / all - paper[s.key]) < 1.5, s.key)
 })

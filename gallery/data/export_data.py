@@ -33,7 +33,7 @@ from data_matching import (  # noqa: E402
     _param_to_column_name, load_filter_data, pivot_filter_by_id,
 )
 from etad_factors import (  # noqa: E402
-    add_dominant_source, load_etad_factors_with_filter_ids, normalize_gf_fractions,
+    FRACTION_COLUMNS, add_dominant_source, load_etad_factors_with_filter_ids, source_shares,
 )
 from outliers import apply_exclusion_flags  # noqa: E402
 
@@ -94,7 +94,7 @@ FIELD_GROUPS = [
     ("Trace metals", ["Zinc", "Copper", "Lead"]),
 ]
 
-# PMF source factors (ETAD only), in GF1-GF5 order so the stack matches the
+# PMF source factors (ETAD only), in the published F1-F5 order so the stack matches the
 # notebooks. Colours are NOT invented here — they are the palette defined in
 # research/ftir_hips_chem/ETAD_Factor_Analysis.ipynb, the notebook that owns
 # this factor solution. config.py has no source palette; if one is ever added,
@@ -309,22 +309,24 @@ def main():
     # move those numbers; a precomputed copy would silently ignore them.
 
     # ---------------- pmf.json ----------------
-    # Normalisation is mandatory: raw GF1-GF5 are PM2.5 mass fractions summing
-    # to 0.03-0.46 per row, not relative source contributions. Using the repo
-    # helpers rather than hand-rolling is an explicit AGENTS.md rule.
+    # `fraction` is the published quantity: each source's K_F over the filter's K_F
+    # total, a share of organic matter. `gf_fraction` is the option the notebooks
+    # compared it with: the normalized GF spectral amplitudes. See AGENTS.md.
     try:
-        factors = add_dominant_source(normalize_gf_fractions(load_etad_factors_with_filter_ids()))
+        factors = add_dominant_source(source_shares(load_etad_factors_with_filter_ids()))
+        amplitudes = source_shares(factors, basis="GF")
     except Exception as exc:  # pragma: no cover - data may be absent
         print(f"! PMF factors unavailable ({exc}); skipping pmf.json")
         factors = None
 
     if factors is not None and not factors.empty:
-        factors = factors.copy()
+        factors = factors.join(amplitudes[FRACTION_COLUMNS].add_prefix("gf_"))
         factors["date"] = pd.to_datetime(factors["date"], errors="coerce")
         factors = factors.dropna(subset=["date"])
         pmf_rows = []
         for _, r in factors.iterrows():
             frac = {label: _clean(r.get(fcol)) for fcol, _a, label, _c in PMF_SOURCES}
+            amplitude = {label: _clean(r.get(f"gf_{fcol}")) for fcol, _a, label, _c in PMF_SOURCES}
             absolute = {label: _clean(r.get(acol)) for _f, acol, label, _c in PMF_SOURCES}
             total = sum(v for v in absolute.values() if v is not None)
             month = int(r["date"].month)
@@ -336,6 +338,7 @@ def main():
                 "month": month,
                 "season": season_of(month),
                 "fraction": frac,
+                "gf_fraction": amplitude,
                 "ugm3": absolute,
                 "total_ugm3": _clean(total),
                 "dominant_source": r.get("dominant_source"),
@@ -346,9 +349,11 @@ def main():
             "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "site": "ETAD",
             "site_name": "Addis Ababa",
-            "note": ("GF1-GF5 normalised to relative source contributions via "
-                     "normalize_gf_fractions; raw values are PM2.5 mass fractions."),
-            # `key` is the normalized fraction column minus the _frac suffix,
+            "note": ("fraction: each source's organic matter (K_F, ug/m3) over the filter's total for "
+                     "the five sources, as the paper reports its shares of organic matter; "
+                     "dominant_source and dominant_fraction follow it. gf_fraction: the normalised "
+                     "GF spectral amplitudes, kept as an option; not a share of any mass."),
+            # `key` is the share column minus the _frac suffix,
             # which is exactly what add_dominant_source writes into
             # dominant_source — so the app matches on it rather than on a
             # prefix of the display label.

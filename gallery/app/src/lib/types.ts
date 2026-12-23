@@ -144,7 +144,11 @@ export interface PmfRow {
   year: number
   month: number
   season: string
+  /** each source's K_F over the filter's K_F total: its share of organic matter, as the PMF paper reports sources */
   fraction: Record<string, number | null>
+  /** the option: the GF spectral amplitudes over their sum (relative signal, not a share of any mass) */
+  gf_fraction: Record<string, number | null>
+  /** K_F, organic matter in µg/m³ */
   ugm3: Record<string, number | null>
   total_ugm3: number | null
   dominant_source: string | null

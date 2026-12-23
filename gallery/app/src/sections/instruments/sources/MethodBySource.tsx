@@ -23,7 +23,7 @@ export const METHOD_PAIRS = {
 export type MethodPair = keyof typeof METHOD_PAIRS
 export const METHOD_PAIR_KEYS = Object.keys(METHOD_PAIRS) as MethodPair[]
 
-export const SPLITS = ['PMF dominant (GF)', 'PMF dominant (K_F)', 'AAE class'] as const
+export const SPLITS = ['PMF dominant (K_F)', 'PMF dominant (GF)', 'AAE class'] as const
 export type Split = (typeof SPLITS)[number]
 
 /** each row's group under a split (null: not in any), and the groups in order */
@@ -48,7 +48,7 @@ export function useSplit(pmf: PmfFile | null | undefined, split: Split, pair: Aa
  */
 export function MethodBySource({ rows, meta, pmf, pair, regions }: { rows: FilterRow[]; meta: MetaFile; pmf: PmfFile | null; pair: AaePair; regions: AaeRegions }) {
   const [mp, setMp] = useSearchParam<MethodPair>('aes.methodPair', 'Aeth IR vs FTIR EC', METHOD_PAIR_KEYS)
-  const [split, setSplit] = useSearchParam<Split>('aes.methodSplit', 'PMF dominant (GF)', SPLITS)
+  const [split, setSplit] = useSearchParam<Split>('aes.methodSplit', 'PMF dominant (K_F)', SPLITS)
   const { x: xf, y: yf } = METHOD_PAIRS[mp]
   const s = useSplit(pmf, split, pair, regions)
   const isPmf = split !== 'AAE class'
@@ -70,7 +70,7 @@ export function MethodBySource({ rows, meta, pmf, pair, regions }: { rows: Filte
   return (
     <ChartFrame id="aeth-sources-method-by-source"
       title={`Method agreement by source — ${mp}, all filters and one panel per ${isPmf ? 'dominant PMF factor' : 'AAE class'}`}
-      subtitle={`${isPmf ? `${pmf?.site_name ?? 'Addis'} filters joined to their PMF day; the dominant factor is the largest ${split.includes('GF') ? 'normalised GF fraction' : 'K_F contribution (µg/m³)'}.` : `Every filter in view with an aethalometer AAE, classed fossil ≤ ${regions.fossil_max}, biomass ≥ ${regions.biomass_min} (AAE ${pair} from absorption).`} HIPS is Fabs ÷ MAC (HIPS BC); the aethalometer is IR BCc over the filter's sampling window. Panels share one range; a panel with fewer than three filters draws its points without a fit. The notebooks reported OLS; the sidebar adds the errors-in-variables fit a 1:1 comparison needs (AGENTS.md).`}
+      subtitle={`${isPmf ? `${pmf?.site_name ?? 'Addis'} filters joined to their PMF day; the dominant factor is the largest ${split.includes('GF') ? 'normalised GF amplitude' : 'K_F contribution to organic matter (µg/m³)'}.` : `Every filter in view with an aethalometer AAE, classed fossil ≤ ${regions.fossil_max}, biomass ≥ ${regions.biomass_min} (AAE ${pair} from absorption).`} HIPS is Fabs ÷ MAC (HIPS BC); the aethalometer is IR BCc over the filter's sampling window. Panels share one range; a panel with fewer than three filters draws its points without a fit. The notebooks reported OLS; the sidebar adds the errors-in-variables fit a 1:1 comparison needs (AGENTS.md).`}
       provenance={provenance([NOTEBOOK.regression, NOTEBOOK.addisSource, NOTEBOOK.dominantComparison], 'Rows as filtered in the Filters panel; PMF by filter id, else sampling date.')}
       controls={<>
         <Select label="Pair" value={mp} options={METHOD_PAIR_KEYS} onChange={(v) => setMp(v as MethodPair)} />

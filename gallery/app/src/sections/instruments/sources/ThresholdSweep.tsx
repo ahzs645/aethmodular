@@ -28,7 +28,7 @@ const ALL = 'All'
  */
 export function ThresholdSweep({ rows, pmf, pair, regions }: { rows: FilterRow[]; meta: MetaFile; pmf: PmfFile | null; pair: AaePair; regions: AaeRegions }) {
   const [mp, setMp] = useSearchParam<MethodPair>('aes.sweepPair', 'Aeth IR vs HIPS', METHOD_PAIR_KEYS)
-  const [on, setOn] = useSearchParam<Split>('aes.sweepOn', 'PMF dominant (GF)', SPLITS)
+  const [on, setOn] = useSearchParam<Split>('aes.sweepOn', 'PMF dominant (K_F)', SPLITS)
   const isPmf = on !== 'AAE class'
   const within = useSplit(pmf, on, pair, regions)
   const groups = isPmf ? [ALL, ...within.groups.map((g) => g.name)] : [ALL]
@@ -75,7 +75,7 @@ export function ThresholdSweep({ rows, pmf, pair, regions }: { rows: FilterRow[]
     <ChartFrame id="aeth-sources-threshold-sweep"
       title={`How the fit changes with the threshold — ${mp}, refitted on each side of a threshold on ${isPmf ? 'the dominant PMF share' : `AAE ${pair}`}`}
       subtitle={`${isPmf ? `${site} filters with a PMF day${only !== ALL ? ` whose dominant factor is ${only}` : ''}, split at each threshold into "≤" (more mixed days) and ">" (one factor dominates). The notebooks' five thresholds (30–70 %) are ringed; the rest fill in between.` : `Every filter in view with an aethalometer AAE, split at each AAE: "≤" leans fossil, ">" leans biomass; the region cut points are marked.`} A side needs three filters for a fit; ΔR² in the notebooks is R²(≤) − R²(>). Slopes follow the sidebar's estimators (dashed: Deming / York).`}
-      provenance={provenance([NOTEBOOK.dominantThreshold, NOTEBOOK.thresholdBySource, NOTEBOOK.regression], `x: ${xf}, y: ${yf}; ${isPmf ? 'dominant share from pmf.json (GF normalised, or K_F over the day\'s K_F total).' : 'AAE from the aethalometer export.'}`)}
+      provenance={provenance([NOTEBOOK.dominantThreshold, NOTEBOOK.thresholdBySource, NOTEBOOK.regression], `x: ${xf}, y: ${yf}; ${isPmf ? 'dominant share from pmf.json (K_F over the day\'s K_F total, or normalised GF).' : 'AAE from the aethalometer export.'}`)}
       controls={<>
         <Select label="Pair" value={mp} options={METHOD_PAIR_KEYS} onChange={(v) => setMp(v as MethodPair)} />
         <Select label="Threshold on" value={on} options={[...SPLITS]} onChange={(v) => setOn(v as Split)} optionLabel={(o) => (o === 'AAE class' ? `AAE ${pair}` : o.replace('PMF dominant', 'PMF dominant share'))} />
@@ -100,7 +100,7 @@ export function ThresholdSweep({ rows, pmf, pair, regions }: { rows: FilterRow[]
  */
 export function ResidualVsDominance({ rows, meta, pmf, pair, regions }: { rows: FilterRow[]; meta: MetaFile; pmf: PmfFile | null; pair: AaePair; regions: AaeRegions }) {
   const [mp, setMp] = useSearchParam<MethodPair>('aes.residPair', 'Aeth IR vs HIPS', METHOD_PAIR_KEYS)
-  const [on, setOn] = useSearchParam<Split>('aes.residOn', 'PMF dominant (GF)', SPLITS)
+  const [on, setOn] = useSearchParam<Split>('aes.residOn', 'PMF dominant (K_F)', SPLITS)
   const isPmf = on !== 'AAE class'
   const s = useSplit(pmf, on, pair, regions)
   const { x: xf, y: yf } = METHOD_PAIRS[mp]

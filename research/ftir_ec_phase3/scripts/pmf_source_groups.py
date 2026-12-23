@@ -11,18 +11,17 @@ Two schemes come out of here:
 
 ``pmf_source``  the dominant factor, named the way Navid names it (five
                 classes). Per-class n on the 239-filter Addis evaluation set is
-                11-25, which is thin for a regression - hence the second scheme.
-``pmf_class``   marine (Sea Salt Mixed + Polluted Marine, n=44) against
+                3-40, which is thin for a regression - hence the second scheme.
+``pmf_class``   marine (Sea Salt Mixed + Polluted Marine, n=25) against
                 combustion (Wood Burning + Charcoal + Fossil Fuel Combustion,
-                n=58). This is the contrast that was actually asked about.
+                n=77). This is the contrast that was actually asked about.
 
-TRAP, and the reason this is a module rather than a few inline lines: the raw
-``GF1``-``GF5`` columns are PM2.5 *mass* fractions summing to only 0.03-0.46 per
-row, not relative source contributions. ``normalize_gf_fractions`` MUST run
-before ``add_dominant_source`` or every dominant-source label is wrong -
-unnormalized, the dominant fraction tops out near 0.24 and the winner is
-whichever source happens to carry the most PM2.5 mass. See "Data join quirks" in
-AGENTS.md.
+TRAP, and the reason this is a module rather than a few inline lines: the source
+shares are ``K_F`` (organic matter, ug/m3) over the filter's ``K_F`` total, as the
+paper reports them. ``GF1``-``GF5`` are the factors' spectral amplitudes; one
+constant per factor turns them into mass, so their normalized values name another
+dominant source on 40 of the 102 days. Labels made before 2026-12-23 used them:
+pass ``basis="GF"`` to reproduce those. See "Data join quirks" in AGENTS.md.
 
 Second trap: the PMF table covers 102 days of calendar 2023 while the Addis
 evaluation set is 239 filters, so most filters have no PMF day at all. Those are
@@ -49,7 +48,7 @@ import pandas as pd
 
 from etad_factors import (  # noqa: E402  (needs the sys.path insert above)
     ETAD_PMF_SOURCE_NAMES, add_dominant_source, load_etad_factor_contributions,
-    normalize_gf_fractions,
+    source_shares,
 )
 
 # Filters whose sampling date has no PMF day. Selectable, never silently pooled.
@@ -83,15 +82,15 @@ SCHEME_LABELS = {
 }
 
 
-def dominant_source_by_date(csv_path=None) -> dict[str, str]:
+def dominant_source_by_date(csv_path=None, basis: str = "K_F") -> dict[str, str]:
     """``{'2023-01-03': 'Charcoal', ...}`` - the dominant source of each PMF day.
 
-    Normalization runs first (see the module docstring); days whose fractions are
-    all zero have no dominant source and are simply left out of the mapping, so
+    ``basis`` is ``etad_factors.source_shares``'s (see the module docstring); days
+    whose contributions are all zero have no dominant source and are simply left out of the mapping, so
     they read as unmatched downstream rather than as a made-up winner.
     """
     factors = add_dominant_source(
-        normalize_gf_fractions(load_etad_factor_contributions(csv_path)))
+        source_shares(load_etad_factor_contributions(csv_path), basis))
     out: dict[str, str] = {}
     for day, source in zip(factors["date"], factors["dominant_source"]):
         if pd.isna(day) or source is None or pd.isna(source):
@@ -101,7 +100,7 @@ def dominant_source_by_date(csv_path=None) -> dict[str, str]:
     return out
 
 
-def pmf_group_schemes(dates, csv_path=None) -> dict[str, list[str]]:
+def pmf_group_schemes(dates, csv_path=None, basis: str = "K_F") -> dict[str, list[str]]:
     """``{"pmf_source": [...], "pmf_class": [...]}``, aligned 1:1 with `dates`.
 
     `dates` are the evaluation target's per-filter ISO dates (``None`` where the
@@ -109,7 +108,7 @@ def pmf_group_schemes(dates, csv_path=None) -> dict[str, list[str]]:
     measured 2026-08-27, all 102 PMF days land on an Addis evaluation date
     exactly, so a tolerance window could only invent matches that are not there.
     """
-    by_date = dominant_source_by_date(csv_path)
+    by_date = dominant_source_by_date(csv_path, basis)
     source: list[str] = []
     klass: list[str] = []
     for value in dates:
@@ -132,7 +131,7 @@ def pmf_group_schemes(dates, csv_path=None) -> dict[str, list[str]]:
 
 def _main() -> None:
     factors = add_dominant_source(
-        normalize_gf_fractions(load_etad_factor_contributions()))
+        source_shares(load_etad_factor_contributions()))
     labelled = factors["dominant_source"].map(lambda s: SOURCE_LABEL.get(str(s), s))
     print("\ndominant source per PMF day")
     for name, count in labelled.value_counts().items():
@@ -140,8 +139,7 @@ def _main() -> None:
     print("\nmarine vs combustion")
     for name, count in labelled.map(SOURCE_CLASS).value_counts().items():
         print(f"  {name:<24s} {count:>4d}")
-    print(f"\nmedian dominant fraction: {factors['dominant_fraction'].median():.3f}"
-          "   (about 0.24 if you forgot to normalize)")
+    print(f"\nmedian dominant fraction: {factors['dominant_fraction'].median():.3f}")
     print("coverage against an evaluation set is reported by the explorer's "
           "/api/eval_view_options")
 

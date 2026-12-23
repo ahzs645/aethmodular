@@ -31,17 +31,17 @@ Across 166 individual Addis filters, correlate depth ranks with chemistry ranks 
 
 ## The PMF comparison separates two useful patterns
 
-We matched 88 of the 102 historical 2023 positive matrix factorization (PMF) filters by physical ID and sampling date. All controls and tracers use the same 88. Rank controls include calendar month, ERA5 temperature, humidity, rain, wind speed and mixing height. The final adjustment adds PM₂.₅. The gallery recalculates ranks and refits controls after omitting each month. The omission ranges describe sensitivity to the observed months.
+We matched 88 of the 102 historical 2023 positive matrix factorization (PMF) filters by physical ID and sampling date. All controls and tracers use the same 88. Rank controls include calendar month, ERA5 temperature, humidity, rain, wind speed and mixing height. The final adjustment adds PM₂.₅. The gallery recalculates ranks and refits controls after omitting each month. The omission ranges describe sensitivity to the observed months. PMF shares are shares of organic matter (K_F over the five factors' total, as the PMF paper reports them); the table was recalculated on 23 December 2026 from the normalized GF amplitudes used before, which moved no correlation in it by more than 0.03.
 
 | PMF quantity | Comparator | Month and weather ρ | Range omitting a month |
 | --- | --- | ---: | ---: |
-| Charcoal share | Aethalometer BC | 0.53 | 0.48–0.58 |
-| Charcoal share | Ionic potassium | 0.45 | 0.38–0.55 |
+| Charcoal share | Aethalometer BC | 0.56 | 0.51–0.61 |
+| Charcoal share | Ionic potassium | 0.43 | 0.37–0.53 |
 | Charcoal / (wood + charcoal) | Aethalometer BC | 0.48 | 0.43–0.52 |
-| Wood + charcoal | FTIR OC / PM₂.₅ | 0.81 | 0.79–0.83 |
-| Fossil fuel share | Sulfate ion | 0.82 | 0.76–0.86 |
+| Wood + charcoal | FTIR OC / PM₂.₅ | 0.79 | 0.77–0.80 |
+| Fossil fuel share | Sulfate ion | 0.81 | 0.76–0.86 |
 
-The charcoal–BC correlation falls from 0.77 pooled to 0.45 with all controls. The fossil fuel–sulfate correlation remains 0.83 with all controls. This supports investigating both combustion and secondary aerosol. Chemical tracers and optical BC are not unique to a fuel. Shares compete, wood plus charcoal can be small, FTIR estimates share spectral information with PMF, and many related associations were examined. Keep the factor names provisional.
+The charcoal–BC correlation falls from 0.77 pooled to 0.47 with all controls. The fossil fuel–sulfate correlation is 0.84 with all controls. This supports investigating both combustion and secondary aerosol. Chemical tracers and optical BC are not unique to a fuel. Shares compete, wood plus charcoal can be small, FTIR estimates share spectral information with PMF, and many related associations were examined. Keep the factor names provisional.
 
 ## A useful next experiment
 

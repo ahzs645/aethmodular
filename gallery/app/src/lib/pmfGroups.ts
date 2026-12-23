@@ -3,9 +3,9 @@ import type { PmfFile } from '@/lib/types'
 /**
  * The ETAD PMF solution as a filter axis, mirroring the calibration explorer's
  * research/ftir_ec_phase3/scripts/pmf_source_groups.py: the dominant factor of
- * each PMF day (the export has already normalised the GF fractions, which is
- * what makes the dominant source meaningful), or the marine vs combustion
- * contrast the group asked about. A filter is joined to a PMF day by exact
+ * each PMF day (the largest share of the filter's organic matter, K_F over the
+ * five sources' total, as the PMF paper reports them), or the marine vs
+ * combustion contrast the group asked about. A filter is joined to a PMF day by exact
  * sampling date; one with no PMF day is "No PMF day", a selectable group,
  * never silently pooled with the rest.
  */
@@ -50,7 +50,7 @@ export function pmfKeyByDate(pmf: PmfFile | null): Map<string, string> {
 
 /**
  * PMF on the chart tabs: the rows of the site the PMF file covers (pmf.site; only ETAD so far,
- * but nothing here assumes it) get each source's share of that day as a measurement
+ * but nothing here assumes it) get each source's share of that day's organic matter as a measurement
  * ("Charcoal share (PMF)", 0–1) and the dominant source under the chosen scheme as a label
  * (PMF_SOURCE), so the shares work as axes, in ratios and for colour-by-value, and the label
  * for colour-by-source and the Filters panel's PMF section. A filter matches its PMF day by

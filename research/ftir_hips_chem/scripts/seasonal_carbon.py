@@ -77,7 +77,7 @@ def make_cohorts(network, reference, optical, weather, fields, archive):
     pairs = join_dates(pairs, met[["id", "date", *MET, *station.values()]], "left")
     if pairs[MET].isna().any().any():
         raise ValueError("incomplete ERA5 sampling windows; review common cohort before scoring")
-    # pmf.json already contains the registry's normalized GF shares. KF mass is a different quantity.
+    # `fraction` in pmf.json is each source's K_F over the filter's K_F total: shares of organic matter.
     labels = [s["label"] for s in archive["sources"]]
     legacy = pd.DataFrame(
         [dict(id=r["filter_id"], date=r["date"], **r["fraction"]) for r in archive["rows"]]
@@ -87,7 +87,7 @@ def make_cohorts(network, reference, optical, weather, fields, archive):
         or (legacy[labels] < 0).any().any()
         or not np.allclose(legacy[labels].sum(axis=1), 1, atol=3e-6)
     ):
-        raise ValueError("expected normalized PMF fractions")
+        raise ValueError("expected PMF source shares that sum to 1")
     return site, pairs, join_dates(pairs, legacy), labels
 
 

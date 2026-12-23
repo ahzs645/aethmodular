@@ -85,8 +85,8 @@ def test_residual_plots_and_correlations_share_one_population(tables):
     assert bc.at["Pooled", "rho"] == pytest.approx(
         spearmanr(raw.Charcoal, raw["Aeth BC"]).statistic
     )
-    assert bc.at["Month + weather", "low"] > 0.48
-    assert bc.at["Add PM₂.₅", "rho"] == pytest.approx(0.4542, abs=0.0001)
+    assert bc.at["Month + weather", "low"] > 0.51
+    assert bc.at["Add PM₂.₅", "rho"] == pytest.approx(0.4732, abs=0.0001)
     for mode, d in tables["adjusted"].groupby("mode"):
         assert set(d.id) == set(raw.id) and len(d) == len(raw)
         assert d.charcoal.corr(d.bc) == pytest.approx(bc.at[mode, "rho"])

@@ -6,8 +6,8 @@ const cohort = { column: 'cohort', label: 'Filters' }
 const adjusted = { column: 'mode', label: 'Compare', default: 'Within season and year' }
 const calendar = 'Within season and year removes the mean rank for each season of each October–September cycle. Within month and year uses each calendar month instead. Selecting a season alone shows its unadjusted ranks.'
 const weather = 'Plus weather also accounts for rain, relative humidity, mixing height, temperature and wind speed on each filter’s sampling window.'
-const pmf = 'Historical PMF shares sum to one per filter. A larger share can reflect other factors shrinking. Factor labels are provisional.'
-const pmfNote = { noteAlways: true, noteSummary: 'PMF shares sum to one. Factor labels are provisional.', note: pmf }
+const pmf = 'Historical PMF shares are shares of organic matter and sum to one per filter. A larger share can reflect other factors shrinking. Factor labels are provisional.'
+const pmfNote = { noteAlways: true, noteSummary: 'PMF shares are of organic matter and sum to one. Factor labels are provisional.', note: pmf }
 const ceilingNote = 'The bounds come from the 90% interval of the IMPROVE response fit. The 2015–25 fit is a separate scenario.'
 const optics = 'HIPS measures absorption. The assumed response curve cannot establish absolute EC accuracy at Addis.'
 const carbon: FigureVariant = {
@@ -126,7 +126,7 @@ export default {
         {
           kind: 'heatmap', id: 'sc-profile', table: 'profile', row: 'factor', column: 'group', value: 'median', domain: [0, 0.5],
           ramp: 'sequential', cell: [100, 31], format: 'pct', valueLabel: 'Median factor share',
-          title: 'PMF factor shares by season', finding: 'The charcoal and wood-burning factors take a larger share in Kiremt',
+          title: 'PMF factor shares by season', finding: 'Charcoal takes its largest share in Kiremt, wood burning in Belg',
           subtitle: 'Historical PMF, January–December 2023. The column headings count matched filters. The five medians need not sum to 100%.',
           ...pmfNote,
         },
@@ -141,7 +141,7 @@ export default {
           ...heat, kind: 'heatmap', id: 'sc-pmf', equations: 'rank-correlation', table: 'pmf', choose: [{ ...adjusted, default: 'Plus weather' }],
           title: 'PMF and carbon after accounting for weather', finding: 'Which PMF relationships remain after accounting for weather?',
           subtitle: 'Compare pooled and adjusted rank correlations, or inspect one season at a time. The row labels include filter counts.',
-          noteAlways: true, noteSummary: 'PMF and carbon products share FTIR inputs.', note: calendar + ' ' + weather + ' The PMF and carbon products share FTIR information. The historical factors describe shares of the modeled mixture.',
+          noteAlways: true, noteSummary: 'PMF and carbon products share FTIR inputs.', note: calendar + ' ' + weather + ' The PMF and carbon products share FTIR information. The historical factors describe shares of the modeled organic matter.',
         },
         {
           ...heat, kind: 'heatmap', id: 'sc-pmf-weather', equations: 'rank-correlation', table: 'pmf_weather', row: 'variable', choose: [adjusted],

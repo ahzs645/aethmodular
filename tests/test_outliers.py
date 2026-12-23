@@ -261,9 +261,10 @@ def _raw_gf(rows):
 
 
 class TestGfFractionNormalization:
-    """AGENTS.md 'Data join quirks': raw GF1-GF5 are PM2.5 mass fractions
-    summing to ~0.03-0.46 per row, not relative source contributions. Skipping
-    the row-sum normalization makes every threshold comparison wrong.
+    """The GF option (AGENTS.md 'Data join quirks'; the default, K_F shares of
+    organic matter, is tested in test_etad_factors.py). Raw GF1-GF5 are spectral
+    amplitudes summing to ~0.03-0.46 per row, so a threshold on them needs the
+    row-sum normalization.
     """
 
     def test_rows_sum_to_one_after_normalization(self):
@@ -293,8 +294,7 @@ class TestGfFractionNormalization:
             normalize_gf_fractions(pd.DataFrame({"nope": [1.0]}), rename=False)
 
     def test_normalization_changes_threshold_outcomes(self):
-        """The concrete failure AGENTS.md warns about: unnormalized fractions
-        never cross a 30 % threshold."""
+        """Unnormalized amplitudes never cross a 30 % threshold."""
         raw = _raw_gf([(0.01, 0.02, 0.03, 0.01, 0.20)])
         unnormalized = add_dominant_source(raw.rename(columns=FACTOR_TO_FRAC))
         normalized = add_dominant_source(normalize_gf_fractions(raw))

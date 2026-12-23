@@ -12,7 +12,7 @@ import { rowAae } from './AaeValues'
 import { CountMatrix, NOTEBOOK, provenance } from './common'
 import { usePmfByRow } from './data'
 
-const DOMINANCES = ['GF', 'K_F'] as const
+const DOMINANCES = ['K_F', 'GF'] as const
 /** the PMF factors whose fuel the AAE classes name: burning → biomass, fossil fuel → fossil */
 const BURNING = new Set(['wood', 'charcoal'])
 const expected = (key: string): AaeClass | null => (BURNING.has(key) ? 'Biomass' : key === 'fossil_fuel' ? 'Fossil fuel' : null)
@@ -33,9 +33,9 @@ const NOTEBOOK_GROUPS: SourceGroup[] = [
 const groupsOf = (pmf: PmfFile, set: SourceSet): SourceGroup[] => set === 'Grouped' ? NOTEBOOK_GROUPS
   : pmf.sources.map((s) => ({ label: s.label, color: s.color, keys: [s.key], aae: expected(s.key) }))
 
-/** a PMF day's dominant group: the largest sum of its factors' GF fractions or K_F µg/m³ (a factor alone when ungrouped) */
+/** a PMF day's dominant group: the largest sum of its factors' K_F µg/m³ or GF shares (a factor alone when ungrouped) */
 function dominantGroup(p: PmfRow, pmf: PmfFile, rule: Dominance, groups: SourceGroup[]) {
-  const values = rule === 'GF' ? p.fraction : p.ugm3
+  const values = rule === 'GF' ? p.gf_fraction : p.ugm3
   const labelOf = new Map(pmf.sources.map((s) => [s.key, s.label]))
   const sums = Object.fromEntries(groups.map((g) => {
     const vs = g.keys.map((k) => values[labelOf.get(k) ?? '']).filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
@@ -47,7 +47,7 @@ function dominantGroup(p: PmfRow, pmf: PmfFile, rule: Dominance, groups: SourceG
 /** a PMF day's dominant source under either rule, with its share */
 export function pmfDominant(p: PmfRow, pmf: PmfFile, rule: Dominance) {
   const labels = pmf.sources.map((s) => s.label)
-  const d = dominantOf(rule === 'GF' ? p.fraction : p.ugm3, labels)
+  const d = dominantOf(rule === 'GF' ? p.gf_fraction : p.ugm3, labels)
   return d ? { ...d, key: pmf.sources.find((s) => s.label === d.source)!.key } : null
 }
 
@@ -65,7 +65,7 @@ function useJoined(rows: FilterRow[], pmf: PmfFile, pair: AaePair) {
  * an agreement matrix of filters, and each factor's AAE as median and interquartile range.
  */
 export function PmfVsAae({ rows, meta, pmf, pair, regions }: { rows: FilterRow[]; meta: MetaFile; pmf: PmfFile; pair: AaePair; regions: AaeRegions }) {
-  const [rule, setRule] = useSearchParam<Dominance>('aes.pmfRule', 'GF', DOMINANCES)
+  const [rule, setRule] = useSearchParam<Dominance>('aes.pmfRule', 'K_F', DOMINANCES)
   const [set, setSet] = useSearchParam<SourceSet>('aes.pmfSet', 'Factors', SOURCE_SETS)
   const groups = groupsOf(pmf, set)
   const joined = useJoined(rows, pmf, pair)
@@ -93,11 +93,12 @@ export function PmfVsAae({ rows, meta, pmf, pair, regions }: { rows: FilterRow[]
       subtitle={grouped
         ? `Rows: the notebooks' three source groups (meteorology_source_interaction: biomass burning = wood + charcoal, fossil fuel combustion = fossil fuel + polluted marine, sea salt alone), the group with the largest summed ${DOMINANCE_LABEL[rule]} on the filter's day; columns: the filter's AAE ${pair} class from absorption (fossil ≤ ${regions.fossil_max}, biomass ≥ ${regions.biomass_min}). Outlined: where the two name the same fuel. Each cell: filters and their share of the row.`
         : `Rows: the PMF factor with the largest ${DOMINANCE_LABEL[rule]} on the filter's day; columns: the filter's AAE ${pair} class from absorption (fossil ≤ ${regions.fossil_max}, biomass ≥ ${regions.biomass_min}). Outlined: where the two name the same fuel (wood or charcoal → biomass, fossil fuel → fossil). Marine and sea-salt days have no AAE counterpart. Each cell: filters and their share of the row.`}
-      provenance={provenance([NOTEBOOK.addis01, NOTEBOOK.dominantComparison, NOTEBOOK.regression], `PMF from pmf.json (normalised GF fractions and K_F µg/m³), joined by filter id, else sampling date (lib/pmfGroups); AAE from "${AAE_PAIRS[pair].field}".`)}
+      provenance={provenance([NOTEBOOK.addis01, NOTEBOOK.dominantComparison, NOTEBOOK.regression], `PMF from pmf.json (K_F µg/m³ of organic matter, and the normalised GF amplitudes), joined by filter id, else sampling date (lib/pmfGroups); AAE from "${AAE_PAIRS[pair].field}".`)}
       controls={<>
         <Segmented label="Sources" value={set} options={SOURCE_SETS} onChange={setSet} optionLabel={(o) => (o === 'Factors' ? 'Five factors' : 'Grouped (notebooks)')}
           title="The five PMF factors, or the three groups the meteorology notebooks used: biomass burning (wood + charcoal), fossil fuel combustion (fossil fuel + polluted marine) and sea salt" />
-        <Segmented label="Dominant by" value={rule} options={DOMINANCES} onChange={setRule} optionLabel={(o) => (o === 'GF' ? 'GF fraction' : 'K_F µg/m³')} />
+        <Segmented label="Dominant by" value={rule} options={DOMINANCES} onChange={setRule} optionLabel={(o) => (o === 'GF' ? 'GF amplitude' : 'K_F µg/m³')}
+          title="K_F: organic matter in µg/m³, as the PMF paper reports sources. GF: the factors' spectral amplitudes, which some notebooks used" />
       </>}>
       {!withAae.length ? <Empty>No {site} filter in view has both a PMF day and an aethalometer AAE (the PMF covers {pmf.n} days in {pmf.rows[0]?.year}).</Empty> : <>
         <CountMatrix id="aeth-sources-pmf-vs-aae" rows={labels} cols={[...CLASSES]} count={(r, c) => cell(tab, r, c)} rowLabel={grouped ? 'PMF dominant group' : 'PMF dominant source'} colLabel={`AAE ${pair} class`}
@@ -111,7 +112,7 @@ export function PmfVsAae({ rows, meta, pmf, pair, regions }: { rows: FilterRow[]
   )
 }
 
-/** dominant_source_comparison: which factor dominates a PMF day by GF fraction against by K_F µg/m³ (every PMF day). */
+/** dominant_source_comparison: which factor dominates a PMF day by GF amplitude against by K_F µg/m³ (every PMF day). */
 export function DominanceRules({ pmf }: { pmf: PmfFile }) {
   const labels = pmf.sources.map((s) => s.label)
   const color = new Map(pmf.sources.map((s) => [s.label, s.color]))
@@ -122,10 +123,10 @@ export function DominanceRules({ pmf }: { pmf: PmfFile }) {
   const toBurning = pairs.filter((x) => x.a !== x.b && burningLabels.has(x.b ?? '') && !burningLabels.has(x.a ?? '')).length
   return (
     <ChartFrame id="aeth-sources-dominance-rules"
-      title="Two rules for the dominant source — by normalised GF fraction (rows) and by K_F contribution in µg/m³ (columns), every PMF day"
-      subtitle={`The notebooks split the regressions by either rule. They agree on ${agree} of ${pmf.rows.length} days (${pct(agree / Math.max(1, pmf.rows.length))}); of the ${pmf.rows.length - agree} that differ, ${toBurning} are days a burning factor (wood or charcoal) leads by µg/m³ but not by fraction. So "charcoal-dominated" filters are not the same set under the two rules, and a split regression changes with the rule.`}
-      provenance={provenance([NOTEBOOK.dominantComparison, NOTEBOOK.dominantThreshold], 'pmf.json: GF normalised with etad_factors.normalize_gf_fractions (raw GF are PM2.5 mass fractions); K_F as exported.')}>
-      <CountMatrix id="aeth-sources-dominance-rules" rows={labels} cols={labels} count={(r, c) => cell(tab, r, c)} rowLabel="by GF fraction" colLabel="by K_F µg/m³"
+      title="Two rules for the dominant source — by normalised GF amplitude (rows) and by K_F contribution in µg/m³ (columns), every PMF day"
+      subtitle={`K_F is organic matter, the quantity the PMF paper reports and the gallery's default; GF is the factors' spectral amplitude. The notebooks split the regressions by either rule. They agree on ${agree} of ${pmf.rows.length} days (${pct(agree / Math.max(1, pmf.rows.length))}); of the ${pmf.rows.length - agree} that differ, ${toBurning} are days a burning factor (wood or charcoal) leads by µg/m³ but not by amplitude. So "charcoal-dominated" filters are not the same set under the two rules, and a split regression changes with the rule.`}
+      provenance={provenance([NOTEBOOK.dominantComparison, NOTEBOOK.dominantThreshold], 'pmf.json: K_F as exported; GF over their sum per filter (etad_factors.source_shares).')}>
+      <CountMatrix id="aeth-sources-dominance-rules" rows={labels} cols={labels} count={(r, c) => cell(tab, r, c)} rowLabel="by GF amplitude" colLabel="by K_F µg/m³"
         rowColor={(r) => color.get(r) ?? ''} colColor={(c) => color.get(c) ?? ''} outline={(r, c) => r === c} cellWidth={96} />
       <FixedSetNote what="every day of the PMF solution (pmf.json), not the filters in view" />
     </ChartFrame>
@@ -141,21 +142,21 @@ export function AaeVsBurning({ rows, meta, pmf, pair, regions }: { rows: FilterR
   const pointsOf = (js: Joined[]): CrossPoint[] => js.flatMap((j) => {
     if (j.aae === null) return []
     const share = burning.reduce((a, l) => a + (j.p.fraction[l] ?? 0), 0)
-    const d = pmfDominant(j.p, pmf, 'GF')
+    const d = pmfDominant(j.p, pmf, 'K_F')
     const src = pmf.sources.find((s) => s.label === d?.source)
     return [{ x: 100 * share, y: j.aae, color: src?.color ?? '#888', id: j.row.id,
       tip: [j.row.id, j.row.date, `wood + charcoal ${f2(100 * share)} %`, `AAE ${pair} ${f2(j.aae)}`, `dominant: ${d?.source ?? '—'}`],
-      rec: { id: j.row.id, source: 'Aethalometer sources · AAE vs PMF burning share', site: j.row.site, date: j.row.date, fields: [['wood + charcoal share (%)', +(100 * share).toFixed(1)], [`AAE ${pair}`, j.aae], ['PMF dominant (GF)', d?.source ?? null]] } }]
+      rec: { id: j.row.id, source: 'Aethalometer sources · AAE vs PMF burning share', site: j.row.site, date: j.row.date, fields: [['wood + charcoal share (%)', +(100 * share).toFixed(1)], [`AAE ${pair}`, j.aae], ['PMF dominant (K_F)', d?.source ?? null]] } }]
   })
   const pts = pointsOf(joined), marked = pointsOf(markedJoined)
   const site = meta.sites.find((s) => s.code === pmf.site)?.name ?? pmf.site_name
   return (
     <ChartFrame id="aeth-sources-aae-burning"
-      title={`AAE against the PMF burning share — ${site}: wood + charcoal share of the day's PMF (x) and the filter's AAE ${pair} (y)`}
-      subtitle={`Points coloured by the day's dominant factor (GF). Shaded: the AAE classes. A rising fit would say the absorption AAE tracks the PMF's biomass-burning factors; the axes are different quantities, so read the fit's sign and R² (no 1:1 line).`}
-      provenance={provenance([NOTEBOOK.addis01, NOTEBOOK.regression, NOTEBOOK.addisSource], 'Normalised GF fractions from pmf.json, AAE from the aethalometer export.')}>
+      title={`AAE against the PMF burning share — ${site}: wood + charcoal share of the day's organic matter (x) and the filter's AAE ${pair} (y)`}
+      subtitle={`Points coloured by the day's dominant factor (K_F). Shaded: the AAE classes. A rising fit would say the absorption AAE tracks the PMF's biomass-burning factors; the axes are different quantities, so read the fit's sign and R² (no 1:1 line).`}
+      provenance={provenance([NOTEBOOK.addis01, NOTEBOOK.regression, NOTEBOOK.addisSource], 'Shares of organic matter (K_F) from pmf.json, AAE from the aethalometer export.')}>
       {!pts.length ? <Empty>No {site} filter in view has both a PMF day and an aethalometer AAE.</Empty> : <>
-        <Crossplot points={pts} marked={marked} title={`AAE ${pair} vs wood + charcoal share`} xLabel="Wood + charcoal share of the PMF (%)" yLabel={`AAE ${pair}`} sameScale={false} grouping="pooled" maxSide={340}
+        <Crossplot points={pts} marked={marked} title={`AAE ${pair} vs wood + charcoal share`} xLabel="Wood + charcoal share of organic matter (%)" yLabel={`AAE ${pair}`} sameScale={false} grouping="pooled" maxSide={340}
           background={(x, y) => <g>{CLASSES.map((c) => {
             const [a, b] = c === 'Fossil fuel' ? [y.domain()[0], regions.fossil_max] : c === 'Mixed' ? [regions.fossil_max, regions.biomass_min] : [regions.biomass_min, y.domain()[1]]
             const top = y(Math.min(Math.max(b, y.domain()[0]), y.domain()[1])), bot = y(Math.max(Math.min(a, y.domain()[1]), y.domain()[0]))

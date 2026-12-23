@@ -337,6 +337,10 @@ and that flagging never removes rows.
 
 ### GF fraction normalization encapsulated
 
+*Corrected 23 Dec 2026: `GF1`-`GF5` are spectral amplitudes, not PM2.5 mass
+fractions, and the default is now `source_shares`, the paper's `K_F` shares of
+organic matter. See "Data join quirks" in AGENTS.md. The entry below is as written.*
+
 AGENTS.md documents that raw `GF1`-`GF5` are PM2.5 mass fractions summing to
 ~0.03-0.46 per row and **must** be divided by their row sum, but the code never
 did it — all 18 consuming notebooks re-implemented it inline. Added

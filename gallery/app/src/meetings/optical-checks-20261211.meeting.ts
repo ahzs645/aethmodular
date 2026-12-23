@@ -107,7 +107,7 @@ export default {
           variants: [{key:'tracer',label:'Tracer',choices:[{value:'bc',label:'Aeth BC'},
             {value:'k',label:'Ionic K',patch:{ y:'Ionic K', yLabel:'Ionic K (µg/m³)' }},
             {value:'iron',label:'Iron',patch:{ y:'Iron', yLabel:'Iron (µg/m³)' }}]}],
-          noteAlways: true, noteSummary: 'PMF shares sum to 100%. Concentrations are in µg/m³.', note: 'PMF shares sum to 100%. A share can rise when other factors shrink. Wood Burning is also a share in percent. FTIR EC and PM₂.₅ concentrations are in µg/m³.' },
+          noteAlways: true, noteSummary: 'PMF shares are of organic matter and sum to 100%. Concentrations are in µg/m³.', note: 'PMF shares are shares of organic matter and sum to 100%. A share can rise when other factors shrink. Wood Burning is also a share in percent. FTIR EC and PM₂.₅ concentrations are in µg/m³.' },
         { kind: 'scatter', id: 'oc-adjusted', title: 'Which filters still move together after adjustment?',
           table: 'adjusted', ...points, choose: [mode], x: 'charcoal', y: 'bc', xLabel: 'Charcoal share · residual rank',
           yLabel: 'Aeth BC · residual rank', refX: [0], refY: [0], tipColumns: ['date', 'Season'], equations: 'rank-correlation',

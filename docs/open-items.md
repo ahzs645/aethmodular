@@ -45,6 +45,19 @@ HIPS is linearised: judge on intercept and R², and read the slope with the MAC.
 tab's grid is rerun against linearised HIPS, and what replaces its slope box. Account:
 [calibration-linearised-2026-11-19.md](calibration-linearised-2026-11-19.md); gallery Meeting tab, Nov 19.
 
+### Redo or label the results still on the PMF's GF amplitudes (23 Dec 2026)
+
+The gallery, `etad_factors` and the calibration explorer now take PMF source shares as the paper does: `K_F` over the
+filter's `K_F` total, a share of organic matter. Before, they used the normalized `GF` spectral amplitudes, which name
+another dominant source on 40 of the 102 filters. Three things still rest on the amplitudes.
+
+1. **The 1617 cm⁻¹ band test.** `ftir_38` correlated band strength with the normalized GF factors (charcoal partial r
+   0.00, q 0.98). The page and its finding now say so. Rerunning `neutral_band_and_pmf()` in
+   `research/ftir_ec_phase3/scripts/theory_test_suite.py` on the `K_F` shares needs the evaluation spectra (Drive).
+2. **The notebooks** that split regressions or thresholds by dominant source on `GF`. They are left as executed; the
+   gallery offers their rule as an option next to the default.
+3. **`deliverables/`** copies are frozen and keep the old rule.
+
 ### Decide four season-calendar questions the climate check raised (11 Nov 2026)
 
 Every calendar is now scored against 1991–2020 ERA5 normals (how much of the year's cycle in rain and temperature falls

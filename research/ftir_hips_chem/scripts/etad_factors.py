@@ -40,7 +40,9 @@ def load_etad_factor_contributions(csv_path=None):
     """
     Load ETAD (Ethiopia/Addis Ababa) PMF factor contributions CSV.
 
-    Columns are renamed to include the source fraction:
+    ``K_F`` columns are organic matter in ug/m3 (the published source
+    contributions); ``GF`` columns are spectral amplitudes. Columns are renamed
+    to include the source:
       GF1 -> GF1 (Sea Salt Mixed)
       K_F1(ug/m3) -> K_F1 Sea Salt Mixed (ug/m3)
     """
@@ -165,8 +167,17 @@ def match_etad_factors(target_df, target_date_col='date',
 
 
 # =============================================================================
-# GF FRACTION NORMALIZATION
+# SOURCE SHARES (K_F, the published basis) AND NORMALIZED SPECTRAL AMPLITUDES (GF)
 # =============================================================================
+
+# The contributions file holds one five-factor solution twice. ``K_F1``-``K_F5``
+# are each factor's organic matter in ug/m3; ``GF1``-``GF5`` are the amplitudes
+# of the factors' spectra in that filter's FTIR spectrum. They are linked by one
+# constant per factor (K_F = k * GF / sampled volume), and the k differ several
+# fold between factors, so normalizing GF gives a different mix. The published
+# shares of organic matter (charcoal, wood, fossil fuel, polluted marine, sea
+# salt about 36/25/17/12/10 % of the pooled K_F) come from K_F.
+SHARE_BASES = ('K_F', 'GF')
 
 # Maps the renamed GF columns to the short fraction names the notebooks use.
 FACTOR_TO_FRAC = {
@@ -176,19 +187,53 @@ FACTOR_TO_FRAC = {
     'GF4 (Polluted Marine)':         'polluted_marine_frac',
     'GF5 (Fossil Fuel Combustion)':  'fossil_fuel_frac',
 }
+# The same short names for the K_F columns, in the same factor order.
+KF_TO_FRAC = dict(zip(_KF_RENAME.values(), FACTOR_TO_FRAC.values()))
 
-GF_FRACTION_COLUMNS = list(FACTOR_TO_FRAC.values())
+FRACTION_COLUMNS = list(FACTOR_TO_FRAC.values())
+GF_FRACTION_COLUMNS = FRACTION_COLUMNS  # the older name, kept for the notebooks
+
+
+def source_shares(factors_df, basis='K_F'):
+    """Add each source's share of the filter as the five ``*_frac`` columns.
+
+    ``basis='K_F'`` (the default, and what the paper reports) divides each
+    factor's organic matter by the filter's total over the five factors, so the
+    columns are shares of **organic matter** and sum to 1. ``basis='GF'``
+    normalizes the spectral amplitudes instead (``normalize_gf_fractions``);
+    those are shares of the modelled spectrum, not of any mass.
+
+    Takes the output of ``load_etad_factor_contributions`` or
+    ``load_etad_factors_with_filter_ids``. The ug/m3 columns are kept. A row
+    whose factors sum to 0 yields NaN.
+    """
+    if basis == 'GF':
+        # drop shares already computed on the other basis: the rename below reuses their names
+        return normalize_gf_fractions(factors_df.drop(columns=FRACTION_COLUMNS, errors='ignore'))
+    if basis != 'K_F':
+        raise ValueError(f"basis must be one of {SHARE_BASES}, not {basis!r}")
+    missing = [c for c in KF_TO_FRAC if c not in factors_df.columns]
+    if missing:
+        raise KeyError(
+            f"K_F columns not found: {missing}. Load the file with "
+            "load_etad_factor_contributions, or pass basis='GF' for spectral amplitudes."
+        )
+    mass = factors_df[list(KF_TO_FRAC)]
+    total = mass.sum(axis=1).replace(0, np.nan)  # NaN, not inf, on an all-zero row
+    return factors_df.assign(**{
+        frac: mass[col] / total for col, frac in KF_TO_FRAC.items()
+    })
 
 
 def normalize_gf_fractions(factors_df, frac_cols=None, rename=True):
-    """Convert raw GF columns into relative source contributions.
+    """Normalize the GF spectral amplitudes to sum to 1 per row.
 
-    **This step is mandatory and easy to forget.** The raw ``GF1``-``GF5`` values
-    in ``ETAD Factor Contributions .csv`` are PM2.5 *mass* fractions that sum to
-    roughly 0.03-0.46 per row -- they are not relative source contributions.
-    Used unnormalized, ``dominant_fraction`` tops out near 0.24 and no sample
-    ever crosses a 30 % threshold; after normalization the mean is about 46 %.
-    See the "Data join quirks" section of AGENTS.md.
+    An option, not the published source shares: use ``source_shares`` for those.
+    ``GF1``-``GF5`` are the amplitudes of the factors' spectra (they sum to
+    0.03-0.46 per row), so the result is each factor's share of the modelled
+    spectrum. Pooled it gives charcoal 20 %, wood 17 %, fossil fuel 26 %,
+    polluted marine 18 % and sea salt 19 %, not the paper's 37/25/17/12/9 % of
+    organic matter. The notebooks written before December 2026 use this basis.
 
     Each fraction column is divided by that row's sum across all fraction
     columns, so the columns sum to 1.0 per row.
@@ -247,11 +292,11 @@ def normalize_gf_fractions(factors_df, frac_cols=None, rename=True):
 
 
 def add_dominant_source(df, frac_cols=None, suffix='_frac'):
-    """Add ``dominant_source`` / ``dominant_fraction`` from normalized fractions.
+    """Add ``dominant_source`` / ``dominant_fraction`` from the source shares.
 
-    Call ``normalize_gf_fractions`` first -- on raw GF values the fraction is a
-    share of PM2.5 mass, not of the source mix, and every threshold comparison
-    is wrong.
+    Call ``source_shares`` first (or ``normalize_gf_fractions`` for the GF
+    option): the raw GF amplitudes do not sum to 1, so every threshold
+    comparison on them is wrong.
     """
     out = df.copy()
     if frac_cols is None:
@@ -276,7 +321,7 @@ def add_dominant_source(df, frac_cols=None, suffix='_frac'):
 
 
 def attach_factors_by_date(df, factors=None, cols=None, normalize=True,
-                           dominant=True, tolerance_days=0) -> pd.DataFrame:
+                           dominant=True, tolerance_days=0, basis='K_F') -> pd.DataFrame:
     """Attach ETAD PMF factors to a frame using its calendar dates.
 
     A datetime index is used when present; otherwise ``df`` must contain a
@@ -292,15 +337,19 @@ def attach_factors_by_date(df, factors=None, cols=None, normalize=True,
         Factor data containing a ``date`` column. When omitted, factors are
         loaded with ``load_etad_factors_with_filter_ids``.
     cols : sequence of str, optional
-        Factor columns to attach. Defaults to the normalized GF fraction
+        Factor columns to attach. Defaults to the five ``*_frac`` share
         columns. Dominance columns are always included when ``dominant=True``.
     normalize : bool
-        Normalize raw GF mass fractions to relative source contributions.
+        Compute the shares. False attaches the raw GF amplitudes under the
+        ``*_frac`` names and ignores ``basis``.
     dominant : bool
         Add and attach ``dominant_source`` and ``dominant_fraction``.
     tolerance_days : int or float
         Maximum distance in days for nearest-date matching. Zero requires an
         exact calendar-date match.
+    basis : {'K_F', 'GF'}
+        What the shares are of (see ``source_shares``). ``'K_F'``, the default,
+        gives the paper's shares of organic matter.
 
     Returns
     -------
@@ -329,7 +378,7 @@ def attach_factors_by_date(df, factors=None, cols=None, normalize=True,
         raise KeyError("factors must contain a 'date' column")
 
     if normalize:
-        factor_data = normalize_gf_fractions(factor_data)
+        factor_data = source_shares(factor_data, basis)
     else:
         # Keep the public output names consistent when callers explicitly opt
         # out of normalization but pass the loader's raw GF column names.

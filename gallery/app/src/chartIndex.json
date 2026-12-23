@@ -508,7 +508,7 @@
    "file": "charts/partOfWhole/FunctionalGroups.tsx"
   },
   {
-   "title": "How dominant is the dominant source — the dominant PMF factor's share of each day, by the GF and K_F rules",
+   "title": "How dominant is the dominant source — the dominant PMF factor's share of each day, by the K_F and GF rules",
    "types": [
     "Histogram"
    ],
@@ -2899,7 +2899,7 @@
   },
   {
    "title": "PMF factor shares by season",
-   "finding": "The charcoal and wood-burning factors take a larger share in Kiremt",
+   "finding": "Charcoal takes its largest share in Kiremt, wood burning in Belg",
    "id": "sc-profile",
    "component": "heatmap",
    "types": [
@@ -7537,7 +7537,7 @@
    "file": "sections/instruments/sources/PmfAgreement.tsx"
   },
   {
-   "title": "Two rules for the dominant source — by normalised GF fraction (rows) and by K_F contribution in µg/m³ (columns), every PMF day",
+   "title": "Two rules for the dominant source — by normalised GF amplitude (rows) and by K_F contribution in µg/m³ (columns), every PMF day",
    "types": [
     "Other figures"
    ],
@@ -7548,7 +7548,7 @@
    "file": "sections/instruments/sources/PmfAgreement.tsx"
   },
   {
-   "title": "AAE against the PMF burning share — …: wood + charcoal share of the day's PMF (x) and the filter's AAE … (y)",
+   "title": "AAE against the PMF burning share — …: wood + charcoal share of the day's organic matter (x) and the filter's AAE … (y)",
    "types": [
     "Scatter plot"
    ],

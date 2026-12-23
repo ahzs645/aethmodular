@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 from scipy.optimize import brentq
 
 import export_meeting_20261211_carbon as base
@@ -13,6 +14,21 @@ from meeting_bundle import write_bundle
 ID = "optical-checks-20261211"
 
 
+def evidence():
+    """The paired aethalometer loadings: the ceiling-evidence export, else the same points as this page saved them.
+
+    That export is not committed. ``errors`` in this page's own file carries its id, depth and loading
+    unrounded, so a source checkout can rebuild everything here, the measurements unchanged.
+    """
+    key = "experimental/hips_ceiling_evidence"
+    if (base.DATA / f"{key}.json").is_file():
+        return base.read(key)
+    points = pd.DataFrame(base.read(f"meetings/{ID}")["tables"]["errors"]).query("model == '2.26'")
+    points = points[["id", "tau", "observed"]].rename(columns={"observed": "x"})
+    return {"aeth": [{"code": code, "points": points[points.id.str.startswith(code + "-")].to_dict("records")}
+                     for code in oc.SITE_NAMES]}
+
+
 def white_inverse(depth):
     """Numerically invert the gallery's two-zone model on the observed range."""
     return np.array([brentq(lambda x: white.two_zone(x, 10) - tau, 0, 10 * tau) for tau in depth])
@@ -21,7 +37,7 @@ def white_inverse(depth):
 def build():
     full, _, site, pairs, pmf, names = base.cohorts()
     ref = base.read("spartan_reference")
-    aeth = oc.aeth_points(base.read("experimental/hips_ceiling_evidence"), full)
+    aeth = oc.aeth_points(evidence(), full)
     tables = oc.optical_tables(aeth, white_inverse)
     tables.update(oc.tracer_tables(ref, aeth, pairs, pmf, names))
     tables.update(oc.network_tables(ref, full, base.read("hips_linearise/linearise")))

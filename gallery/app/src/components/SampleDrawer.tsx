@@ -419,7 +419,7 @@ function PmfDay({ row, meta }: { row: FilterRow; meta: MetaFile }) {
     <section className="drawer-section">
       <h3>PMF sources on this day{season && <span className="pmf-season" title="The PMF paper's season for this date"><span className="pmf-dot" style={{ background: season.color }} aria-hidden />{season.name}</span>}</h3>
       <p className="pmf-dominant">
-        Dominant: <span className="pmf-dot" style={{ background: colour(label, INK.neutral) }} /> <strong>{label}</strong> · {fmt(shares[0].v * 100, 0)} % of the PMF factors' total
+        Dominant: <span className="pmf-dot" style={{ background: colour(label, INK.neutral) }} /> <strong>{label}</strong> · {fmt(shares[0].v * 100, 0)} % of organic matter
       </p>
       <div className="pmf-daybar" role="img" aria-label={`The day's sources: ${stack.map((s) => `${s.name} ${fmt(s.v * 100, 0)} %`).join(', ')}`}>
         {stack.map((s) => <span key={s.name} style={{ width: `${(s.v / total) * 100}%`, background: s.color }} title={`${s.name}: ${fmt(s.v * 100, 1)} %`} />)}

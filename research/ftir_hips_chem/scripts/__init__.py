@@ -109,7 +109,8 @@ try:
         load_etad_factor_contributions, load_etad_filter_ids,
         load_etad_factors_with_filter_ids, match_etad_factors,
         ETAD_PMF_SOURCE_NAMES, ETAD_FACTOR_RENAME,
-        normalize_gf_fractions, add_dominant_source, GF_FRACTION_COLUMNS,
+        source_shares, normalize_gf_fractions, add_dominant_source,
+        FRACTION_COLUMNS, GF_FRACTION_COLUMNS,
         attach_factors_by_date,
     )
     from plotting import (
@@ -175,7 +176,8 @@ except ImportError:
         load_etad_factor_contributions, load_etad_filter_ids,
         load_etad_factors_with_filter_ids, match_etad_factors,
         ETAD_PMF_SOURCE_NAMES, ETAD_FACTOR_RENAME,
-        normalize_gf_fractions, add_dominant_source, GF_FRACTION_COLUMNS,
+        source_shares, normalize_gf_fractions, add_dominant_source,
+        FRACTION_COLUMNS, GF_FRACTION_COLUMNS,
         attach_factors_by_date,
     )
     from .plotting import (
@@ -237,7 +239,8 @@ __all__ = [
     'load_etad_factor_contributions', 'load_etad_filter_ids',
     'load_etad_factors_with_filter_ids', 'match_etad_factors',
     'ETAD_PMF_SOURCE_NAMES', 'ETAD_FACTOR_RENAME',
-    'normalize_gf_fractions', 'add_dominant_source', 'GF_FRACTION_COLUMNS',
+    'source_shares', 'normalize_gf_fractions', 'add_dominant_source',
+    'FRACTION_COLUMNS', 'GF_FRACTION_COLUMNS',
     'attach_factors_by_date',
     # Plotting
     'PlotConfig', 'apply_default_style', 'crossplots', 'timeseries',

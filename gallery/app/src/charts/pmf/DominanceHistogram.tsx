@@ -23,8 +23,8 @@ const THRESHOLDS = [30, 40, 50, 60, 70]
 /** matplotlib's ax.hist(bins=20): twenty equal bins from the smallest share to the largest */
 const BINS = 20
 const RULES = [
-  { key: 'GF', title: 'GF (fraction) rule', axis: 'Dominant source, % of the normalised fractions', of: (r: PmfRow) => r.fraction },
-  { key: 'K_F', title: 'K_F (concentration) rule', axis: 'Dominant source, % of the day\'s K_F µg/m³', of: (r: PmfRow) => r.ugm3 },
+  { key: 'K_F', title: 'K_F rule (organic matter, as published)', axis: 'Dominant source, % of the day\'s organic matter', of: (r: PmfRow) => r.ugm3 },
+  { key: 'GF', title: 'GF rule (spectral amplitude)', axis: 'Dominant source, % of the day\'s GF amplitudes', of: (r: PmfRow) => r.gf_fraction },
 ] as const
 const COLOURS = ['One colour', 'By dominant source'] as const
 
@@ -55,8 +55,8 @@ export function DominanceHistogram({ pmf, rows: inView }: { pmf: PmfFile; rows: 
 
   return (
     <ChartFrame id="pmf-dominance"
-      title="How dominant is the dominant source — the dominant PMF factor's share of each day, by the GF and K_F rules"
-      subtitle={`Each ${pmf.site_name} PMF day in view (${rows.length} of ${pmf.n}), binned as the notebook did (20 equal bins). GF takes the largest of the normalised source fractions; K_F the largest contribution over the day's K_F total in µg/m³. Dashed lines are the notebooks' dominance thresholds (30–70 %); the counts below each plot give the days at or below and above each threshold used in the sweep.`}
+      title="How dominant is the dominant source — the dominant PMF factor's share of each day, by the K_F and GF rules"
+      subtitle={`Each ${pmf.site_name} PMF day in view (${rows.length} of ${pmf.n}), binned as the notebook did (20 equal bins). K_F takes the largest contribution to the day's organic matter in µg/m³, the PMF paper's quantity; GF the largest of the normalised spectral amplitudes, which are not shares of mass. Dashed lines are the notebooks' dominance thresholds (30–70 %); the counts below each plot give the days at or below and above each threshold used in the sweep.`}
       provenance="research/ftir_hips_chem/dominant_source_threshold_analysis.ipynb c12 (dominance distribution overview) · from pmf.json"
       controls={<><Segmented label="Bars" value={colour} options={COLOURS} onChange={setColour} title="One colour, as the notebook; or each bar split by the source that dominates its days" />{stacked && colours.picker}</>}>
       {rows.length < 3 ? <Empty>Too few PMF days in view ({rows.length}).</Empty> : <div data-export-fixed-colours={stacked ? sourceColour.range().join(' ') : undefined}>

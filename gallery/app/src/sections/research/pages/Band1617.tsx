@@ -130,7 +130,7 @@ export function Band1617({ picked, rows: viewRows }: SectionPageProps) {
     <Figure kind="intervals" id="band-1617-pmf" data={pmf} row="predictor" panels={[{ value: 'partial_r', label: 'Partial r with 1617/C–H, given loading and month', reference: 0 }]}
       aggregate={{ stat: 'median', interval: 'none' }} labelWidth={260}
       title="PMF attribution — no charcoal or wood signal in the band's strength"
-      subtitle="102 dated Addis filters joined to the normalised PMF factors; 5,000-permutation tests with within-family BH-FDR (q). The band is a regional Ethiopian marker; the PMF has no eucalyptus-resolved factor, so do not call it that."
+      subtitle="102 dated Addis filters joined to the PMF factors as ftir_38 took them, the normalised GF spectral amplitudes, not the published shares of organic matter (K_F); 5,000-permutation tests with within-family BH-FDR (q). The band is a regional Ethiopian marker; the PMF has no eucalyptus-resolved factor, so do not call it that."
       provenance={provenance(data, ['pmf_tests'])} />
 
     {dust.length > 0 && <Figure kind="intervals" id="band-1617-dust" data={dust} row="predictor" series="config" block="target"

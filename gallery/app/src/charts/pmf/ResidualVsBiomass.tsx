@@ -37,7 +37,7 @@ interface Day { p: PmfRow; bm: number; res: number; season: string }
 /**
  * ETAD_Factor_Analysis c37–38: does biomass burning move the methods apart? Each PMF day's difference between two
  * BC/EC measurements (FTIR EC − aethalometer IR BCc in the notebook) against the biomass share of its PMF solution
- * (Wood Burning + Charcoal, % of the explained sources), with a fit per season (c38's "by Ethiopian season") or a
+ * (Wood Burning + Charcoal, % of the five sources' organic matter; the notebook took it from the GF amplitudes), with a fit per season (c38's "by Ethiopian season") or a
  * panel per season. The seasons are the Seasons choice in the sidebar (the notebook used the Belg-owns-February
  * calendar); HIPS BC is Fabs ÷ the reader's MAC. Filters → excluded acts on the days by filter id (lib/markedRows
  * useExclusionSplit): an excluded filter is out of the points, the fits and the table, and drawn as × under Mark.
@@ -98,8 +98,8 @@ export function ResidualVsBiomass({ pmf, rows, meta }: { pmf: PmfFile; rows: Pmf
   const { all, markedAll } = useMemo(() => {
     const point = (d: Day): CrossPoint => ({
       x: d.bm, y: d.res, color: colorOf.get(d.season) ?? INK.neutral, id: d.p.id, site: pmf.site_name, season: d.season, seasonColor: colorOf.get(d.season),
-      tip: [d.p.id, `${pmf.site_name} · ${d.p.date}`, `biomass: ${percent(d.bm, 1)} of the sources`, `${pct ? 'difference' : `${a} − ${b}`}: ${f2(d.res)}${pct ? ' %' : ' µg/m³'}`, d.season],
-      rec: { id: d.p.id, source: 'PMF sources · residual against biomass', site: pmf.site_name, date: d.p.date, fields: [['biomass (% of sources)', +d.bm.toFixed(2)], [yLabel, +d.res.toFixed(3)], ['season', d.season]] },
+      tip: [d.p.id, `${pmf.site_name} · ${d.p.date}`, `biomass: ${percent(d.bm, 1)} of organic matter`, `${pct ? 'difference' : `${a} − ${b}`}: ${f2(d.res)}${pct ? ' %' : ' µg/m³'}`, d.season],
+      rec: { id: d.p.id, source: 'PMF sources · residual against biomass', site: pmf.site_name, date: d.p.date, fields: [['biomass (% of organic matter)', +d.bm.toFixed(2)], [yLabel, +d.res.toFixed(3)], ['season', d.season]] },
     })
     return { all: days.map(point), markedAll: split.marked.map(point) }
   }, [days, split.marked, colorOf, pmf.site_name, pct, a, b, yLabel])
@@ -115,15 +115,15 @@ export function ResidualVsBiomass({ pmf, rows, meta }: { pmf: PmfFile; rows: Pmf
   return (
     <ChartFrame id="pmf-residual-biomass"
       title={`Method difference against the biomass share, by season — ${pair}${pct ? ` as % of ${a}` : ''}, per ${pmf.site_name} PMF day`}
-      subtitle={`Biomass is ${BIOMASS_SOURCES.join(' + ')} as a % of the explained sources (the normalised fractions); each point is one PMF day in view with both measurements (${days.length} of ${rows.length}${nOut ? `; ${nOut} excluded under Filters → excluded` : ''}). ${layout === 'One plot' ? 'One plot with a fit per season' : 'One panel per season, on shared axes'}; lines and table follow Plot → Regression fits.${methods.some((m) => m !== 'ols') ? ' Biomass-share uncertainties are not supplied; Deming and York use constant errors with λ = 1.' : ''} Seasons follow the sidebar's Seasons choice (the notebook used the Belg-owns-February calendar). ${hasAeth ? 'IR BCc is the aethalometer averaged over each filter\'s sampling window.' : 'The aethalometer pairs need the Instruments section\'s per-filter export, which this build does not have.'} HIPS BC = HIPS Fabs ÷ MAC ${mac.mac}.`}
+      subtitle={`Biomass is ${BIOMASS_SOURCES.join(' + ')} as a % of the day's organic matter from the five sources (K_F; the notebook used the GF amplitudes); each point is one PMF day in view with both measurements (${days.length} of ${rows.length}${nOut ? `; ${nOut} excluded under Filters → excluded` : ''}). ${layout === 'One plot' ? 'One plot with a fit per season' : 'One panel per season, on shared axes'}; lines and table follow Plot → Regression fits.${methods.some((m) => m !== 'ols') ? ' Biomass-share uncertainties are not supplied; Deming and York use constant errors with λ = 1.' : ''} Seasons follow the sidebar's Seasons choice (the notebook used the Belg-owns-February calendar). ${hasAeth ? 'IR BCc is the aethalometer averaged over each filter\'s sampling window.' : 'The aethalometer pairs need the Instruments section\'s per-filter export, which this build does not have.'} HIPS BC = HIPS Fabs ÷ MAC ${mac.mac}.`}
       provenance={`research/ftir_hips_chem/ETAD_Factor_Analysis.ipynb c37 (absolute and % residual vs biomass %), c38 (by Ethiopian season) · from pmf.json + filters.json${hasAeth ? ' + aethalometer/filters' : ''}`}
       controls={<>{o.controls()}{lay.controls()}</>}>
       {days.length < 3 ? <Empty>{data ? `Too few PMF days in view with ${a} and ${b} (${days.length}).` : 'Loading the filters…'}</Empty> : <>
         {layout === 'One plot' || seasons.length < 2
-          ? <Crossplot points={all} marked={markedAll} title={`${pair} against biomass %`} xLabel="Biomass (% of explained sources)" yLabel={yLabel} sameScale={false}
+          ? <Crossplot points={all} marked={markedAll} title={`${pair} against biomass %`} xLabel="Biomass (% of organic matter)" yLabel={yLabel} sameScale={false}
               grouping={seasons.length > 1 ? 'season' : 'pooled'} maxSide={520} background={zero} />
           : <FacetGrid items={panels} minCell={260} maxCols={4} maxCell={380} itemKey={(p) => p.season} share render={(p, w) => (
-              <Crossplot points={p.points} marked={p.marked} title={`${p.season} · n = ${p.points.length}`} xLabel="Biomass (% of explained sources)" yLabel={yLabel} sameScale={false}
+              <Crossplot points={p.points} marked={p.marked} title={`${p.season} · n = ${p.points.length}`} xLabel="Biomass (% of organic matter)" yLabel={yLabel} sameScale={false}
                 grouping="pooled" maxSide={w - 70} background={zero} />)} />}
         <div style={{ overflowX: 'auto', marginTop: 8 }}>
           <table className="census-table">
