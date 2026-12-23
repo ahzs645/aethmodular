@@ -123,6 +123,6 @@ The build cannot recompute these because their inputs are not in the repository.
 ## Decided
 
 - The target journal is Atmospheric Measurement Techniques.
-- The deposit area is 3.53 cm². Anwar's 2025 dissertation, supervised by Ann, uses the same value for SPARTAN filters (section 2.2.2.2).
+- The deposit area is 3.53 cm². The source is SPARTAN's XRF procedure, revision 2.3 of 5 December 2025, section 5.2 (cited as `SpartanXrf2025`). Anwar's 2025 dissertation uses the same value (section 2.2.2.2). The older 3.1 cm² is in the 2019 reflectometer procedure (`SpartanEbc2019`).
   Ann should still confirm it for HIPS before submission, because the 2019 BC SOP says 3.1. That would move Fabs
   and MAC by about 14 %, but not $\tau$ or the cut.

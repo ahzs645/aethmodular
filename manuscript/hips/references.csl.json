@@ -1623,5 +1623,57 @@
     "given": "Xiaolu"
    }
   ]
+ },
+ {
+  "id": "SpartanXrf2025",
+  "type": "report",
+  "genre": "Standard operating procedure",
+  "title": "SPARTAN standard operating procedure: Determination of trace metals deposited on PTFE filters by X-ray fluorescence analysis, revision 2.3",
+  "number": "Revision 2.3",
+  "publisher": "SPARTAN, Washington University in St. Louis",
+  "URL": "https://www.spartan-network.org/_files/ugd/6321a4_28af428d5f204d53aecc5f047b6d7b37.pdf",
+  "issued": {
+   "date-parts": [
+    [
+     2025,
+     12,
+     5
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "McNeill",
+    "given": "Jacob"
+   },
+   {
+    "family": "Liu",
+    "given": "Xuan"
+   }
+  ]
+ },
+ {
+  "id": "SpartanEbc2019",
+  "type": "report",
+  "genre": "Standard operating procedure",
+  "title": "SPARTAN standard operating procedure: Determining equivalent black carbon from PTFE filters with a smoke stain reflectometer, revision 2.0",
+  "number": "Revision 2.0",
+  "publisher": "SPARTAN, Washington University in St. Louis",
+  "URL": "https://wustl.box.com/shared/static/nnrzksuty2v38rlssq6b3wil7nxwd9p5.pdf",
+  "issued": {
+   "date-parts": [
+    [
+     2019,
+     10,
+     23
+    ]
+   ]
+  },
+  "author": [
+   {
+    "family": "Weagle",
+    "given": "Crystal"
+   }
+  ]
  }
 ]

@@ -27,6 +27,6 @@ The ceiling and the cut are different things. The ceiling is fitted: it is the $
 [[option:aethalometer/limits]]
 [[option:sulfate/limit]]
 - On IMPROVE smoke filters, HIPS reading low cannot be fully separated from TOR reading high through charring.
-- SPARTAN documents give the deposit area as both 3.1 and 3.53 cm². We use 3.53, as Anwar [-@Anwar2025] does for SPARTAN filters measured by FTIR. The choice changes Fabs and every MAC by 14 %, but not $\tau$ or the cut.
+- SPARTAN procedures give two deposit areas: 3.1 cm² in the 2019 reflectometer procedure [@SpartanEbc2019] and 3.53 cm² in the current X-ray fluorescence procedure [@SpartanXrf2025]. We use 3.53 cm². The choice changes Fabs and every MAC by 14 %, but not $\tau$ or the cut.
 
 [[option:sulfate/test]]

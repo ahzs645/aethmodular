@@ -16,7 +16,7 @@ The variable throughout is the HIPS optical depth,
 
 [[asset:eq-tau]]
 
-where $F_{\mathrm{abs}}$ is the reported absorption, $V$ the sampled volume and $A$ = 3.53 cm² the deposit area. We work in $\tau$ because it is what the instrument measures and because the loss is set by what is on the filter, not by the concentration in air.
+where $F_{\mathrm{abs}}$ is the reported absorption, $V$ the sampled volume and $A$ = 3.53 cm² the deposit area SPARTAN gives for its 25 mm filters [@SpartanXrf2025]. We work in $\tau$ because it is what the instrument measures and because the loss is set by what is on the filter, not by the concentration in air.
 
 We compare $\tau$ with the optical depth $L$ a filter would have if every µg of EC were read as it is on a light filter,
 
