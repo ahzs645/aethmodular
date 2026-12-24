@@ -2,11 +2,17 @@
 
 Open **Charts → PMF sources → Advanced dashboard**. The mass-calibrated library contains the five recovered Addis Ababa organic matter profiles. The site comparison can also learn independent, numbered spectral factors. The browser fits new amplitudes for every eligible scan under both blank weightings and caches the results in memory. Changing the weights selects the other fit. A low residual alone cannot identify a local source.
 
-Use **Addis replication** for the [archive comparison, crossplots and replay settings](pmf-temporal-validation.md#presenting-the-addis-comparison).
+Use **Published PMF vs Recreated PMF** for the [archive comparison, crossplots and replay settings](pmf-temporal-validation.md#presenting-the-addis-comparison).
 
 For independent libraries at every site, use **Network heatmap**. The
 [network transfer protocol](pmf-network-transfer.md) explains the split,
 model diagnostics, browser controls, research precedents and private exports.
+
+## Inspect spectra
+
+Open **Spectral regions** on a plot or its expanded panel. Both views use the same display settings. Only bands that intersect the visible range appear. Select **Highlight** to shade a band, **Exclude** to hide part of the trace, or **Off** to undo the change. Use **Custom range** for other bounds. **Clear regions** resets selections across windows.
+
+The PMF grid skips 2300–2500 cm⁻¹. The gap stays empty so the chart cannot imply a fitted value there. Turn on **Shade the PMF gap** to mark it, or choose **4000–2500** or **2300–1520** to examine one side. The spectral display settings leave the model, fitted contributions and residual scores unchanged.
 
 ## Reproduce a comparison
 

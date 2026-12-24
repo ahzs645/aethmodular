@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { identifyRun, projectPack } from './fixedPmf.ts'
 import { evaluate, fingerprint, planNetwork } from './networkPmf.ts'
 import { asOptions, assessPair, finishTemporal, preset, readTemporal, schedule, summarizePeriods,
-  temporalDefaults, testBlocks } from './temporalPmf.ts'
+  encodeProfiles, openProfiles, temporalDefaults, testBlocks, windowProfiles } from './temporalPmf.ts'
 import { fixture } from '../../tests/fixedPmfFixture.mjs'
 import { addisProjections, changedDominant, compareMass, readReplay } from './addisReplay.ts'
 
@@ -22,7 +22,7 @@ async function study() {
     { tests: testBlocks(task, calendar), errors: plan.errors }))
   const input = await fingerprint(run, plan)
   const data = await finishTemporal(plan, o, input, calendar, results)
-  return { plan, calendar, data, input }
+  return { plan, calendar, data, input, grid: run.grid, results }
 }
 
 test('rolling origins keep all earlier training strictly before the same calendar test at both sites', async () => {
@@ -62,6 +62,32 @@ test('saved windows cannot be reused after changing the training cohort, cutoff 
   await assert.rejects(readTemporal(JSON.stringify(data), plan, 'other'))
   data.periods[0].train[0]++
   await assert.rejects(readTemporal(JSON.stringify(data), plan, input))
+})
+
+test('private window profiles preserve each fit and reject damaged files or mismatched studies', async () => {
+  const { plan, grid, input, calendar, results, data } = await study()
+  const profiles = windowProfiles(plan, grid, input, o, calendar, results.map(r => r.library))
+  const file = await encodeProfiles(profiles)
+  const open = f => openProfiles(f, plan, grid, input, pairs)
+  const saved = await open(file)
+  assert.deepEqual(saved, profiles)
+  const rescored = calendar.tasks.map((task, i) => evaluate({
+    source: task.source, options: asOptions(o), saved: saved.fits[i].library,
+  }, { tests: testBlocks(task, calendar), errors: plan.errors }))
+  assert.deepEqual((await finishTemporal(plan, o, input, calendar, rescored)).periods, data.periods)
+  await assert.rejects(open(file.slice(0, -1)), /intact/)
+  await assert.rejects(openProfiles(file, plan, grid, 'other', pairs), /intact/)
+  await assert.rejects(openProfiles(file, plan, grid, input, []), /intact/)
+  for (const change of [
+    p => { p.fits[0].training.pop() },
+    p => { p.fits[0].tests[0] = '2024-11' },
+    p => { p.fits[0].library.profiles[0][0] = -1 },
+    p => { p.grid[0] += 1 },
+  ]) {
+    const changed = structuredClone(profiles)
+    change(changed)
+    await assert.rejects(open(await encodeProfiles(changed)), /intact/)
+  }
 })
 
 test('regional support checks both directions, both weights and pooling, keeping failures in the denominator', async () => {

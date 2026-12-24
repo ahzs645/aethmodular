@@ -11,23 +11,25 @@ export function GuideDetail({ children }: { children: ReactNode }) {
   return slot && createPortal(<div className="guide-detail">{children}</div>, slot)
 }
 
-export function ChartGuide({ name, setSlot, children, needsCaption }: {
-  name: string
-  needsCaption: boolean
-  setSlot: (node: HTMLDivElement | null) => void
+export function ChartGuide({ name, setSlot, children, needsCaption, trigger = 'How to read', heading = 'How to read this chart' }: {
+  name?: string
+  trigger?: string
+  heading?: string
+  needsCaption?: boolean
+  setSlot?: (node: HTMLDivElement | null) => void
   children: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   return <>
     <button className="link-btn guide-trigger" data-caption-only={needsCaption || undefined} type="button" aria-haspopup="dialog" data-export="skip"
-      onClick={() => { window.dispatchEvent(new Event('gallery:dismiss-tooltips')); setOpen(true) }}>How to read</button>
-    {open && <Dialog label="How to read this chart" className="eq-dialog reading-dialog" onClose={close} initialFocus="button">
-      <header><strong>How to read this chart</strong><button type="button" className="btn" onClick={close}>Close</button></header>
+      onClick={() => { window.dispatchEvent(new Event('gallery:dismiss-tooltips')); setOpen(true) }}>{trigger}</button>
+    {open && <Dialog label={heading} className="eq-dialog reading-dialog" onClose={close} initialFocus="button">
+      <header><strong>{heading}</strong><button type="button" className="btn" onClick={close}>Close</button></header>
       <div className="eq-dialog-body">
-        <strong>{name}</strong>
+        {name && <strong>{name}</strong>}
         {children}
-        <div ref={setSlot} />
+        {setSlot && <div ref={setSlot} />}
       </div>
     </Dialog>}
   </>

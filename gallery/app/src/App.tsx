@@ -1868,7 +1868,7 @@ export default function App() {
         {tab === 'flow' && <MethodSankey rows={rows} meta={meta} />}
         {tab === 'pmf' && <div className="frame-controls">
           <PmfMode label="PMF" value={pmfView} options={['archive', 'replication', 'fixed', 'advanced', 'network'] as const} onChange={setPmfView}
-            optionLabel={v => v === 'replication' ? 'Addis replication' : v === 'network' ? 'Network heatmap' : v === 'archive' ? 'Addis archive' : v === 'advanced' ? 'Advanced dashboard' : 'Fixed profiles'} />
+            optionLabel={v => v === 'replication' ? 'Published PMF vs Recreated PMF' : v === 'network' ? 'Network heatmap' : v === 'archive' ? 'Addis archive' : v === 'advanced' ? 'Advanced dashboard' : 'Fixed profiles'} />
         </div>}
         {projecting && pmfView === 'network' && <NetworkPmf meta={meta} />}
         {projecting && pmfView === 'replication' && <AddisReplay />}

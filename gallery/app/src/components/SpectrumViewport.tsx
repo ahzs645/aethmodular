@@ -1,4 +1,7 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Dialog } from '@/components/Dialog'
+import { Segmented } from '@/components/Controls'
+import { ScrubField } from '@/components/ScrubField'
 import type { ScaleLinear } from 'd3'
 import { SpectralRegions, type Region } from '@/components/SpectralRegions'
 import { useNarrowScreen } from '@/hooks/useMediaQuery'
@@ -34,7 +37,7 @@ function selection(value: string) {
     if (!(lo > 0 && hi > lo && Number.isFinite(hi)) || ranges.some(r => r.key === key)) continue
     ranges.push({ key, name: 'Custom', lo, hi })
   }
-  const modes = ranges.map(({ key, lo, hi, name }) => {
+  const modes = ranges.map(({ key, lo, hi, name }): 'Off' | 'Highlight' | 'Exclude' => {
     const label = name + ' ' + lo + '–' + hi + ' cm⁻¹'
     if (picks.has('-' + key)) {
       exclude.push({ lo, hi, label, hatch: true })
@@ -53,10 +56,11 @@ function selection(value: string) {
 export type SpectralSelection = ReturnType<typeof selection>
 export function useSpectralSelection(id: string) {
   const [raw, setRaw] = useSearchParam<string>(id + '.regions', '')
-  const [fit, setFit] = useSearchParam<'scroll' | 'screen'>(id + '.fit', 'scroll', ['scroll', 'screen'] as const)
+  const [fit, setFit] = useSearchParam<'scroll' | 'screen'>(id + '.fit', pmf(id) ? 'screen' : 'scroll', ['scroll', 'screen'] as const)
+  const [shade, setShade] = useSearchParam<'on' | 'off'>(id + '.gap', 'off', ['off', 'on'])
   const narrow = useNarrowScreen()
   const bands = useMemo(() => selection(raw), [raw])
-  return { bands, setRaw, fit, setFit, narrow, scroll: narrow && fit === 'scroll' }
+  return { bands, setRaw, shade, setShade, fit, setFit, narrow, scroll: narrow && fit === 'scroll' }
 }
 
 export function SpectrumShading({ bands, x, height }: { bands: SpectralSelection; x: ScaleLinear<number, number>; height: number }) {
@@ -70,89 +74,135 @@ export function SpectrumShading({ bands, x, height }: { bands: SpectralSelection
   </>
 }
 
-function CustomRange({ add }: { add: (lo: number, hi: number, exclude: boolean) => void }) {
-  const [start, setStart] = useState('')
-  const [end, setEnd] = useState('')
-  const lo = Math.min(+start, +end), hi = Math.max(+start, +end)
-  const valid = lo > 0 && hi > lo && Number.isFinite(hi)
-  return <details className="spectrum-custom">
-    <summary>Custom range</summary>
-    <div className="spectrum-presets">
-      <input className="select" aria-label="First wavenumber" type="number" inputMode="decimal" min="0" step="any"
-        placeholder="From" value={start} onChange={e => setStart(e.target.value)} />
-      <input className="select" aria-label="Second wavenumber" type="number" inputMode="decimal" min="0" step="any"
-        placeholder="To" value={end} onChange={e => setEnd(e.target.value)} /> cm⁻¹
-      <button type="button" className="btn" disabled={!valid} onClick={() => add(lo, hi, false)}>Highlight</button>
-      <button type="button" className="btn" disabled={!valid} onClick={() => add(lo, hi, true)}>Exclude</button>
-    </div>
-  </details>
-}
+type Range = [number, number]
+const full: Range = [4000, 500]
+const modes = ['Off', 'Highlight', 'Exclude'] as const
+const pmf = (id: string) => id === 'fixedprofiles' || id === 'sitepmf'
+const overlaps = (a: number, b: number, [high, low]: Range) => a < high && b > low
+const normalize = (a: number, b: number): Range => [Math.max(a, b), Math.min(a, b)]
+const display = (v: number) => String(Math.round(v * 100) / 100)
 
-function SpectrumControls({ id, inline = false }: { id: string; inline?: boolean }) {
-  const { bands, setRaw, narrow, scroll, setFit } = useSpectralSelection(id)
-  const active = bands.highlight.length + bands.exclude.length
-  const change = (key: string, mode: string) => {
+function RegionEditor({ id, ranges, close, target }: { id: string; ranges: Range[]; close: () => void; target: Element | null }) {
+  const { bands, setRaw, shade, setShade } = useSpectralSelection(id)
+  const visible = (lo: number, hi: number) => ranges.some(r => overlaps(lo, hi, r))
+  const low = Math.min(...ranges.map(r => r[1])), high = Math.max(...ranges.map(r => r[0]))
+  const carbonyl = low <= 1650 && high >= 1780
+  const [start, setStart] = useState(carbonyl ? 1780 : high)
+  const [end, setEnd] = useState(carbonyl ? 1650 : low)
+  const hi = Math.max(start, end), lo = Math.min(start, end)
+  const [custom, setCustom] = useState(false)
+  const valid = hi > lo && visible(lo, hi) && !(pmf(id) && lo >= 2300 && hi <= 2500)
+  const presets = [
+    { label: 'Analog mask', keys: ['aboveCH', 'co2'] },
+    { label: '1 Oct mask', keys: ['aboveCH', 'co2', 'ptfe', 'belowOct1'] },
+  ]
+  const change = (key: string, mode: typeof modes[number]) => {
     const next = new Map(bands.ranges.map((r, i) => [r.key, bands.modes[i]]))
     next.set(key, mode)
     setRaw(Array.from(next).flatMap(([id, value]) =>
       value === 'Off' ? [] : [value === 'Exclude' ? '-' + id : id]).join(','))
   }
-  const add = (lo: number, hi: number, exclude: boolean) => {
+  const add = (mode: 'Highlight' | 'Exclude') => {
     const match = bands.ranges.find(r => r.lo === lo && r.hi === hi)
-    change(match?.key ?? lo + ':' + hi, exclude ? 'Exclude' : 'Highlight')
+    change(match?.key ?? lo + ':' + hi, mode)
+    setCustom(false)
   }
+  const active = bands.highlight.length + bands.exclude.length
+  const rows = bands.ranges.flatMap((band, i) => visible(band.lo, band.hi) ? [{ ...band, mode: bands.modes[i] }] : [])
+  const outside = active - rows.filter(r => r.mode !== 'Off').length
+  const showsGap = pmf(id) && visible(2300, 2500)
+  return <Dialog label="Spectral regions" className="eq-dialog spectrum-editor" onClose={close} initialFocus="button" portalTarget={target}>
+    <header><strong>Spectral regions</strong><button type="button" className="btn" onClick={close}>Done</button></header>
+    <div className="eq-dialog-body">
+      <div className="spectrum-presets">
+        <strong>{display(high)}–{display(low)} cm⁻¹</strong>
+        <span>Display only</span>
+        <button type="button" className="btn quiet" disabled={!active && shade === 'off'} onClick={() => { setRaw(''); setShade('off') }}>Clear regions</button>
+      </div>
+      <p>Highlight shades a band. Exclude hides its trace. Both leave the fit unchanged.</p>
+      <div className="spectrum-presets">
+        {presets.map(({ label, keys }) => {
+          const applicable = LIBRARY.filter(b => keys.includes(b.key) && visible(b.lo, b.hi))
+          return !!applicable.length && <button key={label} type="button" className="btn"
+            title={'Hide ' + applicable.map(b => b.name).join(', ')}
+            onClick={() => setRaw(applicable.map(b => '-' + b.key).join(','))}>{label}</button>
+        })}
+        <button type="button" className="btn" aria-expanded={custom} onClick={() => setCustom(v => !v)}>Custom range</button>
+      </div>
+      {custom && <div className="spectrum-presets spectrum-custom">
+        <label>From <ScrubField label="First wavenumber" value={start} min={low} max={high} step={.1} onChange={setStart} /></label>
+        <label>To <ScrubField label="Second wavenumber" value={end} min={low} max={high} step={.1} onChange={setEnd} /></label>
+        <span>cm⁻¹</span>
+        <button type="button" className="btn" disabled={!valid} onClick={() => add('Highlight')}>Highlight</button>
+        <button type="button" className="btn" disabled={!valid} onClick={() => add('Exclude')}>Exclude</button>
+      </div>}
+      {showsGap && <div className="spectrum-gap">
+        <label><input type="checkbox" checked={shade === 'on'} onChange={e => setShade(e.target.checked ? 'on' : 'off')} /> Shade the PMF gap</label>
+        <span>2300–2500 cm⁻¹ has no fitted channels. The line stops there.</span>
+      </div>}
+      <div className="spectrum-library">
+        {rows.map(({ key, name, lo, hi, mode }) => <div className="spectrum-region" key={key}>
+          <span>{name} <small>{lo}–{hi} cm⁻¹</small></span>
+          <Segmented title={name + ' ' + lo + '–' + hi + ' cm⁻¹'} value={mode} options={modes} onChange={v => change(key, v)} />
+        </div>)}
+      </div>
+      {!!outside && <p>{outside} selections outside this window. Clear regions resets them too.</p>}
+    </div>
+  </Dialog>
+}
+
+function SpectrumControls({ id, ranges, inline = false }: { id: string; ranges: Range[]; inline?: boolean }) {
+  const { bands, narrow, scroll, setFit } = useSpectralSelection(id)
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLButtonElement>(null)
+  const active = [...bands.highlight, ...bands.exclude].filter(b => ranges.some(r => overlaps(b.lo, b.hi, r))).length
   const tools = <>
     {narrow && <button type="button" className="btn spectrum-fit" data-export="skip" onClick={() => setFit(scroll ? 'screen' : 'scroll')}>
       {scroll ? 'Fit to screen' : 'Scroll view'}
     </button>}
-    <details className="spectrum-regions" data-export="skip">
-      <summary>Spectral regions{active > 0 && ' (' + active + ')'}</summary>
-      <div className="spectrum-presets">
-        <button type="button" className="btn" onClick={() => setRaw('-aboveCH,-co2')}>Analog mask</button>
-        <button type="button" className="btn" onClick={() => setRaw('-aboveCH,-co2,-ptfe,-belowOct1')}>1 Oct mask</button>
-        <button type="button" className="btn quiet" disabled={!active} onClick={() => setRaw('')}>Clear regions</button>
-      </div>
-      <p>Blue highlights a band. Hatching marks a gap in the displayed traces. Only bands in the current range appear. These choices leave the analysis unchanged.</p>
-      <div className="spectrum-library">
-        {bands.ranges.map(({ key, name, lo, hi }, i) => <label key={key}>
-          <span>{name} <small>{lo}–{hi} cm⁻¹</small></span>
-          <select className="select" value={bands.modes[i]} onChange={(e) => change(key, e.target.value)}>
-            <option>Off</option><option>Highlight</option><option>Exclude</option>
-          </select>
-        </label>)}
-      </div>
-      <CustomRange add={add} />
-    </details>
+    <button ref={ref} type="button" className="btn spectrum-regions" data-export="skip" aria-haspopup="dialog"
+      onClick={() => setOpen(true)}>Spectral regions{active > 0 && ' (' + active + ')'}</button>
+    {open && <RegionEditor id={id} ranges={ranges} close={() => setOpen(false)} target={ref.current?.closest('dialog') ?? null} />}
   </>
   const slot = useInFrameControls(!inline, tools)
   return !inline && slot.inFrame ? slot.node : <div className="spectrum-inline">{tools}</div>
 }
 
-// Only charts with spectra claim a control row. All facets in one chart share the controls and URL.
-const Frame = createContext<{ id: string; register: () => () => void } | null>(null)
-export function SpectrumFrame({ id, children }: { id: string; children: ReactNode }) {
-  const [count, setCount] = useState(0)
-  const register = useCallback(() => {
-    setCount(n => n + 1)
-    return () => setCount(n => n - 1)
+// All plots in this frame share one editor and URL. Track only the windows currently drawn.
+const Frame = createContext<{ id: string; register: (range: Range) => () => void } | null>(null)
+const Inside = createContext(false)
+export function SpectrumFrame({ id, children, inline = false }: { id: string; children: ReactNode; inline?: boolean }) {
+  const [ranges, setRanges] = useState<Range[]>([])
+  const register = useCallback((range: Range) => {
+    setRanges(old => [...old, range])
+    return () => setRanges(old => old.filter(r => r !== range))
   }, [])
   const frame = useMemo(() => ({ id, register }), [id, register])
   return <Frame.Provider value={frame}>
-    {count > 0 && <SpectrumControls id={id} />}
+    {ranges.length > 0 && <SpectrumControls id={id} ranges={ranges} inline={inline} />}
     {children}
   </Frame.Provider>
 }
 
-const Inside = createContext(false)
-export function SpectrumViewport({ children, standalone, scroll }: { children: ReactNode; standalone?: string; scroll: boolean }) {
+export function ExpandedSpectrumFrame({ children }: { children: ReactNode }) {
+  const parent = useContext(Frame)
+  return <Inside.Provider value={false}>
+    <SpectrumFrame id={parent?.id ?? 'spectrum'} inline>{children}</SpectrumFrame>
+  </Inside.Provider>
+}
+
+export function SpectrumViewport({ children, standalone, scroll, range = full }: {
+  children: ReactNode; standalone?: string; scroll: boolean; range?: Range
+}) {
   const frame = useContext(Frame)
   const nested = useContext(Inside) && !standalone
   const register = !standalone && !nested ? frame?.register : undefined
-  useLayoutEffect(() => register?.(), [register])
+  const [hi, lo] = normalize(...range)
+  useLayoutEffect(() => register?.([hi, lo]), [register, hi, lo])
   const id = standalone ?? frame?.id ?? 'spectrum'
   if (nested) return <>{children}</>
   return <>
-    {(!frame || standalone) && <SpectrumControls id={id} inline />}
+    {(!frame || standalone) && <SpectrumControls id={id} inline ranges={[[hi, lo]]} />}
     <div className="spectrum-viewport chart-scroll" data-scroll={scroll || undefined} role={scroll ? 'region' : undefined}
       aria-label={scroll ? 'Spectrum, scroll horizontally' : undefined} tabIndex={scroll ? 0 : undefined}>
       <div className="spectrum-canvas"><Inside.Provider value={true}>{children}</Inside.Provider></div>

@@ -151,7 +151,7 @@ export function SpectraTraces({ meta, traces, target, topFilters, compare, mask,
     >
       <div ref={ref} className="chart-wrap">
         {!drawn ? <Empty>Loading spectra…</Empty> : (
-          <SpectrumViewport scroll={scroll}><svg width={width} height={height}>
+          <SpectrumViewport scroll={scroll} range={[wn[0], wn[wn.length - 1]]}><svg width={width} height={height}>
             <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
               {regions === 'shaded' && ignored.map(([a, b]) => (
                 <rect key={a} x={x(wn[a])} width={Math.max(0, x(wn[b]) - x(wn[a]))} y={0} height={innerH} fill={themed('#efeeea', '#2a2a27')} />

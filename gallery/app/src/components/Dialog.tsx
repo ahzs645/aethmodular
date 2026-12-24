@@ -26,7 +26,7 @@ const open: object[] = []
  */
 export function Dialog({
   onClose, onBackdrop, label, labelledBy, className, backdropClassName = 'export-backdrop', style, initialFocus,
-  escapeGuard = NESTED_POPOVERS, modal = true, boxRef, children,
+  escapeGuard = NESTED_POPOVERS, modal = true, boxRef, children, portalTarget,
 }: {
   /** Escape, and a click on the backdrop unless `onBackdrop` is given */
   onClose: () => void
@@ -44,6 +44,8 @@ export function Dialog({
   escapeGuard?: string
   /** false where something outside the dialog opens over it and must stay reachable (the sample drawer) */
   modal?: boolean
+  /** Keep nested controls inside a native top-layer dialog or browser fullscreen. */
+  portalTarget?: Element | null
   boxRef?: Ref<HTMLDivElement>
   children: ReactNode
 }) {
@@ -102,6 +104,6 @@ export function Dialog({
         {children}
       </div>
     </div>,
-    document.body,
+    portalTarget ?? document.fullscreenElement ?? document.body,
   )
 }

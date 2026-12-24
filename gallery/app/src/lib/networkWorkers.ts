@@ -1,4 +1,4 @@
-import { asOptions, finishTemporal, schedule, testBlocks, type TimingSettings, type Pair } from './temporalPmf'
+import { openProfiles, windowProfiles, asOptions, finishTemporal, schedule, testBlocks, type TimingSettings, type Pair } from './temporalPmf'
 import type { IdentifiedRun } from './fixedPmf'
 import { fingerprint, openNetwork, planNetwork, saveNetwork, type Experiment, type Job, type TestSet, type NetworkOptions, type Result, type Plan } from './networkPmf'
 
@@ -22,14 +22,20 @@ export async function runNetwork(run: IdentifiedRun, nonPm25: Readonly<Record<st
 }
 
 export async function runTemporal(plan: Plan, input: string, pairs: Pair[], options: TimingSettings,
-  signal: AbortSignal, progress: (message: string) => void) {
+  signal: AbortSignal, progress: (message: string) => void, grid: Float64Array, file?: File) {
+  if (file) progress('Checking saved profiles…')
+  const saved = file && await openProfiles(file, plan, grid, input, pairs)
+  options = saved?.options ?? options
   const calendar = schedule(plan, options, pairs)
   const results = await distribute(calendar.tasks.length, signal, i => {
     const task = calendar.tasks[i]
-    return { job: { source: task.source, options: asOptions(options) },
+    return { job: { source: saved ? { site: task.source.site, train: [], test: [] } : task.source,
+        saved: saved?.fits[i].library, options: asOptions(options) },
       batch: { errors: plan.errors, tests: testBlocks(task, calendar) } }
-  }, (done, size) => progress('Validating · ' + done + ' of ' + size + ' fits'))
-  return finishTemporal(plan, options, input, calendar, results)
+  }, (done, size) => progress((saved ? 'Scoring · ' : 'Validating · ') + done + ' of ' + size + ' fits'))
+  const summary = await finishTemporal(plan, options, input, calendar, results)
+  const profiles = saved ?? windowProfiles(plan, grid, input, options, calendar, results.map(r => r.library))
+  return { ...summary, profiles }
 }
 
 async function distribute(size: number, signal: AbortSignal, task: (index: number) => { job: Job; batch?: TestSet },

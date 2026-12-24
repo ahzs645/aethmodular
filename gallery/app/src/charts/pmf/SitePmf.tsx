@@ -4,12 +4,14 @@ import { Panels } from '@/components/Panels'
 import { BarRows } from '@/components/BarRows'
 import { Key } from '@/components/Key'
 import { Readouts } from '@/components/Readouts'
+import { ChartGuide } from '@/components/ChartGuide'
+import { pmfGap, displayWindows, ExpandedWindow } from './FixedProfiles'
 import { SpectrumPlot } from '@/components/SpectrumPlot'
 import { useFitHeight } from '@/lib/chartFit'
 import { downloadBlob, downloadCsv } from '@/lib/export'
 import { useFixedPmf, useProjectedRows } from '@/lib/fixedPmfSession'
 import { baseFilterId, useHighlightActions } from '@/lib/highlight'
-import { windows, type IdentifiedRun, type Projection } from '@/lib/fixedPmf'
+import {  type IdentifiedRun, type Projection } from '@/lib/fixedPmf'
 import { budgets, losses, overlap, predict, ranks, screens, starts, trainingSet,
   type Comparison, type Settings, type Pair, type SiteModel } from '@/lib/sitePmf'
 import { useSearchParam } from '@/lib/url'
@@ -62,7 +64,7 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
   const eligible = useProjectedRows(rows)
   const [display, setDisplay] = useSearchParam<typeof displays[number]>('localpmf.display', displays[0], displays)
   const [measure, setMeasure] = useSearchParam<typeof measures[number]>('localpmf.measure', measures[0], measures)
-  const [window, setWindow] = useSearchParam<string>('fixed.window', 'Full spectrum', Object.keys(windows))
+  const [window, setWindow] = useSearchParam<string>('fixed.window', 'Full spectrum', Object.keys(displayWindows))
   const height = useFitHeight()
   const matched = useMemo(() => eligible.flatMap(item => {
     const pair = pairs.get(baseFilterId(item.sample.id))?.[mode]
@@ -113,7 +115,7 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
     <div className="frame-controls">
       <Segmented label="By site" options={measures} value={measure} onChange={setMeasure} />
       <Segmented label="Spectrum" options={displays} value={display} onChange={setDisplay} />
-      <Select label="Window" options={Object.keys(windows)} value={window} onChange={setWindow} />
+      <Select label="Window" options={Object.keys(displayWindows)} value={window} onChange={setWindow} />
       <button className="btn" onClick={save}>Save private model</button>
       <button className="btn" disabled={!stats.n} onClick={csv}>Comparison CSV</button>
       <button className="btn quiet" onClick={() => setComparison(null)}>Clear fit</button>
@@ -138,8 +140,9 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
       </> },
       { key: 'spectrum', title: display, note: display === 'Local profiles' ? 'Peak = 1' : current?.sample.id,
         min: 315, basis: 610, render: p => series.length ? <>
-          <SpectrumPlot width={p.width} height={Math.max(190, (p.height ?? height ?? 380) - 90)}
-            series={series} hover="readout" window={windows[window]} includeZero zeroLine={display === 'Residuals'}
+          {p.expanded && <ExpandedWindow />}
+          <SpectrumPlot optionalRegions={pmfGap} width={p.width} height={p.expanded ? Math.max(260, Math.min(560, globalThis.innerHeight - 260)) : Math.max(190, (p.height ?? height ?? 380) - 90)}
+            series={series} hover="readout" window={displayWindows[window]} includeZero zeroLine={display === 'Residuals'}
             yLabel={display === 'Local profiles' ? 'Relative to peak' : 'Absorbance'} readoutFormat={v => fmt(v, 6)} />
           <Key items={series.map(s => ({ label: s.id, color: s.color, kind: s.dash ? 'dash' : 'line' }))} />
         </> : <Empty>Select Local profiles to see the fitted spectra.</Empty> },
@@ -152,11 +155,11 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
     </div>}
     {current && pinnedId && current.row.id !== baseFilterId(pinnedId) &&
       <p className="chart-note">The pinned filter is outside the test set. Showing {current.sample.id}.</p>}
-    <p className="chart-note">Both libraries use the same observed channels and scoring weights. The comparison excludes archived Addis filters and all {o.site} filters through {o.year}. Select a bar to pin a test filter. {o.rank !== '5' && 'Different factor counts can affect reconstruction quality.'}</p>
-    <details className="chart-note"><summary>Training diagnostics · {model.trials.length} starts</summary>
+    <ChartGuide trigger={'Training diagnostics · ' + model.trials.length + ' starts'} heading="Training diagnostics">
+      <p>Both libraries use the same observed channels and scoring weights. The comparison excludes archived Addis filters and all {o.site} filters through {o.year}. Select a bar to pin a test filter. {o.rank !== '5' && 'Different factor counts can affect reconstruction quality.'}</p>
       {model.trials.map((t, i) => <p key={t.seed} className="chart-note">Seed {t.seed} · objective {t.objective.toPrecision(7)} · {t.steps} sweeps · {t.plateau ? 'objective plateau' : 'iteration limit'}{i === model.best && ' · lowest training loss'}</p>)}
       <p className="chart-note">The training loss alone selects the start. A plateau does not prove uniqueness. Local shapes have no validated mass conversions. Saved models include derived spectra and training IDs. Keep these files private.</p>
-    </details>
+    </ChartGuide>
   </>
 }
 

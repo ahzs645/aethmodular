@@ -1128,6 +1128,8 @@ is flagged at the sample. Site-year cells pin a filter near the median residual.
 - **Profiles** compares the five recovered shapes. Select a bar to isolate one.
   **In this sample** scales it by the fitted amplitude. **Reconstruction**
   compares the prepared scan with their sum and plots the signed residual.
+- **Spectral regions** works in the expanded panel as well as in the card.
+  The PMF gap from 2300 to 2500 cm⁻¹ has no fitted channels. Shading is optional.
 - **Weights** compares two sets of blank standard errors. Both fits use the
   same shapes and conversion factors. **Reference** keeps one residual cutoff
   for both fits. **Own limit** uses the selected weighting's reference quantile.
@@ -1168,7 +1170,7 @@ evaluate a new model.
 every row on each column’s held-out filters. See the [network transfer protocol](../docs/pmf-network-transfer.md)
 for the split, browser settings, export format, checks and interpretation limits.
 
-**Addis replication** compares archive contributions, joint fits and fixed projections using linked crossplots and a timeline. **Network heatmap → Repeated** adds common calendar windows and regional checks. See the [walkthrough and validation protocol](../docs/pmf-temporal-validation.md).
+**Published PMF vs Recreated PMF** compares archive contributions, joint fits and fixed projections using linked crossplots and a timeline. **Network heatmap → Repeated** adds common calendar windows and regional checks. Choose **Save window profiles** after a run to keep all site and pooled fits privately. Reopen them with the same study via **Open window profiles**. See the [walkthrough and validation protocol](../docs/pmf-temporal-validation.md).
 
 ### Archived Addis solution
 

@@ -62,7 +62,6 @@ export function FacetGrid<T>({ items, render, minCell, maxCols, maxCell, gap, ti
   const rows = Math.max(1, Math.ceil(drawn.length / g.cols))
   const height = fit === null ? null : Math.max(minHeight, (fit - g.gap * (rows - 1)) / rows - (head ? PANEL_TITLE_H : 0))
   const name = (it: T, i: number) => label?.(it, i) ?? (typeof title?.(it, i) === 'string' ? title!(it, i) as string : undefined)
-  const big = typeof window === 'undefined' ? 900 : Math.max(320, Math.min(maxCell ? maxCell * 1.6 : 1000, window.innerWidth - 160))
   const at = open === null ? -1 : drawn.findIndex((d) => d.key === open)
   const shown = at >= 0 ? drawn[at] : null
   const sharing = !!share && !mode && drawn.length > 1
@@ -76,8 +75,8 @@ export function FacetGrid<T>({ items, render, minCell, maxCols, maxCell, gap, ti
             <PanelSlot panelKey={key} site={site?.(it, i)}>{render(it, g.cell, i, { height, expanded: false })}</PanelSlot>
           </PanelCell>
         ))}
-        {shown && <ExpandedPanel name={name(shown.it, shown.i)} letter={letters ? panelLetter(at) : undefined} onClose={() => setOpen(null)}>
-          <PanelSlot panelKey={shown.key} site={site?.(shown.it, shown.i)}>{render(shown.it, big, shown.i, { height: null, expanded: true })}</PanelSlot>
+        {shown && <ExpandedPanel name={name(shown.it, shown.i)} letter={letters ? panelLetter(at) : undefined} onClose={() => setOpen(null)} maxWidth={maxCell && maxCell * 1.6}>
+          {available => <PanelSlot panelKey={shown.key} site={site?.(shown.it, shown.i)}>{render(shown.it, available, shown.i, { height: null, expanded: true })}</PanelSlot>}
         </ExpandedPanel>}
       </div>
       {legend}

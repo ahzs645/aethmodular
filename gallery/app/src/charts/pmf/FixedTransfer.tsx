@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { ChartGuide } from '@/components/ChartGuide'
 import { ChartFrame, Empty, Segmented, Select } from '@/components/ChartFrame'
 import { BarRows } from '@/components/BarRows'
 import { Key } from '@/components/Key'
@@ -122,9 +123,12 @@ export function FixedTransfer({ rows, meta, onAll, onInspect }: Props) {
           <Key items={series.map(s => ({ label: s.label, color: s.color, kind: s.dash ? 'dash' : 'line' }))} />
         </> },
       ]} />
-      <p className="chart-note">Choose a bar to isolate that site. Ticks show the other weighting. Pick a point on either curve to change only the cutoff. A close fit indicates spectral resemblance. Local source assignments need independent evidence.</p>
       {!!audit.undefinedCount && <p className="chart-note">{audit.undefinedCount} undefined residuals remain in the denominator and require review.</p>}
       <div className="frame-controls">
+        <ChartGuide trigger="Reading the comparison" heading="Reading the site comparison">
+          <p>Choose a bar to isolate that site. Ticks show the other weighting. Pick a point on either curve to change only the cutoff.</p>
+          <p>A close fit indicates spectral resemblance. Local source assignments need independent evidence.</p>
+        </ChartGuide>
         <button className="btn" onClick={exportSummary}>Site comparison CSV</button>
         <button className="btn" title="Includes filter IDs and fitted masses. Keep this file private." onClick={exportFits}>Private contributions CSV · {count}</button>
       </div>

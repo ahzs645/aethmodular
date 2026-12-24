@@ -7,6 +7,7 @@ import { Panels } from '@/components/Panels'
 import { FacetGrid } from '@/components/FacetGrid'
 import { BarRows } from '@/components/BarRows'
 import { Key } from '@/components/Key'
+import { useSpectralSelection } from '@/components/SpectrumViewport'
 import { SpectrumPlot } from '@/components/SpectrumPlot'
 import { useFitHeight } from '@/lib/chartFit'
 import { useSearchParam } from '@/lib/url'
@@ -20,7 +21,16 @@ import { INK } from '@/lib/theme'
 import { PAPER_COLORS } from '@/lib/pmfPaper'
 import type { FilterRow, MetaFile } from '@/lib/types'
 
-const gap = [{ lo: 2300, hi: 2500, label: 'CO₂ gap', fill: INK.shade }]
+export const pmfGap = [{ lo: 2300, hi: 2500, label: 'PMF gap', get fill() { return INK.shade } }]
+// These optional views include one fitted interval each. Only the four analytical windows enter band scores.
+export const displayWindows: typeof windows = { ...windows, '4000–2500': [4000, 2500], '2300–1520': [2300, 1520] }
+
+export function ExpandedWindow() {
+  const [value, change] = useSearchParam<string>('fixed.window', 'Full spectrum', Object.keys(displayWindows))
+  return <div className="frame-controls">
+    <Segmented label="Window" options={Object.keys(displayWindows)} value={value} onChange={change} />
+  </div>
+}
 const views = ['Profiles', 'Reconstruction', 'Weights'] as const
 const scales = ['Peak = 1', 'Area = 1', 'In this sample', '‰ of profile'] as const
 const layouts = ['Overlay', 'Separate'] as const
@@ -71,7 +81,7 @@ function Spectrum({ run, sample, colors, view, layout, scale, window, focus, hei
 }) {
   const { mode } = useFixedPmf()
   const t = useMemo(() => traces(run, sample, mode, scale, colors), [run, sample, mode, scale, colors])
-  const common = { regions: gap, hover: 'readout' as const, includeZero: true, window: windows[window], readoutFormat: (v: number) => fmt(v, 6) }
+  const common = { optionalRegions: pmfGap, hover: 'readout' as const, includeZero: true, window: displayWindows[window], readoutFormat: (v: number) => fmt(v, 6) }
   const label = scale === 'In this sample' ? 'Absorbance' : scale === 'Peak = 1' ? 'Relative to peak' : scale === 'Area = 1' ? 'Area-normalized intensity' : '‰ per channel'
   const shapes = t.profiles.filter(r => focus === 'All' || r.id === focus)
   const keys = view === 'Profiles' ? shapes : view === 'Weights' ? t.errors : t.scan
@@ -79,8 +89,9 @@ function Spectrum({ run, sample, colors, view, layout, scale, window, focus, hei
   const half = Math.max(155, Math.floor(height / 2))
   return <>
     {view === 'Profiles' ? layout === 'Separate'
-      ? <FacetGrid items={shapes} title={f => f.id} minCell={260} maxCols={2} render={(f, w) =>
-          <SpectrumPlot {...common} width={w} series={[f]} height={180} yLabel={label} />} />
+      ? <FacetGrid items={shapes} title={f => f.id} minCell={260} maxCols={2} render={(f, w, _, cell) => <>
+          {cell.expanded && <ExpandedWindow />}
+          <SpectrumPlot {...common} width={w} series={[f]} height={cell.expanded ? 380 : 180} yLabel={label} /></>} />
       : <SpectrumPlot {...common} series={shapes} width={width} height={height} yLabel={label} />
     : <>
       <SpectrumPlot {...common} width={width} height={half} series={compare ? t.errors : t.scan}
@@ -105,7 +116,9 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
   const session = useFixedPmf()
   const { run, codes, mode, limit, modes, weight, setWeight, rules, rule, setRule, percent, setCustom } = session
   const height = useFitHeight()
+  const { setRaw, setShade } = useSpectralSelection('fixedprofiles')
   const reset = () => {
+    setRaw(''); setShade('off')
     setView('Profiles'); setScale('Peak = 1'); setLayout('Overlay'); setWindow('Full spectrum')
     setWeight('Reference'); setRule('Reference'); setCustom('10'); setFocus('All'); setUnit('Share'); setField(totalField)
   }
@@ -115,7 +128,7 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
   const [layout, setLayout] = useSearchParam<typeof layouts[number]>('fixed.layout', 'Overlay', layouts)
   const [unit, setUnit] = useSearchParam<typeof units[number]>('fixed.unit', 'Share', units)
   const [focus, setFocus] = useSearchParam<string>('fixed.focus', 'All', ['All', ...patterns])
-  const [window, setWindow] = useSearchParam<string>('fixed.window', 'Full spectrum', Object.keys(windows))
+  const [window, setWindow] = useSearchParam<string>('fixed.window', 'Full spectrum', Object.keys(displayWindows))
   const [field, setField] = useSearchParam<string>('fixed.plot', totalField, measures)
   const colors = useMemo(() => patterns.map(label => meta.pmf_sources?.find(s => s.name === label)?.color ?? PAPER_COLORS[label]), [meta.pmf_sources])
   const filtered = useProjectedRows(rows)
@@ -166,7 +179,7 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
           <Segmented label="Layout" value={layout} options={layouts} onChange={setLayout} />
           <Select label="Pattern" value={focus} options={['All', ...patterns]} onChange={setFocus} />
         </>}
-        <Select label="Window" value={window} options={Object.keys(windows)} onChange={setWindow} />
+        <Select label="Window" value={window} options={Object.keys(displayWindows)} onChange={setWindow} />
         <Segmented label="Organic matter" value={unit} options={units} onChange={setUnit} />
         {advanced && <button className="btn" onClick={reset}>Reset settings</button>}
         <Segmented label="Blank weights" value={weight} options={modes} onChange={setWeight}
@@ -197,9 +210,10 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
         {idx < 0 && pinnedId && <> · The pinned filter is outside this selection. Showing the first match.</>}
       </p>
       <Panels letters={false} panels={[
-        { key: 'spectra', title: view, min: 335, basis: 640, render: p =>
+        { key: 'spectra', title: view, min: 335, basis: 640, render: p => <>
+          {p.expanded && <ExpandedWindow />}
           <Spectrum run={run} sample={sample} colors={colors} view={view} layout={layout} scale={scale} window={window}
-            focus={focus} width={p.width} height={Math.max(185, (p.height ?? height ?? 380) - 46)} /> },
+            focus={focus} width={p.width} height={p.expanded ? Math.max(275, Math.min(580, globalThis.innerHeight - 260)) : Math.max(185, (p.height ?? height ?? 380) - 46)} /> </> },
         { key: 'mixture', title: 'Fitted mixture', note: fmt(fit.total, 3) + ' µg/m³', min: 280, basis: 360, max: 460, render: p =>
           share && !fit.total ? <Empty>Zero fitted mass. Shares are undefined.</Empty> : <>
             <BarRows width={p.width} rows={bars} rowHeight={32} barHeight={16} format={format} selected={view === 'Profiles' ? focus : null}

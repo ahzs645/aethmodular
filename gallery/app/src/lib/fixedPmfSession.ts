@@ -1,4 +1,4 @@
-import type { Temporal } from './temporalPmf'
+import type { TemporalRun } from './temporalPmf'
 import type { Experiment } from './networkPmf'
 import { baseFilterId } from './filterId'
 import type { Comparison } from './sitePmf'
@@ -40,7 +40,7 @@ export function useFixedSession() {
     files: import.meta.env.DEV && __LOCAL_PMF__ ? ['local'] : [], index: 0, revision: 0,
   })
   const file = source.files[source.index]
-  const [temporalRun, setTemporalRun] = useState<Temporal | null>(null)
+  const [temporalRun, setTemporalRun] = useState<TemporalRun | null>(null)
   const [experiment, setExperiment] = useState<Experiment | null>(null)
   const [comparison, setComparison] = useState<Comparison | null>(null)
   const [expected, setExpected] = useSearchParam<string>('fixed.version', '')

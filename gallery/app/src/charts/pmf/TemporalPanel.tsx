@@ -1,3 +1,4 @@
+import { ChartGuide } from '@/components/ChartGuide'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { scaleQuantize } from 'd3'
 import { haversineKm } from '@pgmaps/geo-toolkit/calculations'
@@ -7,12 +8,12 @@ import { HeatMatrix } from '@/components/HeatMatrix'
 import { Readouts } from '@/components/Readouts'
 import { useColourScheme } from '@/lib/colourSchemes'
 import { useExport, useLoaded } from '@/lib/data'
-import { downloadCsv } from '@/lib/export'
+import { downloadBlob, downloadCsv } from '@/lib/export'
 import { useFixedPmf } from '@/lib/fixedPmfSession'
 import { fmt, pct } from '@/lib/format'
 import { fingerprint, planNetwork, type NetworkOptions } from '@/lib/networkPmf'
 import { runTemporal } from '@/lib/networkWorkers'
-import { assessPair, durations, histories, gaps, month, monthNumber, preset, readTemporal, summarizePeriods,
+import { encodeProfiles, assessPair, durations, histories, gaps, month, monthNumber, preset, readTemporal, summarizePeriods,
   temporalDefaults, type Pair, type Temporal, type TimingSettings } from '@/lib/temporalPmf'
 import { INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
@@ -47,6 +48,8 @@ function Results({ data, saved, names, height }: { data: Temporal; saved: Tempor
   function pick(a: number, b: number) { setSource(sites[a]); setTarget(sites[b]) }
   const period = periods.find(p => p.first === selected)
   const list = useMemo(() => period ? [period] : periods, [period, periods])
+  const missing = sites.flatMap((site, k) => list.some(p => p.rows[k]) ? [] :
+    [{ site, most: Math.max(...list.map(p => p.train[k])) }])
   const cells = useMemo(() => sites.map((_, a) => sites.map((_, b) => summarizePeriods(list, a, b, mode))), [sites, list, mode])
   const assessments = useMemo(() => pairs.map((pair, k) => ({ ...assessPair(data, k, Number(limit) / 100, Number(minimum)), km: pair.km }))
     .sort((x, y) => y.support - x.support || y.windows - x.windows), [data, pairs, limit, minimum])
@@ -109,7 +112,8 @@ function Results({ data, saved, names, height }: { data: Temporal; saved: Tempor
       <button className="btn" onClick={exportPairs}>Export regional checks</button>
       <button className="btn" onClick={exportData}>Export window scores</button>
     </div>
-    <p className="chart-note">Pairs within 500 km · Each site needs 20 training and 5 test filters that window. Both transfer directions and the pooled fit at each site must stay within {limit} percentage points of local error under both weightings. All median errors must be ≤15%, fewer than half of fits can be zero and all selected starts must reach a plateau. Candidates pass at least 75% of eligible windows. This exploratory screen keeps individual libraries intact.</p>
+    <div className="frame-controls"><span className="frame-readout">Within 500 km · Pass ≥75% of eligible windows</span>
+      <ChartGuide trigger="Regional criteria" heading="Regional profile checks"><p> Each site needs 20 training and 5 test filters that window. Both transfer directions and the pooled fit at each site must stay within {limit} percentage points of local error under both weightings. All median errors must be ≤15%, fewer than half of fits can be zero and all selected starts must reach a plateau. Candidates pass at least 75% of eligible windows. This exploratory screen keeps individual libraries intact.</p></ChartGuide></div>
     {assessments.length ? <DataTable rows={assessments} rowKey={r => sites[r.a] + sites[r.b]} highlight={r => r === pair}
       columns={[
         { key: 'site', label: 'Compare a pair', value: r => <button className="btn quiet" onClick={() => pick(r.a, r.b)}>{name(sites[r.a])} ↔ {name(sites[r.b])}</button> },
@@ -126,9 +130,18 @@ function Results({ data, saved, names, height }: { data: Temporal; saved: Tempor
         optionLabel={s => { const p = periods.find(x => x.first === s); return p ? s + ' to ' + month(monthNumber(p.end) - 1) : s }} onChange={setSelected} />
       <Segmented label="Scoring weights" options={modes} value={weight} optionLabel={w => w === 'Alternative' ? run!.alternative : w} onChange={setWeight} />
     </div>
-    <p className="chart-note">{period ? 'Train before ' + period.cut + '. ' : 'Each window gets equal weight. '}{gap ? 'Median paired error difference in percentage points. Negative favors the visiting profile. Colors stop at ±10 pp.'
-      : count ? 'Number of windows with a fitted source and target tests.' : 'Median of window summaries in percent. Lower is better. Colors stop at ' + pct(max) + '.'}
-      {' '}A dash means unavailable. Diagonal cells use local earlier filters. A selected window affects the heatmap only.</p>
+    <div className="frame-controls">
+      <span className="frame-readout">{sites.length - missing.length} of {sites.length} sites fitted · {gap
+        ? 'Negative gaps favor the visiting profiles' : count ? 'Windows with scores' : 'Lower error is better'}</span>
+      <ChartGuide trigger="Coverage and colors" heading="Heatmap coverage and colors">
+        <p>{period ? 'Train before ' + period.cut + '.' : 'Each window gets equal weight.'} A site counts as fitted if it supplied a library in at least one displayed window. Each fit needs at least {2 * Number(options.rank)} earlier filters for {options.rank} factors and a test filter somewhere in the network.</p>
+        {!!missing.length && <p><strong>Sites without a fit</strong> · Maximum earlier filters across the displayed windows</p>}
+        {!!missing.length && <ul>{missing.map(({ site, most }) => <li key={site}>{name(site)} · {most}</li>)}</ul>}
+        <p>{gap ? 'The median paired error difference is in percentage points. Colors stop at ±10 pp. A gap requires a local fit and a visiting fit on the same filters.'
+          : count ? 'Each cell counts windows with a fitted source and target tests.' : 'Cells show the median of window summaries in percent. Colors stop at ' + pct(max) + '.'}</p>
+        <p>A dash means unavailable. The diagonal uses local earlier filters. Choosing a test period changes the heatmap only.</p>
+      </ChartGuide>
+    </div>
     <HeatMatrix keyboard center pinRowLabels hover="cross" rows={rows} columns={sites} rowHeader="Trained at" colHeader="Tested at" colLabels="rotate"
       rowLabelAlign="start" maxLabelWidth={166} color={color} cellWidth={[29, 52]} cellHeight={height ? Math.max(19, Math.min(27, height / sites.length)) : 23}
       selectedRow={i} radius={2} gap={1} labelSize={10} format={metricValue} onCell={pick}
@@ -171,7 +184,7 @@ function Results({ data, saved, names, height }: { data: Temporal; saved: Tempor
     ]} />
     {recent?.length ? <>
       <h3>{name(sites[j])} · Two most recent dates</h3>
-      <p className="chart-note">Separate local checks at all 28 sites. Choose a different test site above to switch. Five factors, quadratic loss, three starts and a 6,000-sweep cap stay fixed. Each test uses all earlier dates. These small tests overlap other windows and never count towards a regional recommendation.</p>
+      <ChartGuide trigger="About these dates" heading="Two most recent dates"><p>Separate local checks at all 28 sites. Choose a different test site above to switch. Five factors, quadratic loss, three starts and a 6,000-sweep cap stay fixed. Each test uses all earlier dates. These small tests overlap other windows and never count towards a regional recommendation.</p></ChartGuide>
       <DataTable rows={recent} rowKey={r => r.date} columns={[
         { key: 'date', label: 'Test date', value: r => r.date },
         { key: 'train', label: 'Trained', num: true, value: r => r.train },
@@ -184,7 +197,8 @@ function Results({ data, saved, names, height }: { data: Temporal; saved: Tempor
   </>
 }
 
-export function TemporalPanel({ requested, excluded, height }: {
+export function TemporalPanel({ requested, excluded, height, restore }: {
+  restore: (options: TimingSettings) => void
   requested: NetworkOptions; excluded: Readonly<Record<string, string>>; height: number | null
 }) {
   const { run, revision, temporalRun, setTemporalRun } = useFixedPmf()
@@ -207,6 +221,7 @@ export function TemporalPanel({ requested, excluded, height }: {
     return { plan, input, batches, choices: [...new Set([...choices, temporalDefaults.first, temporalDefaults.last])].sort() }
   })
   const active = useRef<AbortController | null>(null)
+  const pickFile = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState(''), [problem, setProblem] = useState('')
   useEffect(() => () => active.current?.abort(), [])
   if (!loaded.data) return <Empty>{loaded.error || 'Checking the calendar and private results…'}</Empty>
@@ -214,15 +229,29 @@ export function TemporalPanel({ requested, excluded, height }: {
   const match = (t: Temporal) => (Object.keys(o) as (keyof TimingSettings)[]).every(k => t.options[k] === o[k])
   const saved = batches.map(t => preset(t, o)).find(Boolean)
   const shown = temporalRun && match(temporalRun) ? temporalRun : saved ?? temporalRun ?? batches[0]
-  const start = async () => {
+  const save = async () => {
+    if (!temporalRun) return
+    setProblem('')
+    try {
+      const blob = await encodeProfiles(temporalRun.profiles)
+      downloadBlob(blob, 'PMF-' + temporalRun.options.months + 'mo-' + temporalRun.digest.slice(0, 12) + '.pmfprofiles')
+    } catch { setProblem('Unable to save profiles. Try a shorter study.') }
+  }
+  const start = async (file?: File) => {
     active.current?.abort()
     const work = new AbortController()
     active.current = work
     setProblem('')
     try {
       const pairs = batches[0]?.pairs ?? nearby(plan.splits.map(s => s.site), names)
-      const result = await runTemporal(plan, input, pairs, o, work.signal, setMessage)
-      if (!work.signal.aborted) setTemporalRun(result)
+      const result = await runTemporal(plan, input, pairs, o, work.signal, setMessage, run!.grid, file)
+      if (work.signal.aborted) return
+      if (file) {
+        const settings = result.options
+        setFirst(settings.first); setLast(settings.last); setMonths(settings.months)
+        setGap(settings.gap); setHistory(settings.history); restore(settings)
+      }
+      setTemporalRun(result)
     } catch (e) {
       if (!work.signal.aborted) setProblem(e instanceof Error ? e.message : 'Unable to validate.')
     } finally {
@@ -237,9 +266,24 @@ export function TemporalPanel({ requested, excluded, height }: {
       <Segmented label="Training months" options={histories} value={history} onChange={setHistory} />
       <Segmented label="Skip months" options={gaps} value={gap} onChange={setGap} />
       {message ? <button className="btn" onClick={() => { active.current?.abort(); setMessage('') }}>Cancel validation</button>
-        : <button className="btn" disabled={index.loading || (!batches.length && !!index.error)} onClick={start}>Run time windows</button>}
+        : <button className="btn" disabled={index.loading || (!batches.length && !!index.error)} onClick={() => start()}>Run time windows</button>}
+      <input ref={pickFile} type="file" hidden aria-label="Window profiles file" accept=".pmfprofiles" onChange={e => {
+        const file = e.target.files?.[0]
+        e.target.value = ''
+        if (file) void start(file)
+      }} />
+      <button className="btn" disabled={!!message || (!batches.length && !index.data)} onClick={() => pickFile.current?.click()}>Open window profiles</button>
+      {temporalRun && shown === temporalRun && <button className="btn" disabled={!!message} onClick={save}>Save window profiles</button>}
     </div>
-    <p className="chart-note">Every site trains before the same cutoff and tests the next block of months. The last window ends at the selected month. Complete saved windows load instantly. Custom runs fit in this browser and can take several minutes. Keep this page open while fitting.</p>
+    <div className="frame-controls">
+      <span className="frame-readout">{shown && shown === temporalRun ?
+        (temporalRun.profiles.fits.length - temporalRun.failures) + ' fitted libraries in memory · Save before replacing or unloading' :
+        'Saved summaries · Run or open profiles to access fitted libraries'}</span>
+      <ChartGuide trigger="Windows and saved profiles" heading="Time windows and saved profiles">
+        <p>All sites train before the same cutoff and test the next block of months. The last window ends at the selected month. Custom fits run locally and can take several minutes. Keep this page open while fitting.</p>
+        <p>The default bundle contains summaries. After a run, Save window profiles downloads all individual and pooled fits for that calendar, including the grid, settings, training IDs and diagnostics. Keep this file private. Opening it with the matching PMF file recomputes scores without training.</p>
+      </ChartGuide>
+    </div>
     {message && <p role="status" className="chart-note">{message}</p>}
     {(problem || index.error) && <p role="alert" className="chart-note">{problem || index.error}</p>}
     {shown && !match(shown) && <p className="chart-note"><strong>Pending settings.</strong> Run time windows to apply them. The results below use the settings shown.</p>}

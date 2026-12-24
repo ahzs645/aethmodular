@@ -1,10 +1,11 @@
 import { Children, Fragment, isValidElement, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { ExpandIcon } from '@/components/Icons'
+import { ExpandedSpectrumFrame } from '@/components/SpectrumViewport'
 import { SpectrumModal } from '@/components/FilterSpectrumPlot'
 import { PanelGroupControls, PanelGroupProvider, PanelSlot, usePanelGroupValue, type ShareAxes } from '@/components/PanelGroup'
 import { chemNode } from '@/lib/format'
 import { useDimensions } from '@/hooks/useGalleryData'
-import { ChartFit, useFitHeight } from '@/lib/chartFit'
+import { ChartFit, TileLegend, useFitHeight } from '@/lib/chartFit'
 import { panelLetter, panelRow, panelWrap, pickedPanels, type PanelSize } from '@/lib/facets'
 import type { PanelAxes, PanelDim } from '@/lib/axes'
 import type { FitGrouping } from '@/lib/siteRegression'
@@ -137,7 +138,6 @@ export function Panels({ panels, gap = 24, letters = true, minHeight = 140, alig
     : Math.max(minHeight, (fit - gap * (rows - 1)) / Math.max(1, rows) - (headed(p) ? PANEL_TITLE_H : 0))
   const at = open === null ? -1 : drawn.findIndex((p) => p.key === open)
   const shown = at >= 0 ? drawn[at] : null
-  const big = typeof window === 'undefined' ? 900 : Math.max(320, Math.min(1100, window.innerWidth - 160))
   const grid = lay.cols > 1 && lay.rows > 1 ? panelTracks(n, lay.cols, Math.max(...lay.widths), gap, center) : null
   const sharing = !!share && !mode && n > 1
 
@@ -156,10 +156,10 @@ export function Panels({ panels, gap = 24, letters = true, minHeight = 140, alig
             </PanelSlot>
           </PanelCell>
         ))}
-        {shown && <ExpandedPanel name={panelLabel(shown)} letter={letters ? panelLetter(at) : undefined} onClose={() => setOpen(null)}>
-          <PanelSlot panelKey={shown.key} site={shown.site}>
-            <ChartFit height={null}>{shown.render({ width: Math.max(shown.min ?? 240, Math.min(big, shown.max ? shown.max * 1.5 : big)), height: null, expanded: true, index: at })}</ChartFit>
-          </PanelSlot>
+        {shown && <ExpandedPanel name={panelLabel(shown)} letter={letters ? panelLetter(at) : undefined} onClose={() => setOpen(null)} maxWidth={shown.max && shown.max * 1.5}>
+          {width => <PanelSlot panelKey={shown.key} site={shown.site}>
+            <ChartFit height={null}>{shown.render({ width, height: null, expanded: true, index: at })}</ChartFit>
+          </PanelSlot>}
         </ExpandedPanel>}
       </div>
       {legend}
@@ -170,10 +170,24 @@ export function Panels({ panels, gap = 24, letters = true, minHeight = 140, alig
 const panelLabel = (p: { label?: string; title?: ReactNode }) => p.label ?? (typeof p.title === 'string' ? p.title : undefined)
 
 /** the ⤢ dialog of a panel or facet */
-export function ExpandedPanel({ name, letter, onClose, children }: { name?: string; letter?: string; onClose: () => void; children: ReactNode }) {
-  return <SpectrumModal id={name ?? ''} title={letter ? `Panel ${letter}` : 'Panel'} onClose={onClose}>
-    <div style={{ display: 'flex', justifyContent: 'center' }}>{children}</div>
+export function ExpandedPanel({ name, letter, onClose, children, maxWidth }: {
+  name?: string; letter?: string; onClose: () => void; children: (width: number) => ReactNode; maxWidth?: number
+}) {
+  return <SpectrumModal id={letter && name ? name : ''} title={letter ? 'Panel ' + letter : name || 'Panel'} onClose={onClose}>
+    <TileLegend mode="bottom" reserve={0}>
+      <ExpandedBody maxWidth={maxWidth}>{children}</ExpandedBody>
+    </TileLegend>
   </SpectrumModal>
+}
+
+// Measure inside the dialog. Its padding, scrollbar and optional width cap are outside the plot.
+// Keep multiple plots, legends and notes on separate rows as they are in the original panel.
+function ExpandedBody({ children, maxWidth }: { children: (width: number) => ReactNode; maxWidth?: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const { width } = useDimensions(ref)
+  return <div ref={ref} style={{ maxWidth, marginInline: 'auto', minWidth: 0 }}>
+    <ExpandedSpectrumFrame>{children(Math.floor(width))}</ExpandedSpectrumFrame>
+  </div>
 }
 
 /**
@@ -245,7 +259,6 @@ export function PanelGrid({ children, min = 340, gap = 18, letters = false, labe
   const [open, setOpen] = useState<string | null>(null)
   const drawn = pickedPanels(keys, show, order, pick)
   const at = open === null ? -1 : drawn.findIndex((i) => keys[i] === open)
-  const big = typeof window === 'undefined' ? 900 : Math.max(320, Math.min(1100, window.innerWidth - 160))
   return (
     <PanelGroupProvider value={group}>
       {!joined && <PanelGroupControls value={group} axesControl={!!share && !mode && drawn.length > 1 && axesControl} dims={dims} extra={controls} />}
@@ -258,7 +271,7 @@ export function PanelGrid({ children, min = 340, gap = 18, letters = false, labe
         ))}
         {at >= 0 && <ExpandedPanel letter={letters ? panelLetter(at) : undefined} onClose={() => setOpen(null)}>
           {/* a child sizes itself to its box: in the dialog that box is the dialog's width */}
-          <PanelSlot panelKey={keys[drawn[at]]}><ChartFit height={null}><div style={{ width: big }}>{kids[drawn[at]]}</div></ChartFit></PanelSlot>
+          {() => <PanelSlot panelKey={keys[drawn[at]]}><ChartFit height={null}>{kids[drawn[at]]}</ChartFit></PanelSlot>}
         </ExpandedPanel>}
       </div>
       {legend}

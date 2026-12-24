@@ -53,7 +53,7 @@ export function SpectrumModal({ id, onClose, children, title = 'Baseline-correct
       if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) onClose()
     }}>
     <header className="spectrum-modal-head">
-      <div><h2 id={titleId}>{title}</h2><p>{id}</p></div>
+      <div><h2 id={titleId}>{title}</h2>{id && <p>{id}</p>}</div>
       <button ref={closeRef} type="button" className="btn quiet x-btn" aria-label="Close spectrum modal" onClick={onClose}><XIcon /></button>
     </header>
     {children}
@@ -150,7 +150,7 @@ export function SpectrumPlot({ spec, shown, expanded = false, names = NAME, colo
         {Math.round(high)}–{Math.round(low)} cm⁻¹{transform.k > 1 ? ` · ${fmt(transform.k, 1)}×` : ''}</span>
       {actions && <span className="spectrum-actions">{actions}</span>}
     </div>
-    <SpectrumViewport scroll={scroll} standalone="filter-spectrum">
+    <SpectrumViewport scroll={scroll} standalone="filter-spectrum" range={[high, low]}>
     <svg aria-label={plotLabel} viewBox={`0 0 ${W} ${H}`} width={W} style={{ display: 'block' }}>
       <defs><clipPath id={clipId}><rect width={iw} height={ih} /></clipPath></defs>
       <g transform={`translate(${m.left},${m.top})`}>

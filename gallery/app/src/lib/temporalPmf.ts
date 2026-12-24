@@ -1,5 +1,5 @@
 /** Forward validation. All sources and targets use the same calendar boundaries. */
-import { checkOptions, defaults, digest, type NetworkOptions, type Plan, type Result, type Split } from './networkPmf.ts'
+import { checkOptions, defaults, digest, validLibrary, type Library, type NetworkOptions, type Plan, type Result, type Split } from './networkPmf.ts'
 import { median, quantile } from './stats.ts'
 
 export const durations = ['1', '3', '6', '12'] as const
@@ -197,4 +197,54 @@ export function preset(t: Temporal, o: TimingSettings): Temporal | null {
   const periods = t.periods.filter(p => p.first >= o.first && p.end <= end)
   if (periods[0]?.first !== o.first || periods[periods.length - 1].end !== end) return null
   return { ...t, options: o, periods }
+}
+
+/** One record per unique training cohort, even when it serves several test windows. */
+export type WindowProfiles = {
+  schema: 'aeth-window-profiles/1'; input: string; options: TimingSettings; pairs: Pair[]
+  grid: number[]; fits: { source: string; training: string[]; tests: string[]; library: Library }[]
+}
+export type TemporalRun = Temporal & { profiles: WindowProfiles }
+
+function membership(task: Task, calendar: Schedule) {
+  return { source: task.source.site, training: task.source.train.map(s => s.id),
+    tests: task.targets.map(t => calendar.folds[t.fold].first) }
+}
+
+export function windowProfiles(plan: Plan, grid: Float64Array, input: string, options: TimingSettings,
+  calendar: Schedule, libraries: Library[]): WindowProfiles {
+  if (libraries.length !== calendar.tasks.length) throw Error('Incomplete calendar')
+  return { schema: 'aeth-window-profiles/1', input, options, pairs: calendar.pairs,
+    grid: Array.from(grid.subarray(plan.start, plan.end)),
+    fits: calendar.tasks.map((task, i) => ({ ...membership(task, calendar), library: libraries[i] })) }
+}
+
+const maxProfileBytes = 256 * 1024 * 1024
+
+export async function encodeProfiles(profiles: WindowProfiles) {
+  // Hash the exact payload so opening does not need to stringify the large arrays again.
+  const payload = new Blob([JSON.stringify(profiles)])
+  if (payload.size + 65 > maxProfileBytes) throw Error('Window profiles exceed 256 MiB. Try a shorter study.')
+  return new Blob([await digest([payload]), '\n', payload], { type: 'application/octet-stream' })
+}
+
+export async function openProfiles(file: Blob, plan: Plan, grid: Float64Array, input: string, pairs: Pair[]) {
+  const invalid = () => Error('Choose intact window profiles for the same private file and site pairs.')
+  if (file.size > maxProfileBytes) throw Error('Window profiles exceed 256 MiB.')
+  const payload = file.slice(65)
+  if (await file.slice(0, 65).text() !== await digest([payload]) + '\n') throw invalid()
+  const model: WindowProfiles = JSON.parse(await payload.text())
+  if (model?.schema !== 'aeth-window-profiles/1' || model.input !== input ||
+      !Array.isArray(model.grid) || model.grid.length !== plan.end - plan.start ||
+      model.grid.some((v, i) => v !== grid[plan.start + i]) ||
+      !Array.isArray(model.pairs) || model.pairs.length !== pairs.length || model.pairs.some(({ a, b, km }, i) =>
+        a !== pairs[i].a || b !== pairs[i].b || km !== pairs[i].km)) throw invalid()
+  const calendar = schedule(plan, model.options, pairs)
+  if (!Array.isArray(model.fits) || model.fits.length !== calendar.tasks.length) throw invalid()
+  model.fits.forEach(({ source, training, tests, library }, i) => {
+    const task = calendar.tasks[i]
+    if (JSON.stringify({ source, training, tests }) !== JSON.stringify(membership(task, calendar)) ||
+        !validLibrary(library, plan, task.source, asOptions(model.options))) throw invalid()
+  })
+  return model
 }

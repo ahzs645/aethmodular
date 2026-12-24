@@ -126,18 +126,20 @@ export async function openNetwork(run: IdentifiedRun, nonPm25: Readonly<Record<s
   const plan = planNetwork(run, model.options, nonPm25)
   if (model.input !== await fingerprint(run, plan) || !Array.isArray(model.libraries) ||
       model.libraries.length !== plan.splits.length || JSON.stringify(model.sites) !== JSON.stringify(plan.splits.map(s => s.site))) throw invalid()
-  const o = model.options
-  for (const [i, l] of model.libraries.entries()) {
-    if (l && 'error' in l && typeof l.error === 'string') continue
-    if (!l || 'error' in l || plan.splits[i].train.length < 2 * Number(o.rank) ||
-        !Array.isArray(l.profiles) || l.profiles.length !== Number(o.rank) || !l.profiles.every(h =>
-          Array.isArray(h) && h.length === plan.end - plan.start && h.every(v => Number.isFinite(v) && v >= 0) &&
-          Math.abs(h.reduce((a, b) => a + b, 0) - 1) < 1e-8) ||
-        !Array.isArray(l.trials) || l.trials.length !== Number(o.starts) || !Number.isInteger(l.best) || !l.trials[l.best] ||
-        l.trials.some((t, j) => !t || !Number.isFinite(t.objective) || t.objective < l.trials[l.best].objective ||
-          !Number.isInteger(t.steps) || t.steps < 0 || t.steps > Number(o.budget) || t.seed !== 10 ** j || typeof t.plateau !== 'boolean')) throw invalid()
-  }
+  if (!model.libraries.every((l, i) => validLibrary(l, plan, plan.splits[i], model.options))) throw invalid()
   return { model, plan }
+}
+
+export function validLibrary(l: Library, plan: Plan, source: Split, o: NetworkOptions) {
+  if (l && 'error' in l && typeof l.error === 'string') return true
+  if (!l || 'error' in l || source.train.length < 2 * Number(o.rank) ||
+      !Array.isArray(l.profiles) || l.profiles.length !== Number(o.rank) || !l.profiles.every(h =>
+        Array.isArray(h) && h.length === plan.end - plan.start && h.every(v => Number.isFinite(v) && v >= 0) &&
+        Math.abs(h.reduce((a, b) => a + b, 0) - 1) < 1e-8) ||
+      !Array.isArray(l.trials) || l.trials.length !== Number(o.starts) || !Number.isInteger(l.best) || !l.trials[l.best] ||
+      l.trials.some((t, j) => !t || !Number.isFinite(t.objective) || t.objective < l.trials[l.best].objective ||
+        !Number.isInteger(t.steps) || t.steps < 0 || t.steps > Number(o.budget) || t.seed !== 10 ** j || typeof t.plateau !== 'boolean')) return false
+  return true
 }
 
 export function summarize(results: Result[], i: number, j: number, mode: number, limit: number) {

@@ -11,8 +11,11 @@ const Plot = createSpectrumPlot({ XAxis, YAxis, useDimensions, useTooltip, useGr
 
 /** Keep the renderer in charge of scales, clipping, cursor and pinning. Apply display gaps
  * to copies only, including both edges of the IQR, so a hidden channel has no hover value. */
-export function SpectrumPlot(props: ComponentProps<typeof Plot>) {
-  const { bands, narrow, scroll } = usePlotSelection()
+export function SpectrumPlot({ optionalRegions, ...props }: ComponentProps<typeof Plot> & {
+  /** Gaps in the fitted grid may be shaded on request. The trace always breaks at missing data. */
+  optionalRegions?: ComponentProps<typeof Plot>['regions']
+}) {
+  const { bands, narrow, scroll, shade } = usePlotSelection()
   const { series, bands: ribbons, lookup, background } = props
   const masked = useMemo(() => {
     if (!bands.exclude.length) return { series, bands: ribbons, lookup }
@@ -27,8 +30,18 @@ export function SpectrumPlot(props: ComponentProps<typeof Plot>) {
       }),
     }
   }, [bands, series, ribbons, lookup])
-  return <SpectrumViewport scroll={scroll}>
-    <Plot {...props} {...masked}
+  const range = useMemo<[number, number] | undefined>(() => {
+    if (props.window) return props.window
+    let lo = Infinity, hi = -Infinity
+    for (const { wn } of [...series ?? [], ...ribbons ?? []]) {
+      if (!wn.length) continue
+      lo = Math.min(lo, wn[0], wn[wn.length - 1])
+      hi = Math.max(hi, wn[0], wn[wn.length - 1])
+    }
+    return Number.isFinite(lo) ? [hi, lo] : undefined
+  }, [props.window, series, ribbons])
+  return <SpectrumViewport scroll={scroll} range={range}>
+    <Plot {...props} {...masked} regions={shade === 'on' && optionalRegions ? [...props.regions ?? [], ...optionalRegions] : props.regions}
       readoutFormat={bands.exclude.length && props.readoutFormat ? v => Number.isFinite(v) ? props.readoutFormat!(v) : '—' : props.readoutFormat}
       width={narrow ? undefined : props.width} minWidth={narrow ? 0 : props.minWidth}
       background={s => <>

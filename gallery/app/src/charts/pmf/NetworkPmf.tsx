@@ -1,6 +1,7 @@
 import { TemporalPanel } from './TemporalPanel'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { scaleQuantize } from 'd3'
+import { ChartGuide } from '@/components/ChartGuide'
 import { ChartFrame, Empty, Segmented, Select } from '@/components/ChartFrame'
 import { LoadState } from '@/components/ExportState'
 import { HeatMatrix } from '@/components/HeatMatrix'
@@ -144,12 +145,16 @@ function Matrix({ experiment, meta, height }: { experiment: Experiment; meta: Me
         <button className="btn" onClick={() => step(0)}>Pin in gallery</button>
       </div>
     </>}
-    {'error' in library ? <p className="chart-note">{library.error}</p> :
-      <p className="chart-note">{a.site} training loss · {library.trials.map((t, k) => 'Seed ' + t.seed + ' ' + t.objective.toPrecision(6)
-        + ' (' + t.steps + (t.plateau ? ' sweeps' : ' capped') + ')' + (k === library.best ? ' selected' : '')).join(' · ')}</p>}
-    <p className="chart-note">All eligible PM2.5 filters in this file · {omitted.length} non-PM2.5 omitted. Dates split separately at each site, with ties held together.
-      Training uses reference blank errors. Scoring refits amplitudes only. Limits change flags only.
-      Similar spectra cannot identify local sources. Private libraries contain derived spectra. Model {model.digest.slice(0, 12)}.</p>
+    {'error' in library && <p className="chart-note">{library.error}</p>}
+    <div className="frame-controls">
+      <span className="frame-readout">Model {model.digest.slice(0, 12)}</span>
+      <ChartGuide trigger="Training and scoring" heading="Training and scoring">
+        <p>We split the eligible PM2.5 filters by date at each site and kept ties together. We omitted {omitted.length} non-PM2.5 filters.</p>
+        <p>Training uses reference blank errors. Scoring refits amplitudes only. Changing the limit updates flags. Similar spectra cannot identify local sources. Keep the libraries private because they contain derived spectra.</p>
+        {!('error' in library) && <p>{a.site} training loss · {library.trials.map((t, k) => 'Seed ' + t.seed + ' ' + t.objective.toPrecision(6)
+          + ' (' + t.steps + (t.plateau ? ' sweeps' : ' capped') + ')' + (k === library.best ? ' selected' : '')).join(' · ')}</p>}
+      </ChartGuide>
+    </div>
   </>
 }
 
@@ -223,7 +228,8 @@ export function NetworkPmf({ meta }: { meta: MetaFile }) {
       </>}
     </>}>
     {error || loading || exclusions.error || exclusions.loading ? <LoadState what="PMF bundle and particle sizes" error={error || exclusions.error} />
-      : !ready ? <Empty>Open a private .pmf file. Spectra and models stay in this browser.</Empty> : repeated ? <TemporalPanel key={run.version} requested={requested} excluded={exclusions.data!.ids} height={height} /> : <>
+      : !ready ? <Empty>Open a private .pmf file. Spectra and models stay in this browser.</Empty> : repeated ? <TemporalPanel key={run.version} requested={requested} excluded={exclusions.data!.ids} height={height}
+        restore={o => { setRank(o.rank); setLoss(o.loss); setCount(o.starts); setBudget(o.budget) }} /> : <>
         {status && <p role="status" className="chart-note">{status} · Stay on this page until complete.</p>}
         {failure && <p role="alert" className="chart-note">{failure}</p>}
         {experiment && !sameOptions(requested, experiment.model.options) && <p className="chart-note"><strong>Pending settings.</strong> Fit all sites to apply them. Results below retain the settings shown.</p>}

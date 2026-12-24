@@ -49,9 +49,9 @@ export function useSpectrumDisplay(id: string, { defaultShared = false, sharedOn
   return { compare, layout, range, fullRange, xDomain, hover, dim: layout === SINGLE ? () => 1 : lg.dim }
 }
 
-function StackedViewport({ children }: { children: ReactNode }) {
+function StackedViewport({ children, range }: { children: ReactNode; range: [number, number] }) {
   const { scroll } = usePlotSelection()
-  return <SpectrumViewport scroll={scroll}>{children}</SpectrumViewport>
+  return <SpectrumViewport scroll={scroll} range={range}>{children}</SpectrumViewport>
 }
 
 /** The same trace and band selection for the overlay, a single trace and stacked panels. */
@@ -65,7 +65,7 @@ export function SpectrumComparison({ display, series, bands = [], height, ...plo
       window={display.xDomain} hover={display.hover} dim={display.dim}
       bands={bands.filter((b) => lines.some((s) => s.id === b.id))} />
   if (display.layout !== 'Stacked') return draw(series, height)
-  return <StackedViewport><FacetGrid items={series} maxCols={1} share="y" mode="Shared" gap={12}
+  return <StackedViewport range={display.xDomain}><FacetGrid items={series} maxCols={1} share="y" mode="Shared" gap={12}
     itemKey={(s) => s.id} title={(s) => s.label}
     render={(s, width, _, cell) => draw([s], cell.expanded ? height : cell.height ?? 200, width)} /></StackedViewport>
 }

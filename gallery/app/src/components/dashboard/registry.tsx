@@ -181,7 +181,7 @@ const CHARTS: DashboardChart[] = [
     available: d => !d.snapshot, render: d => <FixedProfiles rows={d.rows} meta={d.meta} /> },
   { kind: 'fixedtransfer', details: false, label: 'PMF profile transfer', group: 'PMF sources', blurb: 'site fit rates, blank sensitivity and interactive residual limits', fields: 'none', size: [10, 7],
     available: d => !d.snapshot, render: d => <FixedTransfer rows={d.rows} meta={d.meta} /> },
-  { kind: 'addisreplay', details: false, label: 'Addis PMF replication', group: 'PMF sources', blurb: 'compare the archive and full-grid fits across Addis filters', fields: 'none', size: [12, 11],
+  { kind: 'addisreplay', details: false, label: 'Published PMF vs Recreated PMF', group: 'PMF sources', blurb: 'compare the archive and full-grid fits across Addis filters', fields: 'none', size: [12, 11],
     available: d => !d.snapshot, render: () => <AddisReplay /> },
   { kind: 'networkpmf', details: false, label: 'Network PMF transfer', group: 'PMF sources', blurb: 'compare site libraries on the same held-out filters', fields: 'none', size: [12, 11],
     available: d => !d.snapshot, render: d => <NetworkPmf meta={d.meta} /> },
