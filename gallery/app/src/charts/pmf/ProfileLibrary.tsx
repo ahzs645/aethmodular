@@ -59,7 +59,7 @@ export function ProfileLibrary({ onSites }: { onSites?: (codes: string[]) => voi
         ]} />
         {run && <p><strong>All sites outside Addis</strong> · {rate('*')}</p>}
         <p className="chart-note">Network comparisons · <a href="https://gmd.copernicus.org/articles/18/6767/2025/" target="_blank" rel="noopener noreferrer">Fine dust at 25 SPARTAN sites</a> · <a href="https://doi.org/10.1021/acs.est.8b01658" target="_blank" rel="noopener noreferrer">Global source modelling</a>. Use these to check regional patterns, keeping the measurement methods separate.</p>
-        <p className="chart-note">Only compatible five-profile Addis bundles can be scored here. Before adding a site model, verify the wavenumber grid, baseline correction, uncertainty weights, factor order and mass scale. Test it on independent local filters and compare with source tracers.</p>
+        <p className="chart-note">Use Compare site profiles to fit independent shapes and evaluate later filters. Local fits are exploratory. Only the recovered Addis library has calibrated mass coefficients. Verify local interpretations with independent tracers.</p>
       </>}
     </Dialog>}
   </>

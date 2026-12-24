@@ -24,6 +24,7 @@ test('the combined scatter keeps its height when Colour or a field changes', asy
   const height = () => bar.evaluate(row => row.offsetHeight)
   for (const width of [1440, 1366, 1280, 390, 320]) {
     await page.setViewportSize({ width, height: 900 })
+    await showOptions(panel)
     await colour.getByRole('radio', { name: 'Season' }).click()
     const before = await height()
     await colour.getByRole('radio', { name: 'Value' }).click()

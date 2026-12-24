@@ -1,3 +1,4 @@
+import type { SpectrumSeries } from '@/components/SpectrumPlot'
 export * from '@ahzs645/graph-kit/spectra'
 
 /** a NaN between channels more than `step` cm⁻¹ apart, so a line breaks across the unmodelled window */
@@ -8,4 +9,9 @@ export function withGap(wn: readonly number[], ys: readonly (readonly number[])[
     w.push(v); ys.forEach((y, k) => out[k].push(y[i]))
   })
   return { wn: w, ys: out }
+}
+
+export function spectrumLines(wn: number[], rows: { label: string; color: string; y: number[]; dash?: string }[]): SpectrumSeries[] {
+  const g = withGap(wn, rows.map(r => r.y))
+  return rows.map((r, i) => ({ ...r, id: r.label, role: 'line', width: 1.6, wn: g.wn, y: g.ys[i] }))
 }

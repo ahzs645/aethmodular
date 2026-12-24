@@ -571,6 +571,16 @@
    "file": "charts/pmf/ResidualVsBiomass.tsx"
   },
   {
+   "title": "Compare site profiles with Addis",
+   "types": [
+    "Other figures"
+   ],
+   "id": "sitepmf",
+   "component": "SitePmf",
+   "tab": "pmf",
+   "file": "charts/pmf/SitePmf.tsx"
+  },
+  {
    "title": "Stacked area · Streamgraph — PMF source contributions over time",
    "types": [
     "Treemap"

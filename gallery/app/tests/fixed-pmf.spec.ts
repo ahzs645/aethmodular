@@ -96,3 +96,49 @@ test('advanced PMF keeps display, review flags and model changes separate', asyn
   await panel.getByRole('button', { name: 'Unload all' }).click()
   await expect(transfer).toHaveCount(0)
 })
+
+test('mixed toolbar actions line up with the fields below stacked labels', async ({ page }) => {
+  await openFixedPmf(page)
+  await page.getByRole('radio', { name: 'Advanced dashboard' }).click()
+  const toolbar = page.locator('[data-chart-key="fixedtransfer"] .frame-controls').first()
+  await expect(toolbar.getByRole('button', { name: 'Reference limit' })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  for (const width of [1440, 1280, 1150, 1024, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 950 })
+    const positions = await toolbar.evaluate(row => {
+      const fields = [...row.querySelectorAll(':scope > button, .seg, .combobox-trigger')].map(x => x.getBoundingClientRect()).filter(r => r.width)
+      const bottoms = fields.map(f => f.bottom)
+      return { count: bottoms.length, range: Math.max(...bottoms) - Math.min(...bottoms),
+        overflow: fields.some(f => f.left < row.getBoundingClientRect().left - 1 || f.right > row.getBoundingClientRect().right + 1) }
+    })
+    expect(positions.overflow).toEqual(false)
+    if (width >= 1150) {
+      expect(positions.count).toEqual(6)
+      expect(positions.range).toBeLessThan(1)
+    }
+  }
+})
+
+test('a site model trains in a worker, round-trips and shares residuals with the correlation chart', async ({ page }) => {
+  await page.goto('/?pmf.view=advanced&localpmf.rank=2#tab=pmf&net=focus')
+  const input = page.locator('[data-chart-key="fixedprofiles"] input[accept=".pmf"]').first()
+  await input.setInputFiles({ name: 'test.pmf', mimeType: 'application/octet-stream',
+    buffer: Buffer.from(fixture({ id: 'ETAD-0155-1', training: true })) })
+  const site = page.locator('[data-chart-key="sitepmf"]').first()
+  await site.getByRole('button', { name: 'Fit site profiles' }).click()
+  await expect(site).toContainText('2 factors · Quadratic')
+  await expect(site).toContainText('15 trained through 2023')
+  await site.getByRole('radio', { name: 'Local profiles' }).click()
+  await expect(site).toContainText('Factor 2')
+  const [download] = await Promise.all([page.waitForEvent('download'), site.getByRole('button', { name: 'Save private model' }).click()])
+  await site.getByRole('button', { name: 'Clear fit' }).click()
+  await expect(site).not.toContainText('15 trained')
+  await site.locator('input[accept=".json"]').setInputFiles(await download.path())
+  await expect(site).toContainText('15 trained through 2023')
+  await site.getByRole('radio', { name: 'Reconstruction' }).click()
+  await site.getByRole('button', { name: 'Compare residuals' }).click()
+  await expect(page).toHaveURL(/tab=correlation/)
+  const params = new URLSearchParams(new URL(page.url()).hash.slice(1))
+  expect(params.get('x')).toBe('Addis residual (paired)')
+  expect(params.get('y')).toBe('ZAPR residual (paired)')
+})

@@ -135,6 +135,7 @@ const CompositionTreemap = lazyView(() => import('@/charts/partOfWhole/Compositi
 const FunctionalGroups = lazyView(() => import('@/charts/partOfWhole/FunctionalGroups').then(m => m.FunctionalGroups))
 const MethodSankey = lazyView(() => import('@/charts/flow/MethodSankey').then(m => m.MethodSankey))
 const FixedProfiles = lazyView(() => import('@/charts/pmf/FixedProfiles').then(m => m.FixedProfiles))
+const SitePmf = lazyView(() => import('@/charts/pmf/SitePmf').then(m => m.SitePmf))
 const FixedTransfer = lazyView(() => import('@/charts/pmf/FixedTransfer').then(m => m.FixedTransfer))
 const FixedCoverage = lazyView(() => import('@/charts/pmf/FixedCoverage').then(m => m.FixedCoverage))
 const SourceStack = lazyView(() => import('@/charts/pmf/SourceStack').then(m => m.SourceStack))
@@ -445,12 +446,11 @@ export default function App() {
   const init = useMemo(() => { const p = readParams(); return withPreset(p, presetPage(tabFromParams(p), p.get('aep') ?? '', meetingFromParams(p))?.preset) }, [])
   const [tab, setTab] = useState<TabKey>(() => tabFromParams(init))
   const fixed = useFixedSession()
-  const fixedFields = fixed.extra
   const [pmfView, setPmfView] = useSearchParam<'archive' | 'fixed' | 'advanced'>('pmf.view', 'archive', ['archive', 'fixed', 'advanced'])
   useEffect(() => {
     const show = (event: Event) => {
       const target = (event as CustomEvent<ChartTarget>).detail
-      if (target.tab === 'pmf' && target.id) setPmfView(target.id === 'fixedtransfer' ? 'advanced' : target.id === 'fixedprofiles' || target.id === 'fixedcoverage' ? 'fixed' : 'archive')
+      if (target.tab === 'pmf' && target.id) setPmfView(target.id === 'fixedtransfer' || target.id === 'sitepmf' ? 'advanced' : target.id === 'fixedprofiles' || target.id === 'fixedcoverage' ? 'fixed' : 'archive')
     }
     window.addEventListener(SHOW_CHART_EVENT, show)
     return () => window.removeEventListener(SHOW_CHART_EVENT, show)
@@ -877,7 +877,7 @@ export default function App() {
     return { ...netBase, all, chosen: all.filter((x) => chosenCodes.has(x.code)), chosenCodes, chosenNames, nSpartan: spartanCodes.length, paint, coverage }
   }, [netBase, net, data, improveSites, spartanSel, exclIn])
   // the ChemSpec restatements of the FTIR carbon are never offered; a link naming one falls back
-  const activeFields = [...(netView ? netView.fields : data?.meta.fields ?? []), ...(fixedFields?.fields ?? [])].filter((f) => !HIDDEN_DUPLICATES.includes(f))
+  const activeFields = [...(netView ? netView.fields : data?.meta.fields ?? []), ...(fixed.extra?.fields ?? [])].filter((f) => !HIDDEN_DUPLICATES.includes(f))
   // ratios whose two fields this view has: the presets, then the reader's own (lib/viewFields)
   const activeKey = activeFields.join('|')
   const ratioView = useMemo(() => {
@@ -1017,7 +1017,7 @@ export default function App() {
   // the reader's view (lib/viewFields): MAC, mass per filter, ratios; the drawer keeps the exported values
   const exportMac = data?.meta.mac_value ?? 10
   // Rows after the exclusion toggle and calendar relabel — the brush draws these.
-  const rawSourceRows = useMemo(() => {
+  const joinedRows = useMemo(() => {
     // network rows get the PM10 marks the study table's rows got on load (lib/nonPm25)
     const base = netBase ? markNonPm25(netBase.rows, data?.nonPm25) : focusRows
     // the network's rows get their spline / VIBES FTIR EC too (focus rows already carry theirs)
@@ -1036,18 +1036,27 @@ export default function App() {
       return a ? { ...r, ...Object.fromEntries(aeronet.fields.map((f, i) => [f, a[i]])) } : r
     })
     // so do the PMF source shares and dominant source, at the site the PMF solution covers (lib/pmfGroups)
-    let withSections = withAeronet
-    for (const extra of [instrumentFields, fixedFields]) {
-      if (!extra) continue
-      withSections = withSections.map(r => {
-        const values = extra.rows[extra === fixedFields ? baseFilterId(r.id) : r.id]
-        return values ? { ...r, ...Object.fromEntries(extra.fields.map((f, i) => [f, values[i]])) } : r
-      })
-    }
+    const withSections = !instrumentFields ? withAeronet : withAeronet.map(r => {
+      const values = instrumentFields.rows[r.id]
+      return values ? { ...r, ...Object.fromEntries(instrumentFields.fields.map((f, i) => [f, values[i]])) } : r
+    })
     const withSources = withPmf(withSections, data?.pmf ?? null, pmfScheme)
     // the network rows carry the sampled volume, so each filter gets its HIPS optical depth and expected under-read
     return netBase ? withHipsLoading(withSources, exportMac) : withSources
-  }, [netBase, focusRows, weather, aeronet, instrumentFields, fixedFields, data, pmfScheme, baselines, exportMac])
+  }, [netBase, focusRows, weather, aeronet, instrumentFields, data, pmfScheme, baselines, exportMac])
+  // The PMF panels and their downloads read the worker result directly. Only expand it
+  // into thousands of wide network rows for other charts, drawers and dependent ratios.
+  const fixedFields = projecting && !openId && !openRec && !shownGroup &&
+    !ratioView.all.some(d => fixed.extra?.fields.includes(d.num) || fixed.extra?.fields.includes(d.den))
+    ? null : fixed.extra
+  // A change of PMF weighting or flags must not repeat the network, weather and HIPS joins.
+  const rawSourceRows = useMemo(() => !fixedFields ? joinedRows : joinedRows.map(r => {
+    const values = fixedFields.rows[baseFilterId(r.id)]
+    if (!values) return r
+    const row = { ...r }
+    fixedFields.fields.forEach((f, i) => { row[f] = values[i] })
+    return row
+  }), [joinedRows, fixedFields])
   // HIPS linearised (lib/hipsLinearise) needs each filter's sampled volume, which the network rows carry and the
   // bundled focus rows do not, so it applies on the network tabs; the other tabs stay as measured and say so
   const hipsOn = hipsCeiling !== null && net !== 'focus'
@@ -1870,6 +1879,9 @@ export default function App() {
           {pmfView === 'advanced' && fixed.run && <FixedTransfer rows={rows} meta={meta}
             onAll={() => { setNetwork('spartan'); setActiveSites(null); setSpartanSel(fixed.codes) }}
             onInspect={inspectProfile} />}
+          {pmfView === 'advanced' && fixed.run && <SitePmf rows={rows} meta={meta}
+            onAll={() => { setNetwork('spartan'); setActiveSites(null); setSpartanSel(fixed.codes) }}
+            onPlot={field => { setXField('Addis residual (paired)'); setYField(field); visit('correlation') }} />}
           {fixed.run && <FixedCoverage rows={rows} onInspect={pmfView === 'advanced' ? inspectProfile : undefined} />}
         </>}
         {tab === 'pmf' && !projecting &&

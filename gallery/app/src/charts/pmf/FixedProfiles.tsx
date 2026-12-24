@@ -7,14 +7,14 @@ import { Panels } from '@/components/Panels'
 import { FacetGrid } from '@/components/FacetGrid'
 import { BarRows } from '@/components/BarRows'
 import { Key } from '@/components/Key'
-import { SpectrumPlot, type SpectrumSeries } from '@/components/SpectrumPlot'
+import { SpectrumPlot } from '@/components/SpectrumPlot'
 import { useFitHeight } from '@/lib/chartFit'
 import { useSearchParam } from '@/lib/url'
 import { useHighlightActions, baseFilterId } from '@/lib/highlight'
 import { useFixedPmf, useProjectedRows } from '@/lib/fixedPmfSession'
 import { massFields, patterns, profileArea, windows, residualField, shareFields, totalField, within, type IdentifiedRun, type Projection } from '@/lib/fixedPmf'
 import { ProfileLibrary } from './ProfileLibrary'
-import { withGap } from '@/lib/spectra'
+import { spectrumLines } from '@/lib/spectra'
 import { fmt, pct } from '@/lib/format'
 import { INK } from '@/lib/theme'
 import { PAPER_COLORS } from '@/lib/pmfPaper'
@@ -43,27 +43,22 @@ function FilePick({ advanced }: { advanced?: boolean }) {
   </>
 }
 
-function series(wn: number[], rows: { label: string; color: string; y: number[]; dash?: string }[]): SpectrumSeries[] {
-  const g = withGap(wn, rows.map(r => r.y))
-  return rows.map((r, i) => ({ ...r, id: r.label, role: 'line', width: 1.6, wn: g.wn, y: g.ys[i] }))
-}
-
 function traces(run: IdentifiedRun, sample: Projection, mode: number, scale: string, colors: string[]) {
   const { start, n, x, fits } = sample
   const wn = Array.from(run.grid.subarray(start, start + n))
   const terms = fits.map(f => run.profiles.map((h, j) => Array.from(h.subarray(start, start + n), v => v * f.coef[j])))
   const modeled = terms.map(t => wn.map((_, j) => t.reduce((a, h) => a + h[j], 0)))
   const massScale = scale === 'In this sample'
-  const profiles = series(massScale ? wn : Array.from(run.grid), patterns.map((label, i) => {
+  const profiles = spectrumLines(massScale ? wn : Array.from(run.grid), patterns.map((label, i) => {
     const h = run.profiles[i]
     const div = scale === 'Peak = 1' ? Math.max(...h) : scale === 'Area = 1' ? profileArea(run.grid, h) : h.reduce((a, b) => a + b, 0) / 1000
     return { label, color: colors[i], y: massScale ? terms[mode][i] : Array.from(h, v => div > 0 ? v / div : NaN) }
   }))
   const names = ['Reference', run.alternative]
   const palette = [INK.accent, INK.warn]
-  const comparison = (ys: number[][]) => series(wn, ys.map((y, i) => ({ label: names[i], color: palette[i], y })))
+  const comparison = (ys: number[][]) => spectrumLines(wn, ys.map((y, i) => ({ label: names[i], color: palette[i], y })))
   return { profiles,
-    scan: series(wn, [{ label: 'Measured', color: INK.fit, y: Array.from(x) },
+    scan: spectrumLines(wn, [{ label: 'Measured', color: INK.fit, y: Array.from(x) },
       { label: 'Reconstruction', color: palette[mode], y: modeled[mode], dash: '5 3' }]),
     errors: comparison(run.errors.map(a => Array.from(a.subarray(start, start + n)))),
     residuals: comparison(modeled.map(f => f.map((v, j) => x[j] - v))),
@@ -150,6 +145,8 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
     subtitle="Fit five nonnegative amplitudes to each prepared spectrum. Only the blank weighting changes the fit. Window, mask and scale change the drawing. The limit changes the review flag."
     provenance="Five recovered Addis profiles, projected locally using blank standard errors. Shares are of modelled organic matter. Outside Addis they describe resemblance to the reference patterns."
     controls={<>
+      {advanced && run && <button className="btn" onClick={() =>
+        document.querySelector('[data-chart-key="sitepmf"]')?.scrollIntoView({ block: 'center' })}>Compare site profiles</button>}
       {advanced && <ProfileLibrary onSites={onSites} />}
       {!run && <FilePick advanced={advanced} />}
       {run && <>

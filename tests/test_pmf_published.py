@@ -132,3 +132,45 @@ def test_gallery_pack_contains_only_eligible_scans_and_enforces_receipts(tmp_pat
     inventory.write_text('corrupt')
     with pytest.raises(ValueError, match='checksum'):
         pack([prep], folder, folder, tmp_path / 'broken.pmf')
+
+
+def test_pretoria_uncertainty_is_optional_and_does_not_export_blank_scans(tmp_path, model):
+    folder, _ = model
+    prep = prepared(tmp_path / 'pretoria', np.ones((3, 5)), site='ZAPR')
+    inventory = prep / 'inventory.csv'
+    lines = inventory.read_text().replace('ETAD-', 'ZAPR-').splitlines()
+    inventory.write_text('\n'.join([lines[0] + ',historical_102', *(s + ',False' for s in lines[1:])]) + '\n')
+    with np.load(prep / 'processed_scans.npz') as z:
+        data = dict(z)
+    data['sample_ids'] = np.char.replace(data['sample_ids'], 'ETAD-', 'ZAPR-')
+    np.savez(prep / 'processed_scans.npz', **data)
+
+    def receipt():
+        files = {n: sha256(prep / n) for n in ('inventory.csv', 'processed_scans.npz')}
+        (prep / 'preparation.json').write_text(json.dumps({'files': files, 'protocol': {'site': 'ZAPR'}}))
+
+    receipt()
+    out = tmp_path / 'network.pmf'
+    with pytest.raises(ValueError, match='at least 13'):
+        pack([prep], folder, folder, out, pretoria=True)
+    data['sample_ids'] = np.append(data['sample_ids'], 'ZAPR-9900-7')
+    data['corrected'] = np.vstack([data['corrected'], np.zeros_like(data['corrected'][0])])
+    np.savez(prep / 'processed_scans.npz', **data)
+    with inventory.open('a') as f:
+        f.write('ZAPR,ZAPR-9900-7,blank,,,251,False\n')
+    receipt()
+    saved = tmp_path / 'site.json'
+    saved.write_text(json.dumps({'schema': 'aeth-site-pmf/1'}))
+    assert pack([prep], folder, folder, out, pretoria=True, site_model=saved) == 3
+    blob = out.read_bytes()
+    size = struct.unpack_from('<I', blob)[0]
+    header = json.loads(blob[4:4 + size])
+    assert header['siteModel'] == saved.read_text()
+    assert len(header['pretoria']['blanks']) == 13
+    with np.load(folder / 'model.npz') as m:
+        grid = m['wavenumbers']
+    w = data['wavenumbers'][::-1]
+    expected = np.stack([np.interp(grid, w, row[::-1]) for row in data['corrected'][-13:]])
+    np.testing.assert_allclose(header['pretoria']['se'], expected.std(0, ddof=1) / np.sqrt(13))
+    assert len(blob) == ((size + 11) // 8) * 8 + 8 * 11 * len(grid)
+    assert not out.stat().st_mode & 0o077

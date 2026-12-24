@@ -1,4 +1,5 @@
 import { baseFilterId } from './filterId'
+import type { Comparison } from './sitePmf'
 import type { FilterRow } from './types'
 import { createContext, useContext, useMemo, useState } from 'react'
 import { useSearchParam } from './url'
@@ -37,6 +38,7 @@ export function useFixedSession() {
     files: import.meta.env.DEV && __LOCAL_PMF__ ? ['local'] : [], index: 0, revision: 0,
   })
   const file = source.files[source.index]
+  const [comparison, setComparison] = useState<Comparison | null>(null)
   const [expected, setExpected] = useSearchParam<string>('fixed.version', '')
   const [weight, setWeight] = useSearchParam<typeof modes[number]>('fixed.weights', modes[0], modes)
   const [rule, setRule] = useSearchParam<typeof rules[number]>('fixed.limit', rules[0], rules)
@@ -47,15 +49,24 @@ export function useFixedSession() {
   const mode = modes.indexOf(weight)
   const percent = Math.min(100, Math.max(0, Number(custom) || 0))
   const limit = run ? qualityLimit(run.weights, mode, rule, percent) : 0
-  const extra = useMemo(() => run && fixedFields(run, mode, limit), [run, mode, limit])
+  const extra = useMemo(() => {
+    if (!run) return null
+    const data = fixedFields(run, mode, limit)
+    if (!comparison) return data
+    const { model, pairs } = comparison
+    const paired = ['Addis residual (paired)', model.options.site + ' residual (paired)']
+    for (const [id, values] of pairs) data.rows[id].push(values[mode].addis, values[mode].local)
+    return { ...data, fields: [...data.fields, ...paired],
+      field_units: { ...data.field_units, [paired[0]]: 'share', [paired[1]]: 'share' } }
+  }, [run, mode, limit, comparison])
   const codes = useMemo(() => run ? [...new Set([...run.byId.keys()].map(id => id.slice(0, 4)))].sort() : [], [run])
   return { run, extra, codes, mode, modes, weight, setWeight, rule, rules, setRule, limit, percent, setCustom, loading, error,
-    expected, setExpected, index: source.index,
+    comparison, setComparison, revision: source.revision, expected, setExpected, index: source.index,
     bundles: source.files.map((f, i) => (i + 1) + ' · ' + (f === 'local' ? 'Local bundle' : f.name)),
-    choose: (index: number) => setSource(prev => ({ ...prev, index, revision: prev.revision + 1 })),
-    load: (next: File, add = false) => setSource(prev => ({
-      files: add ? [...prev.files, next] : [next], index: add ? prev.files.length : 0, revision: prev.revision + 1 })),
-    close: () => setSource(prev => ({ files: [], index: 0, revision: prev.revision + 1 })) }
+    choose: (index: number) => { setComparison(null); setSource(prev => ({ ...prev, index, revision: prev.revision + 1 })) },
+    load: (next: File, add = false) => { setComparison(null); setSource(prev => ({
+      files: add ? [...prev.files, next] : [next], index: add ? prev.files.length : 0, revision: prev.revision + 1 })) },
+    close: () => { setComparison(null); setSource(prev => ({ files: [], index: 0, revision: prev.revision + 1 })) } }
 }
 
 export const FixedPmfContext = createContext<ReturnType<typeof useFixedSession> | null>(null)

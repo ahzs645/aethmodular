@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { auditFits, bandErrors, fixedFields, identifyRun, profileArea, projectPack, qualityLimit, within } from './fixedPmf.ts'
+import { coefficients, auditFits, bandErrors, fixedFields, identifyRun, profileArea, projectPack, qualityLimit, within } from './fixedPmf.ts'
+import { compareSite, readModel, trainSite, trainingSet } from './sitePmf.ts'
 import { fixture } from '../../tests/fixedPmfFixture.mjs'
 
 test('fixed PMF uses weighted NNLS, then converts amplitudes to organic matter per volume', () => {
@@ -60,4 +61,68 @@ test('normalization skips the gap and error shares use the full observed grid an
   const scan = { x: [1, 1, 2, 4, 0, 0], start: 1, fits: [{ coef: [2] }] }
   assert.deepEqual(bandErrors(run, scan, 0), [0, .4, .4, .1])
   assert.deepEqual(bandErrors(run, { ...scan, x: [0, 0, 0, 2, 0, 0] }, 0), [null, null, null, null])
+})
+
+
+test('generalized projection solves 2, 5 and 7 factors on boundary faces', () => {
+  for (const rank of [2, 5, 7]) {
+    const h = Array.from({ length: rank }, (_, i) => Float64Array.from({ length: rank }, (_, j) => Number(j === i)))
+    const solve = coefficients(h, new Float64Array(rank).fill(2))
+    assert.deepEqual(solve(Float64Array.from({ length: rank }, (_, i) => i - 1)), h.map((_, i) => Math.max(0, i - 1)))
+    assert.deepEqual(solve(new Float64Array(rank).fill(0)), h.map(() => 0))
+  }
+})
+
+function localFixture() {
+  const run = projectPack(fixture())
+  const sample = run.byId.get('TEST-0001')
+  run.byId.clear()
+  run.grid.set([1590, 1655, 1680, 1710, 2840, 2860])
+  for (let i = 0; i < 16; i++) {
+    const id = 'ZAPR-' + String(i).padStart(4, '0')
+    const x = new Float64Array([.1, .2 + i % 4, .4, .1, i / 3, i / 4])
+    run.byId.set(id, { ...sample, id: id + '-1', date: i < 13 ? '2023-08-01' : '2024-01-02', x })
+  }
+  run.byId.set('ETAD-0200', { ...sample, id: 'ETAD-0200-1', ref: true })
+  run.byId.set('ETAD-0300', { ...sample, id: 'ETAD-0300-1', ref: false })
+  return identifyRun(run)
+}
+
+const localSettings = { site: 'ZAPR', year: '2023', rank: '2', loss: 'Quadratic', screen: 'Upper 85%',
+  starts: '3', budget: '600', blanks: 'Reference' }
+
+test('site training is reproducible, screened only on early observations and isolated from later or archived filters', async () => {
+  const run = await localFixture()
+  const { rows, screened } = trainingSet(run, localSettings)
+  assert.equal(screened, 2)
+  assert.equal(rows.length, 11)
+  const first = await trainSite(run, localSettings, () => {})
+  assert.equal(first.trials.length, 3)
+  assert.equal(first.trials[first.best].objective, Math.min(...first.trials.map(s => s.objective)))
+  run.byId.get('ZAPR-0015').x.fill(10)
+  const reordered = Object.fromEntries(Object.entries(localSettings).reverse())
+  const next = await trainSite(run, reordered, () => {})
+  assert.deepEqual(first, next)
+  assert.equal(first.profiles.every(h => Math.abs(h.reduce((a,b) => a+b) - 1) < 1e-12), true)
+  const pairs = compareSite(run, first)
+  assert.deepEqual([...pairs.keys()], ['ZAPR-0013', 'ZAPR-0014', 'ZAPR-0015', 'ETAD-0300'])
+  assert.equal(pairs.get('ZAPR-0013').length, 2)
+  assert.equal(pairs.get('ZAPR-0013')[0].localCoef.length, 2)
+  assert.equal(pairs.get('ZAPR-0013')[0].addisCoef.length, 5)
+  const restored = await readModel(run, JSON.stringify(first))
+  assert.deepEqual(compareSite(run, restored), pairs)
+  first.profiles[0][0] += .2
+  await assert.rejects(readModel(run, JSON.stringify(first)), /intact site model/)
+  await assert.rejects(trainSite(run, { ...localSettings, blanks: 'Local' }, () => {}), /Pretoria blanks/)
+})
+
+test('Huber trial keeps signed scans intact and rejects a changed reference', async () => {
+  const run = await localFixture()
+  const x = run.byId.get('ZAPR-0002').x
+  x[1] = -15
+  const model = await trainSite(run, { ...localSettings, screen: 'All eligible', loss: 'Huber', starts: '1' }, () => {})
+  assert.equal(model.used.length, 13)
+  assert.equal(x[1], -15)
+  assert.ok(model.trials[0].objective > 0)
+  await assert.rejects(readModel({ ...run, version: 'wrong' }, JSON.stringify(model)), /intact site model/)
 })

@@ -21,7 +21,7 @@ def _model(folder):
         return dict(z), dict(blanks=meta['field_blanks'], limit=float(z['residual_limit']))
 
 
-def pack(prepared, model, alternative, output):
+def pack(prepared, model, alternative, output, *, pretoria=False, site_model=None):
     """Each row carries the part of the model grid its instrument actually covers."""
     ref, info = _model(model)
     alt, other = _model(alternative)
@@ -32,6 +32,7 @@ def pack(prepared, model, alternative, output):
     if np.any(np.diff(grid) <= 0):
         raise ValueError('Model grid must be increasing')
     samples, blocks, seen = [], [grid, ref['profiles'], ref['weights'], alt['weights']], set()
+    local = {}
     for folder in prepared:
         receipt = json.loads((folder / 'preparation.json').read_text())
         for name in ('inventory.csv', 'processed_scans.npz'):
@@ -41,6 +42,17 @@ def pack(prepared, model, alternative, output):
         covered = (grid >= w[0]) & (grid <= w[-1])
         if covered.mean() < .99:
             raise ValueError('Insufficient coverage for fixed-profile projection')
+        if pretoria and receipt['protocol']['site'] == 'ZAPR':
+            # Match the exploratory Pretoria check's pool in processed scan order.
+            # Only channel SEs and blank IDs are needed to fit a new model in the browser.
+            blanks = [fid for fid in spectra if rows[fid]['status'] == 'blank'][-13:]
+            if len(blanks) != 13 or 'pretoria' in local:
+                raise ValueError('Expected one Pretoria batch with at least 13 field blanks')
+            traces = np.stack([np.interp(grid[covered], w, spectra[b]) for b in blanks])
+            se = traces.std(axis=0, ddof=1) / np.sqrt(len(blanks))
+            if not np.all(np.isfinite(se) & (se > 0)):
+                raise ValueError('Invalid Pretoria blank standard errors')
+            local['pretoria'] = dict(blanks=blanks, start=int(covered.argmax()), se=se.tolist())
         for fid, row in rows.items():
             if row['status'] != 'eligible':
                 continue
@@ -54,7 +66,14 @@ def pack(prepared, model, alternative, output):
             blocks.append(np.interp(grid[covered], w, spectra[fid]))
     if not samples or not all(np.isfinite(a).all() for a in blocks):
         raise ValueError('Expected finite model arrays and eligible spectra')
-    header = json.dumps(dict(schema='aeth-fixed-pmf/1', channels=len(grid), samples=samples,
+    if pretoria and not local:
+        raise ValueError('Include the prepared Pretoria batch')
+    if site_model:
+        text = site_model.read_text(encoding='utf-8')
+        if len(text) > 4 * 1024 * 1024 or json.loads(text).get('schema') != 'aeth-site-pmf/1':
+            raise ValueError('Expected a private gallery site model')
+        local['siteModel'] = text
+    header = json.dumps(dict(**local, schema='aeth-fixed-pmf/1', channels=len(grid), samples=samples,
                              weights=[info, other], k=ref['mass_coefficients'].tolist()),
                         allow_nan=False, separators=(',', ':')).encode()
     # Header byte count, JSON padded to 8 bytes, then little-endian float64 arrays.
@@ -72,10 +91,12 @@ def main():
     p.add_argument('--prepared', type=Path, nargs='+', required=True)
     for option in ('model', 'alternative', 'output'):
         p.add_argument('--' + option, type=Path, required=True)
+    p.add_argument('--pretoria', action='store_true', help='Include the exploratory 13-blank Pretoria error model')
+    p.add_argument('--site-model', type=Path, help='Carry a saved private model for optional comparison')
     a = p.parse_args()
     if Path(__file__).resolve().parents[2] in a.output.resolve().parents:
         p.error('Choose a private destination outside the repository')
-    print(f'Packed {pack(a.prepared, a.model, a.alternative, a.output)} eligible filters')
+    print(f'Packed {pack(a.prepared, a.model, a.alternative, a.output, pretoria=a.pretoria, site_model=a.site_model)} eligible filters')
 
 
 if __name__ == '__main__':

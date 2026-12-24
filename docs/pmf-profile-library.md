@@ -1,6 +1,6 @@
 # PMF profile library and transfer checks
 
-Open **Charts → PMF sources → Advanced dashboard**. The active family is the five recovered Addis Ababa organic matter profiles. The browser fits new amplitudes for every eligible scan under both blank weightings and caches the results in memory. Changing the weights selects the other fit. A low residual alone cannot identify a local source.
+Open **Charts → PMF sources → Advanced dashboard**. The mass-calibrated library contains the five recovered Addis Ababa organic matter profiles. The site comparison can also learn independent, numbered spectral factors. The browser fits new amplitudes for every eligible scan under both blank weightings and caches the results in memory. Changing the weights selects the other fit. A low residual alone cannot identify a local source.
 
 ## Reproduce a comparison
 
@@ -22,6 +22,21 @@ Open **Charts → PMF sources → Advanced dashboard**. The active family is the
 
 The relative residual is the Euclidean norm of measured minus fitted absorbance divided by the measured norm. Each band cell shows the median of individual filters' squared errors in that band divided by their full-grid squared errors. Wider bands cover more channels. The four windows cover only part of the grid, so the columns need not sum to 100%. A perfect fit has no error share. A flat scan has an undefined relative residual and stays in the review denominator.
 
+## Fit and compare local profiles in the browser
+
+Choose **Compare site profiles** under **Advanced dashboard**. That chart is also available from the Dashboard. Its training controls operate on the eligible scans in the entire private file. The gallery’s Samples selection controls which test results you see.
+
+1. Choose a training site and final training year. To test Pretoria, select **Pretoria · ZAPR** through **2023**. The available data begin in April 2022. The independent test at that site uses all eligible scans from 2024 onward. Other sites can be used for transfer tests. Training never uses archived Addis reference filters.
+2. Choose **5** for a comparison with equal numbers of factors. **7** explores the factor count used in the Pretoria study. **2** explores a lower rank. A two-factor fit differs from combining seven factors into two source groups.
+3. **Upper 85%** screens the early training set using the 15th percentile of the sum of positive absorbance in the open intervals 1650–1800 and 2800–3000 cm⁻¹. The threshold uses only training dates. The fit retains signed observations. The alternative uses all eligible training scans. The whole early cohort, including screened scans, stays out of the test.
+4. **13 Pretoria blanks** uses per-channel sample standard deviation divided by the square root of 13 after interpolation onto the covered Addis grid. Following the local exploratory check, this pool uses the last 13 field blanks in processed scan order across the available batch. They can include later blank measurements. The time split is on ambient filters and does not simulate prospective blank availability. **Addis** uses reference errors. Other sites currently use Addis errors.
+5. Choose quadratic or Huber loss (threshold 4 in uncertainty units), one or three starts and a maximum of 600 or 6,000 sweeps. **Fit site profiles** runs in background workers. **Cancel fit** keeps the last complete result. Three starts use seeds 1, 10 and 100 and run concurrently where supported. The lowest training loss selects the result. The stopping rule requires three consecutive ten-sweep intervals with relative objective change below one part per million. A plateau is a local numerical diagnostic. Check **Training diagnostics** for capped runs.
+6. **Score both with** selects one of the two Addis error vectors for both libraries. Every pair uses weighted nonnegative least squares over the same covered channels and the same unweighted residual definition. The original Addis limit is a shared comparison threshold. Test pairs exclude flat scans, archived reference filters, the full early training period and grids with less than 98% common coverage. These counts can differ from the Addis-only transfer chart.
+7. **Test all sites** selects all available sites while preserving date, exclusion and season filters. Choose a bar to pin a paired filter. Compare its spectra or residuals, view the local profiles, or open **Compare residuals** to plot matched errors. The paired residual fields remain available in other chart pickers while the fit is loaded. The numbered factors have no calibrated organic mass conversion or source names.
+8. **Save private model** downloads numerical profiles, training IDs, errors, parameters and diagnostics. **Open model** verifies the reference, grid and content digest and scores a new compatible batch. A saved gallery view stores settings separately from these arrays. **Comparison CSV** exports aggregate counts and model identifiers. Keep the model file private and outside the repository.
+
+To include the Pretoria error pool, pass `--pretoria` when creating a gallery bundle with `python -m src.pmf.gallery` and include the prepared ZAPR directory. Optionally add `--site-model "$PRIVATE_MODEL"` to carry a previously saved fit. **Use saved fit** then scores it without relearning profiles. The query parameter `localpmf.saved=1` opens that saved comparison directly. No URL starts training. Existing fixed bundles remain compatible.
+
 ## Which studies can inform a model?
 
 | Location | Evidence | Use |
@@ -40,4 +55,4 @@ For broader checks, compare elemental dust patterns with the [25-site SPARTAN st
 
 Collect the machine-readable profile matrix, wavenumber grid, baseline and mask definitions, blank uncertainties, factor-to-mass conversions, volume units, training IDs, reference residuals and source interpretation evidence. Confirm reuse terms. Preserve the original files and version the conversion separately. Match the training filters before testing on independent batches and compare residual patterns by instrument, season and lot. Check local tracers and sensitivity to blank choices.
 
-The current bundle reader accepts the five-profile Addis family. A seven-factor Pretoria solution needs a separate factor schema, matching mass coefficients and validated scoring. Do not force those seven factors into the five Addis names. The repository's [exploratory Pretoria check](../research/ftir_hips_chem/workflows/pmf_exploratory/README.md) uses a different cohort. The available local record starts in April 2022, while the study began in April 2021.
+The local fit can compare seven spectral factors. A validated Pretoria source library still needs the original numerical reference and factor-specific mass coefficients. Do not force those seven factors into the five Addis names. The repository's [exploratory Pretoria check](../research/ftir_hips_chem/workflows/pmf_exploratory/README.md) uses a different cohort. The available local record starts in April 2022, while the study began in April 2021.

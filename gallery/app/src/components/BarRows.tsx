@@ -105,12 +105,14 @@ export function BarRows(p: BarRowsProps) {
   // the label gutter, measured; at most 40 % of a narrow panel
   const cap = Math.min(p.maxLabelWidth ?? 240, Math.max(90, width * 0.4))
   const labels = useMemo(() => rows.map((r) => {
-    const full = chemText(r.label), w = textWidth(full, size, r.labelWeight ?? 400)
+    // Reserve the active font weight even before selection so the first letter stays visible.
+    const weight = p.onRow || p.selected === r.key ? Math.max(650, r.labelWeight ?? 400) : r.labelWeight ?? 400
+    const full = chemText(r.label), w = textWidth(full, size, weight)
     if (w <= cap) return { text: full, cut: false, w }
     let s = full
-    while (s.length > 1 && textWidth(`${s}…`, size, r.labelWeight ?? 400) > cap) s = s.slice(0, -1)
+    while (s.length > 1 && textWidth(`${s}…`, size, weight) > cap) s = s.slice(0, -1)
     return { text: `${s.trimEnd()}…`, cut: true, w: cap }
-  }), [rows, size, cap])
+  }), [rows, size, cap, p.selected, !!p.onRow])
   const nameW = Math.max(0, ...labels.map((l) => l.w)) + 8
   const valueOf = (r: BarRow) => (r.valueLabel !== undefined ? r.valueLabel : p.valueLabels === false ? null : fmtV(total(r) ?? 0))
   const tail = (r: BarRow) => [valueOf(r), r.note].filter(Boolean).join('  ')

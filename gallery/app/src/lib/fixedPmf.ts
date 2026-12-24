@@ -12,7 +12,7 @@ const units = Object.fromEntries(fields.map(f => [f, f === qualityField ? '' : f
 
 interface Sample { id: string; date: string; volume: number; ref: boolean; start: number; n: number }
 interface Weight { blanks: string[]; limit: number }
-export interface Fit { coef: number[]; mass: number[]; total: number; residual: number | null }
+export interface Fit { bandShares?: (number | null)[]; coef: number[]; mass: number[]; total: number; residual: number | null }
 export interface Projection extends Sample { x: Float64Array; fits: Fit[] }
 export interface FixedRun {
   k: number[]
@@ -20,6 +20,8 @@ export interface FixedRun {
   profiles: Float64Array[]
   errors: Float64Array[]
   weights: Weight[]
+  siteModel?: string
+  pretoria?: { blanks: string[]; start: number; se: number[] }
   byId: Map<string, Projection>
 }
 export const maxPackBytes = 256 * 1024 * 1024
@@ -27,7 +29,7 @@ const positive = (v: number) => Number.isFinite(v) && v > 0
 // The reference quantile can land exactly on a reference scan. Allow roundoff in the last digits.
 export const within = (fit: Fit, limit: number) => fit.residual !== null && fit.residual <= limit + 1e-12
 
-/** Pivoted Gauss-Jordan elimination for a principal submatrix of the five-profile Gram matrix. */
+/** Pivoted Gauss-Jordan elimination for a principal submatrix of the profile Gram matrix. */
 function inverse(a: number[][]) {
   const n = a.length
   const m = a.map((row, i) => [...row, ...row.map((_, j) => Number(i === j))])
@@ -52,46 +54,86 @@ function dot(a: Float64Array, b: Float64Array) {
   return result
 }
 
-/** Precompute once per weighting and grid. The NNLS optimum lies on one of the 31
- * nonempty active sets, or at zero. On each face the reduction in weighted SSE is gᵀrhs. */
-export function makeSolver(h: Float64Array[], se: Float64Array, k: number[]) {
+/** Precompute all active faces once per grid and weighting (at most 127 for seven factors).
+ * A feasible unconstrained solution is optimal. Otherwise compare the reduction in SSE on each face. */
+export function coefficients(h: Float64Array[], se: Float64Array) {
+  const rank = h.length
+  if (rank < 1 || rank > 7 || !se.every(positive) || h.some(row => row.length !== se.length)) throw Error('Invalid factor grid')
   const weighted = h.map(row => row.map((x, i) => x / (se[i] * se[i])))
   const gram = weighted.map(row => h.map(other => dot(row, other)))
-  const faces = Array.from({ length: 31 }, (_, i) => {
-    const ids = [0, 1, 2, 3, 4].filter(j => (31 - i) & (1 << j))
+  const mask = (1 << rank) - 1
+  const faces = Array.from({ length: mask }, (_, i) => {
+    const ids = h.map((_, j) => j).filter(j => (mask - i) & (1 << j))
     return { ids, inv: inverse(ids.map(j => ids.map(l => gram[j][l]))) }
   })
-  return (x: Float64Array, volume: number): Fit => {
+  const trial = new Float64Array(rank)
+  return (x: Float64Array) => {
     const rhs = weighted.map(row => dot(row, x))
-    let best = 0, coef = [0, 0, 0, 0, 0]
+    let best = 0
+    const coef = Array<number>(rank).fill(0)
     for (const { ids, inv } of faces) {
-      const trial = [0, 0, 0, 0, 0]
       let gain = 0
       for (let i = 0; i < ids.length; i++) {
         let v = 0
         for (let j = 0; j < ids.length; j++) v += inv[i][j] * rhs[ids[j]]
         if (!Number.isFinite(v)) throw Error('Invalid PMF coefficients')
         if (v < 0) { gain = -1; break }
-        trial[ids[i]] = v
+        trial[i] = v
         gain += v * rhs[ids[i]]
       }
       if (gain > best) {
-        coef = trial
+        coef.fill(0)
+        for (let i = 0; i < ids.length; i++) coef[ids[i]] = trial[i]
         best = gain
-        if (ids.length === 5) break
+        if (ids.length === rank) break
       }
     }
-    let err = 0
+    return coef
+  }
+}
+
+/** The worker accumulates band errors while it has the residual in hand.
+ * Compute band boundaries once per slice instead of testing four windows per channel. */
+function residuals(h: Float64Array[], grid?: Float64Array) {
+  const regions = grid?.length ? bands.map(b => {
+    const [hi, lo] = windows[b]
+    if (grid[0] > lo || grid[grid.length - 1] < hi) return null
+    let start = 0
+    while (grid[start] < lo) start++
+    let end = start
+    while (end < grid.length && grid[end] <= hi) end++
+    return { start, end }
+  }) : undefined
+  const squared = new Float64Array(h[0].length)
+  return (x: Float64Array, coef: number[]) => {
+    let err = 0, norm = 0
     for (let j = 0; j < x.length; j++) {
       let y = 0
-      for (let i = 0; i < 5; i++) y += coef[i] * h[i][j]
-      err += (x[j] - y) ** 2
+      for (let i = 0; i < h.length; i++) y += coef[i] * h[i][j]
+      squared[j] = (x[j] - y) ** 2
+      err += squared[j]
+      norm += x[j] * x[j]
     }
-    const norm = dot(x, x)
+    const bandShares = regions?.map(range => {
+      if (!range || !err) return null
+      let sum = 0
+      for (let j = range.start; j < range.end; j++) sum += squared[j]
+      return sum / err
+    })
+    return { err, norm, bandShares }
+  }
+}
+
+export function makeSolver(h: Float64Array[], se: Float64Array, k: number[], grid?: Float64Array) {
+  const solve = coefficients(h, se)
+  const metrics = residuals(h, grid)
+  return (x: Float64Array, volume: number): Fit => {
+    const coef = solve(x)
+    const { err, norm, bandShares } = metrics(x, coef)
     const mass = coef.map((c, i) => c * k[i] / volume)
     const total = mass.reduce((a, b) => a + b, 0)
     if (![err, norm, total].every(Number.isFinite)) throw Error('Invalid PMF spectrum or mass')
-    return { coef, mass, total, residual: norm > 0 ? Math.sqrt(err / norm) : null }
+    return { coef, mass, total, bandShares, residual: norm > 0 ? Math.sqrt(err / norm) : null }
   }
 }
 
@@ -120,6 +162,11 @@ export function projectPack(buffer: ArrayBuffer): FixedRun {
   if (!grid.every((v, i) => positive(v) && (!i || v > grid[i - 1])) ||
       !profiles.every(h => h.every(v => Number.isFinite(v) && v >= 0)) ||
       !errors.every(a => a.every(positive))) throw invalid()
+  const pretoria: FixedRun['pretoria'] = header.pretoria
+  if (pretoria !== undefined && (!pretoria || !Number.isInteger(pretoria.start) || pretoria.start < 0 ||
+      !Array.isArray(pretoria.se) || pretoria.se.length < .99 * m || pretoria.se.length + pretoria.start > m ||
+      !pretoria.se.every(positive) || !Array.isArray(pretoria.blanks) || pretoria.blanks.length !== 13 ||
+      new Set(pretoria.blanks).size !== 13 || !pretoria.blanks.every(id => /^ZAPR-\d{4}-\d+$/.test(id)))) throw invalid()
   const solvers = new Map<string, ReturnType<typeof makeSolver>[]>()
   const byId = new Map<string, Projection>()
   for (const sample of samples) {
@@ -129,19 +176,21 @@ export function projectPack(buffer: ArrayBuffer): FixedRun {
         !Number.isInteger(start) || start < 0 || !Number.isInteger(n) || n < .99 * m ||
         start + n > m || byId.has(baseFilterId(id))) throw invalid()
     const x = read(n)
-    if (!x.every(Number.isFinite)) throw invalid()
+    for (let i = 0; i < x.length; i++) if (!Number.isFinite(x[i])) throw invalid()
     const key = `${start}/${n}`
     let solve = solvers.get(key)
     if (!solve) {
       if (solvers.size >= 64) throw invalid()
       const section = (a: Float64Array) => a.subarray(start, start + n)
-      solve = errors.map(e => makeSolver(profiles.map(section), section(e), k))
+      solve = errors.map(e => makeSolver(profiles.map(section), section(e), k, section(grid)))
       solvers.set(key, solve)
     }
     byId.set(baseFilterId(id), { id, date, volume, ref, start, n, x, fits: solve.map(f => f(x, volume)) })
   }
   if (offset !== buffer.byteLength) throw invalid()
-  return { grid, profiles, weights, errors, k, byId }
+  const siteModel = header.siteModel
+  if (siteModel !== undefined && (typeof siteModel !== 'string' || siteModel.length > 4 * 1024 * 1024)) throw invalid()
+  return { grid, profiles, weights, errors, k, byId, pretoria, siteModel }
 }
 
 export function fixedFields(run: FixedRun, mode: number, limit: number) {
@@ -215,19 +264,8 @@ export const bands = Object.keys(windows).filter(key => key !== 'Full spectrum')
  * The bands don't exhaust the observed grid. A perfect fit has no error to distribute. */
 export function bandErrors(run: FixedRun, sample: Projection, mode: number) {
   const { start, x, fits } = sample
-  const errors = bands.map(() => 0)
-  const ranges = bands.map(b => windows[b])
-  let total = 0
-  for (let j = 0; j < x.length; j++) {
-    const k = j + start
-    let y = 0
-    for (let i = 0; i < run.profiles.length; i++) y += fits[mode].coef[i] * run.profiles[i][k]
-    const error = (x[j] - y) ** 2
-    total += error
-    for (let b = 0; b < ranges.length; b++) {
-      if (run.grid[k] <= ranges[b][0] && run.grid[k] >= ranges[b][1]) errors[b] += error
-    }
-  }
-  return errors.map((v, i) => total && run.grid[start] <= ranges[i][1] && run.grid[start + x.length - 1] >= ranges[i][0]
-    ? v / total : null)
+  const fit = fits[mode]
+  if (fit.bandShares) return fit.bandShares
+  const section = (a: Float64Array) => a.slice(start, start + x.length)
+  return residuals(run.profiles.map(section), section(run.grid))(x, fit.coef).bandShares!
 }

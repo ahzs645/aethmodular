@@ -1158,7 +1158,9 @@ and open the printed loopback address. The development route requires a
 same-origin request to the loopback address. Keep it off proxies and tunnels.
 
 **Advanced dashboard** adds site comparisons, threshold curves, band residuals,
-version checks, private downloads and a research library. Follow the
+version checks, private downloads and a research library. **Compare site profiles**
+fits 2, 5 or 7 local factors in a worker, holds out later scans, and projects
+both libraries onto the same spectral channels. Follow the
 [profile transfer guide](../docs/pmf-profile-library.md) to save a view or
 evaluate a new model.
 
