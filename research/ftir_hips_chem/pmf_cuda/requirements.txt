@@ -1,0 +1,7 @@
+# Standalone Linux GPU runner on Python 3.11
+numpy==2.2.6
+scipy==1.15.3
+pandas==2.3.3
+matplotlib==3.10.3
+threadpoolctl==3.6.0
+nvidia-cuda-nvrtc-cu12==12.6.85

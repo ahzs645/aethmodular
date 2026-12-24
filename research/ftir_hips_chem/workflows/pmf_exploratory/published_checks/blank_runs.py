@@ -1,4 +1,4 @@
-"""Checkpoint handling shared by the Torch and Rust backends of workflow 14."""
+"""Checkpoint handling shared by all backends of workflow 14."""
 
 import hashlib
 import json

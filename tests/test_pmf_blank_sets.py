@@ -301,3 +301,91 @@ def test_confirm_close_skips_empty_parts_and_resumes(tmp_path, monkeypatch):
     assert report.set.tolist() == [4, 4]
     np.testing.assert_allclose(report.misfit_every_fourth, 0.14)
     assert (report.misfit == 0).all()
+
+
+cuda = module(AREA / "pmf_cuda" / "backend.py")
+
+
+@pytest.mark.parametrize(("channels", "n"), [(398, 65), (1591, 2)])
+def test_cuda_batch_scoring_matches_individual_states(channels, n):
+    from types import SimpleNamespace
+
+    rng = np.random.default_rng(39)
+    data = SimpleNamespace(
+        F=rng.random((5, channels)),
+        V=rng.uniform(0.5, 1, 101),
+        K=rng.random((101, 5)),
+    )
+    g = rng.random((n, 6, 101, 5))
+    h = rng.random((n, 6, channels, 5))
+    # Include a zero source, a tie and a batch straddling the 64-start boundary.
+    g[0, :, :, 3] = h[0, :, :, 3] = 0
+    g[-1, :, :, 1] = g[-1, :, :, 0]
+    h[-1, :, :, 1] = h[-1, :, :, 0]
+    expected = np.array(
+        [pmf.score_aligned(data, a, *native.align(data.F, b)) for a, b in zip(g, h)]
+    )
+    np.testing.assert_allclose(
+        cuda.batch_scores(data, g, h, native.align), expected, atol=1e-6, rtol=1e-6
+    )
+
+
+def test_cuda_layout_and_seed_order():
+    from types import SimpleNamespace
+
+    rng = np.random.default_rng(25)
+    ids = np.array([27, 4])
+    data = SimpleNamespace(
+        X=rng.random((101, 398)),
+        error=lambda selected: np.repeat(selected[:, None], 398, axis=1),
+        F=rng.random((5, 398)),
+        V=np.ones(101),
+        K=rng.random((101, 5)),
+    )
+
+    def launch(inputs, limit, outputs):
+        assert limit == 4.0
+        cuda.validate_buffers(398, inputs, outputs)
+        np.testing.assert_array_equal(inputs[2][:, 0], np.tile(ids, 3))
+        for alt in [inputs[0].astype("f4"), inputs[0][:, ::-1], inputs[0][:-1]]:
+            with pytest.raises(ValueError, match="buffer"):
+                cuda.validate_buffers(398, [alt, *inputs[1:]], outputs)
+        g, h, info = outputs
+        g[:] = inputs[3][:, None]
+        h[:] = inputs[4][:, None]
+        info[:, 0] = 50
+        info[:, 1] = 1
+        info[:, 2:] = np.arange(1, 7)[:, None] + np.arange(6)
+
+    launch.channels = 398
+    result = cuda.solve(launch, data, ids, 4.0, pmf.start, pmf.SEEDS, native.align)
+    runs.validate(result, ids, "test")
+    np.testing.assert_array_equal(result["objective"], [[1, 3, 5], [2, 4, 6]])
+    np.testing.assert_array_equal(result["rise"][1, 0], np.arange(6) * 50)
+    with pytest.raises(ValueError, match="uncertainty"):
+        cuda.solve(launch, data, np.array([0]), 4.0, pmf.start, pmf.SEEDS, native.align)
+
+
+@pytest.mark.skipif(os.getenv("AETH_TEST_CUDA") != "1", reason="requires an NVIDIA CUDA device")
+@pytest.mark.parametrize("channels", [398, 1591])
+def test_cuda_against_rust_on_device(rust, channels):
+    from types import SimpleNamespace
+
+    rng = np.random.default_rng(15)
+    g, h = rng.random((101, 5)), rng.random((5, channels))
+    x = g @ h + rng.normal(0, 0.02, (101, channels))
+    x[0, 0] = -0.2
+    data = SimpleNamespace(
+        X=x, error=lambda ids: np.full((len(ids), channels), 0.02), F=h, V=np.ones(101), K=g
+    )
+    with ExitStack() as stack:
+        cpu = pmf.rust_solver(stack, 1)
+        gpu = pmf.cuda_solver(stack, channels)
+        for method in pmf.LIMIT:
+            ids = np.array([0])
+            actual = runs.validate(gpu(data, ids, method), ids, "cuda")
+            expected = cpu(data, ids, method)
+            for key in ["sets", "iterations", "converged"]:
+                np.testing.assert_array_equal(actual[key], expected[key])
+            for key in ["objective", "rise", "scores"]:
+                np.testing.assert_allclose(actual[key], expected[key], rtol=1e-6, atol=1e-6)

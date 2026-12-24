@@ -174,6 +174,7 @@ Local validation record: `../output/tables/vibes_colab_validation/VALIDATION.jso
 # Every set of 12 field blanks for the published PMF
 
 `PMF_Every_Blank_Set_Colab.ipynb` refits the published 2023 Addis filters for up to 50,388 sets of 12 field blanks.
-It uses PyTorch on a CUDA GPU or Rust on CPU, keeps the private input and resumable checkpoints in Drive, and can
+Choose `cuda` for the [A100 backend](../pmf_cuda/README.md), PyTorch for other GPUs or Rust on CPU.
+The notebook keeps the private input and resumable checkpoints in Drive and can
 recheck every close candidate on the full spectral grid. For local runs and restart instructions see
 [the guide](../../../docs/pmf-every-blank-set-guide.md).

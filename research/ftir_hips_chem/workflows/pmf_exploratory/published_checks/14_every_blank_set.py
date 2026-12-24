@@ -9,7 +9,8 @@
     python 14_every_blank_set.py confirm INPUT.npz OUT_DIR --all-close  refit every pair below the cutoff, with checkpoints
 
 Use --engine rust --jobs 4 for native CPU fitting after building research/ftir_hips_chem/pmf_rust.
-The default torch engine uses a GPU when available. Both share the same starts, scoring, checkpoints and reports.
+Use --engine cuda for the specialized FP64 CUDA kernels on 101 filters (398 or 1591 channels).
+The default torch engine uses a GPU when available. All share the same starts, scoring, checkpoints and reports.
 `13` does a similar test with 320 sets. Here each set gets three starts
 (seeds 1, 10, 100) and, from each, five rotations. Sets run in a random order, so a part of the run is a fair sample of all.
 
@@ -256,6 +257,28 @@ def rust_solver(stack, jobs):
     return batch
 
 
+def cuda_solver(stack, channels):
+    """Compile once per stage. Both backends use the same initial factors and profile assignment."""
+    from importlib.metadata import PackageNotFoundError
+
+    from threadpoolctl import threadpool_limits
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from pmf_cuda import backend
+    from pmf_rust.native import align
+
+    stack.enter_context(threadpool_limits(1))
+    try:
+        gpu = backend.GPU(stack, channels)
+    except (OSError, PackageNotFoundError, StopIteration) as exc:
+        raise RuntimeError("CUDA needs the NVIDIA driver and nvidia-cuda-nvrtc-cu12. See pmf_cuda/README.md.") from exc
+
+    def batch(data, chosen, setting):
+        return backend.solve(gpu, data, chosen, LIMIT[setting] or 0., start, SEEDS, align)
+
+    return batch
+
+
 def run(data, out, settings, most, *, solver=solve, first=1, chunk=PART):
     import blank_runs
 
@@ -408,7 +431,7 @@ def check(data, solver=solve):
     sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
     from src.pmf.solver import fit as one
 
-    # Rust scores all chained rotations. Its first one is the only one starting from the base fit.
+    # For Rust and CUDA only the first chained rotation starts from the base fit.
     chosen, push = data.order[:1], PUSH[0] if solver is not solve else PUSH[1]
     U = np.tile(data.error(chosen), (len(data.X), 1))
     for setting, limit in LIMIT.items():
@@ -501,10 +524,10 @@ def main():
     parser.add_argument("out", type=Path, nargs="?")
     parser.add_argument("--settings", nargs="+", choices=list(LIMIT), default=list(LIMIT))
     parser.add_argument("--parts", type=int, help=f"stop after this many parts of {PART} sets for each setting")
-    parser.add_argument("--engine", choices=("torch", "rust"), default="torch")
+    parser.add_argument("--engine", choices=("torch", "rust", "cuda"), default="torch")
     parser.add_argument("--jobs", type=int, default=1, help="independent CPU fits for --engine rust")
     parser.add_argument("--first-part", type=int, default=1, help="first part, numbered from 1, for disjoint jobs")
-    parser.add_argument("--save-every", type=int, help="save this many sets at a time (Rust 24, Torch 504)")
+    parser.add_argument("--save-every", type=int, help="sets per checkpoint (run defaults to 24 Rust, 504 Torch or CUDA)")
     parser.add_argument("--all-close", action="store_true", help="confirm every pair under the cutoff with resume support")
     parser.add_argument("--adopt-legacy", action="store_true", help="associate existing unlabelled files with this verified input")
     a = parser.parse_args()
@@ -550,15 +573,22 @@ def main():
         report(data, a.out)
         return
     with ExitStack() as stack:
-        solver = rust_solver(stack, a.jobs) if a.engine == "rust" else solve
-        print(f"Engine: {a.engine} ({str(a.jobs) + ' CPU workers' if a.engine == 'rust' else device()})", flush=True)
+        if a.engine == "cuda":
+            solver = cuda_solver(stack, 1591 if a.stage == "confirm" else 398)
+            print("Engine: cuda (FP64)", flush=True)
+        elif a.engine == "rust":
+            solver = rust_solver(stack, a.jobs)
+            print(f"Engine: rust ({a.jobs} CPU workers)", flush=True)
+        else:
+            solver = solve
+            print(f"Engine: torch ({device()})", flush=True)
         if a.stage == "check":
             check(data, solver)
         elif a.stage == "run":
             chunk = a.save_every or (24 if a.engine == "rust" else PART)
             run(data, a.out, a.settings, a.parts, solver=solver, first=a.first_part, chunk=chunk)
         elif a.all_close:
-            confirm_close(Data(a.input, step=1), a.out, solver, a.save_every or 8)
+            confirm_close(Data(a.input, step=1), a.out, solver, a.save_every or (128 if a.engine == "cuda" else 8))
         else:
             confirm(a.input, a.out, solver)
 

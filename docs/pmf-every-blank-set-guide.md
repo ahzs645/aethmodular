@@ -6,7 +6,8 @@ Refitting measures how often the archived source contributions can be reproduced
 shares move. A close match cannot identify the original settings.
 
 The earlier fixed-spectrum ranking covered all 50,388 sets. The [refit results](../research/ftir_hips_chem/workflows/pmf_exploratory/README.md)
-are still partial. Use **native Rust** for a long CPU run, **PyTorch** for a CUDA runtime, or the
+are still partial. Use the [specialized CUDA engine](../research/ftir_hips_chem/pmf_cuda/README.md) for an A100,
+**native Rust** on CPU, **PyTorch** on other GPUs, or the
 [local WebAssembly explorer](../research/ftir_hips_chem/pmf_rust/README.md) to inspect individual sets.
 
 ## Use the private input
@@ -15,6 +16,26 @@ Keep `pmf_blank_sets_input.npz`, checkpoints, exported tables and the generated 
 The input contains laboratory spectra. If you already have the bundle, use the same file throughout.
 On a machine with the prepared spectra, `AETHMODULAR_PMF_PRIVATE` and the prerequisites for checks 02 and 12,
 you can generate it with the `bundle` stage below.
+
+## Run on an A100
+
+The [GPU guide](../research/ftir_hips_chem/pmf_cuda/README.md) includes a Hugging Face Jobs launcher,
+a private storage setup and measured timings. The second shuffled part of 504 sets took 26.78 seconds
+to screen and 28.27 seconds to recheck all 46 qualifying pairs, including compilation for each stage.
+Allow roughly 69–86 minutes of processing for the two stages over 100 parts on similar hardware.
+The number of qualifying pairs, convergence and storage latency can change that estimate.
+
+For a Linux A100 with the repository environment, run from the repository root. Use a private output folder.
+
+```bash
+gpu=research/ftir_hips_chem/pmf_cuda
+input="$HOME/pmf_blank_sets_input.npz"
+out="$HOME/pmf-results"
+uv run --locked --extra vibes --with nvidia-cuda-nvrtc-cu12==12.6.85 bash "$gpu/run.sh" "$input" "$out" 100
+```
+
+The last argument is the final part number. Use 1 for a pilot, then 100 to resume through the last part.
+The runner checks the solver, screens all three methods, generates a report and confirms all qualifying pairs.
 
 ## Run on a CPU
 
@@ -49,7 +70,7 @@ uv run --no-sync python -u "$script" confirm "$input" "$out" --engine rust --job
 
 ### Resume and distribute work
 
-- Reissue the same command after interruption. Rust saves every 24 sets by default. PyTorch defaults to one part.
+- Reissue the same command after interruption. Rust saves every 24 sets by default. PyTorch and CUDA default to one part for screening.
   Use a smaller `--save-every` if GPU memory is limited. A saved partial batch contributes to progress only.
 - The fixed shuffle uses seed 12. Each method has 99 parts of 504 and a final part of 492. The runner cycles through
   methods within each part. `--settings standard robust_wide` restricts a run. The report includes all available methods.
@@ -67,10 +88,10 @@ uv run --no-sync python -u "$script" confirm "$input" "$out" --engine rust --job
 
 Open [PMF_Every_Blank_Set_Colab.ipynb](../research/ftir_hips_chem/colab/PMF_Every_Blank_Set_Colab.ipynb)
 via **File → Open notebook → GitHub** in Colab. Use this option only when your data permissions allow Drive storage.
-Select a CUDA GPU for PyTorch. A CPU runtime needs stable Rust for the automatic backend.
+Select an A100 and choose `cuda` for the specialized engine. Auto uses PyTorch on a GPU. A CPU runtime needs stable Rust for the automatic backend.
 Choose 5 parts for a pilot or 100 to finish. **Run all** prompts for Drive access and the input once.
 The working folder is **MyDrive / Addis PMF every blank set**. On reconnect, run all again.
-GPU speed and numerical agreement must be checked on that runtime. The repository checks ran on CPU.
+For the full two-stage protocol select all methods, 100 parts and `all_close` in step 5. Always run the numerical check on the target runtime.
 
 ## What is measured
 
