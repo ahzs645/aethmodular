@@ -254,6 +254,10 @@ code { font-family: var(--mono); font-size: 0.92em; }
 /* the options in a column beside the chart (ChartFrame's layout button): stacked one per line, the
    chart keeps the rest of the width and re-measures itself. Narrow cards keep the row above. */
 .frame-chart { min-width: 0; }
+/* Centre actions below a panel group, including each line when the controls wrap. */
+.frame-chart > :is(.panels, .panel-grid, .facet-grid) + .frame-controls {
+  justify-content: safe center; margin-top: 8px;
+}
 @container chart-frame (min-width: 760px) {
   .frame-body.controls-right, .frame-body.controls-left { display: grid; column-gap: 16px; align-items: start; }
   .frame-body.controls-right { grid-template-columns: minmax(0, 1fr) minmax(180px, 240px); }
@@ -781,7 +785,7 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
 .connected-hit { cursor: pointer; }
 #connected [role=button]:focus-visible { outline: none; }
 #connected [role=button]:focus-visible .connected-hit { stroke: var(--accent); stroke-width: 2; }
-.facet-grid { display: grid; gap: 12px; justify-content: safe center; }
+.facet-grid { display: grid; gap: 12px; align-items: center; justify-content: safe center; }
 .facet-title { font-size: calc(12.5px * var(--text-scale)); font-weight: 600; margin: 0 0 2px; display: flex; gap: 6px; align-items: center; }
 .panel-head { min-height: 20px; flex-wrap: wrap; row-gap: 0; }
 .panel-letter { font-weight: 700; color: var(--ink-text); }

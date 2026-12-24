@@ -182,7 +182,7 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, onSites
         {' · '}{count} of {filtered.length} eligible filters within limit
         {idx < 0 && pinnedId && <> · The pinned filter is outside this selection. Showing the first match.</>}
       </p>
-      <Panels letters={false} align="start" panels={[
+      <Panels letters={false} panels={[
         { key: 'spectra', title: view, min: 335, basis: 640, render: p =>
           <Spectrum run={run} sample={sample} colors={colors} view={view} layout={layout} scale={scale} window={window}
             focus={focus} width={p.width} height={Math.max(185, (p.height ?? height ?? 380) - 46)} /> },
