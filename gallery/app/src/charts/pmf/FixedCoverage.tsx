@@ -7,12 +7,16 @@ import { useColourScheme } from '@/lib/colourSchemes'
 import { useHighlightActions } from '@/lib/highlight'
 import { useSearchParam } from '@/lib/url'
 import { useFixedPmf, useProjectedRows } from '@/lib/fixedPmfSession'
-import { within } from '@/lib/fixedPmf'
+import { bandErrors, bands, windows, within } from '@/lib/fixedPmf'
 import { median } from '@/lib/stats'
 import { pct } from '@/lib/format'
 import type { FilterRow } from '@/lib/types'
 
-export function FixedCoverage({ rows }: { rows: FilterRow[] }) {
+export function FixedCoverage({ rows, onInspect }: { rows: FilterRow[]; onInspect?: () => void }) {
+  const [map, setMap] = useSearchParam<'By year' | 'By band'>('fixed.map', 'By year', ['By year', 'By band'])
+  const byBand = !!onInspect && map === 'By band'
+  const [, setWindow] = useSearchParam<string>('fixed.window', 'Full spectrum', Object.keys(windows))
+  const [, setView] = useSearchParam<string>('fixed.view', 'Profiles', ['Profiles', 'Reconstruction', 'Weights'])
   const { mode, run, limit, weight } = useFixedPmf()
   const eligible = useProjectedRows(rows)
   const height = useFitHeight()
@@ -20,35 +24,48 @@ export function FixedCoverage({ rows }: { rows: FilterRow[] }) {
   const [group, setGroup] = useSearchParam<'All eligible' | 'Outside reference'>('fixed.cohort', 'All eligible', ['All eligible', 'Outside reference'])
   const palette = useColourScheme('fixedcoverage', 'sequential', 'Blues')
   const color = useMemo(() => scaleQuantize<string>().domain([0, 1]).range(palette.stops), [palette.stops.join()])
-  const { sites, years, cells } = useMemo(() => {
-    const subset = eligible.filter(s => group === 'All eligible' || !s.sample.ref)
+  const subset = useMemo(() => eligible.filter(s => group === 'All eligible' || !s.sample.ref)
+    .map(s => ({ ...s, errors: byBand && run ? bandErrors(run, s.sample, mode) : null })), [eligible, group, byBand, run, mode])
+  const { sites, columns, cells } = useMemo(() => {
     const sites = [...new Set(subset.map(s => s.row.site))].sort()
-    const years = [...new Set(subset.map(s => s.row.date.slice(0, 4)))].sort().concat('All')
-    const cells = sites.map(site => years.map(year => {
-      const list = subset.filter(({ row }) => row.site === site && (year === 'All' || row.date.startsWith(year)))
+    const columns = byBand ? bands : [...new Set(subset.map(s => s.row.date.slice(0, 4)))].sort().concat('All')
+    const cells = sites.map(site => columns.map((col, j) => {
+      const metric = (s: typeof subset[number]) => byBand ? s.errors?.[j] ?? null : s.sample.fits[mode].residual
+      const list = subset.filter(s => s.row.site === site &&
+        (byBand ? metric(s) !== null : col === 'All' || s.row.date.startsWith(col)))
       if (!list.length) return null
       const count = list.filter(({ sample }) => within(sample.fits[mode], limit)).length
-      const middle = median(list.map(s => s.sample.fits[mode].residual))
-      const distance = (s: typeof list[number]) => Math.abs((s.sample.fits[mode].residual ?? Infinity) - middle)
+      const middle = median(list.map(metric))
+      const distance = (s: typeof list[number]) => Math.abs((metric(s) ?? Infinity) - middle)
       const nearest = list.reduce((a, b) => distance(a) <= distance(b) ? a : b)
+      if (byBand) return { value: middle, id: nearest.row.id,
+        tip: [site + ' · ' + col, pct(middle, 1) + ' of squared error · ' + list.length + ' filters', 'Inspect ' + nearest.sample.id] }
       return { value: count / list.length, id: nearest.row.id,
-        tip: [site + ' · ' + year, count + ' of ' + list.length + ' within limit',
+        tip: [site + ' · ' + col, count + ' of ' + list.length + ' within limit',
           pct(middle, 2) + ' median residual', 'Pin ' + nearest.sample.id] }
     }))
-    return { sites, years, cells }
-  }, [eligible, group, mode, limit])
+    return { sites, columns, cells }
+  }, [subset, byBand, mode, limit])
   const selected = eligible.find(s => s.row.id === pinnedId)?.row.site
-  return <ChartFrame id="fixedcoverage" title="Fixed PMF coverage by site and year"
+  return <ChartFrame id="fixedcoverage" title="Fixed PMF coverage and residuals by site"
     subtitle="A close reconstruction indicates spectral resemblance. Check the sample count before comparing sites or years."
-    controls={<Segmented label="Filters" value={group} options={['All eligible', 'Outside reference'] as const} onChange={setGroup} />}>
+    controls={<>{onInspect && <Segmented label="Map" value={map} options={['By year', 'By band'] as const} onChange={setMap} />}
+      <Segmented label="Filters" value={group} options={['All eligible', 'Outside reference'] as const} onChange={setGroup} /></>}>
     {!sites.length ? <Empty>{run ? 'No eligible spectra in this selection.' : 'Open a file in Fixed PMF profiles first.'}</Empty> : <>
-      <p className="chart-note">{weight} weights · {pct(limit, 2)} residual limit · Select a cell to pin the filter nearest its median residual. Gray cells have no observations.</p>
-      <HeatMatrix rows={sites} columns={years} keyboard center color={color} maxLabelWidth={185}
+      {byBand ? <p className="chart-note">{weight} weights · Median share of each scan’s squared error in the band. Bands differ in width and cover part of the spectrum. Gray cells have no usable errors. Select a cell to inspect a typical reconstruction.</p>
+        : <p className="chart-note">{weight} weights · {pct(limit, 2)} residual limit · Select a cell to pin the filter nearest its median residual. Gray cells have no observations.</p>}
+      <HeatMatrix rows={sites} columns={columns} keyboard center color={color} maxLabelWidth={185}
         cellWidth={[55, 140]} cellHeight={height ? Math.max(18, Math.min(34, (height - 100) / sites.length)) : 26}
         gap={2} radius={2} rowLabelAlign="start" pinRowLabels selectedRow={selected ? sites.indexOf(selected) : null}
         format={v => pct(v)} cell={(i, j) => cells[i][j]}
-        onCell={(i, j) => { const c = cells[i][j]; if (c) setPinned(c.id) }}
-        legend={{ scheme: palette.scheme, label: 'Within limit', width: 180, ticks: 5, format: v => pct(v) }} />
+        onCell={(i, j) => {
+          const c = cells[i][j]
+          if (!c) return
+          setPinned(c.id)
+          if (byBand) { setView('Reconstruction'); setWindow(columns[j]) }
+          onInspect?.()
+        }}
+        legend={{ scheme: palette.scheme, label: byBand ? 'Squared error share' : 'Within limit', width: 180, ticks: 5, format: v => pct(v) }} />
     </>}
   </ChartFrame>
 }

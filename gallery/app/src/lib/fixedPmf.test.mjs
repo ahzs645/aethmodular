@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fixedFields, projectPack, within } from './fixedPmf.ts'
+import { auditFits, bandErrors, fixedFields, identifyRun, profileArea, projectPack, qualityLimit, within } from './fixedPmf.ts'
 import { fixture } from '../../tests/fixedPmfFixture.mjs'
 
 test('fixed PMF uses weighted NNLS, then converts amplitudes to organic matter per volume', () => {
@@ -29,4 +29,35 @@ test('rejects incomplete scans, duplicate physical filters and invalid weights o
     fixture({ volume: 0 }), fixture({ x: [1, 2, 3, 4, 5, NaN] })]) {
     assert.throws(() => projectPack(bytes), /Invalid PMF file/)
   }
+})
+
+test('model identity is independent of scans but follows the weighting', async () => {
+  const a = await identifyRun(projectPack(fixture()))
+  const b = await identifyRun(projectPack(fixture({ volume: 3 })))
+  const c = await identifyRun(projectPack(fixture({ se: 3 })))
+  assert.match(a.version, /^[a-f0-9]{64}$/)
+  assert.equal(a.version, b.version)
+  assert.notEqual(a.version, c.version)
+  assert.equal(a.alternative, 'Alternative')
+})
+
+test('quality rules choose thresholds independently from the weighting and audit flips at one cutoff', () => {
+  const run = projectPack(fixture())
+  const samples = [...run.byId.values()]
+  assert.equal(qualityLimit(run.weights, 1, 'Reference', 8), .5)
+  assert.equal(qualityLimit(run.weights, 0, 'Alternative', 8), .6)
+  assert.equal(qualityLimit(run.weights, 0, 'Own limit', 8), .5)
+  assert.equal(qualityLimit(run.weights, 1, 'Custom', 8), .08)
+  const a = auditFits(samples, 0, .46), b = auditFits(samples, 1, .46)
+  assert.deepEqual([a.gained, a.lost, b.gained, b.lost], [1, 0, 0, 1])
+  assert.deepEqual(a.changed, samples)
+  assert.equal(auditFits([], 1, .46).rate, null)
+})
+
+test('normalization skips the gap and error shares use the full observed grid and per-scan offset', () => {
+  assert.equal(profileArea([2298, 2300, 2500, 2501], [2, 4, 1, 3]), 8)
+  const run = { grid: [1500, 1520, 1600, 1700, 2900, 3300, 4000], profiles: [[0, 0, 0, 0, 1, 0, 0]] }
+  const scan = { x: [1, 1, 2, 4, 0, 0], start: 1, fits: [{ coef: [2] }] }
+  assert.deepEqual(bandErrors(run, scan, 0), [0, .4, .4, .1])
+  assert.deepEqual(bandErrors(run, { ...scan, x: [0, 0, 0, 2, 0, 0] }, 0), [null, null, null, null])
 })

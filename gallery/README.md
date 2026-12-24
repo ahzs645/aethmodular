@@ -1157,6 +1157,11 @@ run `AETHMODULAR_PMF_FILE="$PRIVATE_BUNDLE" npm run dev` from `gallery/app`
 and open the printed loopback address. The development route requires a
 same-origin request to the loopback address. Keep it off proxies and tunnels.
 
+**Advanced dashboard** adds site comparisons, threshold curves, band residuals,
+version checks, private downloads and a research library. Follow the
+[profile transfer guide](../docs/pmf-profile-library.md) to save a view or
+evaluate a new model.
+
 ### Archived Addis solution
 
 

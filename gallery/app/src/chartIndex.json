@@ -518,7 +518,7 @@
    "file": "charts/pmf/DominanceHistogram.tsx"
   },
   {
-   "title": "Fixed PMF coverage by site and year",
+   "title": "Fixed PMF coverage and residuals by site",
    "types": [
     "Heatmap"
    ],
@@ -537,6 +537,17 @@
    "component": "FixedProfiles",
    "tab": "pmf",
    "file": "charts/pmf/FixedProfiles.tsx"
+  },
+  {
+   "title": "How well do the profiles transfer?",
+   "types": [
+    "Bar chart",
+    "Line chart"
+   ],
+   "id": "fixedtransfer",
+   "component": "FixedTransfer",
+   "tab": "pmf",
+   "file": "charts/pmf/FixedTransfer.tsx"
   },
   {
    "title": "PMF coverage — the … filters the PMF solution analysed, among all of them",

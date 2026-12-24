@@ -15,6 +15,7 @@ interface Weight { blanks: string[]; limit: number }
 export interface Fit { coef: number[]; mass: number[]; total: number; residual: number | null }
 export interface Projection extends Sample { x: Float64Array; fits: Fit[] }
 export interface FixedRun {
+  k: number[]
   grid: Float64Array
   profiles: Float64Array[]
   errors: Float64Array[]
@@ -140,7 +141,7 @@ export function projectPack(buffer: ArrayBuffer): FixedRun {
     byId.set(baseFilterId(id), { id, date, volume, ref, start, n, x, fits: solve.map(f => f(x, volume)) })
   }
   if (offset !== buffer.byteLength) throw invalid()
-  return { grid, profiles, weights, errors, byId }
+  return { grid, profiles, weights, errors, k, byId }
 }
 
 export function fixedFields(run: FixedRun, mode: number, limit: number) {
@@ -151,4 +152,82 @@ export function fixedFields(run: FixedRun, mode: number, limit: number) {
       ...fit.mass, ...fit.mass.map(v => fit.total ? v / fit.total : null)]
   }
   return { group: 'Fixed PMF · Addis patterns', fields, field_units: units, rows }
+}
+
+/** Integrate the full profile before zooming. Do not integrate across the missing CO₂ window. */
+export function profileArea(grid: Float64Array, h: Float64Array) {
+  let area = 0
+  for (let i = 1; i < grid.length; i++) {
+    const width = grid[i] - grid[i - 1]
+    if (width <= 10) area += width * (h[i] + h[i - 1]) / 2
+  }
+  return area
+}
+
+export const qualityRules = ['Reference', 'Alternative', 'Own limit', 'Custom'] as const
+export type QualityRule = typeof qualityRules[number]
+export function qualityLimit(weights: Weight[], mode: number, rule: QualityRule, percent: number) {
+  if (rule === 'Custom') return percent / 100
+  return weights[rule === 'Own limit' ? mode : Number(rule === 'Alternative')].limit
+}
+
+export type IdentifiedRun = FixedRun & { version: string; alternative: string }
+
+/** The model identifier excludes the sample batch. Only a known blank list gets the search set label. */
+export async function identifyRun(run: FixedRun): Promise<IdentifiedRun> {
+  const hash = async (parts: BlobPart[]) => {
+    const bytes = await crypto.subtle.digest('SHA-256', await new Blob(parts).arrayBuffer())
+    return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
+  }
+  if (!globalThis.crypto?.subtle) return { ...run, version: '', alternative: 'Alternative' }
+  const lists = run.weights.map(w => [...w.blanks].sort().join(','))
+  const version = await hash([JSON.stringify([patterns, run.k, lists, run.weights.map(w => w.limit)]),
+    ...[run.grid, ...run.profiles, ...run.errors].map(a => a.slice().buffer)])
+  const best = await hash([lists[1]]) === '091402a0c0255d11c79643f91c0487d4b06a3a7ba5af2be71ea6eefe8cd1d782'
+  return { ...run, version, alternative: best ? 'Set 43,989' : 'Alternative' }
+}
+
+export function auditFits(samples: Projection[], mode: number, limit: number) {
+  let count = 0, gained = 0, lost = 0, undefinedCount = 0
+  const changed: Projection[] = []
+  for (const sample of samples) {
+    const fit = sample.fits[mode]
+    if (fit.residual === null) { undefinedCount++; continue }
+    const pass = within(fit, limit)
+    if (pass) count++
+    if (pass !== within(sample.fits[1 - mode], limit)) {
+      if (pass) gained++
+      else lost++
+      changed.push(sample)
+    }
+  }
+  return { count, gained, lost, changed, undefinedCount, n: samples.length,
+    rate: samples.length ? count / samples.length : null }
+}
+
+export const windows: Record<string, [number, number]> = {
+  'Full spectrum': [4000, 1520], 'O–H': [3500, 3050], 'C–H': [3000, 2800], 'C=O': [1780, 1650], Aromatic: [1620, 1580],
+}
+
+export const bands = Object.keys(windows).filter(key => key !== 'Full spectrum')
+
+/** Each entry is the fraction of the scan's unweighted squared error inside that band.
+ * The bands don't exhaust the observed grid. A perfect fit has no error to distribute. */
+export function bandErrors(run: FixedRun, sample: Projection, mode: number) {
+  const { start, x, fits } = sample
+  const errors = bands.map(() => 0)
+  const ranges = bands.map(b => windows[b])
+  let total = 0
+  for (let j = 0; j < x.length; j++) {
+    const k = j + start
+    let y = 0
+    for (let i = 0; i < run.profiles.length; i++) y += fits[mode].coef[i] * run.profiles[i][k]
+    const error = (x[j] - y) ** 2
+    total += error
+    for (let b = 0; b < ranges.length; b++) {
+      if (run.grid[k] <= ranges[b][0] && run.grid[k] >= ranges[b][1]) errors[b] += error
+    }
+  }
+  return errors.map((v, i) => total && run.grid[start] <= ranges[i][1] && run.grid[start + x.length - 1] >= ranges[i][0]
+    ? v / total : null)
 }

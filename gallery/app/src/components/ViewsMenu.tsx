@@ -29,7 +29,7 @@ export function ViewsMenu() {
 }
 
 /** the menu's contents, also shown from the phone's ⋯ menu (components/HeaderMore); `onClose` after a view is applied */
-export function ViewsPanel({ onClose }: { onClose: () => void }) {
+export function ViewsPanel({ onClose, savedOnly = false }: { onClose: () => void; savedOnly?: boolean }) {
   const [saved, setSaved] = useState<SavedView[]>(savedViews)
   const [name, setName] = useState('')
   const [note, setNote] = useState('')
@@ -56,15 +56,15 @@ export function ViewsPanel({ onClose }: { onClose: () => void }) {
 
   return (
         <>
-          <div className="views-section">Presets</div>
-          {PRESETS.map((p) => (
+          {!savedOnly && <div className="views-section">Presets</div>}
+          {!savedOnly && PRESETS.map((p) => (
             <button key={p.key} type="button" className={`views-item ${sameView(p.view, here) ? 'on' : ''}`} title={p.note}
               onClick={() => { applyView(p.view); onClose() }}>
               <span>{p.label}</span><span className="views-note">{p.note}</span>
             </button>
           ))}
           <div className="views-section">Your views <span className="views-note">(this browser)</span></div>
-          {saved.length === 0 && <div className="views-note views-pad">None yet: name the current view below.</div>}
+          {saved.length === 0 && <div className="views-note views-pad">Name the current view to save it here.</div>}
           {saved.map((x) => (
             <div key={x.name} className="views-row">
               <button type="button" className={`views-item ${sameView(x.view, here) ? 'on' : ''}`} onClick={() => { applyView(x.view); onClose() }}><span>{x.name}</span></button>

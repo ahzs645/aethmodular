@@ -3,12 +3,12 @@ import type { FilterRow } from './types'
 import { createContext, useContext, useMemo, useState } from 'react'
 import { useSearchParam } from './url'
 import { useLoaded } from './data'
-import { fixedFields, maxPackBytes, type FixedRun } from './fixedPmf'
+import { fixedFields, maxPackBytes, qualityLimit, qualityRules as rules, type IdentifiedRun } from './fixedPmf'
 
 /** An optional local dev server can offer a bundle. Static builds only accept a file pick. */
 declare const __LOCAL_PMF__: boolean
 
-async function score(file: File | null): Promise<FixedRun> {
+async function score(file: File | null): Promise<IdentifiedRun> {
   if (file && file.size > maxPackBytes) throw Error('The PMF file exceeds 256 MiB.')
   let buffer: ArrayBuffer
   if (file) buffer = await file.arrayBuffer()
@@ -31,25 +31,31 @@ async function score(file: File | null): Promise<FixedRun> {
 }
 
 const modes = ['Reference', 'Alternative'] as const
-const rules = ['Reference', 'Own limit', 'Custom'] as const
+type Source = File | 'local'
 export function useFixedSession() {
-  const [source, setSource] = useState<{ file: File | 'local' | null; revision: number }>({
-    file: import.meta.env.DEV && __LOCAL_PMF__ ? 'local' : null, revision: 0,
+  const [source, setSource] = useState<{ files: Source[]; index: number; revision: number }>({
+    files: import.meta.env.DEV && __LOCAL_PMF__ ? ['local'] : [], index: 0, revision: 0,
   })
+  const file = source.files[source.index]
+  const [expected, setExpected] = useSearchParam<string>('fixed.version', '')
   const [weight, setWeight] = useSearchParam<typeof modes[number]>('fixed.weights', modes[0], modes)
   const [rule, setRule] = useSearchParam<typeof rules[number]>('fixed.limit', rules[0], rules)
   const [custom, setCustom] = useSearchParam<string>('fixed.percent', '10')
   // Settle an empty load on unload so no previous scan buffer is retained by the hook.
   const { data: run, loading, error } = useLoaded(String(source.revision), async () =>
-    source.file === null ? null : score(source.file === 'local' ? null : source.file))
+    file ? score(file === 'local' ? null : file) : null)
   const mode = modes.indexOf(weight)
   const percent = Math.min(100, Math.max(0, Number(custom) || 0))
-  const limit = rule === 'Custom' ? percent / 100 : run?.weights[rule === 'Reference' ? 0 : mode].limit ?? 0
+  const limit = run ? qualityLimit(run.weights, mode, rule, percent) : 0
   const extra = useMemo(() => run && fixedFields(run, mode, limit), [run, mode, limit])
   const codes = useMemo(() => run ? [...new Set([...run.byId.keys()].map(id => id.slice(0, 4)))].sort() : [], [run])
   return { run, extra, codes, mode, modes, weight, setWeight, rule, rules, setRule, limit, percent, setCustom, loading, error,
-    load: (next: File) => setSource(prev => ({ file: next, revision: prev.revision + 1 })),
-    close: () => setSource(prev => ({ file: null, revision: prev.revision + 1 })) }
+    expected, setExpected, index: source.index,
+    bundles: source.files.map((f, i) => (i + 1) + ' · ' + (f === 'local' ? 'Local bundle' : f.name)),
+    choose: (index: number) => setSource(prev => ({ ...prev, index, revision: prev.revision + 1 })),
+    load: (next: File, add = false) => setSource(prev => ({
+      files: add ? [...prev.files, next] : [next], index: add ? prev.files.length : 0, revision: prev.revision + 1 })),
+    close: () => setSource(prev => ({ files: [], index: 0, revision: prev.revision + 1 })) }
 }
 
 export const FixedPmfContext = createContext<ReturnType<typeof useFixedSession> | null>(null)

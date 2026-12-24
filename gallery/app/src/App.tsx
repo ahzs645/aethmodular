@@ -135,6 +135,7 @@ const CompositionTreemap = lazyView(() => import('@/charts/partOfWhole/Compositi
 const FunctionalGroups = lazyView(() => import('@/charts/partOfWhole/FunctionalGroups').then(m => m.FunctionalGroups))
 const MethodSankey = lazyView(() => import('@/charts/flow/MethodSankey').then(m => m.MethodSankey))
 const FixedProfiles = lazyView(() => import('@/charts/pmf/FixedProfiles').then(m => m.FixedProfiles))
+const FixedTransfer = lazyView(() => import('@/charts/pmf/FixedTransfer').then(m => m.FixedTransfer))
 const FixedCoverage = lazyView(() => import('@/charts/pmf/FixedCoverage').then(m => m.FixedCoverage))
 const SourceStack = lazyView(() => import('@/charts/pmf/SourceStack').then(m => m.SourceStack))
 const SplitFit = lazyView(() => import('@/charts/correlation/SplitFit').then(m => m.SplitFit))
@@ -445,16 +446,17 @@ export default function App() {
   const [tab, setTab] = useState<TabKey>(() => tabFromParams(init))
   const fixed = useFixedSession()
   const fixedFields = fixed.extra
-  const [pmfView, setPmfView] = useSearchParam<'archive' | 'fixed'>('pmf.view', 'archive', ['archive', 'fixed'])
+  const [pmfView, setPmfView] = useSearchParam<'archive' | 'fixed' | 'advanced'>('pmf.view', 'archive', ['archive', 'fixed', 'advanced'])
   useEffect(() => {
     const show = (event: Event) => {
       const target = (event as CustomEvent<ChartTarget>).detail
-      if (target.tab === 'pmf' && target.id) setPmfView(target.id === 'fixedprofiles' || target.id === 'fixedcoverage' ? 'fixed' : 'archive')
+      if (target.tab === 'pmf' && target.id) setPmfView(target.id === 'fixedtransfer' ? 'advanced' : target.id === 'fixedprofiles' || target.id === 'fixedcoverage' ? 'fixed' : 'archive')
     }
     window.addEventListener(SHOW_CHART_EVENT, show)
     return () => window.removeEventListener(SHOW_CHART_EVENT, show)
   }, [setPmfView])
-  const projecting = tab === 'pmf' && pmfView === 'fixed'
+  const inspectProfile = () => document.querySelector('[data-chart-key="fixedprofiles"]')?.scrollIntoView({ block: 'center' })
+  const projecting = tab === 'pmf' && pmfView !== 'archive'
   const chartTab = projecting || (NETWORK_TABS as readonly string[]).includes(tab)
   const [dashboardCalibration, setDashboardCalibration] = useState(false)
   const { data, error, calibrationLoading, calibrationError, retryCalibration } = useGalleryData(
@@ -1727,7 +1729,7 @@ export default function App() {
           onFixedPmf={fixed.run?.byId.has(baseFilterId(openRow.id)) ? () => {
             dismissSample()
             setPinnedId(baseFilterId(openRow.id))
-            setPmfView('fixed')
+            if (pmfView !== 'advanced') setPmfView('fixed')
             visit('pmf')
           } : undefined}
           onClose={dismissSample}
@@ -1854,18 +1856,21 @@ export default function App() {
         {tab === 'map' && <SpartanCompositionMap />}
         {tab === 'flow' && <MethodSankey rows={rows} meta={meta} />}
         {tab === 'pmf' && <div className="frame-controls">
-          <PmfMode label="PMF" value={pmfView} options={['archive', 'fixed'] as const} onChange={setPmfView}
-            optionLabel={v => v === 'archive' ? 'Addis archive' : 'Fixed profiles'} />
+          <PmfMode label="PMF" value={pmfView} options={['archive', 'fixed', 'advanced'] as const} onChange={setPmfView}
+            optionLabel={v => v === 'archive' ? 'Addis archive' : v === 'advanced' ? 'Advanced dashboard' : 'Fixed profiles'} />
         </div>}
         {projecting && <>
-          <FixedProfiles rows={rows} meta={meta} loading={netData.loading} sites={netView?.all}
+          <FixedProfiles advanced={pmfView === 'advanced'} rows={rows} meta={meta} loading={netData.loading} sites={netView?.all}
             onSites={codes => { setNetwork('spartan'); setActiveSites(null); setSpartanSel(codes) }}
             onChart={(target, field) => {
               if (target === 'correlation') { setXField('HIPS BC'); setYField(field) }
               else setField(field)
               visit(target)
             }} />
-          {fixed.run && <FixedCoverage rows={rows} />}
+          {pmfView === 'advanced' && fixed.run && <FixedTransfer rows={rows} meta={meta}
+            onAll={() => { setNetwork('spartan'); setActiveSites(null); setSpartanSel(fixed.codes) }}
+            onInspect={inspectProfile} />}
+          {fixed.run && <FixedCoverage rows={rows} onInspect={pmfView === 'advanced' ? inspectProfile : undefined} />}
         </>}
         {tab === 'pmf' && !projecting &&
           (pmf ? (

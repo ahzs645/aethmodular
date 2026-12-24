@@ -157,7 +157,10 @@ export function BarRows(p: BarRowsProps) {
             const c = r.signed != null ? (r.signed >= 0 ? INK.positive : INK.negative) : r.color ?? INK.accent
             const on = p.selected === r.key
             const tailText = tail(r)
-            const end = r.segments ? x(Math.max(0, t)) : x(t)
+            // Keep the comparison ticks clear of the number printed at the end of the bar.
+            const edge = r.segments ? x(Math.max(0, t)) : x(t)
+            const end = (r.marks ?? []).reduce((pos, m) =>
+              t < 0 && !r.segments ? Math.min(pos, x(m.value)) : Math.max(pos, x(m.value)), edge)
             return <g key={r.key} transform={`translate(0,${y})`} {...rowTip(r.tip ?? (labels[i].cut ? [r.title ?? r.label] : undefined))}
               onClick={p.onRow ? () => p.onRow!(r) : undefined} style={p.onRow ? { cursor: 'pointer' } : undefined}>
               {(p.zebra && i % 2 === 0) || on ? <rect x={0} y={0} width={labelW + pw} height={rowH} fill={on ? INK.tint : INK.zebra} /> : null}
