@@ -804,7 +804,7 @@ that would do nothing is absent, not disabled:
 
 - **Season calendar** — `dry_feb` (the repo default) or `belg_feb` apply
   shared Ethiopian month bins across sites. Select one site to enable its
-  source-backed local calendar; PMF offers the Addis local calendar because its
+  source-backed local calendar; the PMF archive offers the Addis local calendar because its
   factor solution is Addis-only. Switching calendars relabels and filters by
   month without re-exporting. The sources and current per-site filter counts
   are in [site-seasonality.md](../docs/site-seasonality.md).
@@ -822,7 +822,7 @@ panel opened from the tab on the left edge. A chip whose count is zero is struck
 disabled rather than silently yielding an empty chart — though no combination
 in the current data reaches zero, so that path is unexercised.
 
-On the **PMF sources** tab the site chips and the excluded toggle are gone
+In **PMF sources → Addis archive** the site chips and the excluded toggle are gone
 entirely, because the factor solution is ETAD-only and carries no exclusion
 flags; the bar says so and the count switches to "102 of 102 PMF filters".
 The per-tab capability table is `CAPS` in `App.tsx`.
@@ -1116,7 +1116,51 @@ The saved views prefixed "Addis ·" and "Focus sites ·" with "AERONET" in
 
 ## PMF source apportionment
 
-The **PMF sources** tab reads the ETAD factor solution (102 filters,
+### Fixed profiles in the browser
+
+Open **Charts → PMF sources → Fixed profiles → Open PMF file** and choose a
+private `.pmf` file. The optional projection and the original **Addis archive**
+have separate views. Use **PMF site** for one site or the full file, or use
+**Samples** for a subset of sites, seasons and dates. The filter picker shows
+eligible scans matched to those gallery rows by physical ID. A date discrepancy
+is flagged at the sample. Site-year cells pin a filter near the median residual.
+
+- **Profiles** compares the five recovered shapes. Select a bar to isolate one.
+  **In this sample** scales it by the fitted amplitude. **Reconstruction**
+  compares the prepared scan with their sum and plots the signed residual.
+- **Weights** compares two sets of blank standard errors. Both fits use the
+  same shapes and conversion factors. **Reference** keeps one residual cutoff
+  for both fits. **Own limit** uses the selected weighting's reference quantile.
+  **Custom** changes the review flag. Zooming or masking changes the display only.
+- **Plot** opens the selected field in a time series or against HIPS BC. The pin
+  follows the filter. A matched record can return via **Inspect fixed PMF**.
+  Look for the **Fixed PMF** fields in other charts or add either tile to the Dashboard.
+- The browser fits five nonnegative amplitudes per scan in a worker. Mass shares
+  use the sum of the five modelled organic matter contributions. A low relative
+  residual indicates resemblance to the Addis patterns. Assigning local sources
+  at another site needs independent evidence. Review flags leave the rows intact.
+
+For new batches, prepare the scans with the PMF pipeline first. Build a file
+outside the checkout from two intact published-model directories and one or
+more preparation directories. The bundle carries measured spectra and private
+model arrays. Keep it out of version control, public exports and shared links.
+
+```bash
+uv run python -m src.pmf.gallery --model "$REFERENCE_MODEL" --alternative "$ALTERNATIVE_MODEL" \
+  --prepared "$PREPARED"/* --output "$PRIVATE_BUNDLE"
+```
+
+Static builds accept a local file each session. **Unload** removes the data
+from the gallery. Settings and pins may appear in links. The file contents do
+not. To load the file automatically on a trusted local development machine,
+run `AETHMODULAR_PMF_FILE="$PRIVATE_BUNDLE" npm run dev` from `gallery/app`
+and open the printed loopback address. The development route requires a
+same-origin request to the loopback address. Keep it off proxies and tunnels.
+
+### Archived Addis solution
+
+
+The **Addis archive** reads the ETAD factor solution (102 filters,
 Jan–Dec 2023) through `etad_factors.load_etad_factors_with_filter_ids()` →
 `source_shares()` → `add_dominant_source()`.
 

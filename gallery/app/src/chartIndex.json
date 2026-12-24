@@ -518,6 +518,27 @@
    "file": "charts/pmf/DominanceHistogram.tsx"
   },
   {
+   "title": "Fixed PMF coverage by site and year",
+   "types": [
+    "Heatmap"
+   ],
+   "id": "fixedcoverage",
+   "component": "FixedCoverage",
+   "tab": "pmf",
+   "file": "charts/pmf/FixedCoverage.tsx"
+  },
+  {
+   "title": "Fixed PMF profiles",
+   "types": [
+    "Bar chart",
+    "Spectrum"
+   ],
+   "id": "fixedprofiles",
+   "component": "FixedProfiles",
+   "tab": "pmf",
+   "file": "charts/pmf/FixedProfiles.tsx"
+  },
+  {
    "title": "PMF coverage — the … filters the PMF solution analysed, among all of them",
    "types": [
     "Time series"

@@ -73,6 +73,7 @@ export function SampleDrawer({
   onPin,
   onOpen,
   onClose,
+  onFixedPmf,
   context,
   exclusion,
   seasonOf,
@@ -96,6 +97,7 @@ export function SampleDrawer({
   focusField: string
   pinned: boolean
   onPin: (id: string | null) => void
+  onFixedPmf?: () => void
   onOpen: (id: string) => void
   onClose: () => void
 }) {
@@ -250,6 +252,7 @@ export function SampleDrawer({
         <span style={{ flex: 1 }} />
         {exclusion && <button type="button" className="btn" onClick={exclusion.toggle} title={EXCLUSION_TITLE[exclusion.state]}>{EXCLUSION_ACTION[exclusion.state]}</button>}
         <button type="button" className="btn" onClick={() => onPin(pinned ? null : row.id)}>{pinned ? 'Unpin' : 'Pin'}</button>
+        {onFixedPmf && <button type="button" className="btn" onClick={onFixedPmf}>Inspect fixed PMF</button>}
         <button type="button" className="btn" onClick={link}>{copied ? 'Copied' : 'Copy link'}</button>
       </div>
 

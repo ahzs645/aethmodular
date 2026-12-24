@@ -1,10 +1,13 @@
 import csv
 import json
+import struct
 
 import numpy as np
 import pytest
 
 from src.pmf.cli import main
+from src.pmf.gallery import pack
+from src.pmf.io import sha256
 from src.pmf.published import GF, KF, build_model, score
 
 K = np.array([100., 300., 400., 150., 200.])
@@ -102,3 +105,30 @@ def _broken(path, G):
         for i, g in enumerate(G):
             out.writerow([f'2023-{i // 28 + 1:02d}-{i % 28 + 1:02d}', *g, *(g * K * (1 + i / 10) / 7.2)])
     return path
+
+
+def test_gallery_pack_contains_only_eligible_scans_and_enforces_receipts(tmp_path, model):
+    folder, _ = model
+    prep = prepared(tmp_path / 'batch', np.ones((3, 5)), shift=1.3, site='TEST')
+    inventory = prep / 'inventory.csv'
+    lines = inventory.read_text().splitlines()
+    inventory.write_text('\n'.join([lines[0] + ',historical_102', *(s + ',False' for s in lines[1:])]) + '\n')
+    files = {n: sha256(prep / n) for n in ('inventory.csv', 'processed_scans.npz')}
+    (prep / 'preparation.json').write_text(json.dumps({'files': files}))
+    out = tmp_path / 'private.pmf'
+    assert pack([prep], folder, folder, out) == 3
+    blob = out.read_bytes()
+    size = struct.unpack_from('<I', blob)[0]
+    header = json.loads(blob[4:4 + size])
+    assert header['schema'] == 'aeth-fixed-pmf/1'
+    assert [s['id'] for s in header['samples']] == [f'TEST-{i:04d}-1' for i in range(3)]
+    offset = (4 + size + 7) // 8 * 8
+    assert len(blob) == offset + 8 * (8 * header['channels'] + sum(s['n'] for s in header['samples']))
+    assert not out.stat().st_mode & 0o077
+    with pytest.raises(FileExistsError):
+        pack([prep], folder, folder, out)
+    with pytest.raises(ValueError, match='Multiple eligible'):
+        pack([prep, prep], folder, folder, tmp_path / 'duplicate.pmf')
+    inventory.write_text('corrupt')
+    with pytest.raises(ValueError, match='checksum'):
+        pack([prep], folder, folder, tmp_path / 'broken.pmf')

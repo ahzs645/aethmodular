@@ -14,6 +14,7 @@ import { Panels } from '@/components/Panels'
 import { Key } from '@/components/Key'
 import { timeSeasonBands } from '@/components/SeasonBands'
 import { SpectrumPlot, type SpectrumBand, type SpectrumSeries } from '@/components/SpectrumPlot'
+import { withGap } from '@/lib/spectra'
 import { SweepPlot, type SweepMark, type SweepPoint, type SweepSeries } from '@/components/SweepPlot'
 import { fmt, pct } from '@/lib/format'
 import { markTip } from '@/lib/exclusionMode'
@@ -37,16 +38,6 @@ const COHORT_COLOR: Record<string, string> = { etad246: RESEARCH_SERIES[0], etad
 const COHORT_LABEL: Record<string, string> = { etad246: 'ETAD 246', etad102: 'ETAD 102', etbi53: 'ETBI 53' }
 /** a share as a percentage with one decimal, as the report quotes them */
 const FIT_NOTE = 'the package\'s saved fits, each made on every filter its cohort modelled'
-
-/** a NaN between channels more than `step` cm⁻¹ apart, so a line breaks across the unmodelled window */
-function withGap(wn: readonly number[], ys: readonly (readonly number[])[], step = 10): { wn: number[]; ys: number[][] } {
-  const w: number[] = [], out: number[][] = ys.map(() => [])
-  wn.forEach((v, i) => {
-    if (i > 0 && Math.abs(v - wn[i - 1]) > step) { w.push((v + wn[i - 1]) / 2); out.forEach((o) => o.push(NaN)) }
-    w.push(v); ys.forEach((y, k) => out[k].push(y[i]))
-  })
-  return { wn: w, ys: out }
-}
 
 // --------------------------------------------------------------------------------------------- 1. profiles
 

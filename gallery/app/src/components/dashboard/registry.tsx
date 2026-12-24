@@ -32,6 +32,8 @@ const ParallelCoordinates = lazyView(() => import('@/charts/ranking/ParallelCoor
 const CompositionTreemap = lazyView(() => import('@/charts/partOfWhole/CompositionTreemap').then(m => m.CompositionTreemap))
 const FunctionalGroups = lazyView(() => import('@/charts/partOfWhole/FunctionalGroups').then(m => m.FunctionalGroups))
 const MethodSankey = lazyView(() => import('@/charts/flow/MethodSankey').then(m => m.MethodSankey))
+const FixedProfiles = lazyView(() => import('@/charts/pmf/FixedProfiles').then(m => m.FixedProfiles))
+const FixedCoverage = lazyView(() => import('@/charts/pmf/FixedCoverage').then(m => m.FixedCoverage))
 const SourceStack = lazyView(() => import('@/charts/pmf/SourceStack').then(m => m.SourceStack))
 
 /** What App hands every tile: the Filters panel's rows and meta, and what a few charts need besides. */
@@ -171,6 +173,10 @@ const CHARTS: DashboardChart[] = [
   { kind: 'calcv', label: 'Cross-validation curve', group: 'Calibration', blurb: 'one run: error against the number of PLS components', fields: 'none', size: [6, 5],
     dependencies: ['calibration_runs.json'], details: false, render: (d) => d.calibration && <CVCurveTile cal={d.calibration} /> },
 
+  { kind: 'fixedprofiles', details: false, label: 'Fixed PMF profiles', group: 'PMF sources', blurb: 'local spectra, fitted mixture and residuals', fields: 'none', size: [9, 7],
+    available: d => !d.snapshot, render: d => <FixedProfiles rows={d.rows} meta={d.meta} /> },
+  { kind: 'fixedcoverage', details: false, label: 'Fixed PMF coverage', group: 'PMF sources', blurb: 'reconstruction quality by site and year', fields: 'none', size: [6, 5],
+    available: d => !d.snapshot, render: d => <FixedCoverage rows={d.rows} /> },
   { kind: 'sourcestack', details: false, label: 'PMF sources over time', group: 'PMF sources', blurb: 'factor contributions, Addis 2023', fields: 'none', size: [8, 5],
     available: (d) => !!d.pmf, render: (d) => d.pmf && <SourceStack pmf={d.pmf} rows={d.pmfRows} fieldRows={d.rows} meta={d.meta} /> },
   { kind: 'sourceseason', details: false, label: 'PMF sources by season', group: 'PMF sources', blurb: 'factor shares per season', fields: 'none', size: [4, 5],

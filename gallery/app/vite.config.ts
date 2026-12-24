@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { readdirSync, readFileSync } from 'node:fs'
+import { createReadStream, readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 const fingerprint = () => {
@@ -34,12 +34,34 @@ function sourceRevision(): string {
   }
 }
 
-export default defineConfig(({ mode }) => {
+// This opt-in route only exists on the loopback dev server. Never bake the path or scans into dist.
+function localPmf(file: string): Plugin {
+  return {
+    name: 'local-pmf',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__local-pmf', (req, res) => {
+        if (req.method !== 'GET' || req.socket.remoteAddress !== '127.0.0.1' ||
+            req.headers.host !== '127.0.0.1:' + req.socket.localPort ||
+            req.headers['sec-fetch-site'] !== 'same-origin' || req.headers['x-gallery-pmf'] !== '1') {
+          res.writeHead(403).end()
+          return
+        }
+        res.setHeader('Cache-Control', 'no-store')
+        res.setHeader('Content-Type', 'application/octet-stream')
+        createReadStream(file).on('error', () => res.headersSent ? res.destroy() : res.writeHead(404).end()).pipe(res)
+      })
+    },
+  }
+}
+
+export default defineConfig(({ mode, command }) => {
   const omitted = omittedSections(mode)
   if (omitted.length) console.log(`public build: leaving out section(s) ${omitted.join(', ')}`)
+  const local = command === 'serve' && !omitted.length && process.env.AETHMODULAR_PMF_FILE
   return {
-    plugins: [react()],
-    define: { 'import.meta.env.VITE_SOURCE_REVISION': JSON.stringify(sourceRevision()), 'import.meta.env.VITE_SOURCE_FINGERPRINT': JSON.stringify(fingerprint()) },
+    plugins: [react(), ...(local ? [localPmf(local)] : [])],
+    define: { __LOCAL_PMF__: Boolean(local), 'import.meta.env.VITE_SOURCE_REVISION': JSON.stringify(sourceRevision()), 'import.meta.env.VITE_SOURCE_FINGERPRINT': JSON.stringify(fingerprint()) },
     resolve: {
       alias: [
         ...omitted.map((key) => ({ find: new RegExp(`^@/sections/${key}$`), replacement: src('sections/omitted.ts') })),
@@ -49,7 +71,7 @@ export default defineConfig(({ mode }) => {
       // of these: one React and one MapLibre for the whole page
       dedupe: ['d3', 'react', 'react-dom', 'maplibre-gl'],
     },
-    server: { port: 5178, open: true },
+    server: { port: 5178, open: !local, ...(local ? { host: '127.0.0.1', cors: false } : {}) },
     build: { outDir: 'dist' },
   }
 })

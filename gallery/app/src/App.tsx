@@ -1,6 +1,8 @@
 import { lazyView } from '@/components/LazyView'
 import { RegressionProvider, RegressionControls, parseEstimators, estimatorParam, type Estimator } from '@/lib/regressionPrefs'
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { FixedPmfContext, useFixedSession } from '@/lib/fixedPmfSession'
+import { Segmented as PmfMode } from '@/components/Controls'
 import { useGalleryData } from '@/hooks/useGalleryData'
 import { replacePublicFilter, supplementFilter } from '@/lib/filterMerge'
 import { GallerySamplesProvider, MEETING_PRESETS } from '@/lib/gallerySamples'
@@ -75,7 +77,7 @@ import { PlotUseProvider, usePlotUsed } from '@/lib/plotUse'
 import { useSearchParam } from '@/lib/url'
 import { CommandPaletteButton } from '@/components/CommandPalette'
 import { UndoToast } from '@/components/UndoToast'
-import { HeaderNavProvider, useHeaderNav } from '@/lib/headerNav'
+import { HeaderNavProvider, useHeaderNav, SHOW_CHART_EVENT, type ChartTarget } from '@/lib/headerNav'
 import { NavMenu, type NavGroup, type NavItem } from '@/components/NavMenu'
 import { DashboardIcon, SidebarIcon, SingleChartIcon, XIcon } from '@/components/Icons'
 import { DisplayControls } from '@/components/DisplayControls'
@@ -132,6 +134,8 @@ const ParallelCoordinates = lazyView(() => import('@/charts/ranking/ParallelCoor
 const CompositionTreemap = lazyView(() => import('@/charts/partOfWhole/CompositionTreemap').then(m => m.CompositionTreemap))
 const FunctionalGroups = lazyView(() => import('@/charts/partOfWhole/FunctionalGroups').then(m => m.FunctionalGroups))
 const MethodSankey = lazyView(() => import('@/charts/flow/MethodSankey').then(m => m.MethodSankey))
+const FixedProfiles = lazyView(() => import('@/charts/pmf/FixedProfiles').then(m => m.FixedProfiles))
+const FixedCoverage = lazyView(() => import('@/charts/pmf/FixedCoverage').then(m => m.FixedCoverage))
 const SourceStack = lazyView(() => import('@/charts/pmf/SourceStack').then(m => m.SourceStack))
 const SplitFit = lazyView(() => import('@/charts/correlation/SplitFit').then(m => m.SplitFit))
 const NetworkRankPlacement = lazyView(() => import('@/charts/ranking/NetworkRankPlacement').then(m => m.NetworkRankPlacement))
@@ -439,6 +443,19 @@ export default function App() {
   // a link that does not say which samples it wants opens on the page's own (lib/samplePresets)
   const init = useMemo(() => { const p = readParams(); return withPreset(p, presetPage(tabFromParams(p), p.get('aep') ?? '', meetingFromParams(p))?.preset) }, [])
   const [tab, setTab] = useState<TabKey>(() => tabFromParams(init))
+  const fixed = useFixedSession()
+  const fixedFields = fixed.extra
+  const [pmfView, setPmfView] = useSearchParam<'archive' | 'fixed'>('pmf.view', 'archive', ['archive', 'fixed'])
+  useEffect(() => {
+    const show = (event: Event) => {
+      const target = (event as CustomEvent<ChartTarget>).detail
+      if (target.tab === 'pmf' && target.id) setPmfView(target.id === 'fixedprofiles' || target.id === 'fixedcoverage' ? 'fixed' : 'archive')
+    }
+    window.addEventListener(SHOW_CHART_EVENT, show)
+    return () => window.removeEventListener(SHOW_CHART_EVENT, show)
+  }, [setPmfView])
+  const projecting = tab === 'pmf' && pmfView === 'fixed'
+  const chartTab = projecting || (NETWORK_TABS as readonly string[]).includes(tab)
   const [dashboardCalibration, setDashboardCalibration] = useState(false)
   const { data, error, calibrationLoading, calibrationError, retryCalibration } = useGalleryData(
     ['calibration', 'baseline'].includes(tab) ? true : tab === 'dashboard' && dashboardCalibration ? 'runs' : false)
@@ -792,7 +809,7 @@ export default function App() {
   }, [applySamples])
 
   // The network only applies on the chart tabs; everything else always shows the focus sites.
-  const net: Network = (NETWORK_TABS as readonly string[]).includes(tab) ? network : 'focus'
+  const net: Network = chartTab ? network : 'focus'
   // the Samples for pages without the Samples panel (lib/gallerySamples): the meeting pages' network and sites
   const gallerySamples = useMemo(() => ({ network, setNetwork, spartanSites: spartanSel }), [network, spartanSel])
   const spartanSource = useSpartanSource()
@@ -858,7 +875,7 @@ export default function App() {
     return { ...netBase, all, chosen: all.filter((x) => chosenCodes.has(x.code)), chosenCodes, chosenNames, nSpartan: spartanCodes.length, paint, coverage }
   }, [netBase, net, data, improveSites, spartanSel, exclIn])
   // the ChemSpec restatements of the FTIR carbon are never offered; a link naming one falls back
-  const activeFields = (netView ? netView.fields : data?.meta.fields ?? []).filter((f) => !HIDDEN_DUPLICATES.includes(f))
+  const activeFields = [...(netView ? netView.fields : data?.meta.fields ?? []), ...(fixedFields?.fields ?? [])].filter((f) => !HIDDEN_DUPLICATES.includes(f))
   // ratios whose two fields this view has: the presets, then the reader's own (lib/viewFields)
   const activeKey = activeFields.join('|')
   const ratioView = useMemo(() => {
@@ -873,7 +890,7 @@ export default function App() {
   // Fields that vanished from the export, or that the chosen network does not measure,
   // fall back to that network's defaults instead of leaving a chart empty.
   useEffect(() => {
-    if (!data || (netView && !netView.fields.length)) return
+    if (!data || fixed.loading || (netView && !netView.fields.length)) return
     // weather and AERONET fields (lib/weather, lib/aeronet) load on their own, after this first check, so they are known by name
     // so are the HIPS loading fields, which the network rows are given (lib/viewFields withHipsLoading)
     const ok = (f: string) => activeFields.includes(f) || ratioFields.includes(f) || isPmfField(f) || /\((ERA5|station|AERONET|aethalometer)\)$/.test(f) || (!!netView && f in HIPS_LOADING_UNITS)
@@ -881,7 +898,7 @@ export default function App() {
     if (!ok(xField)) setXField(ok(d.x) ? d.x : activeFields[0])
     if (!ok(yField)) setYField(ok(d.y) ? d.y : activeFields[1] ?? activeFields[0])
     if (!ok(field)) setField(ok(d.field) ? d.field : activeFields[0])
-  }, [data, netView, activeFields, ratioFields, net, xField, yField, field])
+  }, [data, netView, activeFields, ratioFields, net, xField, yField, field, fixed.loading])
 
   // Some SPARTAN sites never had HIPS: Kanpur, Ilorin and Singapore have SPARTAN's public HIPS BC but nothing in
   // HIPS batches 1–51, and the older mesh-Teflon sites (Buenos Aires, Dalhousie, Kelowna, Lethbridge, Hanoi …)
@@ -941,10 +958,8 @@ export default function App() {
   // the rain rule is per site too: every site's seasons come from its own rain, year by year
   const rainOn = activeConvention === 'rain_rule'
   const isLocal = activeConvention === 'local' || rainOn
-  // PMF is Addis-only, so its season names need no site prefix; the filter data
-  // always carries four calendars, so labels are site-qualified and never collide
-  // PMF and the calibration per-filter section are Addis-only: one calendar, bare season names
-  const addisOnlyTab = tab === 'pmf' || tab === 'calibration'
+  // The archive and calibration section are Addis-only. Fixed projections follow the site calendars.
+  const addisOnlyTab = (tab === 'pmf' && !projecting) || tab === 'calibration'
   const qualify = !addisOnlyTab
   const calendarSites = useMemo(
     () => (addisOnlyTab ? [pmfSiteName] : netView ? netView.chosen.map((x) => x.name) : activeSites ? siteNames.filter((n) => activeSites.has(n)) : siteNames),
@@ -1019,14 +1034,18 @@ export default function App() {
       return a ? { ...r, ...Object.fromEntries(aeronet.fields.map((f, i) => [f, a[i]])) } : r
     })
     // so do the PMF source shares and dominant source, at the site the PMF solution covers (lib/pmfGroups)
-    const withSections = !instrumentFields ? withAeronet : withAeronet.map((r) => {
-      const a = instrumentFields.rows[r.id]
-      return a ? { ...r, ...Object.fromEntries(instrumentFields.fields.map((f, i) => [f, a[i]])) } : r
-    })
+    let withSections = withAeronet
+    for (const extra of [instrumentFields, fixedFields]) {
+      if (!extra) continue
+      withSections = withSections.map(r => {
+        const values = extra.rows[extra === fixedFields ? baseFilterId(r.id) : r.id]
+        return values ? { ...r, ...Object.fromEntries(extra.fields.map((f, i) => [f, values[i]])) } : r
+      })
+    }
     const withSources = withPmf(withSections, data?.pmf ?? null, pmfScheme)
     // the network rows carry the sampled volume, so each filter gets its HIPS optical depth and expected under-read
     return netBase ? withHipsLoading(withSources, exportMac) : withSources
-  }, [netBase, focusRows, weather, aeronet, instrumentFields, data, pmfScheme, baselines, exportMac])
+  }, [netBase, focusRows, weather, aeronet, instrumentFields, fixedFields, data, pmfScheme, baselines, exportMac])
   // HIPS linearised (lib/hipsLinearise) needs each filter's sampled volume, which the network rows carry and the
   // bundled focus rows do not, so it applies on the network tabs; the other tabs stay as measured and say so
   const hipsOn = hipsCeiling !== null && net !== 'focus'
@@ -1036,8 +1055,8 @@ export default function App() {
   const hipsSites = useMemo(() => (hipsOn ? scopeSites(hipsScope, hipsExposure) : null), [hipsOn, hipsScope, hipsExposure])
   const viewOpts = useMemo(() => ({
     mac: mac ?? exportMac, exportMac, basis, ratios: ratioView.all, hipsCeiling: hipsOn ? hipsCeiling : null, hipsModel, hipsAlpha, hipsScope: hipsOn ? hipsScope : 'all' as const, hipsSites, hipsCut,
-    units: { ...(netBase ? netBase.field_units : data?.meta.field_units ?? {}), ...(weather?.field_units ?? {}), ...(aeronet?.field_units ?? {}), ...(instrumentFields?.field_units ?? {}), [FTIR_VARIANT.spline]: 'ug/m3', [FTIR_VARIANT.vibes]: 'ug/m3', [FTIR_VARIANT.anchored]: 'ug/m3', [FTIR_VARIANT.epo]: 'ug/m3' },
-  }), [mac, exportMac, basis, hipsOn, hipsCeiling, hipsModel, hipsAlpha, hipsScope, hipsSites, hipsCut, ratioView, netBase, data, weather, aeronet, instrumentFields])
+    units: { ...(netBase ? netBase.field_units : data?.meta.field_units ?? {}), ...(weather?.field_units ?? {}), ...(aeronet?.field_units ?? {}), ...(instrumentFields?.field_units ?? {}), ...(fixedFields?.field_units ?? {}), [FTIR_VARIANT.spline]: 'ug/m3', [FTIR_VARIANT.vibes]: 'ug/m3', [FTIR_VARIANT.anchored]: 'ug/m3', [FTIR_VARIANT.epo]: 'ug/m3' },
+  }), [mac, exportMac, basis, hipsOn, hipsCeiling, hipsModel, hipsAlpha, hipsScope, hipsSites, hipsCut, ratioView, netBase, data, weather, aeronet, instrumentFields, fixedFields])
   const plainSourceRows = useMemo(() => viewRows(rawSourceRows, viewOpts), [rawSourceRows, viewOpts])
   // the site colours go on last, so a site pick repaints the rows without rebuilding them; the
   // lookups, counts and drawers (colours from meta.sites) take the rows unpainted
@@ -1121,7 +1140,7 @@ export default function App() {
   // on the chart tabs the PMF filter narrows only the PMF site's filters (by their dominant source);
   // other sites pass through untouched
   const pmfSite = data?.pmf?.site ?? null
-  const chartPmf = (NETWORK_TABS as readonly string[]).includes(tab) && !!pmfKeep
+  const chartPmf = chartTab && !!pmfKeep
   const inChartPmf = useCallback((r: FilterRow) => !chartPmf || (r.code !== pmfSite ? !pmfOnly : pmfKeep!.has(String(r[PMF_SOURCE] ?? NO_PMF))),
     [chartPmf, pmfSite, pmfKeep, pmfOnly])
   const inSsrOnly = useMemo(() => keepUnderSsr(ssrHide), [ssrHide])
@@ -1327,7 +1346,7 @@ export default function App() {
     meta.field_groups = [...(meta.field_groups ?? []).filter((g) => g.label !== AERONET_GROUP), ...(present.length ? [{ label: AERONET_GROUP, fields: present }] : [])]
   }
   // and each compiled section's fields
-  for (const extra of [instrumentFields]) {
+  for (const extra of [instrumentFields, fixedFields]) {
     if (!extra) continue
     const present = extra.fields.filter((f) => sourceRows.some((r) => typeof r[f] === 'number'))
     meta.fields = [...meta.fields, ...present.filter((f) => !meta.fields.includes(f))]
@@ -1387,11 +1406,11 @@ export default function App() {
   let dashFilters: DashFilters | null = null
   const subset = (() => {
     if (tab === HUB_TAB || tab === 'custom' || tab === 'availability' || tab === 'census' || tab === 'baseline' || tab === 'similarity' || tab === 'meeting' || tab === 'blanks' || isTopicTab(tab) || tab === 'ml') return null
-    const baseCaps = net === 'focus' ? CAPS[tab] : { ...CAPS[tab], datasetLabel: net === 'improve' ? 'IMPROVE samples' : net === 'both' ? 'SPARTAN filters + IMPROVE samples' : 'SPARTAN filters', excluded: sourceRows.some((r) => r.excluded) }
+    const tabCaps = projecting ? CAPS.partOfWhole : CAPS[tab]
+    const baseCaps = net === 'focus' ? tabCaps : { ...tabCaps, datasetLabel: net === 'improve' ? 'IMPROVE samples' : net === 'both' ? 'SPARTAN filters + IMPROVE samples' : 'SPARTAN filters', excluded: sourceRows.some((r) => r.excluded) }
     // the chart tabs offer the PMF section while a site with PMF is picked
-    const chartTab = (NETWORK_TABS as readonly string[]).includes(tab)
     const caps = chartTab && pmfSiteInView ? { ...baseCaps, pmf: true } : baseCaps
-    const pmfMode = tab === 'pmf'
+    const pmfMode = tab === 'pmf' && !projecting
     const calMode = tab === 'calibration'
     // Counts are computed *before* the dimension's own filter is applied,
     // so a chip always shows what selecting it would give you.
@@ -1674,6 +1693,7 @@ export default function App() {
     <ExportSitesProvider seasons={meta.seasons} sites={[...new Map([...rawMeta.sites, ...meta.sites].map(s => [s.code, s])).values()]}>
     <PageTitle parts={titleParts} />
     {isEmbedChart() && <EmbedExportBridge />}
+    <FixedPmfContext.Provider value={fixed}>
     <HighlightProvider pinnedId={pinnedId} setPinned={setPinnedId} openSample={openSample} openRecord={openRecord} onDismiss={dismissSample}>
     {/* hand edits hold on every tab: each chart that draws a filter leaves the excluded ones out */}
     <PageSidebarProvider>
@@ -1704,6 +1724,12 @@ export default function App() {
           enter={!openLinked}
           onPin={(id) => id === null ? dismissSample() : setPinnedId(id)}
           onOpen={openSample}
+          onFixedPmf={fixed.run?.byId.has(baseFilterId(openRow.id)) ? () => {
+            dismissSample()
+            setPinnedId(baseFilterId(openRow.id))
+            setPmfView('fixed')
+            visit('pmf')
+          } : undefined}
           onClose={dismissSample}
           context={openRec}
           // whether the charts draw this filter, and the one action that flips it; a linked IMPROVE filter has none:
@@ -1727,7 +1753,7 @@ export default function App() {
         fields={tab === 'correlation' ? [xField, yField] : [field]} onClose={() => setGroup(null)} />}
       {/* the address is set in the click, not after an await: a window opened later counts as a popup and is blocked */}
       {isEmbed() && !isEmbedChart() && <a className="embed-open" href="#" target="_blank" rel="noopener" onClick={(e) => { e.currentTarget.href = viewHref(currentView()) }}>Open in the gallery ↗</a>}
-      {(NETWORK_TABS as readonly string[]).includes(tab) && <BrushBar onKeep={keepFilters} onDrop={dropFilters} />}
+      {chartTab && <BrushBar onKeep={keepFilters} onDrop={dropFilters} />}
       <GallerySamplesProvider value={samplesContext}>
       <Shell nav={nav} areaNav={areaNav} dash={tab === 'dashboard'} onDash={toggleDash} editsBadge={!subset}>
         {/* tabs without the Filters panel: a sidebar for the page's own controls, with the fits where the page fits */}
@@ -1744,7 +1770,7 @@ export default function App() {
               note: tab === 'meeting' && presentation === 'presented' ? `As presented draws the export's MAC (${exportMac}); switch the meeting figures to Exploring to use this one.` : undefined,
               hipsCeiling, onHips: setHipsCeiling, hipsScope, onHipsScope: setHipsScope,
             } : undefined} />)}
-        {netData.error && (NETWORK_TABS as readonly string[]).includes(tab) && <div className="network-data-error" role="alert"><strong>The selected network data could not be loaded.</strong> {netData.error}
+        {netData.error && chartTab && <div className="network-data-error" role="alert"><strong>The selected network data could not be loaded.</strong> {netData.error}
           <button className="btn" type="button" onClick={() => setNetwork('focus')}>Open bundled focus sites</button></div>}
         <LinkProblem />
         {current?.title && <ExplainOnly><p className="area-description">{current.title}</p></ExplainOnly>}
@@ -1827,7 +1853,21 @@ export default function App() {
         {tab === 'map' && <SiteBubbleMap rows={rows} meta={meta} field={fieldEff} />}
         {tab === 'map' && <SpartanCompositionMap />}
         {tab === 'flow' && <MethodSankey rows={rows} meta={meta} />}
-        {tab === 'pmf' &&
+        {tab === 'pmf' && <div className="frame-controls">
+          <PmfMode label="PMF" value={pmfView} options={['archive', 'fixed'] as const} onChange={setPmfView}
+            optionLabel={v => v === 'archive' ? 'Addis archive' : 'Fixed profiles'} />
+        </div>}
+        {projecting && <>
+          <FixedProfiles rows={rows} meta={meta} loading={netData.loading} sites={netView?.all}
+            onSites={codes => { setNetwork('spartan'); setActiveSites(null); setSpartanSel(codes) }}
+            onChart={(target, field) => {
+              if (target === 'correlation') { setXField('HIPS BC'); setYField(field) }
+              else setField(field)
+              visit(target)
+            }} />
+          {fixed.run && <FixedCoverage rows={rows} />}
+        </>}
+        {tab === 'pmf' && !projecting &&
           (pmf ? (
             // the stack (its View 'by season' is the former Source apportionment by season), then coverage and dominance
             <><SourceStack pmf={pmf} rows={pmfRows} fieldRows={sourceRows} meta={meta} /><PmfDiagnostics pmf={pmf} rows={pmfRows} meta={meta} /></>
@@ -1846,6 +1886,7 @@ export default function App() {
     </RatiosProvider>
     </PageSidebarProvider>
     </HighlightProvider>
+    </FixedPmfContext.Provider>
     </ExportSitesProvider>
     </PanelAxesProvider>
     </SingleViewProvider>
