@@ -68,6 +68,7 @@ jobs:
             gallery/app
             gallery/packages
             gallery/data
+            research/ftir_hips_chem/pmf_rust
             gallery/share
             gallery/review
             tests
