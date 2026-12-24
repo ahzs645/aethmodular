@@ -267,3 +267,7 @@ deliverables/dashboard_superset/*-snapshot.json
 
 # Laboratory spectra used by the blank-set PMF workflow
 pmf_blank_sets_input.npz
+
+# Private PMF study bundles and per-window fitted spectra
+*.pmf
+*.pmfprofiles

@@ -20,6 +20,10 @@ For the **Repeated** calendar, pooled regional comparisons and sensitivity acros
    row to see one library applied to many targets. The outlined diagonal is the
    target's own early library. Check counts, dates and warnings before comparing.
    Select a cell or use the two site pickers. **Reverse pair** swaps the roles.
+   A cell opens a comparison of the fitted shapes when libraries are available.
+   **Compare over time** carries this pair to the repeated calendar. The
+   [shape comparison guide](pmf-temporal-validation.md#compare-the-fitted-shapes)
+   explains the matching rule and how to read missing windows.
 4. **Gap to local** removes much of the variation in target difficulty. Negative
    values favor the visiting library. Inspect the 90th percentile for failures
    hidden by the median. Inspect zero-amplitude fits before interpreting large

@@ -30,7 +30,7 @@ export type TipBody = ReactNode | string[]
  * the owner only when the card opens or closes.
  */
 export function useTooltip(wrapRef: RefObject<Element>, { large = false, id }: { large?: boolean; id?: string } = {}) {
-  // Viewport coordinates: the tooltip is portalled to <body> with position:fixed,
+  // Viewport coordinates: use the current dialog or fullscreen layer for the fixed tooltip,
   // so a chart inside a scrolling box (overflow-x: auto) can no longer clip it.
   const method = useEstimator()
   const [store] = useState(createTipStore)
@@ -44,7 +44,7 @@ export function useTooltip(wrapRef: RefObject<Element>, { large = false, id }: {
       if ('clientX' in e && (source.sourceCapabilities?.firesTouchEvents || window.matchMedia('(hover: none)').matches)) return
       // A non-modal record drawer keeps its charts live, but background plot
       // readouts must not float over the open record.
-      if (document.querySelector('.drawer') && !wrapRef.current.closest('.drawer, [role="dialog"]')) return
+      if (document.querySelector('.drawer') && !wrapRef.current.closest('.drawer, dialog, [role="dialog"]')) return
       const point = 'clientX' in e ? { x: e.clientX, y: e.clientY } : (() => {
         const rect = e.currentTarget.getBoundingClientRect()
         return { x: rect.left + rect.width / 2, y: rect.bottom }
@@ -67,7 +67,7 @@ export function useTooltip(wrapRef: RefObject<Element>, { large = false, id }: {
   }, [show, hide])
   const active = useSyncExternalStore(store.subscribe, () => store.get() !== null, () => false)
   // one element for the life of the chart: the owner's re-renders pass it through untouched
-  const node = useMemo(() => <TooltipCard store={store} hide={hide} large={large} id={id} />, [store, hide, large, id])
+  const node = useMemo(() => <TooltipCard wrapRef={wrapRef} store={store} hide={hide} large={large} id={id} />, [wrapRef, store, hide, large, id])
   return useMemo(() => ({ show, showAt, hide, bind, node, active }), [show, showAt, hide, bind, node, active])
 }
 
@@ -93,7 +93,7 @@ function createTipStore() {
 }
 
 /** the card itself: the one part that follows the pointer */
-function TooltipCard({ store, hide, large, id }: { store: TipStore; hide: () => void; large: boolean; id?: string }) {
+function TooltipCard({ wrapRef, store, hide, large, id }: { wrapRef: RefObject<Element>; store: TipStore; hide: () => void; large: boolean; id?: string }) {
   const tip = useSyncExternalStore(store.subscribe, store.get, store.get)
   const open = tip !== null
 
@@ -157,7 +157,7 @@ function TooltipCard({ store, hide, large, id }: { store: TipStore; hide: () => 
             ? tip.body.map((l, i) => <div key={i}>{i === 0 ? <strong>{chemNode(l) as ReactNode}</strong> : chemNode(l) as ReactNode}</div>)
             : chemNode(tip.body) as ReactNode}
         </div>,
-        document.body
+        wrapRef.current?.closest('dialog') ?? document.fullscreenElement ?? document.body
       )
     : null
 }

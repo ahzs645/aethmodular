@@ -13,5 +13,5 @@ export function withGap(wn: readonly number[], ys: readonly (readonly number[])[
 
 export function spectrumLines(wn: number[], rows: { label: string; color: string; y: number[]; dash?: string }[]): SpectrumSeries[] {
   const g = withGap(wn, rows.map(r => r.y))
-  return rows.map((r, i) => ({ ...r, id: r.label, role: 'line', width: 1.6, wn: g.wn, y: g.ys[i] }))
+  return rows.map((r, i) => ({ ...r, id: r.label, group: r.label, role: 'line', width: 1.6, wn: g.wn, y: g.ys[i] }))
 }

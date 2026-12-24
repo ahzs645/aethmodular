@@ -175,7 +175,7 @@ export function Combobox<T extends string>({ label, value, options, onChange, ti
             {option.hint && <span className="combobox-hint">{option.hint}</span>}
           </button>
         </div> })}
-      </div>, document.body)}
+      </div>, trigger.current?.closest('dialog') ?? document.fullscreenElement ?? document.body)}
     </div>
   </div>
 }

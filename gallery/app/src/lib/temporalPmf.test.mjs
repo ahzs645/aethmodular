@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { identifyRun, projectPack } from './fixedPmf.ts'
-import { evaluate, fingerprint, planNetwork } from './networkPmf.ts'
+import { sliceWindows, unpackWindows } from './pmfArchive.ts'
+import { digest, evaluate, fingerprint, planNetwork } from './networkPmf.ts'
 import { asOptions, assessPair, finishTemporal, preset, readTemporal, schedule, summarizePeriods,
   encodeProfiles, openProfiles, temporalDefaults, testBlocks, windowProfiles } from './temporalPmf.ts'
 import { fixture } from '../../tests/fixedPmfFixture.mjs'
@@ -145,4 +146,29 @@ test('Addis replay keeps joint fits on their physical IDs and estimates only fix
   assert.deepEqual(rows[101].projected, [1, 0, 0, 0, 0])
   run.byId.get(ids[0]).volume = 3
   assert.throws(() => readReplay(run))
+})
+
+test('bundled spectra survive calendar subsetting and reject changes to bytes or training IDs', async () => {
+  const { plan, grid, input, calendar, results, data } = await study()
+  const shapes = calendar.tasks.map(({ source }, i) => ({
+    source: source.site, training: source.train.map(s => s.id), rank: 2,
+    best: results[i].library.best, trials: results[i].library.trials,
+  }))
+  const bytes = new Uint8Array(Float64Array.from(results.flatMap(r => r.library.profiles.flat())).buffer)
+  const archive = async () => {
+    const index = JSON.stringify({ input, shapes, calendars: [{ digest: data.digest, ids: shapes.map((_, i) => i) }] })
+    return { index, bytes, digest: await digest([index, bytes]) }
+  }
+  const saved = await archive()
+  const open = file => unpackWindows(file, plan, grid, input, [data])
+  const pack = (await open(saved)).get(data.digest)
+  assert.deepEqual(pack, windowProfiles(plan, grid, input, o, calendar, results.map(r => r.library)))
+  const sub = preset(data, { ...o, first: '2023-10', last: '2023-12' })
+  const subset = sliceWindows(pack, sub, plan, grid)
+  assert.equal(subset.fits.length, 3)
+  assert.ok(subset.fits.every(f => f.tests.join() === '2023-10'))
+  shapes[0].training.reverse()
+  await assert.rejects(open(await archive()), /do not match/)
+  bytes[0] ^= 1
+  await assert.rejects(open(saved), /do not match/)
 })

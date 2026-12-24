@@ -23,6 +23,7 @@ export interface FixedRun {
   siteModel?: string
   networkModel?: string
   temporal?: string[]
+  archive?: import('./pmfArchive.ts').Archive
   replay?: string
   pretoria?: { blanks: string[]; start: number; se: number[] }
   byId: Map<string, Projection>
@@ -190,7 +191,11 @@ export function projectPack(buffer: ArrayBuffer): FixedRun {
     }
     byId.set(baseFilterId(id), { id, date, volume, ref, start, n, x, fits: solve.map(f => f(x, volume)) })
   }
-  if (offset !== buffer.byteLength) throw invalid()
+  const appendix = header.windowArchive
+  if (appendix !== undefined && (!header.temporal?.length || typeof appendix?.index !== 'string' ||
+      typeof appendix.digest !== 'string' || buffer.byteLength <= offset || buffer.byteLength % 8)) throw invalid()
+  if (!appendix && offset !== buffer.byteLength) throw invalid()
+  const archive = appendix && { index: appendix.index, digest: appendix.digest, bytes: new Uint8Array(buffer, offset) }
   const siteModel = header.siteModel
   if (siteModel !== undefined && (typeof siteModel !== 'string' || siteModel.length > 4 * 1024 * 1024)) throw invalid()
   const networkModel = header.networkModel
@@ -198,7 +203,7 @@ export function projectPack(buffer: ArrayBuffer): FixedRun {
   const { temporal, replay } = header
   if (temporal !== undefined && (!Array.isArray(temporal) || temporal.length > 8 || temporal.some(v => typeof v !== 'string'))) throw invalid()
   if (replay !== undefined && (typeof replay !== 'string' || replay.length > 2 * 1024 * 1024)) throw invalid()
-  return { grid, profiles, weights, errors, k, byId, pretoria, siteModel, networkModel, temporal, replay }
+  return { grid, profiles, weights, errors, k, byId, pretoria, siteModel, networkModel, temporal, archive, replay }
 }
 
 export function fixedFields(run: FixedRun, mode: number, limit: number) {

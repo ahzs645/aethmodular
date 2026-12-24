@@ -12,7 +12,9 @@ model diagnostics, browser controls, research precedents and private exports.
 
 Open **Spectral regions** on a plot or its expanded panel. Both views use the same display settings. Only bands that intersect the visible range appear. Select **Highlight** to shade a band, **Exclude** to hide part of the trace, or **Off** to undo the change. Use **Custom range** for other bounds. **Clear regions** resets selections across windows.
 
-The PMF grid skips 2300–2500 cm⁻¹. The gap stays empty so the chart cannot imply a fitted value there. Turn on **Shade the PMF gap** to mark it, or choose **4000–2500** or **2300–1520** to examine one side. The spectral display settings leave the model, fitted contributions and residual scores unchanged.
+The PMF grid skips 2300–2500 cm⁻¹. The gap stays empty so the chart cannot imply a fitted value there. **Shade the PMF gap** starts on. Turn it off for an unshaded gap, or choose **4000–2500** or **2300–1520** to examine one side. The spectral display settings leave the model, fitted contributions and residual scores unchanged.
+
+Choose a named **Window** with its bounds in cm⁻¹ or drag horizontally over a measured region. **Reset zoom** returns to that window. Select a legend entry to hide or restore the corresponding trace. **Show all traces** clears hidden traces. Drag or type **Height** (150–1,000 px) or choose **Auto height**. The card and expanded plot remember their heights separately. Switch off **Fitted mixture** for full-width profiles. Its display units only appear while the bars are visible. A bar isolates its factor and the tick shows the other weighting.
 
 ## Reproduce a comparison
 
@@ -28,7 +30,7 @@ The PMF grid skips 2300–2500 cm⁻¹. The gap stays empty so the chart cannot 
 | Peak, normalized area, fitted amplitude, per mille per channel | Display only. Area uses trapezoids over the two measured regions, skipping the CO₂ gap. Amplitude multiplies each profile by its coefficient. |
 | Share or µg/m³ | Display only. Shares use the total of five fitted organic matter masses and remain undefined at zero mass. |
 | Spectral window, mask, layout and focus | Display only. The residual calculation uses the full fitted grid. |
-| Reference, alternative, own or custom limit | Review flags only. Reference and alternative use their respective stored 95th percentiles. Own follows the active weighting. |
+| Review limit and Follow weights | Review flags only. Use either stored 95th percentile as a common limit, or select Custom to enter a percentage. Follow weights uses the active fit’s own limit and hides the independent selector. Older links with Own limit enable this toggle. |
 | Blank weights | Selects the fit using the corresponding blank standard errors. Set 43,989 is a sensitivity case. The original blanks remain unknown. |
 | Active bundle | Recomputes contributions locally. The version ID covers names, conversion factors, blank lists, thresholds, grid, profiles and uncertainty arrays. The ID stays constant when only the sample batch changes. |
 

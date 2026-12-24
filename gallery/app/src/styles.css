@@ -2752,3 +2752,17 @@ select:not([multiple]):not([size]) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238395aa' stroke-width='1.3'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 6px center;
 }
+
+.pmf-plot-tools {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; max-width: 100%;
+}
+.spectrum-inline > .pmf-plot-tools { justify-content: center; }
+.pmf-plot-tools .combobox-control { display: flex; flex-flow: row wrap; align-items: center; gap: 6px; max-width: 100%; }
+.pmf-plot-tools .combobox-control .combobox { width: min(17em, 100%); max-width: 100%; }
+.pmf-plot-tools .control { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
+.spectrum-canvas:has([data-spectrum-zoom]) svg rect[fill="transparent"] { touch-action: pan-y pinch-zoom; }
+.pmf-pair-tools { border: 0; margin-block: 4px; padding: 3px 0; }
+.pmf-pair-history { margin-top: 12px; }
+.pmf-pair-history > .frame-controls { align-items: baseline; }
+.pmf-plot-tools .combobox-control .combobox-label { margin: 0; }
+.frame-controls .pmf-plot-tools .combobox-control { flex-direction: row; align-items: center; }

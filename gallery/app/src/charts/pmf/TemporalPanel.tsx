@@ -1,3 +1,7 @@
+import { ProfilePair } from './ProfilePair'
+import { sliceWindows, unpackWindows } from '@/lib/pmfArchive'
+import { snapshots } from '@/lib/pmfCompare'
+import type { MetaFile } from '@/lib/types'
 import { ChartGuide } from '@/components/ChartGuide'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { scaleQuantize } from 'd3'
@@ -14,7 +18,7 @@ import { fmt, pct } from '@/lib/format'
 import { fingerprint, planNetwork, type NetworkOptions } from '@/lib/networkPmf'
 import { runTemporal } from '@/lib/networkWorkers'
 import { encodeProfiles, assessPair, durations, histories, gaps, month, monthNumber, preset, readTemporal, summarizePeriods,
-  temporalDefaults, type Pair, type Temporal, type TimingSettings } from '@/lib/temporalPmf'
+  temporalDefaults, type Pair, type Temporal, type TimingSettings, type WindowProfiles } from '@/lib/temporalPmf'
 import { INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
 
@@ -34,7 +38,7 @@ function nearby(sites: string[], meta: Map<string, Site>) {
   return pairs
 }
 
-function Results({ data, saved, names, height }: { data: Temporal; saved: Temporal[]; names: Map<string, Site>; height: number | null }) {
+function Results({ data, saved, names, height, profiles, meta }: { profiles?: WindowProfiles; meta: MetaFile; data: Temporal; saved: Temporal[]; names: Map<string, Site>; height: number | null }) {
   const { sites, periods, pairs, options } = data
   const { weight, modes, setWeight, mode, run } = useFixedPmf()
   const [metric, setMetric] = useSearchParam<typeof metrics[number]>('temporal.metric', metrics[0], metrics)
@@ -46,6 +50,12 @@ function Results({ data, saved, names, height }: { data: Temporal; saved: Tempor
   const name = (s: string) => names.get(s)?.name.split(',')[0] || s
   const i = Math.max(0, sites.indexOf(source)), j = Math.max(0, sites.indexOf(target))
   function pick(a: number, b: number) { setSource(sites[a]); setTarget(sites[b]) }
+  const [compare, setCompare] = useSearchParam<'no' | 'single' | 'repeated'>('pair.open', 'no', ['no', 'single', 'repeated'])
+  const [, setDate] = useSearchParam<string>('pair.date', '')
+  const [, setView] = useSearchParam<string>('pair.view', 'both', ['both', 'left', 'right'])
+  const [, setBase] = useSearchParam<string>('pair.baseline', '')
+  const open = () => { setDate(''); setView('both'); setBase(''); setCompare('repeated') }
+  const history = useMemo(() => profiles && compare === 'repeated' ? snapshots(data, profiles, i, j) : [], [data, profiles, i, j, compare])
   const period = periods.find(p => p.first === selected)
   const list = useMemo(() => period ? [period] : periods, [period, periods])
   const missing = sites.flatMap((site, k) => list.some(p => p.rows[k]) ? [] :
@@ -133,6 +143,7 @@ function Results({ data, saved, names, height }: { data: Temporal; saved: Tempor
     <div className="frame-controls">
       <span className="frame-readout">{sites.length - missing.length} of {sites.length} sites fitted · {gap
         ? 'Negative gaps favor the visiting profiles' : count ? 'Windows with scores' : 'Lower error is better'}</span>
+      {profiles && <span className="frame-readout">Select a cell to compare profiles</span>}
       <ChartGuide trigger="Coverage and colors" heading="Heatmap coverage and colors">
         <p>{period ? 'Train before ' + period.cut + '.' : 'Each window gets equal weight.'} A site counts as fitted if it supplied a library in at least one displayed window. Each fit needs at least {2 * Number(options.rank)} earlier filters for {options.rank} factors and a test filter somewhere in the network.</p>
         {!!missing.length && <p><strong>Sites without a fit</strong> · Maximum earlier filters across the displayed windows</p>}
@@ -142,9 +153,9 @@ function Results({ data, saved, names, height }: { data: Temporal; saved: Tempor
         <p>A dash means unavailable. The diagonal uses local earlier filters. Choosing a test period changes the heatmap only.</p>
       </ChartGuide>
     </div>
-    <HeatMatrix keyboard center pinRowLabels hover="cross" rows={rows} columns={sites} rowHeader="Trained at" colHeader="Tested at" colLabels="rotate"
+    <HeatMatrix ariaLabel="Transfer by test window" keyboard center pinRowLabels hover="cross" rows={rows} columns={sites} rowHeader="Trained at" colHeader="Tested at" colLabels="rotate"
       rowLabelAlign="start" maxLabelWidth={166} color={color} cellWidth={[29, 52]} cellHeight={height ? Math.max(19, Math.min(27, height / sites.length)) : 23}
-      selectedRow={i} radius={2} gap={1} labelSize={10} format={metricValue} onCell={pick}
+      selectedRow={i} radius={2} gap={1} labelSize={10} format={metricValue} onCell={(r, c) => { pick(r, c); if (profiles) open() }}
       cell={(a, b) => {
         const c = cells[a][b]
         const v = !c ? null : gap ? c.gap : count ? c.windows : metric === 'Median error' ? c.median : c.p90
@@ -158,7 +169,11 @@ function Results({ data, saved, names, height }: { data: Temporal; saved: Tempor
       <Select label="Trained at" options={codes} value={sites[i]} optionLabel={name} onChange={s => setSource(s)} />
       <Select label="Tested at" options={codes} value={sites[j]} optionLabel={name} onChange={s => setTarget(s)} />
       <button className="btn" onClick={() => pick(j, i)}>Reverse pair</button>
+      {profiles && <button className="btn" onClick={open}>Compare profiles</button>}
     </div>
+    {compare === 'repeated' && profiles && !!history.length && <ProfilePair
+      codes={[sites[i], sites[j]]} names={[name(sites[i]), name(sites[j])]} initial={period?.first}
+      list={history} grid={profiles.grid} meta={meta} onClose={() => setCompare('no')} />}
     {selectedCell && <Readouts items={[
       { label: 'Test filters', value: selectedCell.n, sub: selectedCell.windows + ' windows' },
       { label: 'Median error', value: pct(selectedCell.median, 2) },
@@ -197,7 +212,8 @@ function Results({ data, saved, names, height }: { data: Temporal; saved: Tempor
   </>
 }
 
-export function TemporalPanel({ requested, excluded, height, restore }: {
+export function TemporalPanel({ requested, excluded, height, restore, meta }: {
+  meta: MetaFile
   restore: (options: TimingSettings) => void
   requested: NetworkOptions; excluded: Readonly<Record<string, string>>; height: number | null
 }) {
@@ -218,23 +234,31 @@ export function TemporalPanel({ requested, excluded, height, restore }: {
     const dates = plan.splits.flatMap(s => [...s.train, ...s.test].map(r => monthNumber(r.date.slice(0, 7))))
     const lo = Math.min(...dates), hi = Math.max(...dates)
     const choices = Array.from({ length: hi - lo + 1 }, (_, i) => month(lo + i))
-    return { plan, input, batches, choices: [...new Set([...choices, temporalDefaults.first, temporalDefaults.last])].sort() }
+    const archives = run!.archive ? await unpackWindows(run!.archive, plan, run!.grid, input, batches) : null
+    return { plan, input, batches, archives, choices: [...new Set([...choices, temporalDefaults.first, temporalDefaults.last])].sort() }
   })
   const active = useRef<AbortController | null>(null)
   const pickFile = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState(''), [problem, setProblem] = useState('')
   useEffect(() => () => active.current?.abort(), [])
+  const stored = useMemo(() => {
+    if (!loaded.data) return null
+    const { batches, archives, plan } = loaded.data
+    const study = batches.map(t => preset(t, o)).find(Boolean)
+    const archive = study && archives?.get(study.digest)
+    return { study, profiles: study && archive ? sliceWindows(archive, study, plan, run!.grid) : undefined }
+  }, [loaded.data, first, last, months, history, gap, rank, loss, starts, budget, run])
   if (!loaded.data) return <Empty>{loaded.error || 'Checking the calendar and private results…'}</Empty>
   const { plan, input, batches, choices } = loaded.data
   const match = (t: Temporal) => (Object.keys(o) as (keyof TimingSettings)[]).every(k => t.options[k] === o[k])
-  const saved = batches.map(t => preset(t, o)).find(Boolean)
-  const shown = temporalRun && match(temporalRun) ? temporalRun : saved ?? temporalRun ?? batches[0]
+  const shown = temporalRun && match(temporalRun) ? temporalRun : stored?.study ?? temporalRun ?? batches[0]
+  const profiles = temporalRun && shown === temporalRun ? temporalRun.profiles : stored?.profiles ?? loaded.data.archives?.get(shown?.digest)
   const save = async () => {
-    if (!temporalRun) return
+    if (!profiles || !shown) return
     setProblem('')
     try {
-      const blob = await encodeProfiles(temporalRun.profiles)
-      downloadBlob(blob, 'PMF-' + temporalRun.options.months + 'mo-' + temporalRun.digest.slice(0, 12) + '.pmfprofiles')
+      const blob = await encodeProfiles(profiles)
+      downloadBlob(blob, 'PMF-' + shown.options.months + 'mo-' + shown.digest.slice(0, 12) + '.pmfprofiles')
     } catch { setProblem('Unable to save profiles. Try a shorter study.') }
   }
   const start = async (file?: File) => {
@@ -273,20 +297,21 @@ export function TemporalPanel({ requested, excluded, height, restore }: {
         if (file) void start(file)
       }} />
       <button className="btn" disabled={!!message || (!batches.length && !index.data)} onClick={() => pickFile.current?.click()}>Open window profiles</button>
-      {temporalRun && shown === temporalRun && <button className="btn" disabled={!!message} onClick={save}>Save window profiles</button>}
+      {profiles && <button className="btn" disabled={!!message} onClick={save}>Save window profiles</button>}
     </div>
     <div className="frame-controls">
       <span className="frame-readout">{shown && shown === temporalRun ?
         (temporalRun.profiles.fits.length - temporalRun.failures) + ' fitted libraries in memory · Save before replacing or unloading' :
+        profiles ? profiles.fits.length + ' bundled libraries · Ready to compare' :
         'Saved summaries · Run or open profiles to access fitted libraries'}</span>
       <ChartGuide trigger="Windows and saved profiles" heading="Time windows and saved profiles">
         <p>All sites train before the same cutoff and test the next block of months. The last window ends at the selected month. Custom fits run locally and can take several minutes. Keep this page open while fitting.</p>
-        <p>The default bundle contains summaries. After a run, Save window profiles downloads all individual and pooled fits for that calendar, including the grid, settings, training IDs and diagnostics. Keep this file private. Opening it with the matching PMF file recomputes scores without training.</p>
+        <p>Bundled libraries open automatically when available. Save window profiles downloads all individual and pooled fits for that calendar, including the grid, settings, training IDs and diagnostics. Keep this file private. Opening it with the matching PMF file recomputes scores without training.</p>
       </ChartGuide>
     </div>
     {message && <p role="status" className="chart-note">{message}</p>}
     {(problem || index.error) && <p role="alert" className="chart-note">{problem || index.error}</p>}
     {shown && !match(shown) && <p className="chart-note"><strong>Pending settings.</strong> Run time windows to apply them. The results below use the settings shown.</p>}
-    {shown ? <Results data={shown} saved={batches} names={names} height={height} /> : <Empty>Choose a test period and run time windows.</Empty>}
+    {shown ? <Results profiles={profiles} meta={meta} data={shown} saved={batches} names={names} height={height} /> : <Empty>Choose a test period and run time windows.</Empty>}
   </>
 }

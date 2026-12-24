@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { PmfSpectrumTools } from './PmfSpectrumTools'
 import { Dialog } from '@/components/Dialog'
 import { Segmented } from '@/components/Controls'
 import { ScrubField } from '@/components/ScrubField'
@@ -57,7 +58,7 @@ export type SpectralSelection = ReturnType<typeof selection>
 export function useSpectralSelection(id: string) {
   const [raw, setRaw] = useSearchParam<string>(id + '.regions', '')
   const [fit, setFit] = useSearchParam<'scroll' | 'screen'>(id + '.fit', pmf(id) ? 'screen' : 'scroll', ['scroll', 'screen'] as const)
-  const [shade, setShade] = useSearchParam<'on' | 'off'>(id + '.gap', 'off', ['off', 'on'])
+  const [shade, setShade] = useSearchParam<'on' | 'off'>(id + '.gap', pmf(id) ? 'on' : 'off', ['off', 'on'])
   const narrow = useNarrowScreen()
   const bands = useMemo(() => selection(raw), [raw])
   return { bands, setRaw, shade, setShade, fit, setFit, narrow, scroll: narrow && fit === 'scroll' }
@@ -77,7 +78,7 @@ export function SpectrumShading({ bands, x, height }: { bands: SpectralSelection
 type Range = [number, number]
 const full: Range = [4000, 500]
 const modes = ['Off', 'Highlight', 'Exclude'] as const
-const pmf = (id: string) => id === 'fixedprofiles' || id === 'sitepmf'
+const pmf = (id: string) => id === 'fixedprofiles' || id === 'sitepmf' || id === 'networkpmf'
 const overlaps = (a: number, b: number, [high, low]: Range) => a < high && b > low
 const normalize = (a: number, b: number): Range => [Math.max(a, b), Math.min(a, b)]
 const display = (v: number) => String(Math.round(v * 100) / 100)
@@ -117,7 +118,7 @@ function RegionEditor({ id, ranges, close, target }: { id: string; ranges: Range
       <div className="spectrum-presets">
         <strong>{display(high)}–{display(low)} cm⁻¹</strong>
         <span>Display only</span>
-        <button type="button" className="btn quiet" disabled={!active && shade === 'off'} onClick={() => { setRaw(''); setShade('off') }}>Clear regions</button>
+        <button type="button" className="btn quiet" disabled={!active} onClick={() => setRaw('')}>Clear regions</button>
       </div>
       <p>Highlight shades a band. Exclude hides its trace. Both leave the fit unchanged.</p>
       <div className="spectrum-presets">
@@ -151,7 +152,7 @@ function RegionEditor({ id, ranges, close, target }: { id: string; ranges: Range
   </Dialog>
 }
 
-function SpectrumControls({ id, ranges, inline = false }: { id: string; ranges: Range[]; inline?: boolean }) {
+function SpectrumControls({ id, ranges, inline = false, expanded = false, auto = 330 }: { id: string; ranges: Range[]; inline?: boolean; expanded?: boolean; auto?: number }) {
   const { bands, narrow, scroll, setFit } = useSpectralSelection(id)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLButtonElement>(null)
@@ -164,22 +165,23 @@ function SpectrumControls({ id, ranges, inline = false }: { id: string; ranges: 
       onClick={() => setOpen(true)}>Spectral regions{active > 0 && ' (' + active + ')'}</button>
     {open && <RegionEditor id={id} ranges={ranges} close={() => setOpen(false)} target={ref.current?.closest('dialog') ?? null} />}
   </>
-  const slot = useInFrameControls(!inline, tools)
-  return !inline && slot.inFrame ? slot.node : <div className="spectrum-inline">{tools}</div>
+  const controls = pmf(id) ? <PmfSpectrumTools id={id} expanded={expanded} auto={auto}>{tools}</PmfSpectrumTools> : tools
+  const slot = useInFrameControls(!inline, controls)
+  return !inline && slot.inFrame ? slot.node : <div className="spectrum-inline">{controls}</div>
 }
 
 // All plots in this frame share one editor and URL. Track only the windows currently drawn.
-const Frame = createContext<{ id: string; register: (range: Range) => () => void } | null>(null)
+const Frame = createContext<{ id: string; expanded: boolean; register: (range: Range, auto?: number) => () => void } | null>(null)
 const Inside = createContext(false)
-export function SpectrumFrame({ id, children, inline = false }: { id: string; children: ReactNode; inline?: boolean }) {
-  const [ranges, setRanges] = useState<Range[]>([])
-  const register = useCallback((range: Range) => {
-    setRanges(old => [...old, range])
-    return () => setRanges(old => old.filter(r => r !== range))
+export function SpectrumFrame({ id, children, inline = false, expanded = false }: { id: string; children: ReactNode; inline?: boolean; expanded?: boolean }) {
+  const [plots, setPlots] = useState<{ range: Range; auto?: number }[]>([])
+  const register = useCallback((range: Range, auto?: number) => {
+    setPlots(old => [...old, { range, auto }])
+    return () => setPlots(old => old.filter(r => r.range !== range))
   }, [])
-  const frame = useMemo(() => ({ id, register }), [id, register])
+  const frame = useMemo(() => ({ id, expanded, register }), [id, expanded, register])
   return <Frame.Provider value={frame}>
-    {ranges.length > 0 && <SpectrumControls id={id} ranges={ranges} inline={inline} />}
+    {plots.length > 0 && <SpectrumControls id={id} ranges={plots.map(p => p.range)} inline={inline} expanded={expanded} auto={plots[0].auto} />}
     {children}
   </Frame.Provider>
 }
@@ -187,18 +189,18 @@ export function SpectrumFrame({ id, children, inline = false }: { id: string; ch
 export function ExpandedSpectrumFrame({ children }: { children: ReactNode }) {
   const parent = useContext(Frame)
   return <Inside.Provider value={false}>
-    <SpectrumFrame id={parent?.id ?? 'spectrum'} inline>{children}</SpectrumFrame>
+    <SpectrumFrame id={parent?.id ?? 'spectrum'} inline expanded>{children}</SpectrumFrame>
   </Inside.Provider>
 }
 
-export function SpectrumViewport({ children, standalone, scroll, range = full }: {
-  children: ReactNode; standalone?: string; scroll: boolean; range?: Range
+export function SpectrumViewport({ children, standalone, scroll, range = full, auto }: {
+  children: ReactNode; standalone?: string; scroll: boolean; range?: Range; auto?: number
 }) {
   const frame = useContext(Frame)
   const nested = useContext(Inside) && !standalone
   const register = !standalone && !nested ? frame?.register : undefined
   const [hi, lo] = normalize(...range)
-  useLayoutEffect(() => register?.([hi, lo]), [register, hi, lo])
+  useLayoutEffect(() => register?.([hi, lo], auto), [register, hi, lo, auto])
   const id = standalone ?? frame?.id ?? 'spectrum'
   if (nested) return <>{children}</>
   return <>
@@ -208,6 +210,10 @@ export function SpectrumViewport({ children, standalone, scroll, range = full }:
       <div className="spectrum-canvas"><Inside.Provider value={true}>{children}</Inside.Provider></div>
     </div>
   </>
+}
+
+export function useSpectrumFrame() {
+  return useContext(Frame)
 }
 
 export function usePlotSelection() {

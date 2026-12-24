@@ -5,8 +5,8 @@ import { BarRows } from '@/components/BarRows'
 import { Key } from '@/components/Key'
 import { Readouts } from '@/components/Readouts'
 import { ChartGuide } from '@/components/ChartGuide'
-import { pmfGap, displayWindows, ExpandedWindow } from './FixedProfiles'
-import { SpectrumPlot } from '@/components/SpectrumPlot'
+import { useSpectrumLegend } from '@/components/PmfSpectrumTools'
+import { PmfSpectrumPlot as SpectrumPlot } from '@/components/SpectrumPlot'
 import { useFitHeight } from '@/lib/chartFit'
 import { downloadBlob, downloadCsv } from '@/lib/export'
 import { useFixedPmf, useProjectedRows } from '@/lib/fixedPmfSession'
@@ -64,7 +64,6 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
   const eligible = useProjectedRows(rows)
   const [display, setDisplay] = useSearchParam<typeof displays[number]>('localpmf.display', displays[0], displays)
   const [measure, setMeasure] = useSearchParam<typeof measures[number]>('localpmf.measure', measures[0], measures)
-  const [window, setWindow] = useSearchParam<string>('fixed.window', 'Full spectrum', Object.keys(displayWindows))
   const height = useFitHeight()
   const matched = useMemo(() => eligible.flatMap(item => {
     const pair = pairs.get(baseFilterId(item.sample.id))?.[mode]
@@ -82,6 +81,7 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
   }, [matched, limit, o.site])
   const current = matched.find(s => s.row.id === baseFilterId(pinnedId ?? '')) ?? groups[0]?.items[0]
   const series = useMemo(() => lines(run, model, current, display), [run, model, current, display])
+  const { legend, visible, dim } = useSpectrumLegend('sitepmf.' + display, series)
   const rates = measure === 'Within limit'
   const bars = groups.map(g => {
     const a = rates ? g.reference / g.n : g.a, b = rates ? g.local / g.n : g.b
@@ -115,7 +115,6 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
     <div className="frame-controls">
       <Segmented label="By site" options={measures} value={measure} onChange={setMeasure} />
       <Segmented label="Spectrum" options={displays} value={display} onChange={setDisplay} />
-      <Select label="Window" options={Object.keys(displayWindows)} value={window} onChange={setWindow} />
       <button className="btn" onClick={save}>Save private model</button>
       <button className="btn" disabled={!stats.n} onClick={csv}>Comparison CSV</button>
       <button className="btn quiet" onClick={() => setComparison(null)}>Clear fit</button>
@@ -140,11 +139,10 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
       </> },
       { key: 'spectrum', title: display, note: display === 'Local profiles' ? 'Peak = 1' : current?.sample.id,
         min: 315, basis: 610, render: p => series.length ? <>
-          {p.expanded && <ExpandedWindow />}
-          <SpectrumPlot optionalRegions={pmfGap} width={p.width} height={p.expanded ? Math.max(260, Math.min(560, globalThis.innerHeight - 260)) : Math.max(190, (p.height ?? height ?? 380) - 90)}
-            series={series} hover="readout" window={displayWindows[window]} includeZero zeroLine={display === 'Residuals'}
-            yLabel={display === 'Local profiles' ? 'Relative to peak' : 'Absorbance'} readoutFormat={v => fmt(v, 6)} />
-          <Key items={series.map(s => ({ label: s.id, color: s.color, kind: s.dash ? 'dash' : 'line' }))} />
+          {series.some(visible) ? <SpectrumPlot width={p.width} height={p.expanded ? Math.max(260, Math.min(560, globalThis.innerHeight - 260)) : Math.max(190, (p.height ?? height ?? 380) - 90)}
+            series={series.filter(visible)} dim={dim} hover="readout" includeZero zeroLine={display === 'Residuals'}
+            yLabel={display === 'Local profiles' ? 'Relative to peak' : 'Absorbance'} readoutFormat={v => fmt(v, 6)} /> : <Empty>Choose a trace below to show it.</Empty>}
+          {legend}
         </> : <Empty>Select Local profiles to see the fitted spectra.</Empty> },
     ]} />
     {current && display !== 'Local profiles' && <div className="frame-controls">

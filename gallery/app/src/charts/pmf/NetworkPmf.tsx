@@ -1,3 +1,5 @@
+import { ProfilePair } from './ProfilePair'
+import { shapes } from '@/lib/pmfCompare'
 import { TemporalPanel } from './TemporalPanel'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { scaleQuantize } from 'd3'
@@ -6,7 +8,7 @@ import { ChartFrame, Empty, Segmented, Select } from '@/components/ChartFrame'
 import { LoadState } from '@/components/ExportState'
 import { HeatMatrix } from '@/components/HeatMatrix'
 import { Readouts } from '@/components/Readouts'
-import { ScrubField } from '@/components/ScrubField'
+import { ReviewLimit } from './ReviewLimit'
 import { useFitHeight } from '@/lib/chartFit'
 import { useColourScheme } from '@/lib/colourSchemes'
 import { useExport } from '@/lib/data'
@@ -27,13 +29,18 @@ const measures = ['Median error', '90th percentile', 'Gap to local', 'Within lim
 const points = (v: number) => (v > 0 ? '+' : '') + fmt(100 * v, 2) + ' pp'
 const range = (s: { date: string }[]) => s.length ? s[0].date + ' – ' + s[s.length - 1].date : 'No dates'
 
-function Matrix({ experiment, meta, height }: { experiment: Experiment; meta: MetaFile; height: number | null }) {
+function Matrix({ experiment, meta, height, onRepeated }: { onRepeated: () => void; experiment: Experiment; meta: MetaFile; height: number | null }) {
   const { model, results, plan: { splits, start, end, omitted } } = experiment
   const { sites, options: o } = model
-  const { mode, run, limit, weight, modes, setWeight, rule, rules, setRule, percent, setCustom } = useFixedPmf()
+  const { mode, run, limit, weight, modes, setWeight, temporalRun } = useFixedPmf()
   const [measure, change] = useSearchParam<typeof measures[number]>('networkpmf.metric', measures[0], measures)
   const [source, setSource] = useSearchParam<string>('networkpmf.source', 'ETAD')
   const [target, setTarget] = useSearchParam<string>('networkpmf.target', 'ZAPR')
+  const [compare, setCompare] = useSearchParam<'no' | 'single' | 'repeated'>('pair.open', 'no', ['no', 'single', 'repeated'])
+  const [, setTraining] = useSearchParam<string>('temporal.source', 'ZAJB')
+  const [, setTesting] = useSearchParam<string>('temporal.target', 'ZAPR')
+  const [, setView] = useSearchParam<string>('pair.view', 'both', ['both', 'left', 'right'])
+  const [, setDate] = useSearchParam<string>('pair.date', '')
   const { setPinned, pinnedId } = useHighlightActions()
   const i = Math.max(0, sites.indexOf(source)), j = Math.max(0, sites.indexOf(target))
   const a = splits[i], b = splits[j]
@@ -89,9 +96,7 @@ function Matrix({ experiment, meta, height }: { experiment: Experiment; meta: Me
       <Segmented label="Show" options={measures} value={measure} onChange={change} />
       <Segmented label="Scoring weights" value={weight} options={modes} onChange={setWeight}
         optionLabel={v => v === 'Alternative' ? run!.alternative : v} />
-      {pass && <Segmented label="Limit" value={rule} options={rules} onChange={setRule} />}
-      {pass && rule === 'Custom' && <ScrubField label="Residual limit" unit="%" min={0} max={100} step={.1}
-        value={percent} onChange={v => setCustom(String(v))} />}
+      {pass && <ReviewLimit />}
     </div>
     <p className="chart-note">{pass ? 'Higher is better. Share with relative error ≤ ' + pct(limit, 2) + '. The Addis limits are exploratory across sites.'
       : gap ? 'Median paired difference in percentage points. Negative means lower error than the target’s own library. Colors saturate at ±10 pp.'
@@ -100,7 +105,7 @@ function Matrix({ experiment, meta, height }: { experiment: Experiment; meta: Me
     <p className="chart-note">* Fewer than 20 training or 10 test filters · † Best start reached the sweep cap · × No usable library · Gray means unavailable.</p>
     {weak.length > 0 && <p className="chart-note"><strong>Check signal · {weak.join(', ')}</strong> · At least half the local tests fitted zero amplitude.
       Inspect blank correction and sample signal before interpreting these columns.</p>}
-    <HeatMatrix rows={rows} columns={columns} keyboard center hover="cross" color={color} pinRowLabels colLabels="rotate"
+    <HeatMatrix ariaLabel="Single split transfer" rows={rows} columns={columns} keyboard center hover="cross" color={color} pinRowLabels colLabels="rotate"
       rowHeader="Trained at · n" colHeader="Tested at · held-out filters" rowLabelAlign="start" maxLabelWidth={160}
       gap={1} radius={2} labelSize={10} cellWidth={[29, 52]} selectedRow={i}
       cellHeight={height ? Math.max(19, Math.min(28, (height - 240) / sites.length)) : 23}
@@ -117,15 +122,22 @@ function Matrix({ experiment, meta, height }: { experiment: Experiment; meta: Me
               cell.delta == null ? 'Local comparison unavailable' : points(cell.delta) + ' vs local',
               cell.passed + ' within ' + pct(limit, 2) + ' · ' + cell.zero + ' zero fits'] : ['error' in l ? l.error : 'No scores'])] }
       }}
-      onCell={(r, c) => { setSource(sites[r]); setTarget(sites[c]) }}
+      onCell={(r, c) => { setSource(sites[r]); setTarget(sites[c]); setCompare('single') }}
       legend={{ scheme: palette.scheme, width: 190, ticks: 5, label: measure + (gap ? ' (pp)' : ' (%)'), format: v => fmt(v * 100, 0) }} />
     <div className="frame-controls">
       <Select label="Trained at" options={sites} optionLabel={label} value={a.site} onChange={setSource} />
       <Select label="Tested at" options={sites} optionLabel={label} value={b.site} onChange={setTarget} />
       <button className="btn" onClick={() => { setSource(b.site); setTarget(a.site) }}>Reverse pair</button>
+      <button className="btn" onClick={() => setCompare('single')}>Compare profiles</button>
       <button className="btn" onClick={csv}>Export matrix CSV</button>
       <button className="btn" onClick={save}>Save private libraries</button>
     </div>
+    {compare === 'single' && <ProfilePair meta={meta} codes={[a.site, b.site]} names={[names.get(a.site) ?? a.site, names.get(b.site) ?? b.site]}
+      grid={Array.from(run!.grid.subarray(start, end))}
+      list={[{ date: '', cutoff: '', counts: [a.train.length, b.train.length], left: shapes(library), right: shapes(results[j].library) }]}
+      onClose={() => setCompare('no')} onRepeated={run?.archive || temporalRun ? () => {
+        setTraining(a.site); setTesting(b.site); setView('both'); setDate(''); setCompare('repeated'); onRepeated()
+      } : undefined} />}
     <p className="chart-note"><strong>{label(a.site)} → {label(b.site)}</strong> · {a.train.length} trained {range(a.train)} · {b.test.length} tested {range(b.test)}
       {(a.train.length < 20 || b.test.length < 10) && ' · Small sample, interpret cautiously.'}</p>
     {selected && scores && <>
@@ -228,12 +240,12 @@ export function NetworkPmf({ meta }: { meta: MetaFile }) {
       </>}
     </>}>
     {error || loading || exclusions.error || exclusions.loading ? <LoadState what="PMF bundle and particle sizes" error={error || exclusions.error} />
-      : !ready ? <Empty>Open a private .pmf file. Spectra and models stay in this browser.</Empty> : repeated ? <TemporalPanel key={run.version} requested={requested} excluded={exclusions.data!.ids} height={height}
+      : !ready ? <Empty>Open a private .pmf file. Spectra and models stay in this browser.</Empty> : repeated ? <TemporalPanel meta={meta} key={run.version} requested={requested} excluded={exclusions.data!.ids} height={height}
         restore={o => { setRank(o.rank); setLoss(o.loss); setCount(o.starts); setBudget(o.budget) }} /> : <>
         {status && <p role="status" className="chart-note">{status} · Stay on this page until complete.</p>}
         {failure && <p role="alert" className="chart-note">{failure}</p>}
         {experiment && !sameOptions(requested, experiment.model.options) && <p className="chart-note"><strong>Pending settings.</strong> Fit all sites to apply them. Results below retain the settings shown.</p>}
-        {experiment ? <Matrix experiment={experiment} meta={meta} height={height} /> : !status &&
+        {experiment ? <Matrix onRepeated={() => setValidation('Repeated')} experiment={experiment} meta={meta} height={height} /> : !status &&
           <Empty>Choose Fit all sites to train in this browser. Use one start and 600 sweeps for a quick preview.</Empty>}
       </>}
   </ChartFrame>

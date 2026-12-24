@@ -21,11 +21,17 @@ Open **Network heatmap → Repeated**. Saved windows load when the dates and tra
 
 The count above the heatmap gives the sites that supplied a library in at least one displayed window. **Coverage and colors** lists any missing sites and their maximum number of earlier filters. A site needs at least two earlier filters per factor to train. It may still supply test filters. Sites that lack a local fit cannot contribute a paired gap for that window.
 
-**Save window profiles** downloads the full calendar of the current run as a private `.pmfprofiles` file. Save before replacing the run, reloading the page or unloading the study. The browser keeps one custom calendar in memory. The URL records only the controls. The bundled repeated results contain summaries. A single-split network model has its own **Save private libraries** action.
+**Save window profiles** downloads the full calendar of the current run as a private `.pmfprofiles` file. Save before replacing the run, reloading the page or unloading the study. The browser keeps one custom calendar in memory. The URL records only the controls. A study can include repeated summaries alone or also include the matching libraries. With bundled libraries the gallery restores them automatically for compatible dates and settings. A single-split network model has its own **Save private libraries** action.
 
 **Open window profiles** restores individual and pooled libraries with the same private study. Each distinct training cohort has one record with the filter IDs, test window starts, spectral shapes and fit diagnostics. The file also records the wavenumbers, calendar settings and site pairs. The browser checks the file digest, input fingerprint, grid, membership and library dimensions before scoring both weightings again. A failed fit remains marked as a failure. The digest detects accidental changes and cannot certify the file’s origin. Keep the file private because it includes derived spectra and sample identifiers.
 
 For a table, export the window and regional scores before unloading. CSV window scores include fractional errors, paired gaps as fractions, counts, seeds, stopping status and the study digest. Multiply errors by 100 for percent and gaps by 100 for percentage points. Regional exports give the thresholds and pass checks by window. A subset of saved windows retains the parent study digest. Keep the date columns with it.
+
+### Compare the fitted shapes
+
+Select a heatmap cell. Its row is the visiting library and its column is the test site. The chart draws the two training libraries with solid and dashed lines. Select a factor and a test start, or select a cell in **Shape similarity by test window** to change both together. **Across sites** compares the same cutoff. Either **over time** option compares a site's selected fit with its fit at the chosen baseline. A diagonal cell opens a single site's history. A missing fit leaves a dash. Check the number of earlier filters and whether training hit the sweep cap.
+
+Factor numbers are arbitrary. To keep the buttons in a stable order the gallery aligns the source library to its earliest available fit. It then pairs the two displayed libraries by maximizing the sum of full-grid cosine similarities over one-to-one assignments. The legend retains the fitted factor numbers. Each trace has its own peak scaling. A near tie, split or merged factor can produce an unstable match. A dark cell denotes similar spectral shape. The main matrix measures held-out reconstruction. Neither measurement can identify an emission source. Matching changes the display only.
 
 ### Calendar and scores
 
@@ -59,5 +65,13 @@ uv run python research/ftir_hips_chem/workflows/pmf_exploratory/published_checks
 ```
 
 Add `--replay "$PRIVATE/replay.json"` and optionally one `--temporal` per saved summary to the pack command. Temporal summaries use `aeth-temporal/1` from `finishTemporal` in the gallery. The browser checks the batch fingerprint, summary digest, site order and calendar counts. Digests detect accidental changes. Only load files from trusted sources. A regular prepared network file can run custom windows without saved summaries. Keep spectra, libraries, per-filter downloads and audit files outside Git and public builds.
+
+To add fitted spectra to a summary study, put each exported calendar in a private directory using the name `PMF-3mo.pmfprofiles` with the appropriate month count (1, 3, 6 or 12). Use a fresh output path outside the checkout. From `gallery/app` run the following with a Node version that supports TypeScript stripping.
+
+```sh
+node scripts/bundle-pmf-windows.mjs "$PRIVATE_STUDY" "$PRIVATE_WINDOW_DIR" "$NEW_PRIVATE_STUDY"
+```
+
+The packer expects one matching file per saved duration. It verifies membership and diagnostics, stores identical fits once at 64-bit precision, then reloads the new bytes and checks every calendar's scores against the original summaries before writing. Keep the original files. A summary-only study still supports opening a matching profiles file or training in the browser.
 
 The four saved schedules for this study were prepared locally with native acceleration for the quadratic fits and the gallery scoring code. The private analysis scripts compare selected fits to JavaScript, reconstruct the training IDs, and check projections and window metrics with SciPy. Browser runs train in JavaScript. The private report records results, coverage and interpretation. Tests are in `gallery/app/src/lib/temporalPmf.test.mjs` and `gallery/app/tests/fixed-pmf.spec.ts`.

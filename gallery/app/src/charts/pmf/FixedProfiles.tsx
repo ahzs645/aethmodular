@@ -1,19 +1,20 @@
 import { useMemo, useRef } from 'react'
-import { ChartFrame, Empty, ReadingNote, Segmented, Select } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Segmented, Select, Toggle } from '@/components/ChartFrame'
 import { LoadState } from '@/components/ExportState'
 import { Combobox } from '@/components/Combobox'
-import { ScrubField } from '@/components/ScrubField'
+import { ChartGuide } from '@/components/ChartGuide'
+import { ReviewLimit } from './ReviewLimit'
 import { Panels } from '@/components/Panels'
 import { FacetGrid } from '@/components/FacetGrid'
 import { BarRows } from '@/components/BarRows'
-import { Key } from '@/components/Key'
+import { usePmfDisplay, useSpectrumLegend } from '@/components/PmfSpectrumTools'
 import { useSpectralSelection } from '@/components/SpectrumViewport'
-import { SpectrumPlot } from '@/components/SpectrumPlot'
+import { PmfSpectrumPlot as SpectrumPlot } from '@/components/SpectrumPlot'
 import { useFitHeight } from '@/lib/chartFit'
 import { useSearchParam } from '@/lib/url'
 import { useHighlightActions, baseFilterId } from '@/lib/highlight'
 import { useFixedPmf, useProjectedRows } from '@/lib/fixedPmfSession'
-import { massFields, patterns, profileArea, windows, residualField, shareFields, totalField, within, type IdentifiedRun, type Projection } from '@/lib/fixedPmf'
+import { massFields, patterns, profileArea, residualField, shareFields, totalField, within, type IdentifiedRun, type Projection } from '@/lib/fixedPmf'
 import { ProfileLibrary } from './ProfileLibrary'
 import { spectrumLines } from '@/lib/spectra'
 import { fmt, pct } from '@/lib/format'
@@ -21,16 +22,6 @@ import { INK } from '@/lib/theme'
 import { PAPER_COLORS } from '@/lib/pmfPaper'
 import type { FilterRow, MetaFile } from '@/lib/types'
 
-export const pmfGap = [{ lo: 2300, hi: 2500, label: 'PMF gap', get fill() { return INK.shade } }]
-// These optional views include one fitted interval each. Only the four analytical windows enter band scores.
-export const displayWindows: typeof windows = { ...windows, '4000–2500': [4000, 2500], '2300–1520': [2300, 1520] }
-
-export function ExpandedWindow() {
-  const [value, change] = useSearchParam<string>('fixed.window', 'Full spectrum', Object.keys(displayWindows))
-  return <div className="frame-controls">
-    <Segmented label="Window" options={Object.keys(displayWindows)} value={value} onChange={change} />
-  </div>
-}
 const views = ['Profiles', 'Reconstruction', 'Weights'] as const
 const scales = ['Peak = 1', 'Area = 1', 'In this sample', '‰ of profile'] as const
 const layouts = ['Overlay', 'Separate'] as const
@@ -75,30 +66,31 @@ function traces(run: IdentifiedRun, sample: Projection, mode: number, scale: str
   }
 }
 
-function Spectrum({ run, sample, colors, view, layout, scale, window, focus, height, width }: {
+function Spectrum({ run, sample, colors, view, layout, scale, focus, height, width }: {
   run: IdentifiedRun; sample: Projection; colors: string[]; view: string; layout: string; scale: string
-  window: string; focus: string; height: number; width: number
+  focus: string; height: number; width: number
 }) {
   const { mode } = useFixedPmf()
   const t = useMemo(() => traces(run, sample, mode, scale, colors), [run, sample, mode, scale, colors])
-  const common = { optionalRegions: pmfGap, hover: 'readout' as const, includeZero: true, window: displayWindows[window], readoutFormat: (v: number) => fmt(v, 6) }
+  const common = { hover: 'readout' as const, includeZero: true, readoutFormat: (v: number) => fmt(v, 6) }
   const label = scale === 'In this sample' ? 'Absorbance' : scale === 'Peak = 1' ? 'Relative to peak' : scale === 'Area = 1' ? 'Area-normalized intensity' : '‰ per channel'
   const shapes = t.profiles.filter(r => focus === 'All' || r.id === focus)
   const keys = view === 'Profiles' ? shapes : view === 'Weights' ? t.errors : t.scan
+  const { legend, visible, dim } = useSpectrumLegend('fixed.' + view, keys)
+  const drawn = keys.filter(visible)
   const compare = view === 'Weights'
   const half = Math.max(155, Math.floor(height / 2))
   return <>
-    {view === 'Profiles' ? layout === 'Separate'
-      ? <FacetGrid items={shapes} title={f => f.id} minCell={260} maxCols={2} render={(f, w, _, cell) => <>
-          {cell.expanded && <ExpandedWindow />}
+    {!drawn.length ? <Empty>Choose a trace below to show it.</Empty> : view === 'Profiles' ? layout === 'Separate'
+      ? <FacetGrid items={drawn} title={f => f.id} minCell={260} maxCols={2} render={(f, w, _, cell) => <>
           <SpectrumPlot {...common} width={w} series={[f]} height={cell.expanded ? 380 : 180} yLabel={label} /></>} />
-      : <SpectrumPlot {...common} series={shapes} width={width} height={height} yLabel={label} />
+      : <SpectrumPlot {...common} series={drawn} dim={dim} width={width} height={height} yLabel={label} />
     : <>
-      <SpectrumPlot {...common} width={width} height={half} series={compare ? t.errors : t.scan}
+      <SpectrumPlot {...common} width={width} height={half} series={drawn} dim={dim}
         yLabel={compare ? 'Blank SE' : 'Absorbance'} yFormat={compare ? v => v ? v.toExponential(1) : '0' : undefined} />
-      <SpectrumPlot {...common} width={width} height={half} series={compare ? t.residuals : [t.residuals[mode]]} zeroLine yLabel="Residual" />
+      <SpectrumPlot {...common} width={width} height={half} series={compare ? t.residuals.filter(visible) : [t.residuals[mode]]} zeroLine yLabel="Residual" />
     </>}
-    <Key items={keys.map(r => ({ label: r.id, color: r.color, kind: r.dash ? 'dash' : 'line' }))} />
+    {legend}
   </>
 }
 
@@ -114,11 +106,17 @@ interface Props {
 
 export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advanced, onSites, onChart }: Props) {
   const session = useFixedPmf()
-  const { run, codes, mode, limit, modes, weight, setWeight, rules, rule, setRule, percent, setCustom } = session
+  const { run, codes, mode, limit, modes, weight, setWeight, setRule, setCustom } = session
   const height = useFitHeight()
   const { setRaw, setShade } = useSpectralSelection('fixedprofiles')
+  const [mixture, setMixture] = useSearchParam<'on' | 'off'>('fixed.mixture', 'on', ['on', 'off'])
+  const { setWindow, setHeight } = usePmfDisplay('fixedprofiles', false)
+  const [, resetExpandedHeight] = useSearchParam<string>('fixedprofiles.expandedHeight', '')
+  const [, resetProfiles] = useSearchParam<string>('fixed.Profiles.hidden', '')
+  const [, resetWeights] = useSearchParam<string>('fixed.Weights.hidden', '')
+  const [, resetScan] = useSearchParam<string>('fixed.Reconstruction.hidden', '')
   const reset = () => {
-    setRaw(''); setShade('off')
+    setRaw(''); setShade('on'); setMixture('on'); setHeight(''); resetExpandedHeight(''); resetProfiles(''); resetWeights(''); resetScan('')
     setView('Profiles'); setScale('Peak = 1'); setLayout('Overlay'); setWindow('Full spectrum')
     setWeight('Reference'); setRule('Reference'); setCustom('10'); setFocus('All'); setUnit('Share'); setField(totalField)
   }
@@ -128,7 +126,6 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
   const [layout, setLayout] = useSearchParam<typeof layouts[number]>('fixed.layout', 'Overlay', layouts)
   const [unit, setUnit] = useSearchParam<typeof units[number]>('fixed.unit', 'Share', units)
   const [focus, setFocus] = useSearchParam<string>('fixed.focus', 'All', ['All', ...patterns])
-  const [window, setWindow] = useSearchParam<string>('fixed.window', 'Full spectrum', Object.keys(displayWindows))
   const [field, setField] = useSearchParam<string>('fixed.plot', totalField, measures)
   const colors = useMemo(() => patterns.map(label => meta.pmf_sources?.find(s => s.name === label)?.color ?? PAPER_COLORS[label]), [meta.pmf_sources])
   const filtered = useProjectedRows(rows)
@@ -152,7 +149,7 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
     const other = values[1 - mode]
     return { key: label, label, value: values[mode], color: colors[i],
       marks: other == null ? [] : [{ value: other, color: INK.fit }],
-      tip: [label, ...values.map((v, j) => modes[j] + ' · ' + (v === null ? 'undefined' : format(v)))] }
+      tip: [label, ...values.map((v, j) => (j ? run!.alternative : modes[j]) + ' · ' + (v === null ? 'undefined' : format(v)))] }
   }) : []
   return <ChartFrame id="fixedprofiles" title="Fixed PMF profiles"
     subtitle="Fit five nonnegative amplitudes to each prepared spectrum. Only the blank weighting changes the fit. Window, mask and scale change the drawing. The limit changes the review flag."
@@ -177,18 +174,14 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
           <Segmented label="Scale" value={scale} options={scales} onChange={setScale}
             optionLabel={s => s === 'Area = 1' ? 'Normalized area' : advanced && s === 'In this sample' ? 'Fitted amplitude' : s} />
           <Segmented label="Layout" value={layout} options={layouts} onChange={setLayout} />
-          <Select label="Pattern" value={focus} options={['All', ...patterns]} onChange={setFocus} />
+          <Select label="Pattern" value={focus} options={['All', ...patterns]} onChange={v => { setFocus(v); resetProfiles('') }} />
         </>}
-        <Select label="Window" value={window} options={Object.keys(displayWindows)} onChange={setWindow} />
-        <Segmented label="Organic matter" value={unit} options={units} onChange={setUnit} />
+        <Toggle label="Fitted mixture" checked={mixture === 'on'} onChange={on => setMixture(on ? 'on' : 'off')} />
+        {mixture === 'on' && <Segmented label="Organic matter" value={unit} options={units} onChange={setUnit} />}
         {advanced && <button className="btn" onClick={reset}>Reset settings</button>}
         <Segmented label="Blank weights" value={weight} options={modes} onChange={setWeight}
-          optionLabel={v => advanced && v === 'Alternative' ? run.alternative : v} />
-        <Segmented label="Limit" value={rule} options={rules} onChange={setRule}
-          optionLabel={v => advanced && (v === 'Reference' || v === 'Alternative')
-            ? v + ' ' + pct(run.weights[Number(v === 'Alternative')].limit, 2) : v} />
-        {rule === 'Custom' && <ScrubField label="Residual limit" unit="%" min={0} max={100} step={0.1}
-          value={percent} onChange={v => setCustom(String(v))} />}
+          optionLabel={v => v === 'Alternative' ? run.alternative : v} />
+        <ReviewLimit />
         <FilePick advanced={advanced} />
       </>}
     </>}>
@@ -209,18 +202,16 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
         {' · '}{count} of {filtered.length} eligible filters within limit
         {idx < 0 && pinnedId && <> · The pinned filter is outside this selection. Showing the first match.</>}
       </p>
-      <Panels letters={false} panels={[
+      <Panels letters={false} show={mixture === 'on' ? undefined : ['spectra']} panels={[
         { key: 'spectra', title: view, min: 335, basis: 640, render: p => <>
-          {p.expanded && <ExpandedWindow />}
-          <Spectrum run={run} sample={sample} colors={colors} view={view} layout={layout} scale={scale} window={window}
+          <Spectrum run={run} sample={sample} colors={colors} view={view} layout={layout} scale={scale}
             focus={focus} width={p.width} height={p.expanded ? Math.max(275, Math.min(580, globalThis.innerHeight - 260)) : Math.max(185, (p.height ?? height ?? 380) - 46)} /> </> },
         { key: 'mixture', title: 'Fitted mixture', note: fmt(fit.total, 3) + ' µg/m³', min: 280, basis: 360, max: 460, render: p =>
           share && !fit.total ? <Empty>Zero fitted mass. Shares are undefined.</Empty> : <>
             <BarRows width={p.width} rows={bars} rowHeight={32} barHeight={16} format={format} selected={view === 'Profiles' ? focus : null}
               domain={[0, share ? 1 : Math.max(.001, ...sample.fits.flatMap(f => f.mass)) * 1.02]}
               axis={{ label: share ? 'Share of modelled OM' : 'Modelled OM (µg/m³)', ticks: 4 }}
-              onRow={r => { setFocus(focus === r.key ? 'All' : r.key); setView('Profiles') }} />
-            <p className="chart-note">Ticks show the {modes[1 - mode].toLowerCase()} weighting. Select a bar to isolate its profile.</p>
+              onRow={r => { resetProfiles(''); setFocus(focus === r.key ? 'All' : r.key); setView('Profiles') }} />
             {view === 'Weights' && <p className="chart-note">Residuals · Reference {pct(sample.fits[0].residual, 2)} · Alternative {pct(sample.fits[1].residual, 2)}</p>}
           </> },
       ]} />
@@ -229,11 +220,12 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
         <button className="btn" onClick={() => { setPinned(current.row.id); onChart('evolution', field) }}>Time series</button>
         <button className="btn" onClick={() => { setPinned(current.row.id); onChart('correlation', field) }}>Compare with HIPS BC</button>
       </div>}
-      <ReadingNote summary="How the settings work">
+      <ChartGuide trigger="How the settings work" heading="Fitting and reviewing a filter">
+        <p>Blank weights change the estimated mixture, fitted amplitudes and residual. Peak and area views keep the same shapes. The short marks in the bars show the other weighting.</p>
         <p>Each pattern keeps its shape. Fitted amplitude scales it to this sample. Normalized area integrates each shape over its two fitted windows before zooming. Residuals are measured minus fitted absorbance. The model excludes the CO₂ gap. The plotted window and spectral masks affect display only.</p>
-        <p>Both weightings use identical profiles. The original blank set is unconfirmed. Reference and Alternative fix a common limit for both fits. “Own limit” follows the chosen weighting. A custom limit changes only the flag. Other charts can use the Fixed PMF fields, including the flag (1 within limit, 0 above). The archived 2023 series stays separate.</p>
-        {run.weights.map((w, i) => <p key={i}>{modes[i]} · {pct(w.limit, 2)} limit · {w.blanks.join(', ')}</p>)}
-      </ReadingNote>
+        <p>A review limit is the 95th percentile of the reference filters’ residuals under the named weighting. Leave it fixed to compare fits at one cutoff. The original blank set is unconfirmed. “Follow weights” follows the chosen weighting. A custom limit changes only the flag. Other charts can use the Fixed PMF fields, including the flag (1 within limit, 0 above). The archived 2023 series stays separate.</p>
+        {run.weights.map((w, i) => <p key={i}>{i ? run.alternative : modes[i]} · {pct(w.limit, 2)} limit · {w.blanks.join(', ')}</p>)}
+      </ChartGuide>
     </>}
   </ChartFrame>
 }

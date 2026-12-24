@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Dialog } from '@/components/Dialog'
 
@@ -19,12 +19,13 @@ export function ChartGuide({ name, setSlot, children, needsCaption, trigger = 'H
   setSlot?: (node: HTMLDivElement | null) => void
   children: ReactNode
 }) {
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const close = () => setOpen(false)
   return <>
-    <button className="link-btn guide-trigger" data-caption-only={needsCaption || undefined} type="button" aria-haspopup="dialog" data-export="skip"
+    <button ref={triggerRef} className="link-btn guide-trigger" data-caption-only={needsCaption || undefined} type="button" aria-haspopup="dialog" data-export="skip"
       onClick={() => { window.dispatchEvent(new Event('gallery:dismiss-tooltips')); setOpen(true) }}>{trigger}</button>
-    {open && <Dialog label={heading} className="eq-dialog reading-dialog" onClose={close} initialFocus="button">
+    {open && <Dialog portalTarget={triggerRef.current?.closest('dialog')} label={heading} className="eq-dialog reading-dialog" onClose={close} initialFocus="button">
       <header><strong>{heading}</strong><button type="button" className="btn" onClick={close}>Close</button></header>
       <div className="eq-dialog-body">
         {name && <strong>{name}</strong>}

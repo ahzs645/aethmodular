@@ -1116,6 +1116,9 @@ The saved views prefixed "Addis ·" and "Focus sites ·" with "AERONET" in
 
 ## PMF source apportionment
 
+For the study results, validation limits and a map of the implementation, read the
+[PMF agent handoff](../docs/pmf-agent-handoff.md).
+
 ### Fixed profiles in the browser
 
 Open **Charts → PMF sources → Fixed profiles → Open PMF file** and choose a
@@ -1129,10 +1132,13 @@ is flagged at the sample. Site-year cells pin a filter near the median residual.
   **In this sample** scales it by the fitted amplitude. **Reconstruction**
   compares the prepared scan with their sum and plots the signed residual.
 - **Spectral regions** works in the expanded panel as well as in the card.
-  The PMF gap from 2300 to 2500 cm⁻¹ has no fitted channels. Shading is optional.
-- **Weights** compares two sets of blank standard errors. Both fits use the
+  The empty PMF gap from 2300 to 2500 cm⁻¹ is shaded by default. Pick a
+  **Window** or drag across the plot to zoom. Click legend entries to hide
+  traces. Adjust **Height** in the card and expanded view independently.
+  Turn off **Fitted mixture** to give the spectra the full width.
+- **Blank weights** switches between fits using two sets of blank standard errors. Both fits use the
   same shapes and conversion factors. **Reference** keeps one residual cutoff
-  for both fits. **Own limit** uses the selected weighting's reference quantile.
+  for both fits. **Follow weights** uses the selected weighting's stored cutoff.
   **Custom** changes the review flag. Zooming or masking changes the display only.
 - **Plot** opens the selected field in a time series or against HIPS BC. The pin
   follows the filter. A matched record can return via **Inspect fixed PMF**.
@@ -1170,7 +1176,7 @@ evaluate a new model.
 every row on each column’s held-out filters. See the [network transfer protocol](../docs/pmf-network-transfer.md)
 for the split, browser settings, export format, checks and interpretation limits.
 
-**Published PMF vs Recreated PMF** compares archive contributions, joint fits and fixed projections using linked crossplots and a timeline. **Network heatmap → Repeated** adds common calendar windows and regional checks. Choose **Save window profiles** after a run to keep all site and pooled fits privately. Reopen them with the same study via **Open window profiles**. See the [walkthrough and validation protocol](../docs/pmf-temporal-validation.md).
+**Published PMF vs Recreated PMF** compares archive contributions, joint fits and fixed projections using linked crossplots and a timeline. **Network heatmap → Repeated** adds common calendar windows and regional checks. Select a cell to compare fitted shapes across sites and over time. A study with bundled window libraries opens these profiles automatically. Choose **Save window profiles** after a custom run to keep all site and pooled fits privately. Reopen them with the same study via **Open window profiles**. See the [walkthrough and validation protocol](../docs/pmf-temporal-validation.md).
 
 ### Archived Addis solution
 

@@ -22,14 +22,14 @@ export function useRegionBrush({ tool, width, height, shape, onEnd }: {
   height: number
   shape: PixelShape | null
   onEnd: (shape: PixelShape | null) => void
-}): { onPointerDown: (e: React.PointerEvent<SVGElement>) => void; dragging: () => boolean; layer: ReactNode } {
+}): { onPointerDown: (e: React.PointerEvent<SVGElement> | PointerEvent, origin?: SVGElement) => void; dragging: () => boolean; layer: ReactNode } {
   const preview = useRef<SVGPathElement>(null)
   const committed = useRef<SVGPathElement>(null)
   const active = useRef(false)
-  const onPointerDown = (e: React.PointerEvent<SVGElement>) => {
+  const onPointerDown = (e: React.PointerEvent<SVGElement> | PointerEvent, origin?: SVGElement) => {
     if (!e.isPrimary || e.button !== 0 || e.ctrlKey || e.metaKey) return
     const pointer = e.pointerId
-    const el = e.currentTarget
+    const el = origin ?? (e.currentTarget as SVGElement)
     const at = (ev: { clientX: number; clientY: number }): [number, number] => {
       const [x, y] = d3.pointer(ev, el)
       return [Math.max(0, Math.min(width, x)), Math.max(0, Math.min(height, y))]
