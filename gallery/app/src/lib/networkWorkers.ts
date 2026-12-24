@@ -50,7 +50,8 @@ async function distribute(size: number, signal: AbortSignal, task: (index: numbe
   try {
     await new Promise<void>((resolve, reject) => {
       signal.addEventListener('abort', () => reject(signal.reason), { once: true })
-      const count = Math.max(1, Math.min(size, 4, (navigator.hardwareConcurrency || 2) - 1))
+      // Leave two cores for the page and the rest of the computer.
+      const count = Math.max(1, Math.min(size, 8, (navigator.hardwareConcurrency || 4) - 2))
       for (let t = 0; t < count; t++) {
         const worker = new Worker(new URL('./networkPmf.worker.ts', import.meta.url), { type: 'module' })
         pool.add(worker)

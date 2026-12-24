@@ -1175,7 +1175,7 @@ For the study results, validation limits and a map of the implementation, read t
 **Charts → PMF sources** opens on six questions. Each row gives the current
 answer and a button that opens the view showing it. With no file open, the four
 Addis questions are answered from the public scans. The two about other sites
-need a study file. A link
+need libraries, which their views fit here or a study file brings. A link
 to `#tab=pmf` with no view still opens the published **Addis archive**.
 
 The bar above the views holds what every view shares: the private file, **Blank
@@ -1186,7 +1186,7 @@ Anything that trains new shapes is under **Refit** on each chart.
 ### Without a file: the public Addis scans
 
 Every view except the archive starts from the scans this gallery already
-publishes. The browser reads about 290 Addis scans, puts them on one grid, fits
+publishes. The browser reads one file with the 290 Addis scans, puts them on one grid, fits
 the AIRSpec 6/4 baselines, solves for the five shapes from the published amounts
 and scores all 245 filters. **Published PMF vs Recreated PMF** and **Questions**
 then run the three closest refits with the Rust solver as WebAssembly. That
@@ -1198,6 +1198,15 @@ takes about ten seconds and uses three workers.
   counts and misfits. The baselines stored with the network spectra are not used:
   they were fitted on each scan's own grid, and that difference is enough to
   send a refit to another minimum.
+- **Load all sites**, on the network heatmap, adds the other 27 sites (about 15 MB,
+  a few seconds). Each site gets its own shared grid, then its scans are read onto
+  the Addis grid, as in `src/pmf/prepare.py`. All 3,295 filters of the private
+  study come back, with errors within 0.13 points. Twelve more qualify, because
+  the public chemistry has a volume that the laboratory export lacked (Abu Dhabi
+  5, Beijing 6, Fajardo 1). **Fit all sites** then takes about two minutes. At the 25
+  sites with unchanged filters the matrix agrees with the study to 0.01 points.
+- The scan files come from `data/export_spartan_scans.py` (step `spartan-scans`),
+  which copies the published per-filter traces. Run it after `spartan-network`.
 - `python research/ftir_hips_chem/pmf_rust/build_gallery.py` rebuilds the solver.
 - **Unload** stops using the scans. **Use public Addis scans** brings them back.
 

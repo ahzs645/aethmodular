@@ -1,23 +1,22 @@
 /**
- * The Addis PMF rebuilt from the scans and contributions this gallery already publishes, with no private file.
+ * The Addis PMF, and the scans of the other sites, rebuilt from the scans and contributions this gallery already
+ * publishes, with no private file.
  *
- * The steps and their order are those of src/pmf/prepare.py and src/pmf/published.py: every raw scan goes onto one
- * shared grid, AIRSpec (6/4) removes the baseline there, and the published amounts give the five shapes by non-negative
- * least squares. The baselines stored with the network spectra were fitted on each scan's own grid. They differ by up to
+ * The steps and their order are those of src/pmf/prepare.py and src/pmf/published.py: every raw scan of a site goes onto
+ * that site's shared grid, AIRSpec (6/4) removes the baseline there, and at Addis the published amounts give the five
+ * shapes by non-negative least squares. Other sites are then read onto the Addis grid. The baselines stored with the network spectra were fitted on each scan's own grid. They differ by up to
  * 6e-4 absorbance, which is enough to send a refit to another minimum, so they are not used here.
  */
-import { airspecBaseline } from './airspec/airspec.ts'
+import { airspecBaseline, SEG1, SEG2 } from './airspec/airspec.ts'
 import { compareMass, type Replay } from './addisReplay.ts'
 import { baseFilterId } from './filterId.ts'
-import { coefficients, makeSolver, patterns, type FixedRun, type Projection } from './fixedPmf.ts'
+import { coefficients, patterns, projector, type FixedRun, type Projection } from './fixedPmf.ts'
 import type { FitResult, FitTask, Loss } from './pmf5/solver.ts'
+import { fewBlanks, type SiteScan } from './publicScans.ts'
 import { quantile } from './stats.ts'
 
-export interface RawScan { id: string; type: string; date: string; volume: number | null; first: number; last: number; y: Float64Array }
 export interface PublishedRow { id: string; ugm3: Record<string, number> }
 
-/** Checked by hand in the study: a flat archived scan, and one that spans a hole in the laboratory record. */
-const excluded = new Set(['ETAD-0037', 'ETAD-0158'])
 const windows = [[2500, 4000], [1520, 2300]]
 const blanks = (numbers: string) => numbers.split(' ').map(n => 'ETAD-' + n + '-7')
 /** The blanks assumed for the recovered library: the 12 that start with the 2023 samples. */
@@ -59,28 +58,74 @@ const standardError = (scans: Map<string, Float64Array>, ids: string[]) => {
 /** The published amounts of a filter in the order of `patterns`. */
 const amounts = (row: PublishedRow) => patterns.map(name => row.ugm3[name])
 
-export function buildPublicRun(scans: RawScan[], published: PublishedRow[], tick: (done: number) => void = () => {}): PublicRun {
-  const wavenumbers = scans.map(s => Float64Array.from(s.y, (_, i) => s.first + (s.last - s.first) * i / (s.y.length - 1)))
-  const sorted = scans.map((_, i) => i).sort((a, b) => scans[a].id < scans[b].id ? -1 : 1)
-  const upper = Math.min(...scans.map(s => s.first)), lower = Math.max(...wavenumbers.map(w => w[w.length - 1]))
-  const target = wavenumbers[sorted[0]].filter(w => w <= upper && w >= lower)
-  const kept = Array.from(target.keys()).filter(i => windows.some(([lo, hi]) => target[i] >= lo && target[i] <= hi)).reverse()
-  const grid = Float64Array.from(kept, i => target[i])
+/**
+ * Baseline-corrected scans on the site's shared grid, ascending, over the range AIRSpec fits. The grid is that of the
+ * first filter ID over the range every usable scan covers, whichever scans are `wanted`.
+ */
+export function correctScans(scans: SiteScan[], wanted: (s: SiteScan) => boolean = s => s.status === 'eligible' || s.status === 'blank',
+  tick: (done: number) => void = () => {}) {
+  const wavenumbers = (s: SiteScan) => Float64Array.from(s.y!, (_, i) => s.first + (s.last - s.first) * i / (s.total - 1))
+  const shared = scans.filter(s => s.status === 'eligible' || s.status === 'blank' || s.reason === fewBlanks)
+  if (!shared.length) throw Error('This site has no usable scan.')
+  const ranges = shared.map(wavenumbers)
+  const upper = Math.min(...ranges.map(w => w[0])), lower = Math.max(...ranges.map(w => w[w.length - 1]))
+  const target = ranges[0].filter(w => w <= upper && w >= lower)
+  const kept = Array.from(target.keys()).filter(i => target[i] >= SEG2[1] && target[i] <= SEG1[0]).reverse()
+  const list = scans.filter(s => s.y && wanted(s))
+  const corrected = list.map((scan, done) => {
+    const y = onto(target, wavenumbers(scan), scan.y!), base = airspecBaseline(target, y).baseline
+    const x = Float64Array.from(kept, j => y[j] - base[j])
+    if (!x.every(Number.isFinite)) throw Error('The baseline of ' + scan.id + ' could not be fitted.')
+    if (done % 10 === 0) tick(done / list.length)
+    return { scan, x }
+  })
+  return { grid: Float64Array.from(kept, i => target[i]), corrected }
+}
+
+/** Read an ascending spectrum onto the part of the ascending model grid it covers. */
+export function ontoModel(model: Float64Array, grid: Float64Array, x: Float64Array) {
+  const start = model.findIndex(w => w >= grid[0])
+  let end = model.length
+  while (end > 0 && model[end - 1] > grid[grid.length - 1]) end--
+  if (start < 0 || end - start < .99 * model.length) throw Error('A site covers too little of the model grid.')
+  let i = 0
+  return { start, n: end - start, x: model.slice(start, end).map(w => {
+    while (i < grid.length - 2 && grid[i + 1] <= w) i++
+    return x[i] + (x[i + 1] - x[i]) * (w - grid[i]) / (grid[i + 1] - grid[i])
+  }) }
+}
+
+export type Model = Pick<FixedRun, 'grid' | 'profiles' | 'errors' | 'k'>
+
+/** Every eligible filter of another site, scored with the Addis shapes as the study file scores it. */
+export function buildPublicSite(model: Model, scans: SiteScan[]): { samples: Projection[]; pretoria?: FixedRun['pretoria'] } {
+  const { grid, corrected } = correctScans(scans), project = projector(model)
+  const samples = corrected.filter(c => c.scan.status === 'eligible').map(({ scan: { id, date, volume }, x }) => {
+    const part = ontoModel(model.grid, grid, x)
+    return { id, date, volume: volume!, ref: false, ...part, fits: project(part.start, part.x, volume!) }
+  })
+  if (!scans[0].id.startsWith('ZAPR-')) return { samples }
+  // The study's Pretoria check weights by its last 13 field blanks.
+  const blanks = corrected.filter(c => c.scan.status === 'blank').slice(-13)
+  const rows = blanks.map(c => ontoModel(model.grid, grid, c.x))
+  const ids = blanks.map(c => c.scan.id)
+  return { samples, pretoria: { blanks: ids, start: rows[0].start,
+    se: Array.from(standardError(new Map(rows.map((r, i) => [ids[i], r.x])), ids)) } }
+}
+
+export function buildPublicRun(scans: SiteScan[], published: PublishedRow[], tick: (done: number) => void = () => {}): PublicRun {
+  const { grid: full, corrected } = correctScans(scans, undefined, tick)
+  const modeled = Array.from(full.keys()).filter(i => windows.some(([lo, hi]) => full[i] >= lo && full[i] <= hi))
+  const grid = Float64Array.from(modeled, i => full[i])
   const archive = new Map(published.map(r => [r.id, r]))
   const inventory = { eligible: 0, excluded: 0, blank: 0, held: 0 }
+  for (const s of scans) inventory[s.status]++
   const blankScans = new Map<string, Float64Array>(), samples: Omit<Projection, 'fits'>[] = []
-  sorted.forEach((i, done) => {
-    const s = scans[i], id = baseFilterId(s.id)
-    const status = s.type === 'FB' ? 'blank' : s.type !== 'PM2.5' || excluded.has(id) ? 'excluded' : !s.date || !s.volume ? 'held' : 'eligible'
-    inventory[status]++
-    if (status !== 'blank' && status !== 'eligible') return
-    const y = onto(target, wavenumbers[i], s.y), base = airspecBaseline(target, y).baseline
-    const x = Float64Array.from(kept, j => y[j] - base[j])
-    if (!x.every(Number.isFinite)) throw Error('The baseline of ' + s.id + ' could not be fitted.')
-    if (status === 'blank') blankScans.set(s.id, x)
-    else samples.push({ id: s.id, date: s.date, volume: s.volume!, ref: archive.has(id), start: 0, n: x.length, x })
-    if (done % 10 === 0) tick(done / scans.length)
-  })
+  for (const { scan: { id, status, date, volume }, x: spectrum } of corrected) {
+    const x = Float64Array.from(modeled, i => spectrum[i])
+    if (status === 'blank') blankScans.set(id, x)
+    else samples.push({ id, date, volume: volume!, ref: archive.has(baseFilterId(id)), start: 0, n: x.length, x })
+  }
   const training = samples.filter(s => s.ref)
   if (training.length < 50) throw Error('Too few published filters have a public scan.')
   // Amounts in µg on the filter, so a shape is absorbance per µg of organic matter and the mass coefficients are one.
@@ -93,8 +138,8 @@ export function buildPublicRun(scans: RawScan[], published: PublishedRow[], tick
   }
   const lists = [assumed, recipes[0].blanks], k = patterns.map(() => 1)
   const errors = lists.map(ids => standardError(blankScans, ids))
-  const solvers = errors.map(e => makeSolver(profiles, e, k, grid))
-  const byId = new Map(samples.map(s => [baseFilterId(s.id), { ...s, fits: solvers.map(f => f(s.x, s.volume)) }]))
+  const project = projector({ grid, profiles, errors, k })
+  const byId = new Map(samples.map(s => [baseFilterId(s.id), { ...s, fits: project(0, s.x, s.volume) }]))
   const weights = lists.map((ids, mode) => ({ blanks: ids,
     limit: quantile(training.map(s => byId.get(baseFilterId(s.id))!.fits[mode].residual!), .95) }))
   return { grid, profiles, errors, k, weights, byId, inventory, blankScans }

@@ -3000,6 +3000,25 @@
       }
     },
     {
+      "id": "pair_unused_filters_20261224",
+      "title": "Do Johannesburg and Pretoria share a spectral library?",
+      "family": "recent",
+      "source": "research/ftir_hips_chem/pair_unused_filters_20261224.ipynb",
+      "sourceAvailable": true,
+      "sourceDate": null,
+      "tracked": false,
+      "evidence": "saved",
+      "summary": "24 December 2026. The time-window study found this pair the best candidate for one shared PMF library, but only on filters that had already been used to look for pairs. This notebook tests it on filters kept out of training. - Inputs: only the scans the gallery publishes. No private file. - Rules: written at the top of workflows/pmf_exploratory/pair_unused_filters.mjs before any score was seen. A pass needs at least five filters, a median error of at most 15 % and a median gap to the site's own library of at most 2 points (strict: 1 point), under both blank weightings. - Limit of the design: the pair was chosen earlier from the same two sites, and the new filters are few.",
+      "caveats": [],
+      "charts": [],
+      "notebook": {
+        "cells": 5,
+        "executed": 5,
+        "outputs": 5,
+        "errors": 0
+      }
+    },
+    {
       "id": "vibes_full_colab",
       "title": "Full VIBES/AIRSpec Colab comparison",
       "family": "vibes",

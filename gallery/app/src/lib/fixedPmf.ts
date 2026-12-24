@@ -143,6 +143,22 @@ export function makeSolver(h: Float64Array[], se: Float64Array, k: number[], gri
   }
 }
 
+/** Score spectra that cover part of the model grid. Each span is solved once and reused. */
+export function projector({ grid, profiles, errors, k }: Pick<FixedRun, 'grid' | 'profiles' | 'errors' | 'k'>) {
+  const solvers = new Map<string, ReturnType<typeof makeSolver>[]>()
+  return (start: number, x: Float64Array, volume: number) => {
+    const key = `${start}/${x.length}`
+    let solve = solvers.get(key)
+    if (!solve) {
+      if (solvers.size >= 64) throw Error('Too many different grids.')
+      const section = (a: Float64Array) => a.subarray(start, start + x.length)
+      solve = errors.map(e => makeSolver(profiles.map(section), section(e), k, section(grid)))
+      solvers.set(key, solve)
+    }
+    return solve.map(f => f(x, volume))
+  }
+}
+
 export function projectPack(buffer: ArrayBuffer): FixedRun {
   const invalid = () => Error('Invalid PMF file. Choose a private gallery bundle from src.pmf.gallery.')
   if (buffer.byteLength < 8 || buffer.byteLength > maxPackBytes) throw invalid()
@@ -173,7 +189,7 @@ export function projectPack(buffer: ArrayBuffer): FixedRun {
       !Array.isArray(pretoria.se) || pretoria.se.length < .99 * m || pretoria.se.length + pretoria.start > m ||
       !pretoria.se.every(positive) || !Array.isArray(pretoria.blanks) || pretoria.blanks.length !== 13 ||
       new Set(pretoria.blanks).size !== 13 || !pretoria.blanks.every(id => /^ZAPR-\d{4}-\d+$/.test(id)))) throw invalid()
-  const solvers = new Map<string, ReturnType<typeof makeSolver>[]>()
+  const project = projector({ grid, profiles, errors, k })
   const byId = new Map<string, Projection>()
   for (const sample of samples) {
     const { id, date, volume, ref, start, n } = sample
@@ -183,15 +199,7 @@ export function projectPack(buffer: ArrayBuffer): FixedRun {
         start + n > m || byId.has(baseFilterId(id))) throw invalid()
     const x = read(n)
     for (let i = 0; i < x.length; i++) if (!Number.isFinite(x[i])) throw invalid()
-    const key = `${start}/${n}`
-    let solve = solvers.get(key)
-    if (!solve) {
-      if (solvers.size >= 64) throw invalid()
-      const section = (a: Float64Array) => a.subarray(start, start + n)
-      solve = errors.map(e => makeSolver(profiles.map(section), section(e), k, section(grid)))
-      solvers.set(key, solve)
-    }
-    byId.set(baseFilterId(id), { id, date, volume, ref, start, n, x, fits: solve.map(f => f(x, volume)) })
+    byId.set(baseFilterId(id), { id, date, volume, ref, start, n, x, fits: project(start, x, volume) })
   }
   const appendix = header.windowArchive
   if (appendix !== undefined && (!header.temporal?.length || typeof appendix?.index !== 'string' ||

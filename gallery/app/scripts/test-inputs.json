@@ -184,11 +184,12 @@
       "inputs": [
         "gallery/app/public/data/pmf.json",
         "gallery/app/public/data/spartan_network/index.json",
-        "gallery/app/public/data/spartan_network/native/ETAD-*.json.gz",
-        "gallery/app/public/data/spartan_network/sites/ETAD-*.json.gz",
-        "gallery/app/public/data/spartan_network/spectra/ETAD/ETAD-*.bin.gz"
+        "gallery/app/public/data/spartan_network/native/*.json.gz",
+        "gallery/app/public/data/spartan_network/sites/*.json.gz",
+        "gallery/app/public/data/spartan_network/scans/*.bin.gz",
+        "gallery/app/public/data/spartan_network/spectra/ZAJB/ZAJB-*.bin.gz"
       ],
-      "reason": "Rebuild the Addis PMF and its three refits from published scans and check them against the study."
+      "reason": "Rebuild the Addis PMF, its three refits and the other sites from published scans and check them against the study."
     },
     "src/lib/rainSeasons.test.mjs": {
       "scope": "public",

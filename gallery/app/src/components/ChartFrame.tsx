@@ -578,7 +578,7 @@ export function Note({ explain, summary, children }: { explain?: boolean; summar
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="frame-empty">{children}</p>
+  return <div className="frame-empty">{children}</div>
 }
 
 /**

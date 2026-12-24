@@ -35,8 +35,9 @@ async function score(file: File | null): Promise<IdentifiedRun> {
 }
 
 const modes = ['Reference', 'Alternative'] as const
-type Source = File | 'local' | 'public'
-const sourceName = (f: Source) => f === 'local' ? 'Local bundle' : f === 'public' ? 'Public Addis scans' : f.name
+type Source = File | 'local' | 'public' | 'sites'
+const sourceNames = { local: 'Local bundle', public: 'Public Addis scans', sites: 'Public scans, all sites' }
+const sourceName = (f: Source) => typeof f === 'string' ? sourceNames[f] : f.name
 export function useFixedSession() {
   const [source, setSource] = useState<{ files: Source[]; index: number; revision: number }>({
     files: import.meta.env.DEV && __LOCAL_PMF__ ? ['local'] : [], index: 0, revision: 0,
@@ -58,9 +59,9 @@ export function useFixedSession() {
     reading.current?.abort()
     setProgress('')
     if (!file) return null
-    if (file !== 'public') return score(file === 'local' ? null : file)
+    if (file !== 'public' && file !== 'sites') return score(file === 'local' ? null : file)
     const work = reading.current = new AbortController()
-    return loadPublicRun(message => { if (!work.signal.aborted) setProgress(message) }, work.signal)
+    return loadPublicRun(message => { if (!work.signal.aborted) setProgress(message) }, work.signal, file === 'sites')
   })
   // The refits take a few seconds on every core, so they wait for a view that shows them.
   const [refitWanted, setRefitWanted] = useState(false)
@@ -96,14 +97,14 @@ export function useFixedSession() {
   const reset = () => { setWeight(modes[0]); setRule(rules[0]); setCustom('10'); setKept('') }
   const codes = useMemo(() => run ? [...new Set([...run.byId.keys()].map(id => id.slice(0, 4)))].sort() : [], [run])
   const [declined, setDeclined] = useState(false)
-  const usePublic = useCallback(() => {
+  const openPublic = useCallback((name: 'public' | 'sites') => {
     setDeclined(false); setTemporalRun(null); setExperiment(null); setComparison(null)
-    setSource(prev => ({ files: ['public'], index: 0, revision: prev.revision + 1 }))
+    setSource(prev => ({ files: [name], index: 0, revision: prev.revision + 1 }))
   }, [])
   /** Start from the public scans when a view needs spectra, unless a file is open or the reader unloaded them. */
-  const ensure = useCallback(() => { if (!source.files.length && !declined) usePublic() }, [source.files.length, declined, usePublic])
-  const open = file === 'public'
-  return { ensure, usePublic, askRefit, isPublic: open, progress, refitting: open && refitWanted && !!scored && !settled, refitError: settled?.error ?? '',
+  const ensure = useCallback(() => { if (!source.files.length && !declined) openPublic('public') }, [source.files.length, declined, openPublic])
+  const open = file === 'public' || file === 'sites'
+  return { ensure, openPublic, askRefit, isPublic: open, addisOnly: file === 'public', sourceName: file ? sourceName(file) : '', progress, refitting: open && refitWanted && !!scored && !settled, refitError: settled?.error ?? '',
     run, extra, codes, mode, modes, weight, setWeight, rule, rules, setRule, limit, percent, setCustom, follow, reset, loading, error,
     temporalRun, setTemporalRun, experiment, setExperiment, comparison, setComparison, revision: source.revision, expected, setExpected, index: source.index,
     bundles: source.files.map((f, i) => (i + 1) + ' · ' + sourceName(f)),

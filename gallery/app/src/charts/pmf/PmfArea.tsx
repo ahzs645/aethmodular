@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef } from 'react'
 import { ChartGuide } from '@/components/ChartGuide'
+import { Empty } from '@/components/ChartFrame'
 import { MoreControls, Segmented, Select, Toggle } from '@/components/Controls'
 import { ScrubField } from '@/components/ScrubField'
 import { useFixedPmf } from '@/lib/fixedPmfSession'
@@ -30,7 +31,7 @@ export function PmfTerms() {
 
 /** Use the public scans, or open, add, switch and unload private files. One source is loaded at a time. */
 export function FileControl() {
-  const { run, load, unload, close, bundles, choose, index, isPublic, usePublic } = useFixedPmf()
+  const { run, load, unload, close, bundles, choose, index, isPublic, openPublic, sourceName } = useFixedPmf()
   const ref = useRef<HTMLInputElement>(null)
   return <>
     {bundles.length > 1 && <Select label="Active file" options={bundles} value={bundles[index]} onChange={v => choose(bundles.indexOf(v))} />}
@@ -39,12 +40,22 @@ export function FileControl() {
       if (file) load(file, !!run && !isPublic)
       e.target.value = ''
     }} />
-    {isPublic && <span className="frame-readout" title="Computed in this browser from the scans and amounts this gallery publishes">Public Addis scans</span>}
-    {!bundles.length && <button className="btn" onClick={usePublic}>Use public Addis scans</button>}
+    {isPublic && <span className="frame-readout" title="Computed in this browser from the scans and amounts this gallery publishes">{sourceName}</span>}
+    {!bundles.length && <button className="btn" onClick={() => openPublic('public')}>Use public Addis scans</button>}
     <button className="btn" onClick={() => ref.current?.click()}>{run && !isPublic ? 'Add file' : 'Open PMF file'}</button>
     {!!bundles.length && <button className="btn quiet" onClick={unload}>Unload</button>}
     {bundles.length > 1 && <button className="btn quiet" onClick={close}>Unload all</button>}
   </>
+}
+
+/** What a view about several sites shows while only Addis, or nothing, is open. */
+export function NeedsSites() {
+  const { addisOnly, openPublic } = useFixedPmf()
+  return <Empty>
+    <p>{addisOnly ? 'Only the Addis Ababa scans are open. ' : ''}This view compares sites. Load every site’s public scans, or open a private .pmf file.</p>
+    <button className="btn primary" onClick={() => openPublic('sites')}>Load all sites</button>
+    <p>About 15 MB. The scans are prepared in this browser, usually within seconds.</p>
+  </Empty>
 }
 
 /** The blank weighting of every fixed fit, and the residual limit that flags a filter for review. */

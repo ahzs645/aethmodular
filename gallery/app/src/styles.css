@@ -352,6 +352,8 @@ details[open]:not(.dropped-details) > summary::before { transform: rotate(45deg)
   .panel.fullscreen > .frame-head { margin-bottom: 4px; }
 }
 @media (max-width: 640px) { .panel.fullscreen { --frame-inset: 0px; border-radius: 0; } }
+/* one short line, or a few blocks with a button between them */
+.frame-empty > * { margin: 0 auto 10px; justify-content: center; }
 .frame-empty { font-size: calc(13px * var(--text-scale)); color: var(--ink-muted); padding: 24px 0; text-align: center; }
 
 /* ---------- controls ---------- */

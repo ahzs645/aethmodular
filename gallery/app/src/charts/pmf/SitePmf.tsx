@@ -22,7 +22,7 @@ import { RESEARCH_SERIES } from '@/lib/palettes'
 import type { FilterRow, MetaFile } from '@/lib/types'
 import { spectrumLines } from '@/lib/spectra'
 import { usePmfSites } from '@/lib/pmfSites'
-import { describeFit, RefitPanel, TileSettings, useFitSettings } from './PmfArea'
+import { describeFit, NeedsSites, RefitPanel, TileSettings, useFitSettings } from './PmfArea'
 
 const displays = ['Reconstruction', 'Residuals', 'Local profiles'] as const
 const measures = ['Within limit', 'Median residual'] as const
@@ -165,7 +165,7 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
 }
 
 export function SitePmf(props: Props) {
-  const { run, codes, revision, comparison, setComparison, isPublic } = useFixedPmf()
+  const { run, codes, revision, comparison, setComparison, addisOnly, loading, isPublic, progress } = useFixedPmf()
   const { label } = usePmfSites()
   const [openSaved] = useSearchParam<'0' | '1'>('localpmf.saved', '0', ['0', '1'])
   const [site, setSite] = useSearchParam<string>('localpmf.site', 'ZAPR')
@@ -235,8 +235,8 @@ export function SitePmf(props: Props) {
   const changed = comparison && (Object.keys(settings) as (keyof Settings)[]).some(k => comparison.model.options[k] !== settings[k])
   const disabled = !train || train.rows.length < 2 * Number(rank) || !run?.version
   return <ChartFrame id="sitepmf" title="Compare site profiles with Addis"
-    subtitle="Fit local spectral shapes from signed scans in the private file. The gallery selection controls testing only. A close fit does not identify a local source."
-    controls={run && !isPublic && <>
+    subtitle="Fit local spectral shapes from signed scans in the open scans or file. The gallery selection controls testing only. A close fit does not identify a local source."
+    controls={run && !addisOnly && <>
       <TileSettings />
       {run.siteModel && <button className="btn" disabled={!!message} onClick={showSaved}>Use saved fit</button>}
       {props.onAll && <button className="btn" onClick={props.onAll}>Test all sites</button>}
@@ -257,7 +257,7 @@ export function SitePmf(props: Props) {
       <button className="btn" disabled={!!message} onClick={() => input.current?.click()}>Open model</button>
       </RefitPanel>
     </>}>
-    {!run || isPublic ? <Empty>{isPublic ? 'The public scans loaded here are from Addis Ababa only. ' : ''}Open a private .pmf file to compare its sites.</Empty> : <>
+    {loading && isPublic ? <Empty>{progress || 'Reading the public scans…'}</Empty> : !run || addisOnly ? <NeedsSites /> : <>
       <p className="chart-note">
         {(!comparison || changed) && (train ? train.rows.length + ' training filters through ' + year + ' · ' + train.screened + ' below the signal screen. ' : 'Select a training site and year. ')}
         {disabled && train && 'Choose a longer period or fewer factors. '}

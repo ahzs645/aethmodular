@@ -215,6 +215,7 @@ export function TemporalPanel({ requested, fitControls, excluded, height, restor
   const [last, setLast] = useSearchParam<string>('temporal.last', temporalDefaults.last)
   const { rank, loss, starts, budget } = requested
   const o: TimingSettings = { first, last, months, history, gap, rank, loss, starts, budget }
+  const preview: TimingSettings = { ...o, starts: '1', budget: '600' }
   const loaded = useLoaded(String(revision), async () => {
     const { plan, input, batches } = await readStudies(run!, excluded)
     const dates = plan.splits.flatMap(s => [...s.train, ...s.test].map(r => monthNumber(r.date.slice(0, 7))))
@@ -247,14 +248,14 @@ export function TemporalPanel({ requested, fitControls, excluded, height, restor
       downloadBlob(blob, 'PMF-' + shown.options.months + 'mo-' + shown.digest.slice(0, 12) + '.pmfprofiles')
     } catch { setProblem('Unable to save profiles. Try a shorter study.') }
   }
-  const start = async (file?: File) => {
+  const start = async (file?: File, options: TimingSettings = o) => {
     active.current?.abort()
     const work = new AbortController()
     active.current = work
     setProblem('')
     try {
       const pairs = batches[0]?.pairs ?? nearby(plan.splits.map(s => s.site), names)
-      const result = await runTemporal(plan, input, pairs, o, work.signal, setMessage, run!.grid, file)
+      const result = await runTemporal(plan, input, pairs, options, work.signal, setMessage, run!.grid, file)
       if (work.signal.aborted) return
       if (file) {
         const settings = result.options
@@ -298,6 +299,13 @@ export function TemporalPanel({ requested, fitControls, excluded, height, restor
     {message && <p role="status" className="chart-note">{message}</p>}
     {(problem || index.error) && <p role="alert" className="chart-note">{problem || index.error}</p>}
     {shown && !match(shown) && <p className="chart-note"><strong>Pending settings.</strong> Run time windows under Refit to apply them. The results below use the settings shown.</p>}
-    {shown ? <Results profiles={profiles} meta={meta} data={shown} saved={batches} name={name} height={height} /> : <Empty>Open Refit, choose a test period and run time windows.</Empty>}
+    {shown ? <Results profiles={profiles} meta={meta} data={shown} saved={batches} name={name} height={height} /> : !message && <Empty>
+      <p>Every window trains each site and each pair of neighbours again, on earlier filters only.</p>
+      <div className="frame-controls">
+        <button className="btn primary" disabled={index.loading || !!index.error} onClick={() => start()}>Run time windows</button>
+        <button className="btn" disabled={index.loading || !!index.error} onClick={() => { restore(preview); void start(undefined, preview) }}>Quick preview</button>
+      </div>
+      <p>The full 3-month calendar is a few hundred fits, 15 to 20 minutes on a recent laptop. The preview uses one start and 600 sweeps, about two minutes. Read its errors and gaps, not its pair decisions, which need finished fits. Under Refit, a later first test shortens both.</p>
+    </Empty>}
   </>
 }

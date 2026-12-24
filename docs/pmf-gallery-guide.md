@@ -9,7 +9,8 @@ views. Commands that make the files are in the [workflow](pmf-workflow.md). Resu
 The Addis views need no file. They rebuild the recovered shapes, the scores of all 245 filters and the three closest
 refits from the scans and amounts the gallery already publishes. How that works, and how closely it matches the private
 study, is in the [gallery README](../gallery/README.md#without-a-file-the-public-addis-scans). The network heatmap,
-time windows and other sites need a study file.
+the time windows and **Compare site profiles** offer **Load all sites**: the public scans of all 28 sites, prepared the same way in a
+few seconds. The libraries are then fitted in the browser. A study file only saves that wait, because it brings them ready made.
 
 ## Open a file
 
@@ -95,7 +96,8 @@ diagonal is each site's own early library. **Gap to local** removes much of the 
 Check the 90th percentile and zero-amplitude fits before trusting a median. A star marks fewer than 20 training or 10
 test filters, a dagger a winning start that hit its sweep limit.
 
-**Fit all sites** retrains in at most four workers. **Export matrix CSV** gives every pair, with errors as fractions.
+**Fit all sites** retrains on up to eight cores, always leaving two free: about two minutes for 28 sites with the settings of the protocol, and ten
+seconds for **Quick preview** (one start, 600 sweeps). **Export matrix CSV** gives every pair, with errors as fractions.
 **Save private libraries** and **Open libraries** keep and restore the shapes. The digest detects changed content. It does not prove who made the file.
 
 **Protocol**
@@ -114,7 +116,7 @@ Defaults make sites comparable. They are not a choice of the right number of fac
 
 Pick first and last test month, a window of 1, 3, 6 or 12 months, the training history and a gap. Saved windows load when
 the settings match. **Run time windows** computes others in the browser: one start and 600 sweeps for a look, three
-starts and 6,000 sweeps for the protocol. **Save window profiles** before replacing a run, reloading or unloading. **Open window
+starts and 6,000 sweeps for the protocol. The full 3-month calendar on the public scans takes 15 to 20 minutes. **Save window profiles** before replacing a run, reloading or unloading. **Open window
 profiles** restores it with the same study and scores it again.
 
 **Protocol.** For a test start T and gap, train only on dates before T minus the gap. Every source is tested on the same

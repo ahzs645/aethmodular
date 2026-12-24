@@ -5,7 +5,8 @@ import type { SpartanReference } from './referencePopulation'
 
 export interface SpartanSite extends Omit<SiteMeta, 'color' | 'timezone' | 'lat' | 'lon'> {
   lat: number | null; lon: number | null
-  filters: string; native: string; n_ftir_analyses: number; n_hips_readings: number
+  /** `scans`: the raw scans a PMF can use, all in one file (gallery/data/export_spartan_scans.py) */
+  filters: string; native: string; scans?: string; n_ftir_analyses: number; n_hips_readings: number
 }
 /** the evenly spaced grid a trace lives on, from its first and last wavenumber */
 export interface Grid { first: number; last: number; n: number }

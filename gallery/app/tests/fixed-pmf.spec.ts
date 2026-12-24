@@ -168,7 +168,7 @@ test('network matrix holds dates out, switches display without training and rest
   await bar.locator('input[accept=".pmf"]').setInputFiles({ name: 'test.pmf', mimeType: 'application/octet-stream',
     buffer: Buffer.from(fixture({ id: 'ETAD-0155-1', training: true, dated: true })) })
   await panel.getByRole('button', { name: 'Refit' }).click()
-  await panel.getByRole('button', { name: 'Fit all sites' }).click()
+  await panel.getByRole('group', { name: 'Refit' }).getByRole('button', { name: 'Fit all sites' }).click()
   await expect(panel).toContainText('1 of 2 libraries · 2 comparisons')
   await expect(panel).toContainText('4 held out')
   const heat = panel.getByRole('application', { name: /Single split transfer/ })
@@ -202,11 +202,11 @@ test('calendar validation runs custom windows in workers and retains the individ
   await barOf(page).locator('input[accept=".pmf"]').setInputFiles({ name: 'dated.pmf', mimeType: 'application/octet-stream',
     buffer: Buffer.from(fixture({ id: 'ETAD-0155-1', training: true, dated: true, monthly: true })) })
   await panel.getByRole('button', { name: 'Refit' }).click()
-  await panel.getByRole('button', { name: 'Fit all sites' }).click()
+  await panel.getByRole('group', { name: 'Refit' }).getByRole('button', { name: 'Fit all sites' }).click()
   await expect(panel).toContainText('1 of 2 libraries')
   await panel.getByRole('radio', { name: 'Repeated windows' }).click()
   await panel.getByRole('button', { name: 'Refit' }).click()
-  await panel.getByRole('button', { name: 'Run time windows' }).click()
+  await panel.getByRole('group', { name: 'Refit' }).getByRole('button', { name: 'Run time windows' }).click()
   await expect(panel).toContainText('1 test window')
   await expect(panel).toContainText('1 of 2 sites fitted')
   await panel.getByRole('button', { name: 'Compare profiles' }).click()
@@ -222,7 +222,7 @@ test('calendar validation runs custom windows in workers and retains the individ
   const [saved] = await Promise.all([page.waitForEvent('download'), panel.getByRole('button', { name: 'Save window profiles' }).click()])
   await panel.getByRole('radiogroup', { name: 'Test months' }).getByRole('radio', { name: '1', exact: true }).click()
   await expect(panel).toContainText('Pending settings')
-  await panel.getByRole('button', { name: 'Run time windows' }).click()
+  await panel.getByRole('group', { name: 'Refit' }).getByRole('button', { name: 'Run time windows' }).click()
   await expect(panel).toContainText('3 test windows')
   await panel.locator('input[accept=".pmfprofiles"]').setInputFiles(await saved.path())
   await expect(panel).toContainText('1 test window')
@@ -366,7 +366,7 @@ test('the network view keeps its own spectral window, and says when the pin is n
   await barOf(page).locator('input[accept=".pmf"]').setInputFiles({ name: 'test.pmf', mimeType: 'application/octet-stream',
     buffer: Buffer.from(fixture({ id: 'ETAD-0155-1', training: true, dated: true })) })
   await panel.getByRole('button', { name: 'Refit' }).click()
-  await panel.getByRole('button', { name: 'Fit all sites' }).click()
+  await panel.getByRole('group', { name: 'Refit' }).getByRole('button', { name: 'Fit all sites' }).click()
   await expect(panel).toContainText('1 of 2 libraries')
   const card = panel.getByRole('region', { name: 'Chosen pair' })
   await expect(card).toContainText('The pinned filter ETAD-0155 is not among Pretoria’s test filters. Showing ZAPR-')
@@ -397,7 +397,7 @@ test('old links open the merged views, and the tab opens on its questions', asyn
   // with no file open, the Addis questions are answered from the public scans and the two about other sites are not
   await expect(questions.locator('[data-question=split]')).toContainText('No, though the sum moves less')
   await expect(questions.locator('[data-question=paper]')).toContainText('Closely, within 9.9 % misfit', { timeout: 45_000 })
-  await expect(questions.locator('[data-question=library]')).toContainText('Needs the study file')
+  await expect(questions.locator('[data-question=library]')).toContainText('Needs all sites')
   await questions.getByRole('button', { name: 'See the split' }).click()
   await expect(page.locator('[data-chart-key="addisreplay"]')).toContainText('50,388')
 })
@@ -417,5 +417,21 @@ test('the public scans rebuild the Addis comparison without a file, and stay unl
   await expect(bar.getByText('Public Addis scans', { exact: true })).toHaveCount(0)
   await bar.getByRole('button', { name: 'Use public Addis scans' }).click()
   await expect(bar.getByText('Public Addis scans', { exact: true })).toBeVisible({ timeout: 30_000 })
+  expect(errors).toEqual([])
+})
+
+test('the public scans of every site give the transfer matrix without a file', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto('/?pmf.view=network#tab=pmf&net=focus')
+  const panel = page.locator('[data-chart-key="networkpmf"]')
+  await panel.getByRole('button', { name: 'Load all sites' }).click()
+  await panel.getByRole('button', { name: 'Quick preview' }).click({ timeout: 30_000 })
+  await expect(panel).toContainText('28 of 28 libraries', { timeout: 60_000 })
+  await expect(barOf(page).getByText('Public scans, all sites', { exact: true })).toBeVisible()
+  // the scans are public, so nothing here is called private
+  await expect(panel.getByRole('button', { name: 'Save libraries', exact: true })).toBeVisible()
+  await page.goto('/?pmf.view=questions#tab=pmf&net=focus')
+  await expect(page.locator('[data-question=pool] strong')).not.toBeEmpty()
   expect(errors).toEqual([])
 })

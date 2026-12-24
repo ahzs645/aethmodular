@@ -158,6 +158,9 @@ against `src/pmf/solver.py` or each other. `14_every_blank_set.py` keeps its own
 
 `window_study.mjs` makes the time-window calendars and scores for `aeth pmf study` with the gallery's own code.
 
+`pair_unused_filters.mjs` tests whether Johannesburg and Pretoria can share a library, on filters kept out of training. It reads
+only public scans. [The notebook](../../pair_unused_filters_20261224.ipynb) runs it and shows the results.
+
 Neither the paper nor the dissertation says which 12 field blanks it used, or which FPEAK it chose. The dissertation adds that
 570 solutions were compared: 4 to 13 factors, FPEAK from −1.8 to 1.8, and seeds 1, 10 and 100. The two blank sets here are
 candidates, 24 filters apart.

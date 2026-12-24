@@ -17,7 +17,7 @@ import { measureIn, measures, measuresFor, pairVerdict, weakSignal, type Directi
 import type { MetaFile } from '@/lib/types'
 import { useSearchParam } from '@/lib/url'
 import { PairCard, points, useAllowedGap, usePair, type PairScore } from './PairCard'
-import { describeFit, RefitPanel, TileSettings, useFitSettings } from './PmfArea'
+import { describeFit, NeedsSites, RefitPanel, TileSettings, useFitSettings } from './PmfArea'
 import { ProfilePair } from './ProfilePair'
 import { TemporalPanel } from './TemporalPanel'
 import { TransferMatrix } from './TransferMatrix'
@@ -33,7 +33,7 @@ export function MeasurePick({ repeated }: { repeated: boolean }) {
 function Matrix({ experiment, meta, height, onRepeated }: { onRepeated: () => void; experiment: Experiment; meta: MetaFile; height: number | null }) {
   const { model, results, plan: { splits, start, end, omitted } } = experiment
   const { sites, options: o } = model
-  const { mode, run, limit, temporalRun } = useFixedPmf()
+  const { mode, run, limit, temporalRun, isPublic } = useFixedPmf()
   const { name, label } = usePmfSites()
   const [picked] = useSearchParam<Measure>('networkpmf.metric', measures[0], measures)
   const measure = measureIn(false, picked)
@@ -141,11 +141,11 @@ function Matrix({ experiment, meta, height, onRepeated }: { onRepeated: () => vo
       onClose={() => setCompare('no')} onRepeated={run?.archive || temporalRun ? () => { setView('both'); setDate(''); onRepeated() } : undefined} />}
     <div className="frame-controls">
       <button className="btn" onClick={csv}>Export matrix CSV</button>
-      <button className="btn" onClick={save}>Save private libraries</button>
+      <button className="btn" onClick={save}>{isPublic ? 'Save libraries' : 'Save private libraries'}</button>
       <span className="frame-readout">Model {model.digest.slice(0, 12)}</span>
       <ChartGuide trigger="Training and scoring" heading="Training and scoring">
         <p>We split the eligible PM2.5 filters by date at each site and kept ties together. We omitted {omitted.length} non-PM2.5 filters.</p>
-        <p>Training uses reference blank errors. Scoring refits amplitudes only. Changing the limit updates flags. Similar spectra cannot identify local sources. Keep the libraries private because they contain derived spectra.</p>
+        <p>Training uses reference blank errors. Scoring refits amplitudes only. Changing the limit updates flags. Similar spectra cannot identify local sources. {!isPublic && 'Keep the libraries private because they contain derived spectra.'}</p>
         {!('error' in library) && <p>{name(a.site)} training loss · {library.trials.map((t, k) => 'Seed ' + t.seed + ' ' + t.objective.toPrecision(6)
           + ' (' + t.steps + (t.plateau ? ' sweeps' : ' capped') + ')' + (k === library.best ? ' selected' : '')).join(' · ')}</p>}
       </ChartGuide>
@@ -155,13 +155,14 @@ function Matrix({ experiment, meta, height, onRepeated }: { onRepeated: () => vo
 
 export function NetworkPmf({ meta }: { meta: MetaFile }) {
   const height = useFitHeight()
-  const { loading, error, isPublic } = useFixedPmf()
+  const { loading, error, isPublic, addisOnly, progress } = useFixedPmf()
   const [validation, setValidation] = useSearchParam<'Single' | 'Repeated'>('networkpmf.mode', 'Single', ['Single', 'Repeated'])
   const repeated = validation === 'Repeated'
   const { run, experiment, excluded, status, failure, start, cancel, ...flags } = useNetworkRun(!repeated)
   const { fit, restore, controls } = useFitSettings('networkpmf', defaults)
   const [holdout, setHoldout] = useSearchParam<typeof holdouts[number]>('networkpmf.holdout', defaults.holdout, holdouts)
   const requested: NetworkOptions = { ...fit, holdout }
+  const preview: NetworkOptions = { ...requested, starts: '1', budget: '600' }
   const input = useRef<HTMLInputElement>(null)
   const open = async (file: File | string) => {
     const result = await start(requested, file)
@@ -169,9 +170,9 @@ export function NetworkPmf({ meta }: { meta: MetaFile }) {
     restore(result.model.options)
     setHoldout(result.model.options.holdout)
   }
-  const ready = run && excluded && !isPublic
+  const ready = run && excluded && !addisOnly
   return <ChartFrame id="networkpmf" title="How well do site profiles transfer?"
-    subtitle="Rows learn from earlier filters. Each column tests all libraries on the same later filters. This experiment uses the full private file, independently of the Samples selection."
+    subtitle="Rows learn from earlier filters. Each column tests all libraries on the same later filters. This experiment uses every site in the open scans or file, independently of the Samples selection."
     controls={<>
       <Segmented label="Validation" options={['Single', 'Repeated'] as const} value={validation} onChange={setValidation}
         optionLabel={v => v === 'Single' ? 'Single split' : 'Repeated windows'} />
@@ -192,14 +193,22 @@ export function NetworkPmf({ meta }: { meta: MetaFile }) {
         </RefitPanel>
       </>}
     </>}>
-    {error || loading || flags.error || flags.loading ? <LoadState what="PMF bundle and particle sizes" error={error || flags.error} />
-      : !ready ? <Empty>{isPublic ? 'The public scans loaded here are from Addis Ababa only. ' : ''}Open a private .pmf file to compare sites. Spectra and models stay in this browser.</Empty>
+    {loading && isPublic && !error ? <Empty>{progress || 'Reading the public scans…'}</Empty>
+      : error || loading || flags.error || flags.loading ? <LoadState what="PMF bundle and particle sizes" error={error || flags.error} />
+      : !ready ? <NeedsSites />
       : repeated ? <TemporalPanel meta={meta} key={run.version} requested={requested} fitControls={controls} excluded={excluded} height={height} restore={restore} /> : <>
         {status && <p role="status" className="chart-note">{status} · Stay on this page until complete.</p>}
         {failure && <p role="alert" className="chart-note">{failure}</p>}
         {experiment && !sameOptions(requested, experiment.model.options) && <p className="chart-note"><strong>Pending settings.</strong> Fit all sites under Refit to apply them. Results below retain the settings shown.</p>}
         {experiment ? <Matrix onRepeated={() => setValidation('Repeated')} experiment={experiment} meta={meta} height={height} /> : !status &&
-          <Empty>Open Refit and choose Fit all sites to train in this browser. Use one start and 600 sweeps for a quick preview.</Empty>}
+          <Empty>
+            <p>Each site needs its own library first. They are fitted in this browser, in about two minutes on a recent laptop.</p>
+            <div className="frame-controls">
+              <button className="btn primary" onClick={() => void start(requested)}>Fit all sites</button>
+              <button className="btn" onClick={() => { restore(preview); void start(preview) }}>Quick preview</button>
+            </div>
+            <p>The preview uses one start and 600 sweeps, so its errors are a little high. Settings are under Refit.</p>
+          </Empty>}
       </>}
   </ChartFrame>
 }

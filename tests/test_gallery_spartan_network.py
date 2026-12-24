@@ -217,3 +217,29 @@ def test_pm10_list_uses_agreement_and_settles_conflicts_by_the_sampling_record(t
     decided = {c['id']: c['decided'] for c in out['conflicts']}
     assert decided == {'AAAA-0008': 'PM2.5', 'BBBB-0008': 'PM10'}
     assert 'sampling record' in out['why']['BBBB-0008'] and 'AAAA-0008' not in out['why']
+
+
+def test_scan_pack_copies_usable_traces_and_cuts_the_tail(monkeypatch):
+    import json
+    import struct
+
+    monkeypatch.syspath_prepend(str(PATH.parent))
+    location = importlib.util.spec_from_file_location('spartan_scans_export', PATH.with_name('export_spartan_scans.py'))
+    scans = importlib.util.module_from_spec(location)
+    location.loader.exec_module(scans)
+
+    values = np.linspace(.2, .1, 11) + 1e-3 * np.arange(11) ** 2
+    body, trace = codec.encode(values)
+    analysis = dict(analysis_id='7', qc='1', invalid_points=0, filter_type='FB', first=2000., last=1000., series=dict(raw=dict(trace, offset=3)))
+    native = dict(spectra={'ZAJB-0001': dict(file='x', analyses=[
+        dict(analysis, analysis_id='5', qc='6'), dict(analysis, analysis_id='6', filter_type='PM10'), analysis])})
+    pack = scans.pack_site(native, lambda path: b'pad' + body)
+    size, = struct.unpack_from('<I', pack)
+    header = json.loads(pack[4:4 + size])
+    assert list(header) == ['7']
+    kept = header['7']
+    assert kept['n'] == 6  # 2000 to 1500 cm-1; 1400 is below the 1420 limit
+    planes = np.frombuffer(pack, np.uint8, 4 * kept['n'], 4 + size + kept['offset']).reshape(4, -1)
+    steps = planes.T.copy().view('<i4').ravel()
+    np.testing.assert_allclose(np.cumsum(steps) * kept['step'], values[:6], atol=kept['step'])
+    assert scans.pack_site(dict(spectra={'A': dict(file='x', analyses=[dict(analysis, qc='6')])}), None) is None
