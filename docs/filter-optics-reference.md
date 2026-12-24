@@ -225,6 +225,8 @@ has not been published, it is flagged **OPEN** rather than guessed.
 The model is τ = −ln[h e^(−αx/ω) + (1 − h) e^(−x/ω)], ω = 1 + (α − 1)h (Eq. 15 and 18). One α is suggested for the network, from agreement
 with collocated CSN at four urban sites; amplitudes of individual samples are not measured. SPARTAN's h and α are unknown. How the model
 compares with the gallery's curve and what it does at Addis: [hips-warren-model-2026-11-24.md](hips-warren-model-2026-11-24.md).
+Which papers to cite for the gallery's own curve, and how it follows from randomly placed clumps:
+[hips-correction-references-2026-12-17.md](hips-correction-references-2026-12-17.md).
 
 ### 4c. Other Warren-adjacent references
 
