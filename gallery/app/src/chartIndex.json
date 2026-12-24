@@ -550,6 +550,16 @@
    "file": "charts/pmf/FixedTransfer.tsx"
   },
   {
+   "title": "How well do site profiles transfer?",
+   "types": [
+    "Other figures"
+   ],
+   "id": "networkpmf",
+   "component": "NetworkPmf",
+   "tab": "pmf",
+   "file": "charts/pmf/NetworkPmf.tsx"
+  },
+  {
    "title": "PMF coverage — the … filters the PMF solution analysed, among all of them",
    "types": [
     "Time series"

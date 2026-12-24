@@ -102,7 +102,7 @@ export function LegendOrderPicker({ panel, chart, drawn }: { panel: HTMLElement;
     <button ref={anchor} type="button" className={`combobox-trigger${open ? ' open' : ''}`} aria-label="Legend order" aria-haspopup="dialog" aria-expanded={open}
       title="The order of the legend's items. The plot is not changed" onClick={() => setOpen(!open)}>
       {saved ? 'Custom' : 'Chart order'}
-      <span aria-hidden="true">▾</span>
+      <span aria-hidden="true" className="menu-chevron" />
     </button>
     {open && anchor.current && <ColorPopover anchor={anchor.current} onClose={() => setOpen(false)} title="Legend order" label="Legend order">
       <OrderList blocks={blocks} onChange={(next) => save(flatKeys(next))} />

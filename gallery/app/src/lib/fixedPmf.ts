@@ -21,6 +21,7 @@ export interface FixedRun {
   errors: Float64Array[]
   weights: Weight[]
   siteModel?: string
+  networkModel?: string
   pretoria?: { blanks: string[]; start: number; se: number[] }
   byId: Map<string, Projection>
 }
@@ -141,7 +142,7 @@ export function projectPack(buffer: ArrayBuffer): FixedRun {
   const invalid = () => Error('Invalid PMF file. Choose a private gallery bundle from src.pmf.gallery.')
   if (buffer.byteLength < 8 || buffer.byteLength > maxPackBytes) throw invalid()
   const len = new DataView(buffer).getUint32(0, true)
-  if (!len || len > Math.min(buffer.byteLength - 4, 8 * 1024 * 1024)) throw invalid()
+  if (!len || len > Math.min(buffer.byteLength - 4, 16 * 1024 * 1024)) throw invalid()
   const header = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, len)))
   const { channels: m, k, weights, samples } = header as {
     channels: number; k: number[]; weights: Weight[]; samples: Sample[]
@@ -190,7 +191,9 @@ export function projectPack(buffer: ArrayBuffer): FixedRun {
   if (offset !== buffer.byteLength) throw invalid()
   const siteModel = header.siteModel
   if (siteModel !== undefined && (typeof siteModel !== 'string' || siteModel.length > 4 * 1024 * 1024)) throw invalid()
-  return { grid, profiles, weights, errors, k, byId, pretoria, siteModel }
+  const networkModel = header.networkModel
+  if (networkModel !== undefined && (typeof networkModel !== 'string' || networkModel.length > 12 * 1024 * 1024)) throw invalid()
+  return { grid, profiles, weights, errors, k, byId, pretoria, siteModel, networkModel }
 }
 
 export function fixedFields(run: FixedRun, mode: number, limit: number) {

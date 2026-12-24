@@ -1164,6 +1164,10 @@ both libraries onto the same spectral channels. Follow the
 [profile transfer guide](../docs/pmf-profile-library.md) to save a view or
 evaluate a new model.
 
+**Network heatmap** trains one library per site on earlier dates and compares
+every row on each column’s held-out filters. See the [network transfer protocol](../docs/pmf-network-transfer.md)
+for the split, browser settings, export format, checks and interpretation limits.
+
 ### Archived Addis solution
 
 

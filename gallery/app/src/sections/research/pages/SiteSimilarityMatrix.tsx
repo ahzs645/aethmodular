@@ -95,7 +95,7 @@ export function SiteSimilarityMatrix({ table, provenance }: { table: Table | und
     if (!view || !layout) return null
     const rows: MatrixItem[] = view.order.map((idx) => {
       const s = view.names[idx], t = isTarget(s)
-      return { key: s, title: label(s), label: layout.allLabels || t ? `${label(s)}${layout.allLabels ? '' : ' ▸'}` : '',
+      return { key: s, title: label(s), label: layout.allLabels || t ? `${label(s)}${layout.allLabels ? '' : ' ›'}` : '',
         weight: t ? 700 : 400, size: t ? Math.max(layout.font, 10) : layout.font }
     })
     const cols: MatrixItem[] = view.order.map((idx) => ({ key: view.names[idx], title: label(view.names[idx]), label: '' }))

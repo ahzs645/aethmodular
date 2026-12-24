@@ -275,7 +275,7 @@ export function ChartFrame({
       <div className={`frame-body controls-${controls ? side : 'top'}`}>
         {/* a phone folds three or more settings behind this button (styles.css); wider screens never show it */}
         {controls && <button type="button" className="btn frame-options-btn" data-export="skip" aria-expanded={optionsOpen} onClick={() => setOptionsOpen((v) => !v)}>
-          Chart options {optionsOpen ? '▴' : '▾'}</button>}
+          Chart options <span aria-hidden className={optionsOpen ? 'menu-chevron up' : 'menu-chevron'} /></button>}
         {controls && <div className="frame-controls" data-folded={optionsOpen ? undefined : ''}>{headInColumn && head}{inView && side !== 'top' && <SingleViewStats />}{controls}</div>}
         <div className="frame-chart"><AsideSlotCtx.Provider value={asideSlot}><StatsInPlotCtx.Provider value={stats === 'plot'}><EmbedDrawnContext.Provider value={draw}>{draw && plot}</EmbedDrawnContext.Provider></StatsInPlotCtx.Provider></AsideSlotCtx.Provider></div>
       </div>
@@ -408,7 +408,7 @@ function FrameMoreMenu({ link, onCopyRef, explain, onExport, chart, title }: {
   )
 }
 
-/** "Ref ▾": share this chart as it is now, or copy the development reference (focus is its own button beside) */
+/** "Ref": share this chart as it is now, or copy the development reference (focus is its own button beside) */
 function RefMenu({ onCopyRef, refCopied, link }: { onCopyRef: () => void; refCopied: boolean; link: () => Promise<string> }) {
   const [open, setOpen] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)

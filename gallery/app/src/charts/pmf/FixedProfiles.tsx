@@ -27,7 +27,7 @@ const layouts = ['Overlay', 'Separate'] as const
 const units = ['Share', 'µg/m³'] as const
 const measures = [totalField, residualField, ...shareFields, ...massFields]
 
-function FilePick({ advanced }: { advanced?: boolean }) {
+export function FilePick({ advanced }: { advanced?: boolean }) {
   const { run, load, close, bundles, choose, index } = useFixedPmf()
   const ref = useRef<HTMLInputElement>(null)
   return <>

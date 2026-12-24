@@ -21,7 +21,7 @@ def _model(folder):
         return dict(z), dict(blanks=meta['field_blanks'], limit=float(z['residual_limit']))
 
 
-def pack(prepared, model, alternative, output, *, pretoria=False, site_model=None):
+def pack(prepared, model, alternative, output, *, pretoria=False, site_model=None, network_model=None):
     """Each row carries the part of the model grid its instrument actually covers."""
     ref, info = _model(model)
     alt, other = _model(alternative)
@@ -73,9 +73,16 @@ def pack(prepared, model, alternative, output, *, pretoria=False, site_model=Non
         if len(text) > 4 * 1024 * 1024 or json.loads(text).get('schema') != 'aeth-site-pmf/1':
             raise ValueError('Expected a private gallery site model')
         local['siteModel'] = text
+    if network_model:
+        text = network_model.read_text(encoding='utf-8')
+        if len(text) > 12 * 1024 * 1024 or json.loads(text).get('schema') != 'aeth-network-pmf/1':
+            raise ValueError('Expected a private gallery network model')
+        local['networkModel'] = text
     header = json.dumps(dict(**local, schema='aeth-fixed-pmf/1', channels=len(grid), samples=samples,
                              weights=[info, other], k=ref['mass_coefficients'].tolist()),
                         allow_nan=False, separators=(',', ':')).encode()
+    if len(header) > 16 * 1024 * 1024:
+        raise ValueError('PMF header exceeds 16 MiB')
     # Header byte count, JSON padded to 8 bytes, then little-endian float64 arrays.
     with os.fdopen(os.open(output, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'wb') as stream:
         stream.write(struct.pack('<I', len(header)))
@@ -93,10 +100,13 @@ def main():
         p.add_argument('--' + option, type=Path, required=True)
     p.add_argument('--pretoria', action='store_true', help='Include the exploratory 13-blank Pretoria error model')
     p.add_argument('--site-model', type=Path, help='Carry a saved private model for optional comparison')
+    p.add_argument('--network-model', type=Path, help='Carry a private temporal transfer model')
     a = p.parse_args()
     if Path(__file__).resolve().parents[2] in a.output.resolve().parents:
         p.error('Choose a private destination outside the repository')
-    print(f'Packed {pack(a.prepared, a.model, a.alternative, a.output, pretoria=a.pretoria, site_model=a.site_model)} eligible filters')
+    count = pack(a.prepared, a.model, a.alternative, a.output, pretoria=a.pretoria,
+                 site_model=a.site_model, network_model=a.network_model)
+    print(f'Packed {count} eligible filters')
 
 
 if __name__ == '__main__':

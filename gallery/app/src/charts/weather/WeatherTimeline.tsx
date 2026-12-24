@@ -171,7 +171,7 @@ function PanelTitle({ lines, left, height, pick }: { lines: string[]; left: numb
     <AxisTitle pick={pick}>
       <g fontSize={TITLE_FONT} fontWeight={600} fill={INK.text}>
         {lines.map((line, i) => <text key={i} transform={`translate(${baseline(i)},${height / 2}) rotate(-90)`} textAnchor="middle">
-          {chemText(estimatorText(line, method))}{i === lines.length - 1 && <tspan className="axis-pick-caret" dx={3} data-export="skip">▾</tspan>}
+          {chemText(estimatorText(line, method))}{i === lines.length - 1 && <tspan className="axis-pick-caret" dx={3} data-export="skip">⌄</tspan>}
         </text>)}
       </g>
     </AxisTitle>

@@ -153,7 +153,7 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
     {current && pinnedId && current.row.id !== baseFilterId(pinnedId) &&
       <p className="chart-note">The pinned filter is outside the test set. Showing {current.sample.id}.</p>}
     <p className="chart-note">Both libraries use the same observed channels and scoring weights. The comparison excludes archived Addis filters and all {o.site} filters through {o.year}. Select a bar to pin a test filter. {o.rank !== '5' && 'Different factor counts can affect reconstruction quality.'}</p>
-    <details><summary>Training diagnostics · {model.trials.length} starts</summary>
+    <details className="chart-note"><summary>Training diagnostics · {model.trials.length} starts</summary>
       {model.trials.map((t, i) => <p key={t.seed} className="chart-note">Seed {t.seed} · objective {t.objective.toPrecision(7)} · {t.steps} sweeps · {t.plateau ? 'objective plateau' : 'iteration limit'}{i === model.best && ' · lowest training loss'}</p>)}
       <p className="chart-note">The training loss alone selects the start. A plateau does not prove uniqueness. Local shapes have no validated mass conversions. Saved models include derived spectra and training IDs. Keep these files private.</p>
     </details>

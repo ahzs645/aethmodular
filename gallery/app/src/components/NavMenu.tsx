@@ -83,9 +83,9 @@ export function NavMenu({ groups, tab, onPick, extra }: {
       {/* the same buttons, invisible, to measure */}
       <div className="navmenu-measure" ref={measure} aria-hidden>
         {groups.map((g) => steps(g)
-          ? <span key={g.label} data-measure="group" className="navmenu-step"><span className="nav-btn nav-group">{label(g)} ▾</span><span className="navmenu-steps"><span className="btn step-btn" /><span className="btn step-btn" /></span></span>
-          : <span key={g.label} data-measure="group" className="nav-btn nav-group">{label(g)} ▾</span>)}
-        <span data-measure="more" className="nav-btn nav-group">More ▾</span>
+          ? <span key={g.label} data-measure="group" className="navmenu-step"><span className="nav-btn nav-group">{label(g)} <span className="nav-caret menu-chevron" aria-hidden /></span><span className="navmenu-steps"><span className="btn step-btn" /><span className="btn step-btn" /></span></span>
+          : <span key={g.label} data-measure="group" className="nav-btn nav-group">{label(g)} <span className="nav-caret menu-chevron" aria-hidden /></span>)}
+        <span data-measure="more" className="nav-btn nav-group">More <span className="nav-caret menu-chevron" aria-hidden /></span>
       </div>
       {shown.map((g) => {
         const dropdown = (
@@ -157,7 +157,7 @@ function Dropdown({ label, active, open, show, hide, toggle, close, children }: 
   return (
     <div className="navmenu-group" ref={root} onMouseEnter={show} onMouseLeave={hide}>
       <button type="button" className={`nav-btn nav-group${active ? ' active' : ''}`} aria-haspopup="menu" aria-expanded={open} onClick={toggle}>
-        {label} <span className="nav-caret" aria-hidden>▾</span>
+        {label} <span className="nav-caret menu-chevron" aria-hidden />
       </button>
       {open && <div ref={list} className="navmenu-list" role="menu">{children(close)}</div>}
     </div>

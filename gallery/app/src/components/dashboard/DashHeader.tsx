@@ -207,7 +207,7 @@ function HeaderPopover({ label, title, active = false, wide = false, align = 'le
   return (
     <span className="dash-pop" ref={root}>
       <button type="button" className={`btn${active ? ' on' : ''}${open ? ' open' : ''}`} aria-expanded={open} title={title} onClick={() => setOpen(!open)}>
-        {label} <span aria-hidden className="dash-caret">▾</span>
+        {label} <span aria-hidden className="dash-caret menu-chevron" />
       </button>
       {/* a choice marked data-close (a scope, a sheet) closes the popover once picked */}
       {open && <div className={`dash-pop-panel${wide ? ' wide' : ''}${align === 'right' ? ' right' : ''}`}

@@ -198,10 +198,10 @@ export function Correlogram({ rows, meta }: { rows: FilterRow[]; meta: MetaFile 
     >
       <div ref={wrapRef} className="chart-wrap centered" style={{ overflowX: 'auto' }}>
         {block.fields.length < 2 ? (
-          <p className="frame-empty">{avail.length < 2 ? `Fewer than two fields with ≥${MIN_N} filters in this subset.` : 'Choose at least two fields (Fields ▾).'}</p>
+          <p className="frame-empty">{avail.length < 2 ? `Fewer than two fields with ≥${MIN_N} filters in this subset.` : 'Choose at least two fields in Fields.'}</p>
         ) : encoding === 'Scatter matrix' ? (
           splomFields.length < 2 ? (
-            <Empty>Choose at least two fields (Fields ▾).</Empty>
+            <Empty>Choose at least two fields in Fields.</Empty>
           ) : (
             <ScatterMatrix grouping={matrixGrouping} meta={meta} rows={matrixRows} fields={splomFields} tool={tool} width={fit === null ? Math.min(width, Math.max(760, 160 + 100 * splomFields.length)) : width} tip={tip} hl={hl} units={meta.field_units} dim={lg.dim} dimKey={dimKey} />
           )

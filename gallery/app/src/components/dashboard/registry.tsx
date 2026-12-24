@@ -33,6 +33,7 @@ const CompositionTreemap = lazyView(() => import('@/charts/partOfWhole/Compositi
 const FunctionalGroups = lazyView(() => import('@/charts/partOfWhole/FunctionalGroups').then(m => m.FunctionalGroups))
 const MethodSankey = lazyView(() => import('@/charts/flow/MethodSankey').then(m => m.MethodSankey))
 const FixedProfiles = lazyView(() => import('@/charts/pmf/FixedProfiles').then(m => m.FixedProfiles))
+const NetworkPmf = lazyView(() => import('@/charts/pmf/NetworkPmf').then(m => m.NetworkPmf))
 const SitePmf = lazyView(() => import('@/charts/pmf/SitePmf').then(m => m.SitePmf))
 const FixedTransfer = lazyView(() => import('@/charts/pmf/FixedTransfer').then(m => m.FixedTransfer))
 const FixedCoverage = lazyView(() => import('@/charts/pmf/FixedCoverage').then(m => m.FixedCoverage))
@@ -179,6 +180,8 @@ const CHARTS: DashboardChart[] = [
     available: d => !d.snapshot, render: d => <FixedProfiles rows={d.rows} meta={d.meta} /> },
   { kind: 'fixedtransfer', details: false, label: 'PMF profile transfer', group: 'PMF sources', blurb: 'site fit rates, blank sensitivity and interactive residual limits', fields: 'none', size: [10, 7],
     available: d => !d.snapshot, render: d => <FixedTransfer rows={d.rows} meta={d.meta} /> },
+  { kind: 'networkpmf', details: false, label: 'Network PMF transfer', group: 'PMF sources', blurb: 'compare site libraries on the same held-out filters', fields: 'none', size: [12, 11],
+    available: d => !d.snapshot, render: d => <NetworkPmf meta={d.meta} /> },
   { kind: 'sitepmf', details: false, label: 'Compare site profiles with Addis', group: 'PMF sources', blurb: 'fit local profiles and test later filters in this browser', fields: 'none', size: [11, 9],
     available: d => !d.snapshot, render: d => <SitePmf rows={d.rows} meta={d.meta} /> },
   { kind: 'fixedcoverage', details: false, label: 'Fixed PMF coverage', group: 'PMF sources', blurb: 'reconstruction quality by site and year', fields: 'none', size: [6, 5],

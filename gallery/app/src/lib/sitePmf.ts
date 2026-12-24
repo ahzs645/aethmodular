@@ -203,7 +203,7 @@ export function predict(h: Float64Array[], coef: number[], j: number) {
   return v
 }
 
-function projection(h: Float64Array[], se: Float64Array) {
+export function projection(h: Float64Array[], se: Float64Array) {
   const solve = coefficients(h, se)
   return (x: Float64Array, norm: number) => {
     const coef = solve(x)

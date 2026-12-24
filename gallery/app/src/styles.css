@@ -105,6 +105,18 @@ code { font-family: var(--mono); font-size: 0.92em; }
 .chart-builder-intro > p { margin: 0; font-size: calc(13px * var(--text-scale)); }
 .chart-builder-help { font-size: calc(12px * var(--text-scale)); color: var(--ink-muted); }
 .chart-builder-help[open] { flex: 1 1 100%; max-width: 960px; }
+/* Keep native disclosure semantics and keyboard navigation, with the gallery's stroke chevron. */
+details > summary { list-style: none; cursor: pointer; }
+details > summary::marker { content: ""; }
+details > summary::-webkit-details-marker { display: none; }
+details:not(.dropped-details) > summary::before, .menu-chevron {
+  content: ""; display: inline-block; width: .45em; height: .45em; box-sizing: content-box;
+  border-right: 1.4px solid currentColor; border-bottom: 1.4px solid currentColor;
+  color: var(--ink-muted); transform: rotate(45deg); vertical-align: .22em; margin-inline: .18em;
+}
+details:not(.dropped-details) > summary::before { transform: rotate(-45deg); margin-right: .65em; vertical-align: .12em; }
+details[open]:not(.dropped-details) > summary::before { transform: rotate(45deg); vertical-align: .22em; }
+.menu-chevron.up { transform: rotate(225deg); vertical-align: -.02em; }
 .chart-builder-help summary { cursor: pointer; color: var(--accent); }
 .chart-builder-credit { margin: 10px 0 0; color: var(--ink-muted); font-size: calc(11px * var(--text-scale)); }
 .chart-builder-note { color: var(--ink-muted); font-size: calc(12px * var(--text-scale)); }
@@ -215,7 +227,11 @@ code { font-family: var(--mono); font-size: 0.92em; }
    can then share a phone row even when one has units or a long name. */
 @container chart-frame (max-width: 1260px) {
   /* Align actions with the field below its label, independently on each wrapped line. */
-  .frame-body.controls-top > .frame-controls, .frame-chart > .frame-controls { align-items: flex-end; }
+  :is(.frame-body.controls-top, .frame-chart) > .frame-controls:has(.combobox-label, .control > .seg) {
+    align-items: flex-end;
+  }
+  /* Pair navigation has no label tier. Keep readouts centred between buttons even on a wrapped line. */
+  .frame-controls > .frame-readout { align-self: center; }
   .frame-controls .combobox-control:has(> .combobox-label) {
     flex-direction: column; align-items: stretch; flex-basis: 9.5em;
   }
@@ -304,7 +320,7 @@ code { font-family: var(--mono); font-size: 0.92em; }
   .frame-body:not(.controls-top) > .frame-controls .seg.long { flex-direction: column; align-self: stretch; }
   .frame-body:not(.controls-top) > .frame-controls .seg.long button { text-align: left; }
 }
-/* Ref ▾ menu (ChartFrame RefMenu) */
+/* Ref menu (ChartFrame RefMenu) */
 .frame-menu-root { position: relative; display: inline-flex; }
 .frame-menu-root > .btn { display: inline-flex; align-items: center; gap: 4px; }
 .frame-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 60; width: 270px; padding: 4px; display: flex; flex-direction: column;
@@ -721,7 +737,7 @@ input[type="search"]::-webkit-search-cancel-button:hover { background: var(--ink
 /* a colour ramp that is the chart's colour control (components/ColorLegend `scheme`): click for the palettes */
 .legend-ramp { display: inline-flex; align-items: flex-start; cursor: pointer; border-radius: 5px; padding: 3px 4px 0 0; margin: -3px -4px 0 0; transition: background 0.12s; }
 /* Keep the palette arrow outside the SVG, including a vertical ramp's tick labels. */
-.legend-ramp::after { content: '▾'; flex-shrink: 0; color: var(--ink-muted); font-size: 11px; line-height: 10px; margin-left: 4px; }
+.legend-ramp::after { content: '⌄'; flex-shrink: 0; color: var(--ink-muted); font-size: 11px; line-height: 10px; margin-left: 4px; }
 .legend-ramp:hover, .legend-ramp.open { background: var(--accent-soft); }
 .legend-ramp:hover::after, .legend-ramp.open::after { color: var(--accent); }
 .legend-ramp:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -2714,4 +2730,11 @@ html[data-single='1'] .configuration-section[data-single-path] { border: 0; bord
   .panel-expand-inline { margin: -6px -4px -6px 0; }
   /* an axis title is one line of 12 px text: an unseen outline widens what a finger can hit */
   .axis-pick text { stroke: transparent; stroke-width: 18px; pointer-events: all; }
+}
+
+/* Legacy native pickers keep the OS menu and match the open chevrons on comboboxes. */
+select:not([multiple]):not([size]) {
+  appearance: none; padding-inline-end: 22px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238395aa' stroke-width='1.3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 6px center;
 }

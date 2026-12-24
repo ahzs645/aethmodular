@@ -2,6 +2,10 @@
 
 Open **Charts → PMF sources → Advanced dashboard**. The mass-calibrated library contains the five recovered Addis Ababa organic matter profiles. The site comparison can also learn independent, numbered spectral factors. The browser fits new amplitudes for every eligible scan under both blank weightings and caches the results in memory. Changing the weights selects the other fit. A low residual alone cannot identify a local source.
 
+For independent libraries at every site, use **Network heatmap**. The
+[network transfer protocol](pmf-network-transfer.md) explains the split,
+model diagnostics, browser controls, research precedents and private exports.
+
 ## Reproduce a comparison
 
 1. Open a private bundle. Use **PMF site** for one site or **All sites in file** for a network comparison. Check the dates, exclusions and seasons in **Samples**. Filters match by physical ID. The gallery reports any discrepancy between scan and gallery dates.
@@ -47,7 +51,7 @@ To include the Pretoria error pool, pass `--pretoria` when creating a gallery bu
 | Delhi | [Bhandari et al., 2020](https://acp.copernicus.org/articles/20/735/2020/) | Seasonal comparison from an aerosol chemical speciation monitor. Its mass-to-charge channels cannot be substituted for infrared wavenumbers. |
 | Beijing | [Tong et al., 2021](https://acp.copernicus.org/articles/21/9859/2021/) | Compare winter combustion and secondary aerosol hypotheses using independent tracers. The factors use mass spectra. |
 | Dhaka | [Liu et al., 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC11020157/) | Compare SPARTAN elemental measurements for matched samples. The study examines lead and zinc using elemental composition. |
-| Bishoftu | [SPARTAN station record](https://www.spartan-network.org/bishoftu-ethiopia) | A site for transfer checks. A local numerical FTIR solution has yet to be verified. |
+| Bishoftu | [SPARTAN station record](https://www.spartan-network.org/bishoftu-ethiopia) | A site for transfer checks. The network heatmap tests a numerical fit. Source assignments remain unverified. |
 
 For broader checks, compare elemental dust patterns with the [25-site SPARTAN study](https://gmd.copernicus.org/articles/18/6767/2025/) and regional source patterns with [Weagle et al., 2018](https://doi.org/10.1021/acs.est.8b01658). These studies address different measurements and sampling periods.
 

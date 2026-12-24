@@ -331,7 +331,7 @@ export function CorrelationRanking({ rows, meta, target }: { rows: FilterRow[]; 
           <AxisTitle pick="field">
             <text x={plotW / 2} y={innerH + 36} textAnchor="middle" fontSize={12} fill={INK.axis} fontFamily={FONT.family}>
               {measureText} against {chemText(target)}, each site on its own
-              {axisPicker && <tspan className="axis-pick-caret" dx={4} data-export="skip">▾</tspan>}
+              {axisPicker && <tspan className="axis-pick-caret" dx={4} data-export="skip">⌄</tspan>}
             </text>
           </AxisTitle>
         </g>

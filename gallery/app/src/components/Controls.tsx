@@ -104,7 +104,7 @@ export function MoreControls({ children, label = 'Chart options' }: { children: 
   const id = useId()
   return <>
     <button type="button" className="btn more-controls" aria-expanded={open} aria-controls={id}
-      onClick={() => setOpen(!open)}>{label} <span aria-hidden="true">{open ? '▴' : '▾'}</span></button>
+      onClick={() => setOpen(!open)}>{label} <span aria-hidden="true" className={open ? 'menu-chevron up' : 'menu-chevron'} /></button>
     <div role="group" id={id} aria-label={label} hidden={!open} className="extra-controls">{children}</div>
   </>
 }

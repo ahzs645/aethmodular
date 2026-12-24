@@ -1,10 +1,10 @@
 // One extra channel sees pattern 1 again. Changing its SE should move only that amplitude.
-export function fixture({ id = 'TEST-0001-1', x = [1, -1, 0, 0, 2, 3], se = 2, duplicate = false, volume = 2, training = false } = {}) {
+export function fixture({ id = 'TEST-0001-1', x = [1, -1, 0, 0, 2, 3], se = 2, duplicate = false, volume = 2, training = false, dated = false } = {}) {
   const sample = { id, date: '2023-02-01', ref: false, start: 0, n: 6, volume }
   const weights = [.5, .6].map(limit => ({ limit, blanks: ['ETAD-9000-7', 'ETAD-9001-7'] }))
   const samples = duplicate ? [sample, { ...sample, id: 'TEST-0001-2' }] : [sample]
   if (training) for (let i = 0; i < 15; i++) {
-    samples.push({ ...sample, id: 'ZAPR-' + String(i).padStart(4, '0') + '-1' })
+    samples.push({ ...sample, ...(dated ? { date: '2023-03-' + String(i + 1).padStart(2, '0') } : {}), id: 'ZAPR-' + String(i).padStart(4, '0') + '-1' })
   }
   const header = new TextEncoder().encode(JSON.stringify({
     schema: 'aeth-fixed-pmf/1', channels: 6, k: [3, 1, 1, 1, 2], weights, samples,

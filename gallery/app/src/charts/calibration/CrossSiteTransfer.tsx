@@ -274,7 +274,7 @@ function SiteMultiples({ runs, siteRuns, mac, at, controls, presetLabel, gallery
   const S = Math.max(150, Math.min(300, cellW - m.l - m.r))
   const gridH = rows * (S + m.t + m.b) + (rows - 1) * gap
   const sharedTicks = collapsePanelAxes(axes, 'site') === 'Shared'   // one panel per site
-  const caret = <tspan className="axis-pick-caret" dx={4} data-export="skip">▾</tspan>
+  const caret = <tspan className="axis-pick-caret" dx={4} data-export="skip">⌄</tspan>
 
   return (
     <ChartFrame

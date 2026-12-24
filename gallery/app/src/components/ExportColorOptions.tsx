@@ -99,7 +99,7 @@ export function ExportColorPicker({ palette, value, onChange }: { palette: Expor
       title="Site, season and fit colors: standard palettes, custom colors and recommendations" onClick={() => setOpen(!open)}>
       <span className="export-color-sample" aria-hidden="true">{colors.map((color, i) => <span key={i} style={{ background: color }} />)}</span>
       {value.mode === 'standard' ? 'Standard' : 'Custom'}
-      <span aria-hidden="true">▾</span>
+      <span aria-hidden="true" className="menu-chevron" />
     </button>
     {open && anchor.current && <ColorPopover anchor={anchor.current} onClose={() => setOpen(false)}>
       <ExportColorOptions palette={palette} value={value} onChange={onChange} />
