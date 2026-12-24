@@ -41,6 +41,8 @@ export interface BarRow {
   /** muted text after the value label */
   note?: string
   tip?: TipBody
+  /** drawn faint, while another row or a linked trace is picked out */
+  faded?: boolean
   /** a gap (and, with groupLabels, a heading) before each new group */
   group?: string
 }
@@ -71,6 +73,8 @@ export interface BarRowsProps {
   groupLabels?: boolean
   groupGap?: number
   onRow?: (row: BarRow) => void
+  /** the row under the pointer, or null, to pick out the same thing in a chart beside it */
+  onHover?: (row: BarRow | null) => void
   selected?: string | null
   /** width to fill (default: measured) */
   width?: number
@@ -164,7 +168,10 @@ export function BarRows(p: BarRowsProps) {
             const end = (r.marks ?? []).reduce((pos, m) =>
               t < 0 && !r.segments ? Math.min(pos, x(m.value)) : Math.max(pos, x(m.value)), edge)
             return <g key={r.key} transform={`translate(0,${y})`} {...rowTip(r.tip ?? (labels[i].cut ? [r.title ?? r.label] : undefined))}
+              opacity={r.faded ? 0.25 : undefined}
+              onMouseEnter={p.onHover ? () => p.onHover!(r) : undefined} onMouseLeave={() => { tip.hide(); p.onHover?.(null) }}
               onClick={p.onRow ? () => p.onRow!(r) : undefined} style={p.onRow ? { cursor: 'pointer' } : undefined}>
+              {p.onHover && <rect width={labelW + pw + tailW} height={rowH} fill="transparent" />}
               {(p.zebra && i % 2 === 0) || on ? <rect x={0} y={0} width={labelW + pw} height={rowH} fill={on ? INK.tint : INK.zebra} /> : null}
               <text x={nameW - 8} y={rowH / 2} dy="0.35em" textAnchor="end" fontSize={size} fontWeight={on ? 650 : r.labelWeight} fontStyle={r.italic ? 'italic' : undefined} fill={r.labelColor ?? INK.text}>{labels[i].text}</text>
               <g transform={`translate(${labelW},0)`}>

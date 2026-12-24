@@ -52,6 +52,11 @@ under both blank weightings. Filters match gallery records by physical ID. Outsi
 | Review limit | Changes flags only. Use one common limit to compare weightings. Follow weights links the two |
 | Rank, loss, starts, sweeps, holdout, history, gap, dates | Need new fits. Look for the pending notice |
 
+Drag across a PMF spectrum to zoom. Pinch, or hold Ctrl or ⌘ and scroll, to zoom at the pointer. A plain scroll moves the
+page. Shift-drag pans, and a double-click resets. While zoomed, the range, − and + and **Reset zoom** sit on the plot. Point
+at a profile in the legend or at its bar to pick out both. A profile hidden in the legend leaves its bar faint. The amounts
+stay the same.
+
 The residual is the norm of measured minus fitted absorbance divided by the measured norm. A band cell is the median
 over filters of that band's share of the squared error. The four bands cover part of the grid, so rows need not sum to
 100 %. A flat scan has no defined residual and still counts in the denominator.

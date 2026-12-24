@@ -3,7 +3,7 @@ import * as d3 from 'd3'
 import { XAxis, YAxis } from '@/components/Axes'
 import { createCursor, CursorLine, type ChartCursor } from '@/components/ChartCursor'
 import { useGroupDomain } from '@/components/PanelGroup'
-import { usePmfDisplay, SpectrumZoom, pmfGap } from '@/components/PmfSpectrumTools'
+import { usePmfDisplay, PmfZoomButtons, SpectrumZoom, pmfGap } from '@/components/PmfSpectrumTools'
 import { Marker } from '@/components/RefLines'
 import { RegionMarks, type Region } from '@/components/SpectralRegions'
 import { SpectrumViewport, usePlotSelection, useSpectrumFrame, SpectrumShading } from '@/components/SpectrumViewport'
@@ -234,7 +234,7 @@ export function SpectrumPlot({ title, height: pageHeight = 300, window: win, reg
 }
 
 /** One shared window for all linked PMF spectra, including separate facets and residuals. The PMF
- * window, zoom and height belong to the frame (components/PmfSpectrumTools), so these plots have no tools of their own. */
+ * window, zoom and height belong to the frame (components/PmfSpectrumTools). Only the way back out of a zoom sits on the plot. */
 export function PmfSpectrumPlot({ height, ...props }: PlotProps) {
   const frame = useSpectrumFrame()
   const view = usePmfDisplay(frame?.id ?? 'fixedprofiles', !!frame?.expanded)
@@ -249,7 +249,8 @@ export function PmfSpectrumPlot({ height, ...props }: PlotProps) {
         {background?.(s)}
         <SpectrumShading bands={bands} x={s.x} height={s.ih} />
       </>}>
-      {s => <>{props.children?.(s)}<SpectrumZoom {...s} change={view.setZoom} /></>}
+      {s => <>{props.children?.(s)}<SpectrumZoom {...s} view={view} /></>}
     </Plot>
+    <PmfZoomButtons view={view} />
   </SpectrumViewport>
 }

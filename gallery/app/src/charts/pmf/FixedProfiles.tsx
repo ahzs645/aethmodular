@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { ChartFrame, Empty, Segmented, Select, Toggle } from '@/components/ChartFrame'
 import { LoadState } from '@/components/ExportState'
 import { Combobox } from '@/components/Combobox'
@@ -52,9 +52,9 @@ function traces(run: IdentifiedRun, sample: Projection, mode: number, scale: str
   }
 }
 
-function Spectrum({ run, sample, view, layout, scale, focus, height, width }: {
+function Spectrum({ run, sample, view, layout, scale, focus, height, width, link }: {
   run: IdentifiedRun; sample: Projection; view: string; layout: string; scale: string
-  focus: string; height: number; width: number
+  focus: string; height: number; width: number; link: [string | null, (id: string | null) => void]
 }) {
   const { mode } = useFixedPmf()
   const t = useMemo(() => traces(run, sample, mode, scale), [run, sample, mode, scale])
@@ -62,7 +62,7 @@ function Spectrum({ run, sample, view, layout, scale, focus, height, width }: {
   const label = scale === 'In this sample' ? 'Absorbance' : scale === 'Peak = 1' ? 'Relative to peak' : scale === 'Area = 1' ? 'Area-normalized intensity' : '‰ per channel'
   const shapes = t.profiles.filter(r => focus === 'All' || r.id === focus)
   const keys = view === 'Profiles' ? shapes : view === 'Weights' ? t.errors : t.scan
-  const { legend, visible, dim } = useSpectrumLegend('fixed.' + view, keys)
+  const { legend, visible, dim } = useSpectrumLegend('fixed.' + view, keys, link)
   const drawn = keys.filter(visible)
   const compare = view === 'Weights'
   const half = Math.max(155, Math.floor(height / 2))
@@ -97,7 +97,7 @@ export function FixedProfiles({ rows, meta, loading, onSites, onChart }: Props) 
   const [mixture, setMixture] = useSearchParam<'on' | 'off'>('fixed.mixture', 'on', ['on', 'off'])
   const { setWindow, setHeight } = usePmfDisplay('fixedprofiles', false)
   const [, resetExpandedHeight] = useSearchParam<string>('fixedprofiles.expandedHeight', '')
-  const [, resetProfiles] = useSearchParam<string>('fixed.Profiles.hidden', '')
+  const [hiddenProfiles, resetProfiles] = useSearchParam<string>('fixed.Profiles.hidden', '')
   const [, resetWeights] = useSearchParam<string>('fixed.Weights.hidden', '')
   const [, resetScan] = useSearchParam<string>('fixed.Reconstruction.hidden', '')
   const reset = () => {
@@ -126,11 +126,17 @@ export function FixedProfiles({ rows, meta, loading, onSites, onChart }: Props) 
   const site = picked.length === 1 && codes.includes(picked[0]) ? picked[0] : allPicked ? '*' : ''
   const step = (by: number) => setPinned(filtered[(Math.max(0, idx) + by + filtered.length) % filtered.length].row.id)
   const share = unit === 'Share'
+  // The bars follow the spectrum: a pointed-at profile picks out its bar and the other way round, and a hidden or
+  // unselected profile leaves its bar faint. Only the drawing changes.
+  const [hovered, setHovered] = useState<string | null>(null)
+  const off = view === 'Profiles' ? hiddenProfiles.split('|') : []
+  const pointed = patterns.some(p => p === hovered) && !off.includes(hovered!) ? hovered : view === 'Profiles' && focus !== 'All' ? focus : null
   const format = (x: number) => share ? pct(x, 1) : fmt(x, 3)
   const bars = sample ? patterns.map((label, i) => {
     const values = sample.fits.map(f => !share ? f.mass[i] : f.total ? f.mass[i] / f.total : null)
     const other = values[1 - mode]
     return { key: label, label, value: values[mode], color: colors[i],
+      faded: pointed ? label !== pointed : off.includes(label),
       marks: other == null ? [] : [{ value: other, color: INK.fit }],
       tip: [label, ...values.map((v, j) => (j ? run!.alternative : modes[j]) + ' · ' + (v === null ? 'undefined' : format(v)))] }
   }) : []
@@ -176,12 +182,13 @@ export function FixedProfiles({ rows, meta, loading, onSites, onChart }: Props) 
       <Panels letters={false} show={mixture === 'on' ? undefined : ['spectra']} panels={[
         { key: 'spectra', title: view, min: 335, basis: 640, render: p => <>
           <Spectrum run={run} sample={sample} view={view} layout={layout} scale={scale}
-            focus={focus} width={p.width} height={p.expanded ? Math.max(275, Math.min(580, globalThis.innerHeight - 260)) : Math.max(185, (p.height ?? height ?? 380) - 46)} /> </> },
+            focus={focus} link={[hovered, setHovered]} width={p.width} height={p.expanded ? Math.max(275, Math.min(580, globalThis.innerHeight - 260)) : Math.max(185, (p.height ?? height ?? 380) - 46)} /> </> },
         { key: 'mixture', title: 'Fitted mixture', note: fmt(fit.total, 3) + ' µg/m³', min: 280, basis: 360, max: 460, render: p =>
           share && !fit.total ? <Empty>Zero fitted mass. Shares are undefined.</Empty> : <>
             <BarRows width={p.width} rows={bars} rowHeight={32} barHeight={16} format={format} selected={view === 'Profiles' ? focus : null}
               domain={[0, share ? 1 : Math.max(.001, ...sample.fits.flatMap(f => f.mass)) * 1.02]}
               axis={{ label: share ? 'Share of modelled OM' : 'Modelled OM (µg/m³)', ticks: 4 }}
+              onHover={r => setHovered(r?.key ?? null)}
               onRow={r => { resetProfiles(''); setFocus(focus === r.key ? 'All' : r.key); setView('Profiles') }} />
             {view === 'Weights' && <p className="chart-note">Residuals · Reference {pct(sample.fits[0].residual, 2)} · {run.alternative} {pct(sample.fits[1].residual, 2)}</p>}
           </> },

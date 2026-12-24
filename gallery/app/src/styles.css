@@ -3049,6 +3049,11 @@ select:not([multiple]):not([size]) {
 .pmf-plot-tools .combobox-control .combobox { width: min(17em, 100%); max-width: 100%; }
 .pmf-plot-tools .control { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; }
 .spectrum-canvas:has([data-spectrum-zoom]) svg rect[fill="transparent"] { touch-action: pan-y pinch-zoom; }
+.spectrum-canvas:has(> .pmf-zoom) { position: relative; }
+.pmf-zoom { position: absolute; top: 4px; right: 6px; display: flex; align-items: center; gap: 6px; padding: 2px 2px 2px 8px;
+  border-radius: 7px; background: color-mix(in srgb, var(--ink-panel) 88%, transparent); font-size: calc(11px * var(--text-scale)); color: var(--ink-axis); }
+/* linked plots share one zoom: the first of a stack or a grid carries the buttons */
+.spectrum-viewport ~ .spectrum-viewport .pmf-zoom, .facet-grid > :not(:first-child) .pmf-zoom { display: none; }
 .pmf-pair-tools { border: 0; margin-block: 4px; padding: 3px 0; }
 .pmf-pair-history { margin-top: 12px; }
 .pmf-pair-history > .frame-controls { align-items: baseline; }
