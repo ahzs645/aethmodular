@@ -25,7 +25,7 @@ uvx --from huggingface-hub==2.8.0 hf jobs run "${mode[@]}" \
     git fetch --quiet --depth=1 --filter=blob:none origin "$REV"
     area=research/ftir_hips_chem
     checks=$area/workflows/pmf_exploratory/published_checks
-    git checkout -q FETCH_HEAD -- src/__init__.py src/pmf/{__init__,solver}.py \
+    git checkout -q FETCH_HEAD -- src/__init__.py src/core src/pmf/{__init__,solver}.py \
         "$area"/pmf_cuda "$area"/pmf_rust/native.py "$checks"/{14_every_blank_set,blank_runs}.py
     python -m pip install -q --only-binary=:all: -r "$area/pmf_cuda/requirements.txt"
     bash "$area/pmf_cuda/run.sh" /pmf/pmf_blank_sets_input.npz /pmf/results "$PARTS"
