@@ -79,7 +79,7 @@ export function SideDock({ tabs: controls, children }: {
   }
   return <>
     {open && <div className="sheet-scrim dock-scrim" onClick={close} aria-hidden />}
-    <div className={`side-dock ${open ? 'open' : ''}`}>
+    <div data-tv="hide" className={`side-dock ${open ? 'open' : ''}`}>
       <div ref={body} className="side-dock-body" aria-hidden={!open}>
         <aside className="panel subset subset-panel" aria-label={title}>
           <header className="subset-head">

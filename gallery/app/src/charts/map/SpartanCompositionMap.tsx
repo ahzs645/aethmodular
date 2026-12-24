@@ -11,7 +11,7 @@ import { Legend } from '@/components/Legend'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
 import { useExport } from '@/lib/data'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { fmt } from '@/lib/stats'
 import { FONT, INK } from '@/lib/theme'
 import { useColourScheme } from '@/lib/colourSchemes'
@@ -64,7 +64,7 @@ function ZoomWatch({ onZoom }: { onZoom: (zoom: number) => void }) {
 export function SpartanCompositionMap() {
   const wrapRef = useRef<HTMLDivElement>(null)
   const { width } = useDimensions(wrapRef)
-  const fitted = useFitHeight()
+  const [fitted, onFit] = useFrameHeight()
   const tip = useTooltip(wrapRef)
   const { data, error } = useExport<CompositionFile>('spartan_composition.json')
   const world = useExport<FeatureCollection>('world.geojson').data
@@ -140,7 +140,7 @@ export function SpartanCompositionMap() {
   ]
 
   return (
-    <ChartFrame id="spartan-composition-map" source="gallery/app/src/charts/map/SpartanCompositionMap.tsx"
+    <ChartFrame id="spartan-composition-map" onFit={onFit} source="gallery/app/src/charts/map/SpartanCompositionMap.tsx"
       title="SPARTAN PM₂.₅ composition — every site's mean reconstructed mass, as in SPARTAN's network figure"
       subtitle="Each donut is one site: the centre is its mean PM₂.₅ (µg/m³ at 35 % RH) over the filters with SPARTAN's mass balance, the slices are SPARTAN's reconstruction of that mass (counter-clockwise from the top in the legend's order). Map: each donut sits on its site and grows with PM₂.₅; sites that would overlap share one donut (their mean, with a count badge) until you zoom in or click it. Figure: the donuts ring the world as in SPARTAN's figure, a line running to each site. Hover a donut for the values; point at a legend entry to pick out that component everywhere."
       provenance={data ? `${data.source}. ${data.note} (spartan_composition.json, gallery/data/export_spartan_composition.py)` : undefined}

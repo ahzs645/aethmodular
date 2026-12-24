@@ -6,7 +6,7 @@ import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
 import { INK, FONT } from '@/lib/theme'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { ChartAside } from '@/lib/singleView'
 import { seasonColor } from '@/lib/siteColours'
 import { labelGutter } from '@/lib/fitLabel'
@@ -56,7 +56,7 @@ export function MethodSankey({ rows, meta }: { rows: FilterRow[]; meta: MetaFile
   ])
   const bothOnly = o.values.bothOnly as boolean
   const stage3 = o.values.stage3 as (typeof STAGE3)[number]
-  const height = useFitHeight() ?? 460
+  const [height, onFit] = useFrameHeight(460)
 
   const has = (r: FilterRow, f: string) => typeof r[f] === 'number' && Number.isFinite(r[f] as number)
   const hasFtir = (r: FilterRow) => has(r, 'EC (FTIR)') || has(r, 'EC (ChemSpec FTIR)')
@@ -141,7 +141,7 @@ export function MethodSankey({ rows, meta }: { rows: FilterRow[]; meta: MetaFile
 
   return (
     <ChartFrame
-      id="sankey"
+      id="sankey" onFit={onFit}
       title="Sankey — which filters reach which measurement"
       subtitle="Each filter flows from its site through availability in the in-house FTIR EC export, the public ChemSpec FTIR EC export, both, or neither, then to HIPS coverage or season. Every number is a count of filters. By default only filters with both an FTIR EC value (either export) and HIPS Fabs are shown, the set that can enter an FTIR-vs-HIPS comparison; untick the box to see the whole subset. The two EC feeds report the same FTIR product; none of these SPARTAN filters has an independent TOR EC result. Hover a node to isolate its flows."
       provenance="zero flow figures in the estate; described in gallery/app/src/charts/flow/README.md · react-graph-gallery.com/sankey-diagram"

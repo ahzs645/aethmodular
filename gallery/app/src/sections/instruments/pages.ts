@@ -2,14 +2,15 @@
  * The Aethalometer tab's sub-pages, in menu order. Each is its own file under ./pages; the first is the
  * default. Adding one: write the component (it takes SectionPageProps) and list it here.
  */
+import { lazyView } from '@/components/LazyView'
 import { createElement, lazy, Suspense, type ComponentType } from 'react'
 import type { SectionPage, SectionPageProps } from '../types'
-import { Overview } from './pages/Overview'
-import { FilterComparison } from './pages/FilterComparison'
-import { Sources } from './pages/Sources'
-import { Quality } from './pages/Quality'
-import { Diurnal } from './pages/Diurnal'
-import { AddisStudy } from './pages/AddisStudy'
+const Overview = lazyView(() => import('./pages/Overview').then(m => m.Overview))
+const FilterComparison = lazyView(() => import('./pages/FilterComparison').then(m => m.FilterComparison))
+const Sources = lazyView(() => import('./pages/Sources').then(m => m.Sources))
+const Quality = lazyView(() => import('./pages/Quality').then(m => m.Quality))
+const Diurnal = lazyView(() => import('./pages/Diurnal').then(m => m.Diurnal))
+const AddisStudy = lazyView(() => import('./pages/AddisStudy').then(m => m.AddisStudy))
 
 // Kyan's manual loading compensation, adjustable (was Experimental → Aethalometer loading k; its export stays in
 // public/data/experimental/aeth_loading_k.json); loaded when opened

@@ -17,7 +17,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import nnls
 
 ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(ROOT))
@@ -25,12 +24,15 @@ from aethmodular_cli.env import load_repo_env
 
 load_repo_env()
 
+# The loader, windows, least squares and mass calibration are the ones `aeth pmf published-score` uses.
+from src.pmf.published import EXCLUDE_FROM_RECOVERY, GF, calibrate, load_spectra, match_and_calibrate
+from src.pmf.published import KF, in_windows as windows, nnls_rows as rows
+
+GF, KF = list(GF), list(KF)
 FILTERS = ROOT / "research/ftir_hips_chem/Filter Data"
 NAMES = ["Sea Salt Mixed", "Wood Burning", "Charcoal", "Polluted Marine", "Fossil Fuel"]
-GF = [f"GF{i}" for i in range(1, 6)]
-KF = [f"K_F{i}(ug/m3)" for i in range(1, 6)]
 # the scan archived for this filter is flat, unlike the one behind the published run
-FLAT = "ETAD-0037-5"
+(FLAT,) = EXCLUDE_FROM_RECOVERY
 # the paper uses 12 field blanks without naming them: two candidate sets, 24 filters apart
 BLANKS = {
     "A": [f"ETAD-{i:04d}-7" for i in range(39, 128, 8)],
@@ -62,21 +64,9 @@ def sites():
 def load(site):
     """One prepared site: filter ids, ascending wavenumbers, baseline-corrected spectra, inventory by filter."""
     folder = private() / "prep" / site
-    with np.load(folder / "processed_scans.npz") as z:
-        ids, wn, y = z["sample_ids"].astype(str), z["wavenumbers"], z["corrected"]
-    order = np.argsort(wn)
+    ids, wn, y = load_spectra(folder)
     inventory = pd.read_csv(folder / "inventory.csv", dtype={"filter_id": str}).set_index("filter_id")
-    return ids, wn[order], y[:, order], inventory
-
-
-def windows(wn):
-    """The published wavenumber windows: 4000-2500 and 2300-1520 cm-1."""
-    return ((wn >= 2500) & (wn <= 4000)) | ((wn >= 1520) & (wn <= 2300))
-
-
-def rows(A, Y):
-    """Non-negative least squares for every row of Y."""
-    return np.stack([nnls(A, y)[0] for y in Y])
+    return ids, wn, y, inventory
 
 
 def residual(X, fit):

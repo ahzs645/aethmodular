@@ -2,14 +2,20 @@
  * Private Research charts register through the shared Dashboard registry. This module is imported by
  * sections/research/index.tsx, so VITE_PUBLIC_BUILD still omits their code together with Research.
  */
+import { lazyView } from '@/components/LazyView'
 import type { ComponentType } from 'react'
 import { registerDashboardChart } from '@/components/dashboard/registry'
 import { LAB_FILE } from './common/baselineLab'
 import { SEASONAL_ML_FILE } from './common/seasonalML'
-import { BaselineFilterScatter, BaselineSelectedSpectrum } from './pages/baselineLab/Filters'
-import { BaselineAssociations, BaselineChronology, BaselineControls, BaselineRecalibration } from './pages/baselineLab/Experiments'
-import { BaselineEthiopia } from './pages/baselineLab/Ethiopia'
-import { SeasonalMLPerformance, SeasonalMLRegions } from './pages/baselineLab/SeasonalML'
+const BaselineFilterScatter = lazyView(() => import('./pages/baselineLab/Filters').then(m => m.BaselineFilterScatter))
+const BaselineSelectedSpectrum = lazyView(() => import('./pages/baselineLab/Filters').then(m => m.BaselineSelectedSpectrum))
+const BaselineAssociations = lazyView(() => import('./pages/baselineLab/Experiments').then(m => m.BaselineAssociations))
+const BaselineChronology = lazyView(() => import('./pages/baselineLab/Experiments').then(m => m.BaselineChronology))
+const BaselineControls = lazyView(() => import('./pages/baselineLab/Experiments').then(m => m.BaselineControls))
+const BaselineRecalibration = lazyView(() => import('./pages/baselineLab/Experiments').then(m => m.BaselineRecalibration))
+const BaselineEthiopia = lazyView(() => import('./pages/baselineLab/Ethiopia').then(m => m.BaselineEthiopia))
+const SeasonalMLPerformance = lazyView(() => import('./pages/baselineLab/SeasonalML').then(m => m.SeasonalMLPerformance))
+const SeasonalMLRegions = lazyView(() => import('./pages/baselineLab/SeasonalML').then(m => m.SeasonalMLRegions))
 import type { LabChartProps } from './pages/baselineLab/data'
 
 const charts: { kind: string; label: string; blurb: string; Chart: ComponentType<LabChartProps> }[] = [

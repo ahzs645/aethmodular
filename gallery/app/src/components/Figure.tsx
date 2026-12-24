@@ -24,6 +24,9 @@ import { Key } from '@/components/Key'
 import { Legend, useLegend } from '@/components/Legend'
 import { ANALOG_SELECTION_EXCLUDED, OCT1_ALSO_EXCLUDED, type Region } from '@/components/SpectralRegions'
 import { SpectrumPlot, type SpectrumAnnotation, type SpectrumBand, type SpectrumSeries } from '@/components/SpectrumPlot'
+import { LinkedSpectra } from '@/components/SpectrumZoom'
+import { vipSquaredFractions, visibleShare, type BandDisplay } from '@/lib/spectra'
+import { useSearchParam } from '@/lib/url'
 import { SweepPlot, type SweepSeries } from '@/components/SweepPlot'
 import { coef, f2, f3, fmt, pct, percent } from '@/lib/format'
 import { Markdown } from '@/lib/markdown'
@@ -89,7 +92,7 @@ interface Base {
 export type FigureSpec =
   | (Base & { kind: 'crossplot'; x: string; y: string; color?: string; idColumn?: string; tipColumns?: string[]; xLabel: string; yLabel: string; fit?: boolean; errorRatio?: number; facet?: string; maxSide?: number; sameScale?: boolean })
   | (Base & { kind: 'scatter'; x: string; y: string; color?: string; idColumn?: string; tipColumns?: string[]; xLabel: string; yLabel: string; refX?: number[]; refY?: number[]; facet?: string; maxSide?: number })
-  | (Base & { kind: 'spectrum'; wn: string; y: string; series: string; lo?: string; hi?: string; bandLabel?: string; role?: 'trace' | 'line'; window?: [number, number]; yLabel?: string; yClip?: [number, number]; includeZero?: boolean; zeroLine?: boolean; regions?: RegionName[]; annotations?: SpectrumAnnotation[]; hover?: 'nearest' | 'readout'; facet?: string; height?: number })
+  | (Base & { kind: 'spectrum'; wn: string; y: string; vipShare?: boolean; series: string; lo?: string; hi?: string; bandLabel?: string; role?: 'trace' | 'line'; window?: [number, number]; yLabel?: string; yClip?: [number, number]; includeZero?: boolean; zeroLine?: boolean; regions?: RegionName[]; annotations?: SpectrumAnnotation[]; hover?: 'nearest' | 'readout'; facet?: string; height?: number })
   | (Base & { kind: 'sweep'; x: string; y: string; series?: string; lo?: string; hi?: string; bandLabel?: string; aggregate?: { stat?: 'median' | 'mean'; interval?: Interval }; xLabel: string; yLabel: string; xScale?: 'linear' | 'log' | 'time' | 'point'; yScale?: 'linear' | 'log'; reference?: number; xMarkers?: { at: number; label?: string }[]; chosen?: { series: string; x: Value }[]; interval?: 'band' | 'whisker'; yClip?: [number, number]; facet?: string; height?: number })
   | (Base & { kind: 'intervals'; row: string; series?: string; block?: string; panels: { value: string; label: string; reference?: number; lo?: string; hi?: string }[]; aggregate?: { stat?: 'median' | 'mean'; interval?: Interval }; labelWidth?: number })
   | (Base & { kind: 'histogram'; value: string; series: string; log?: boolean; bins?: number; xLabel: string; medians?: boolean; height?: number })
@@ -224,7 +227,10 @@ export function Figure(props: FigureSpec & { about?: ReactNode; provenance?: Rea
       <ReportFigureEditor spec={spec} rows={rows} color={color} close={() => setEditing(false)} />
     </Suspense>}
   </> : null
-  const controls = props.lead || own || edit ? <>{props.lead}{own}{edit}</> : undefined
+  // Keep a single spectrum display switch on the same row as the range and zoom.
+  const inTools = spec.kind === 'spectrum' && !spec.facet && !spec.choose?.length && variants.length === 1 && rows.length > 0
+  const lead = inTools ? null : own
+  const controls = props.lead || lead || edit ? <>{props.lead}{lead}{edit}</> : undefined
 
   const guidance = spec.subtitle ?? (!spec.tip && !spec.noteSummary ? figureGuide(spec, rows) ?? undefined : undefined)
   const Custom = spec.kind === 'custom' ? CUSTOM.get(spec.component) : null
@@ -233,7 +239,7 @@ export function Figure(props: FigureSpec & { about?: ReactNode; provenance?: Rea
     : !rows.length ? <Empty>{props.empty ?? (spec.table && bundle && !bundle.tables[spec.table] ? `No table “${spec.table}” in this meeting’s data.` : 'No rows to draw.')}</Empty>
     : spec.kind === 'crossplot' ? <CrossplotFigure spec={spec} rows={rows} marked={marked} />
     : spec.kind === 'scatter' ? <ScatterFigure spec={spec} rows={rows} marked={marked} />
-    : spec.kind === 'spectrum' ? <SpectrumFigure spec={spec} rows={rows} />
+    : spec.kind === 'spectrum' ? <SpectrumFigure spec={spec} rows={rows} actions={inTools ? own : undefined} />
     : spec.kind === 'sweep' ? <SweepFigure spec={spec} rows={rows} />
     : spec.kind === 'intervals' ? <IntervalsFigure spec={spec} rows={rows} />
     : spec.kind === 'histogram' ? <HistogramFigure spec={spec} rows={rows} />
@@ -286,16 +292,14 @@ function CrossplotFigure({ spec, rows, marked = [] }: { spec: Extract<FigureSpec
   const facets = facetsOf(rows, spec.facet)
   const sameScale = spec.sameScale ?? true
   const markedOf = (key: string) => toPoints(spec.facet && key ? marked.filter((r) => String(r[spec.facet!]) === key) : marked)
-  const plot = (f: { key: string; rows: Row[] }, side?: number) => <Crossplot title={f.key || ''} points={toPoints(f.rows)} marked={marked.length ? markedOf(f.key) : undefined} xLabel={spec.xLabel} yLabel={spec.yLabel}
+  const plot = (f: { key: string; rows: Row[] }, side?: number, expanded = false) => <Crossplot title={expanded ? '' : f.key} points={toPoints(f.rows)} marked={marked.length ? markedOf(f.key) : undefined} xLabel={spec.xLabel} yLabel={spec.yLabel}
     fit={spec.fit ?? true} errorRatio={spec.errorRatio} maxSide={side ?? spec.maxSide ?? 480} sameScale={sameScale} />
-  return <>
-    {/* Panel axes (the facets' panel group): Shared puts every facet on the range of all of them, Own each on its own;
-        the control is in the figure's options, so the group leaves its own out */}
-    {facets.length > 1 ? <FacetGrid items={facets} minCell={300} maxCols={3} itemKey={(f) => f.key} share axesControl={false}
-      site={facetDimOf(spec.facet) === 'site' ? (f) => f.key : undefined} render={(f, w) => plot(f, w - 70)} /> : plot(facets[0])}
-    {groups.length > 0 && <Key items={[...groups.map((g) => ({ label: String(g), color: color(g) })),
-      ...(spec.sameScale ?? true ? [{ label: '1:1', color: INK.identity, kind: 'dash' as const }] : [])]} />}
-  </>
+  const legend = groups.length > 0 && <Key items={[...groups.map((g) => ({ label: String(g), color: color(g) })),
+    ...(sameScale ? [{ label: '1:1', color: INK.identity, kind: 'dash' as const }] : [])]} />
+  // Panel axes are already in the figure's options.
+  return facets.length > 1 ? <FacetGrid items={facets} minCell={300} maxCols={3} itemKey={(f) => f.key} share axesControl={false}
+    legend={legend} site={facetDimOf(spec.facet) === 'site' ? (f) => f.key : undefined}
+    render={(f, w, _, cell) => plot(f, w - 70, cell.expanded)} /> : <>{plot(facets[0])}{legend}</>
 }
 
 // Different quantities (PCA scores, residual vs domain distance): no 1:1 or
@@ -316,12 +320,10 @@ function ScatterFigure({ spec, rows, marked }: { spec: Extract<FigureSpec, { kin
   const groups = spec.color ? uniq(rows, spec.color) : []
   const facets = spec.facet ? uniq([...rows, ...marked], spec.facet).map(String) : ['']
   const facetPoints = useMemo(() => new Map(facets.map((key) => [key, located.filter((p) => p.facet === key).map((p) => p.point)])), [located, facets.join('|')])
-  return <>
-    {facets.length > 1 ? <FacetGrid items={facets} minCell={300} maxCols={3} render={(key, w) =>
-      <ScatterPlot points={facetPoints.get(key) ?? []} title={key} xLabel={spec.xLabel} yLabel={spec.yLabel} maxSide={w - 70} refX={spec.refX} refY={spec.refY} note="mark" swap />} />
-      : <ScatterPlot points={points} xLabel={spec.xLabel} yLabel={spec.yLabel} maxSide={spec.maxSide ?? 480} refX={spec.refX} refY={spec.refY} note="mark" swap />}
-    {groups.length > 0 && <Key items={groups.map((g) => ({ label: String(g), color: color(g) }))} />}
-  </>
+  const legend = groups.length > 0 && <Key items={groups.map((g) => ({ label: String(g), color: color(g) }))} />
+  return facets.length > 1 ? <FacetGrid items={facets} minCell={300} maxCols={3} legend={legend} render={(key, w, _, cell) =>
+    <ScatterPlot points={facetPoints.get(key) ?? []} title={cell.expanded ? undefined : key} xLabel={spec.xLabel} yLabel={spec.yLabel} maxSide={w - 70} refX={spec.refX} refY={spec.refY} note="mark" swap />} />
+    : <><ScatterPlot points={points} xLabel={spec.xLabel} yLabel={spec.yLabel} maxSide={spec.maxSide ?? 480} refX={spec.refX} refY={spec.refY} note="mark" swap />{legend}</>
 }
 
 function EcdfFigure({ spec, rows }: { spec: Extract<FigureSpec, { kind: 'ecdf' }>; rows: Row[] }) {
@@ -338,7 +340,11 @@ function EcdfFigure({ spec, rows }: { spec: Extract<FigureSpec, { kind: 'ecdf' }
 }
 
 // ------------------------------------------------------------------ spectrum
-function SpectrumFigure({ spec, rows }: { spec: Extract<FigureSpec, { kind: 'spectrum' }>; rows: Row[] }) {
+function SpectrumFigure({ spec, rows, actions }: { spec: Extract<FigureSpec, { kind: 'spectrum' }>; rows: Row[]; actions?: ReactNode }) {
+  const id = spec.id ?? slug(spec.title)
+  const regions = (spec.regions ?? []).flatMap(r => REGIONS[r])
+  const range = useSearchParam<string>(id + '.range', 'full')
+  const bandDisplay = useSearchParam<BandDisplay>(id + '.bands', 'shaded', ['gaps', 'shaded'])
   const color = useColors(spec)
   const lg = useLegend()
   const names = uniq(rows, spec.series).map(String)
@@ -351,22 +357,38 @@ function SpectrumFigure({ spec, rows }: { spec: Extract<FigureSpec, { kind: 'spe
       if (!sr.length) continue
       const wn = sr.map((r) => num(r[spec.wn]) ?? NaN)
       const n = sr[0].n
-      series.push({ id: name, label: name, wn, y: sr.map((r) => num(r[spec.y]) ?? NaN), color: color(name), role, group: name,
+      const values = sr.map((r) => num(r[spec.y]) ?? NaN)
+      series.push({ id: name, label: name, wn, y: spec.vipShare ? vipSquaredFractions(values) : values, color: color(name), role, group: name,
         tip: [name, ...(typeof n === 'number' ? [`n = ${n}`] : [])] })
       if (spec.lo && spec.hi) bands.push({ id: name, wn, lo: sr.map((r) => num(r[spec.lo!]) ?? NaN), hi: sr.map((r) => num(r[spec.hi!]) ?? NaN), color: color(name), group: name })
     }
     return { series, bands }
   }
   const common = { window: spec.window, yLabel: spec.yLabel ?? 'Absorbance', yClip: spec.yClip, includeZero: spec.includeZero, zeroLine: spec.zeroLine,
-    regions: (spec.regions ?? []).flatMap((r) => REGIONS[r]), annotations: spec.annotations, hover: spec.hover ?? (role === 'line' ? 'readout' as const : 'nearest' as const), dim: lg.dim }
+    regions, annotations: spec.annotations, hover: spec.hover ?? (role === 'line' ? 'readout' as const : 'nearest' as const), dim: lg.dim }
   const facets = facetsOf(rows, spec.facet)
-  return <>
-    {facets.length > 1
-      ? <FacetGrid items={facets} minCell={300} render={(f, w) => <SpectrumPlot {...build(f.rows)} {...common} width={w} height={spec.height ?? 220} title={f.key} />} />
-      : <SpectrumPlot {...build(rows)} {...common} height={spec.height ?? 320} />}
-    <Legend {...lg.props} items={names.map((n) => ({ label: n, color: color(n), shape: 'line' as const }))}
-      note={spec.lo && spec.hi ? spec.bandLabel ?? 'line: median · band: interquartile range' : undefined} noteAlways={!!spec.bandLabel} />
-  </>
+  const legend = <Legend {...lg.props} items={names.map((n) => ({ label: n, color: color(n), shape: 'line' as const }))}
+    note={spec.lo && spec.hi ? spec.bandLabel ?? 'line: median · band: interquartile range' : undefined} noteAlways={!!spec.bandLabel} />
+  if (facets.length > 1) return <LinkedSpectra range={range} display={bandDisplay} key={spec.window?.join()}>
+    <FacetGrid items={facets} minCell={300} itemKey={f => f.key} legend={legend} render={(f, w, _, cell) =>
+      <SpectrumPlot {...build(f.rows)} {...common} width={w} height={spec.height ?? 220} title={cell.expanded ? undefined : f.key} />} />
+  </LinkedSpectra>
+  const data = build(rows)
+  const shares = spec.vipShare ? {
+    yFormat: (v: number) => String(+(100 * v).toPrecision(3)),
+    readoutFormat: (v: number) => pct(v, 3),
+    footer: (high: number, low: number) => <Legend {...lg.props} items={names.map(name => {
+      const line = data.series.find(s => s.id === name)
+      const share = line && visibleShare(line.wn, line.y, high, low)
+      return { label: name, color: color(name), shape: 'line' as const, detail: !line ? undefined : share == null ? 'No coverage' : pct(share, 1) }
+    })} noteAlways note={bandDisplay[0] === 'gaps'
+      ? 'The share of total VIP² includes all channels in this range, even those hidden by gaps.'
+      : 'The legend shows the share of each model’s total VIP² in the visible range.'} />,
+  } : {}
+  return <LinkedSpectra range={range} display={bandDisplay}>
+    <SpectrumPlot {...data} {...common} {...shares} actions={actions} height={spec.height ?? 320} />
+    {!spec.vipShare && legend}
+  </LinkedSpectra>
 }
 
 // ------------------------------------------------------------------ sweep
@@ -385,13 +407,12 @@ function SweepFigure({ spec, rows }: { spec: Extract<FigureSpec, { kind: 'sweep'
   const common = { xScale: spec.xScale, xLabel: spec.xLabel, yLabel: spec.yLabel, yScale: spec.yScale, reference: spec.reference,
     xMarkers: spec.xMarkers, chosen: spec.chosen?.map((c) => ({ series: c.series, x: c.x as string | number })), yClip: spec.yClip, dim: lg.dim }
   const facets = facetsOf(rows, spec.facet)
-  return <>
-    {facets.length > 1
-      ? <FacetGrid items={facets} minCell={280} maxCols={3} render={(f, w) => <SweepPlot series={build(f.rows)} {...common} width={w} height={spec.height ?? 220} title={f.key} />} />
-      : <SweepPlot series={build(rows)} {...common} height={spec.height ?? 280} />}
-    {spec.series && <Legend {...lg.props} items={names.map((n) => ({ label: n, color: color(n), shape: 'line' as const }))}
-      note={spec.bandLabel ?? (spec.aggregate ? `${spec.aggregate.stat ?? 'median'} and ${INTERVAL_LABEL[spec.aggregate.interval ?? 'iqr']}` : undefined)} noteAlways={!!spec.bandLabel} />}
-  </>
+  const legend = spec.series && <Legend {...lg.props} items={names.map((n) => ({ label: n, color: color(n), shape: 'line' as const }))}
+    note={spec.bandLabel ?? (spec.aggregate ? `${spec.aggregate.stat ?? 'median'} and ${INTERVAL_LABEL[spec.aggregate.interval ?? 'iqr']}` : undefined)} noteAlways={!!spec.bandLabel} />
+  return facets.length > 1
+    ? <FacetGrid items={facets} minCell={280} maxCols={3} itemKey={f => f.key} legend={legend} render={(f, w, _, cell) =>
+      <SweepPlot series={build(f.rows)} {...common} width={w} height={spec.height ?? 220} title={cell.expanded ? undefined : f.key} />} />
+    : <><SweepPlot series={build(rows)} {...common} height={spec.height ?? 280} />{legend}</>
 }
 
 // ------------------------------------------------------------------ intervals

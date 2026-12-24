@@ -97,6 +97,13 @@
       ],
       "reason": "Reconcile the provisional direct-reference pilot, identities and spectral grids."
     },
+    "src/lib/pmfColours.test.mjs": {
+      "scope": "public",
+      "inputs": [
+        "gallery/app/public/data/pmf.json"
+      ],
+      "reason": "Keep the exported source colours equal to the ones every PMF view uses."
+    },
     "src/lib/pmfCoverage.test.mjs": {
       "scope": "public",
       "inputs": [
@@ -390,6 +397,16 @@
         "gallery/app/public/data/meetings/calibration-linearised-20261119.json"
       ],
       "reason": "The page's titles quote the sweep's slopes, intercepts and rankings; they must match its committed bundle."
+    },
+    "src/lib/vibes/comparison.test.mjs": {
+      "scope": "public",
+      "inputs": [
+        "gallery/app/public/data/experimental/vibes_comparison.json",
+        "gallery/app/public/data/spartan_network/index.json",
+        "gallery/app/public/data/experimental/vibes_background.json",
+        "gallery/app/public/data/experimental/vibes_background.bin"
+      ],
+      "reason": "Check every SPARTAN scan and original EC prediction, plus Newton fits on Addis, repeat, supplemental and failed-reference examples."
     },
     "src/lib/vibesSettings.test.mjs": {
       "scope": "public",

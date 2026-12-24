@@ -52,6 +52,8 @@ export interface Palette {
   dark?: Readonly<Record<string, string>>
   /** categorical: the colour of one more variable drawn over the stack, as a published figure has it; also in `colours`, so the picker's swatch shows it */
   overlay?: string
+  /** named sets for the same categories: a chart that opens on one lists the others too */
+  family?: string
 }
 
 /** a d3 ramp sampled at 8 hex stops between `lo` and `hi`: the palest end of a light-first ramp barely shows on white */
@@ -123,6 +125,15 @@ export const PMF_PAPER_OVERLAY = '#8b7526'
 export const PMF_PAPER_COLOURS: Readonly<Record<string, string>> = {
   'Fossil Fuel Combustion': '#f4b6c2', 'Polluted Marine': '#e0191c', 'Sea Salt Mixed': '#0a14d0', 'Wood Burning': '#92e192', Charcoal: '#2e8b2e',
 }
+/**
+ * One colour per named PMF factor, on every PMF view: the colours the PMF export (pmf.json `sources`) already gives
+ * the gallery's filter chips and colour-by-source. Each reads on the light and the dark panel; the paper's own pale
+ * green and pink do not as points or thin lines, so 'PMF paper' stays a palette to pick on the archive's charts.
+ * lib/pmfColours.test.mjs holds these to the export and to a minimum contrast.
+ */
+export const PMF_SOURCE_COLOURS: Readonly<Record<string, string>> = {
+  'Fossil Fuel Combustion': '#d62728', 'Polluted Marine': '#9467bd', 'Sea Salt Mixed': '#1f77b4', 'Wood Burning': '#ff7f0e', Charcoal: '#2ca02c',
+}
 // the composition set colours the functional groups as well, so any chart on its default draws them as the figure does
 const SPARTAN_NAMED = {
   ...FTIR_GROUP_NAMED,
@@ -160,7 +171,8 @@ export const PALETTES: Readonly<Record<PaletteKind, readonly Palette[]>> = {
     // the original Stacked bars range
     { name: 'Gallery', colours: [...schemeTableau10, ...schemeSet3], familyColours: ['#5b6470', '#2171b5', '#b2182b', '#0f766e'], source: 'Tableau 10 followed by ColorBrewer Set3' },
     { name: 'FTIR functional groups', colours: Object.values(FTIR_GROUP_COLOURS), named: FTIR_GROUP_NAMED, source: 'IMPROVE functional-group figure, Atmos. Environ. 2017, Fig. 7 (sampled from the published image)', note: 'fixed group colours; other labels use Gallery colours' },
-    { name: 'PMF paper', colours: [...Object.values(PMF_PAPER_COLOURS), PMF_PAPER_OVERLAY], named: PMF_PAPER_COLOURS, overlay: PMF_PAPER_OVERLAY, dark: { [PMF_PAPER_OVERLAY]: '#d2b64f' }, source: 'PMF paper (Anwar et al., Addis Ababa), Figure 7', note: 'fixed source colours, olive for a variable over the stack; other labels use Gallery colours' },
+    { name: 'PMF sources', family: 'pmf', colours: [...Object.values(PMF_SOURCE_COLOURS), PMF_PAPER_OVERLAY], named: PMF_SOURCE_COLOURS, overlay: PMF_PAPER_OVERLAY, source: "the gallery's PMF export", note: 'one colour per factor on every PMF view; other labels use Gallery colours' },
+    { name: 'PMF paper', family: 'pmf', colours: [...Object.values(PMF_PAPER_COLOURS), PMF_PAPER_OVERLAY], named: PMF_PAPER_COLOURS, overlay: PMF_PAPER_OVERLAY, dark: { [PMF_PAPER_OVERLAY]: '#d2b64f' }, source: 'PMF paper (Anwar et al., Addis Ababa), Figure 7', note: 'fixed source colours, olive for a variable over the stack; other labels use Gallery colours' },
     // Wong's colours with black moved from first to last, so the first seven categories are hues. On
     // the dark page black shows as a grey near R's Okabe-Ito grey (#999999), one step off it because
     // an export would print every #999999 on the page (Blanks uses it) back as black

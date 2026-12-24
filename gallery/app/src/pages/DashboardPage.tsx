@@ -8,7 +8,7 @@ import { dashboardChart, dashboardCharts, fieldsPresent, resolveStarter, startFi
 import { EQUIVALENTS, whyMissing } from '@/lib/fieldEquivalents'
 import { useHeaderHeight } from '@/hooks/useSidePanel'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { ChartSite, ChartFit, LEGEND_MODES, TileLegend, type LegendMode } from '@/lib/chartFit'
+import { ChartSite, ChartFit, DashboardTV, useDashboardTV, LEGEND_MODES, TileLegend, type LegendMode } from '@/lib/chartFit'
 import { TILE_FIT_MODES, type TileFitMode } from '@/lib/singleView'
 import { addTile, arrange, COLS, nextId, nextTileId, placeTile, removeTile, stepTile, ROWS, rowsUsed, tileKeyPrefix, updateTile, type DashState, type Scope, type Sheet, type Tile } from '@/lib/dashboard'
 import { clearScopedParams, copyScopedParams, ParamScope, useSearchParam } from '@/lib/url'
@@ -19,7 +19,8 @@ import { DashboardDetails, type DetailRequest } from '@/lib/dashboardDetails'
 import type { DashboardSnapshot } from '@/lib/dashboardSnapshot'
 import { SnapshotFiles } from '@/lib/data'
 import { SheetTools } from '@/components/dashboard/SheetTools'
-import { XIcon } from '@/components/Icons'
+import { LinkedSitesProvider } from '@/components/dashboard/NetworkSampling'
+import { CollapseIcon, ExpandIcon, XIcon } from '@/components/Icons'
 
 const GAP = 10
 /** at or below this width the dashboard is one column and the page scrolls (Grafana and Observable do the same) */
@@ -65,12 +66,14 @@ export function DashboardPage({ data, dash, setDash, filters, onScope, onPickSit
   // arranging, the chart Focus shows large and a maximised tile are in the URL too, so a reload or a shared
   // link reopens the dashboard as it was being set up (the add dialog and presenting are moments, not states)
   const [editParam, setEditParam] = useSearchParam<string>('dedit', '0', ['0', '1'])
-  const edit = editParam === '1'
+  const [tvParam, setTV] = useSearchParam<string>('dashboard.tv', '0', ['0', '1'])
+  const tv = tvParam === '1'
+  const edit = !tv && editParam === '1'
   const setEdit = (on: boolean) => setEditParam(on ? '1' : '0')
   const [adding, setAdding] = useState(false)
   const [maxParam, setMaxParam] = useSearchParam<string>('dmax', '')
   const [focusParam, setFocusParam] = useSearchParam<string>('dfocus', '')
-  const maxId = maxParam || null, focusId = focusParam || null
+  const maxId = tv ? null : maxParam || null, focusId = focusParam || null
   const setMaxId = (id: string | null) => setMaxParam(id ?? '')
   const setFocusId = (id: string | null) => setFocusParam(id ?? '')
   const phone = usePhone()
@@ -83,30 +86,42 @@ export function DashboardPage({ data, dash, setDash, filters, onScope, onPickSit
     setMaxId(null); setFocusId(null)
   }, [scope, active]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // presenting: no header and no tile chrome, the window (full screen where the browser allows);
-  // → / ← (or Page Down / Up, space) step through the scope's sheets, Esc ends it
+  // Both views fill the window. Only Present requests browser fullscreen on entry.
   const [present, setPresent] = useState(false)
+  const presenting = present || tv
   const startPresent = () => {
     setEdit(false); setMaxId(null); setPresent(true)
     document.documentElement.requestFullscreen?.().catch(() => { /* not allowed here: present in the window */ })
   }
-  const stopPresent = () => { setPresent(false); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}) }
+  const stopPresent = () => {
+    if (tv) setTV('0')
+    setPresent(false)
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
+  }
   const goSheet = (by: number) => setDash({ ...dash, sheet: (active + by + sheets.length) % sheets.length })
-  useEffect(() => {
-    if (!present) return
+  useLayoutEffect(() => {
+    if (!presenting) return
     const html = document.documentElement
     html.classList.add('dash-present')
+    html.classList.toggle('dash-tv', tv)
+    return () => html.classList.remove('dash-present', 'dash-tv')
+  }, [presenting, tv])
+  useEffect(() => {
+    if (!presenting) return
     const key = (e: KeyboardEvent) => {
-      if ((e.target as Element)?.closest?.('input, textarea, [role="listbox"]')) return
+      if ((e.target as Element)?.closest?.('input, textarea, [role="listbox"], [role="slider"]') || (e.key === ' ' && (e.target as Element)?.closest?.('button'))) return
       if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); goSheet(1) }
       else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); goSheet(-1) }
-      else if (e.key === 'Escape') stopPresent()
+      else if (e.key === 'Escape') {
+        if (tv && document.fullscreenElement) document.exitFullscreen().catch(() => {})
+        else stopPresent()
+      }
     }
-    // Esc in full screen leaves full screen without a keydown: end presenting with it
-    const left = () => { if (!document.fullscreenElement) setPresent(false) }
+    // Browsers may consume Esc in fullscreen. TV can continue in the window.
+    const left = () => { if (!tv && !document.fullscreenElement) stopPresent() }
     window.addEventListener('keydown', key)
     document.addEventListener('fullscreenchange', left)
-    return () => { html.classList.remove('dash-present'); window.removeEventListener('keydown', key); document.removeEventListener('fullscreenchange', left) }
+    return () => { window.removeEventListener('keydown', key); document.removeEventListener('fullscreenchange', left) }
   }) // eslint-disable-line react-hooks/exhaustive-deps
 
   // the page never scrolls, except on a phone; the grid fills the window under the header
@@ -136,7 +151,8 @@ export function DashboardPage({ data, dash, setDash, filters, onScope, onPickSit
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const rowPx = phone ? PHONE_ROW : Math.max(36, (box.h - (ROWS - 1) * GAP) / ROWS)
+  const gridRows = tv ? Math.max(ROWS, rowsUsed(tiles)) : ROWS
+  const rowPx = phone ? PHONE_ROW : Math.max(tv ? 1 : 36, (box.h - (gridRows - 1) * GAP) / gridRows)
   const colPx = (box.w - (COLS - 1) * GAP) / COLS
   const span = (n: number, unit: number) => n * unit + (n - 1) * GAP
 
@@ -192,13 +208,13 @@ export function DashboardPage({ data, dash, setDash, filters, onScope, onPickSit
   // ---- tiles and sheets
   const prefix = (id: string, sh = sheet) => tileKeyPrefix(scope, sh.id, id)
   const add = (chart: DashboardChart) => {
-    setTiles(addTile(tiles, { kind: chart.kind, w: chart.size[0], h: chart.size[1], fields: startFields(chart, data) }))
+    setTiles(addTile(tiles, { kind: chart.kind, w: chart.size[0], h: chart.size[1], fields: startFields(chart, data) }, chart.min))
     setAdding(false)
   }
   const remove = (id: string) => { clearScopedParams(prefix(id)); setTiles(removeTile(tiles, id)) }
   const duplicate = (t: Tile) => {
     copyScopedParams(prefix(t.id), prefix(nextTileId(tiles)))
-    setTiles(addTile(tiles, { kind: t.kind, w: t.w, h: t.h, fields: t.fields }))
+    setTiles(addTile(tiles, { kind: t.kind, w: t.w, h: t.h, fields: t.fields }, dashboardChart(t.kind)?.min))
   }
   const sheetActions: SheetActions = {
     names: sheets.map((s) => s.name),
@@ -225,8 +241,8 @@ export function DashboardPage({ data, dash, setDash, filters, onScope, onPickSit
   const rail = charts.filter((t) => t !== hero)
   const stripH = strip.length ? span(2, rowPx) : 0
   const bodyH = box.h - (stripH ? stripH + GAP : 0)
-  const railN = Math.min(rail.length, 3)
-  const railH = railN ? Math.max(150, (bodyH - (railN - 1) * GAP) / railN) : 0
+  const railN = tv ? rail.length : Math.min(rail.length, 3)
+  const railH = railN ? Math.max(tv ? 1 : 150, (bodyH - (railN - 1) * GAP) / railN) : 0
 
   const tileView = (t: Tile, w: number, h: number, role: Role) => {
     const chart = dashboardChart(t.kind)
@@ -249,6 +265,8 @@ export function DashboardPage({ data, dash, setDash, filters, onScope, onPickSit
       onMaximize={() => setMaxId(maxId === t.id ? null : t.id)} onFocus={role === 'rail' ? () => setFocusId(t.id) : undefined} />
   }
   const maxTile = maxId ? tiles.find((t) => t.id === maxId) : undefined
+  const cardSource = (maxTile ? [maxTile] : tiles).find(t => t.kind === 'sitecards')
+  const sampling = snapshot ? null : filters?.sampling ?? null
   const reach = rowsUsed(shown)
   const gridVars = { ['--col' as string]: `${colPx}px`, ['--row' as string]: `${rowPx}px`, ['--gap' as string]: `${GAP}px` }
 
@@ -276,21 +294,26 @@ export function DashboardPage({ data, dash, setDash, filters, onScope, onPickSit
 
   return (
     <>
-      {slot && createPortal(<DashHeader meta={data.meta} filters={filters} scope={scope} onScope={onScope}
+      {slot && !tv && createPortal(<DashHeader meta={data.meta} filters={filters && { ...filters, sampling }} scope={scope} onScope={onScope}
         onPickSite={onPickSite} layout={layout} onLayout={(l) => setDash({ ...dash, layout: l })} edit={edit && !phone} onEdit={setEdit}
-        onAdd={() => setAdding(true)} rowsUsed={reach} sheets={sheetActions} display={<>{display}<SheetTools dash={{ ...dash, sheets: { ...dash.sheets, [scope]: sheets } }} sheet={sheet} data={data} onSnapshot={setSnapshot} replaying={!!snapshot} /></>} onPresent={phone ? undefined : startPresent} />, slot)}
-      {snapshot && <div className="snapshot-banner" role="status">Snapshot from {snapshot.created}: saved filter rows. Source revision {snapshot.revision.slice(0, 12)}. View links do not include this file.
+        onAdd={() => setAdding(true)} rowsUsed={reach} sheets={sheetActions} display={<>{display}<SheetTools dash={{ ...dash, sheets: { ...dash.sheets, [scope]: sheets } }} sheet={sheet} data={data} onSnapshot={setSnapshot} replaying={!!snapshot} /></>}
+        onPresent={phone ? undefined : startPresent} onTV={() => setTV('1')} />, slot)}
+      {snapshot && !tv && <div className="snapshot-banner" role="status">Snapshot from {snapshot.created}: saved filter rows. Source revision {snapshot.revision.slice(0, 12)}. View links do not include this file.
         <button className="btn" type="button" onClick={() => setSnapshot(null)}>Return to current data</button></div>}
+      {tv && <TVControls onQuit={stopPresent} />}
       <div ref={mainRef} className={`dash-main${edit ? ' editing' : ''}${phone ? ' phone' : ''}`}
-        style={phone ? undefined : { height: present ? 'calc(100vh - 20px)' : `calc(100vh - ${top}px - ${snapshot ? 72 : 12}px)` }}>
+        onDoubleClick={tv ? stopPresent : undefined}
+        style={phone ? undefined : { height: presenting ? 'calc(100vh - 20px)' : `calc(100vh - ${top}px - ${snapshot ? 72 : 12}px)` }}>
         {tiles.length === 0 && <div className="dash-empty">
           <p>“{sheet.name}” has no charts yet.</p>
           <span><button type="button" className="btn" onClick={() => setAdding(true)}>+ Add chart</button></span>
         </div>}
-        {body}
+        <DashboardTV value={tv}>
+          <LinkedSitesProvider filters={snapshot ? null : filters} source={cardSource ? prefix(cardSource.id) : ''}>{body}</LinkedSitesProvider>
+        </DashboardTV>
       </div>
       {adding && <ChartCatalog data={data} onPick={add} onClose={() => setAdding(false)} />}
-      {present && <div className="dash-present-bar" role="toolbar" aria-label="Presenting">
+      {present && !tv && <div className="dash-present-bar" role="toolbar" aria-label="Presenting">
         <button type="button" className="btn quiet" onClick={() => goSheet(-1)} disabled={sheets.length < 2} aria-label="Previous sheet">‹</button>
         <span>{sheet.name} <span className="dash-count">{active + 1}/{sheets.length}</span></span>
         <button type="button" className="btn quiet" onClick={() => goSheet(1)} disabled={sheets.length < 2} aria-label="Next sheet">›</button>
@@ -298,6 +321,60 @@ export function DashboardPage({ data, dash, setDash, filters, onScope, onPickSit
       </div>}
     </>
   )
+}
+
+/** Keep pointer activity local to the overlay so it never redraws the charts or restarts playback. */
+function TVControls({ onQuit }: { onQuit: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [fullscreen, setFullscreen] = useState(!!document.fullscreenElement)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    const bar = ref.current!
+    let timer: number | undefined
+    const reveal = () => {
+      bar.toggleAttribute('data-active', true)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        if (!bar.querySelector(':focus-visible')) bar.removeAttribute('data-active')
+      }, 3000)
+    }
+    const tab = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || e.defaultPrevented || (bar.contains(document.activeElement) && bar.hasAttribute('data-active'))) return
+      e.preventDefault()
+      reveal()
+      bar.querySelector<HTMLButtonElement>(e.shiftKey ? 'button:last-of-type' : 'button')?.focus()
+    }
+    // Hiding a clicked button also blurs it. Only restart the timer on a keyboard focus change.
+    const leaveFocus = () => { if (bar.hasAttribute('data-active')) reveal() }
+    const fullscreenChanged = () => { setFullscreen(!!document.fullscreenElement); reveal() }
+    window.addEventListener('pointermove', reveal, { passive: true })
+    window.addEventListener('pointerdown', reveal, { passive: true })
+    window.addEventListener('keydown', tab)
+    bar.addEventListener('focusout', leaveFocus)
+    document.addEventListener('fullscreenchange', fullscreenChanged)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('pointermove', reveal)
+      window.removeEventListener('pointerdown', reveal)
+      window.removeEventListener('keydown', tab)
+      bar.removeEventListener('focusout', leaveFocus)
+      document.removeEventListener('fullscreenchange', fullscreenChanged)
+    }
+  }, [])
+  const toggleFullscreen = async () => {
+    setFailed(false)
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch { setFailed(true) }
+  }
+  return <div className="tv-controls" role="group" aria-label="TV controls" ref={ref}>
+    {failed && <span role="status">Full screen unavailable</span>}
+    {(document.fullscreenEnabled || fullscreen) && <button type="button" className="btn quiet" onClick={toggleFullscreen}>
+      {fullscreen ? <><CollapseIcon /> Exit full screen</> : <><ExpandIcon /> Full screen</>}
+    </button>}
+    <button type="button" className="btn primary" onClick={onQuit}><XIcon /> Quit TV mode</button>
+  </div>
 }
 
 const starterSheets = (scope: Scope, data: DashboardData): Sheet[] => STARTER[scope].map((s, i) => ({
@@ -429,7 +506,10 @@ function ScopedTileView({ tile, chart, data, width, height, style, scopePrefix, 
   const axisSet = (role: AxisRole, f: string) => setField(role === 'y' ? 1 : 0, f)
 
   // where the chart's legends go (⋯ menu), kept with the tile's other URL keys
-  const [legend, setLegend] = useSearchParam<LegendMode>(`legend`, 'auto', LEGEND_MODES)
+  const tv = useDashboardTV()
+  const [savedLegend, setLegend] = useSearchParam<LegendMode>(`legend`, 'auto', LEGEND_MODES)
+  // Use the tile's own off mode so no chart reserves a column for a hidden legend.
+  const legend = tv ? 'off' : savedLegend
   const legendReserve = Math.round(Math.min(220, Math.max(130, width * 0.28)))
   // where a chart's fit statistics go (⋯ menu): behind the ⓘ, beside the plot, or above it (components/ChartFrame)
   const [fitMode, setFitMode] = useSearchParam<TileFitMode>(`fit`, 'corner', TILE_FIT_MODES)
@@ -439,7 +519,7 @@ function ScopedTileView({ tile, chart, data, width, height, style, scopePrefix, 
   const ref = useRef<HTMLDivElement>(null)
   const [fit, setFit] = useState(() => Math.max(minFit, height - (chart.kind === 'note' ? 70 : 100)))
   const tries = useRef(0)
-  const key = `${width}|${height}|${tile.kind}|${fields.join('|')}|${legend}|${fitMode}`
+  const key = `${width}|${height}|${tile.kind}|${fields.join('|')}|${legend}|${fitMode}|${tv}`
   const lastKey = useRef(key)
   if (lastKey.current !== key) { lastKey.current = key; tries.current = 0 }
   // new rows (a filter, the data still arriving) start the correction over, in this render: an
@@ -528,7 +608,10 @@ function ScopedTileView({ tile, chart, data, width, height, style, scopePrefix, 
   // drawing an empty chart; and a field standing in for one the sites lack says so behind the tile's ⓘ
   const present = fieldsPresent(cohortRows)
   const measured = fieldsPresent(data.measured?.length ? data.measured : data.rows)
-  const unmeasured = cohortRows.length ? fields.filter((f) => !present.has(data.eff(f))) : []
+  // Keep the network's measurement and HIPS switches available even if a correction
+  // leaves no mappable values. The map and cards both explain their own empty states.
+  const handlesMissing = chart.kind === 'sitecards' || (chart.kind === 'map' && scopePrefix.startsWith('network.'))
+  const unmeasured = cohortRows.length && !handlesMissing ? fields.filter((f) => !present.has(data.eff(f))) : []
   const standIn = fields.flatMap((f) => {
     const hit = Object.entries(EQUIVALENTS).find(([of, alts]) => !measured.has(data.eff(of)) && alts.some((a) => a.field === f))
     const alt = hit?.[1].find((a) => a.field === f)
@@ -551,7 +634,7 @@ function ScopedTileView({ tile, chart, data, width, height, style, scopePrefix, 
   return (
     <div ref={ref} data-tile-id={tile.id} className={`dash-tile legend-${legend}${dragging ? ' dragging' : ''}${edit ? ' editing' : ''}${chart.kind === 'stat' ? ' stat' : ''}`}
       style={{ ...style, ['--legend-w' as string]: `${legendReserve}px` }}>
-      <SnapshotFiles.Provider value={data.snapshotFiles ?? null}><TileData.Provider value={tileData}><DashboardDetails.Provider value={showDetails}>
+      <SnapshotFiles.Provider value={data.snapshotFiles ?? null}><TileData.Provider value={tileData}><DashboardDetails.Provider value={tv ? null : showDetails}>
         <FrameExtrasContext.Provider value={extras}>
           <AxisFieldsProvider meta={data.meta} value={axisValue} set={axisSet}>
             <ChartSite name={siteName}><TileLegend mode={legend} reserve={legendReserve}><ChartFit height={fit}>
@@ -569,10 +652,10 @@ function ScopedTileView({ tile, chart, data, width, height, style, scopePrefix, 
       {filterOpen && <DashboardDialog title={`${chart.label} · filters for this tile`} onClose={() => setFilterOpen(false)}><CohortControls data={data} filter={filter} setFilter={setFilter} rows={cohortRows} /></DashboardDialog>}
       {details && <TileData.Provider value={tileData}><DetailsDialog request={details} onClose={() => setDetails(null)} /></TileData.Provider>}
       {!framed && <section className="panel compact dash-fallback">
-        <div className="tile-head">{editBar}</div>
+        <div className="tile-head" data-tv="hide">{editBar}</div>
         <p className="frame-empty"><strong>{chart.label}</strong>: nothing to draw for this subset.</p>
-        <div className="tile-menu-actions">{menu(() => {})}</div>
-        {pickers && <div className="frame-controls">{pickers}</div>}
+        <div className="tile-menu-actions" data-tv="hide">{menu(() => {})}</div>
+        {pickers && <div className="frame-controls" data-tv="hide">{pickers}</div>}
       </section>}
       {edit && <span className="dash-resize" onPointerDown={onResizeStart} title="Drag to resize" aria-hidden />}
     </div>
@@ -607,7 +690,7 @@ function NotMeasured({ chart, fields, data, pickers, onUse }: {
           {alts.length > 0 && <p className="not-measured-alts">{alts.map((a) => <button key={a} type="button" className="btn quiet" onClick={() => onUse(f, a)}>Show {a} ({count(a)} filters)</button>)}</p>}
         </div>
       })}
-      {pickers && <div className="frame-controls">{pickers}</div>}
+      {pickers && <div className="frame-controls" data-tv="hide">{pickers}</div>}
     </section>
   )
 }

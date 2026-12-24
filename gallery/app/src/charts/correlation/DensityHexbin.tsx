@@ -19,7 +19,7 @@ import { INK, MARGIN, FONT, withUnit } from '@/lib/theme'
 import { useColourScheme } from '@/lib/colourSchemes'
 import type { FilterRow, MetaFile } from '@/lib/types'
 import { fidsProps, useFilterEdits } from '@/lib/filterEdits'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { useSearchParam } from '@/lib/url'
 import { ScrubField } from '@/components/ScrubField'
 
@@ -93,7 +93,7 @@ function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinPr
     [pairedRows, xField, yField]
   )
 
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const availW = Math.max(120, width - MARGIN.left - MARGIN.right)
   const innerW = Math.min(availW, fit === null ? MAX_SQUARE : Math.max(100, fit - MARGIN.top - MARGIN.bottom))
   const innerH = innerW
@@ -143,7 +143,7 @@ function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinPr
 
   return (
     <ChartFrame
-      id="hexbin"
+      id="hexbin" onFit={onFit}
       title="2D density (hexbin) — where the crossplot is actually dense"
       subtitle="The same pair and the same axes as the scatterplot, binned. Overplotting hides that most filters sit in a small low-loading core; the hexbin shows the mass of the data rather than its outline."
       provenance="stands in for 16 hexbin+plot+scatter figures · react-graph-gallery.com/2d-density-plot"

@@ -5,26 +5,28 @@ import { ViewsPanel } from '@/components/ViewsMenu'
 import { useFixedPmf } from '@/lib/fixedPmfSession'
 import { auditFits } from '@/lib/fixedPmf'
 import { pct } from '@/lib/format'
+import { usePmfSites } from '@/lib/pmfSites'
 
 const studies = [
-  { code: 'ETAD', site: 'Addis Ababa', author: 'Anwar · 2025', url: 'https://escholarship.org/uc/item/0nm8n2xr',
+  { code: 'ETAD', author: 'Anwar · 2025', url: 'https://escholarship.org/uc/item/0nm8n2xr',
     kind: 'SPARTAN FTIR', use: 'The gallery uses five shapes recovered from the archive. The original blank list is uncertain.' },
-  { code: 'ZAPR', site: 'Pretoria', author: 'Anwar et al. · 2026', url: 'https://doi.org/10.1007/s44408-026-00172-9',
+  { code: 'ZAPR', author: 'Anwar et al. · 2026', url: 'https://doi.org/10.1007/s44408-026-00172-9',
     kind: 'SPARTAN FTIR', use: 'Seven factors grouped into two classes. Obtain the numerical profiles, 13 blank spectra or their errors, and mass conversions to test transfer.' },
-  { code: 'USPA', site: 'Pasadena', author: 'Guzman-Morales et al. · 2014', url: 'https://doi.org/10.1016/j.atmosenv.2013.08.047',
+  { code: 'USPA', author: 'Guzman-Morales et al. · 2014', url: 'https://doi.org/10.1016/j.atmosenv.2013.08.047',
     kind: 'CalNex FTIR', use: 'Inspect the C–H region for differences from this separate campaign. Check filter substrate and baseline processing before comparing amplitudes.' },
-  { code: 'INDH', site: 'Delhi', author: 'Bhandari et al. · 2020', url: 'https://acp.copernicus.org/articles/20/735/2020/',
+  { code: 'INDH', author: 'Bhandari et al. · 2020', url: 'https://acp.copernicus.org/articles/20/735/2020/',
     kind: 'Delhi Aerosol Supersite', use: 'Compare seasonal patterns. The mass spectrometer measured ions, so its factors cannot be applied to an infrared scan.' },
-  { code: 'CHTS', site: 'Beijing', author: 'Tong et al. · 2021', url: 'https://acp.copernicus.org/articles/21/9859/2021/',
+  { code: 'CHTS', author: 'Tong et al. · 2021', url: 'https://acp.copernicus.org/articles/21/9859/2021/',
     kind: 'Winter mass spectra', use: 'Check winter haze and combustion hypotheses. The two mass spectrometers use different channels from FTIR.' },
-  { code: 'BDDU', site: 'Dhaka', author: 'Liu et al. · 2024', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11020157/',
+  { code: 'BDDU', author: 'Liu et al. · 2024', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11020157/',
     kind: 'SPARTAN elements', use: 'Check matched elements such as zinc and lead. This elemental analysis supplies context for sources.' },
-  { code: 'ETBI', site: 'Bishoftu', author: 'Station record', url: 'https://www.spartan-network.org/bishoftu-ethiopia',
+  { code: 'ETBI', author: 'Station record', url: 'https://www.spartan-network.org/bishoftu-ethiopia',
     kind: 'SPARTAN site', use: 'A transfer test for the Addis model. A local numerical FTIR model remains unverified.' },
 ]
 
 export function ProfileLibrary({ onSites }: { onSites?: (codes: string[]) => void }) {
   const { run, codes, setExpected, expected } = useFixedPmf()
+  const { name } = usePmfSites()
   const [panel, setPanel] = useState<'library' | 'save' | null>(null)
   const close = () => setPanel(null)
   const samples = panel === 'library' && run ? [...run.byId.values()] : []
@@ -52,14 +54,14 @@ export function ProfileLibrary({ onSites }: { onSites?: (codes: string[]) => voi
         <p className="chart-note">Select a site to explore the Addis fit there. These rates use the complete prepared file, excluding reference filters, with the reference weights and limit. The gallery’s Samples filters apply only after opening a site.</p>
         <DataTable rows={studies} rowKey={s => s.code} columns={[
           { key: 'site', label: 'Site', value: s => onSites && codes.includes(s.code) ?
-            <button className="btn" onClick={() => { onSites([s.code]); close() }}>{s.site}</button> : s.site },
+            <button className="btn" onClick={() => { onSites([s.code]); close() }}>{name(s.code)}</button> : name(s.code) },
           { key: 'rate', label: 'Within limit', num: true, value: s => rate(s.code) },
           { key: 'source', label: 'Evidence', value: s => <><a href={s.url} target="_blank" rel="noopener noreferrer">{s.author}</a><br />{s.kind}</> },
           { key: 'use', label: 'How to use the evidence', value: s => s.use },
         ]} />
         {run && <p><strong>All sites outside Addis</strong> · {rate('*')}</p>}
         <p className="chart-note">Network comparisons · <a href="https://gmd.copernicus.org/articles/18/6767/2025/" target="_blank" rel="noopener noreferrer">Fine dust at 25 SPARTAN sites</a> · <a href="https://doi.org/10.1021/acs.est.8b01658" target="_blank" rel="noopener noreferrer">Global source modelling</a>. Use these to check regional patterns, keeping the measurement methods separate.</p>
-        <p className="chart-note">Use Compare site profiles to fit independent shapes and evaluate later filters. Local fits are exploratory. Only the recovered Addis library has calibrated mass coefficients. Verify local interpretations with independent tracers.</p>
+        <p className="chart-note">Use Compare site profiles with Addis, further down the page, to fit independent shapes and evaluate later filters. Local fits are exploratory. Only the recovered Addis library has calibrated mass coefficients. Verify local interpretations with independent tracers.</p>
       </>}
     </Dialog>}
   </>

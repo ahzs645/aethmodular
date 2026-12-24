@@ -381,7 +381,7 @@ fails on the patterns that used to be copied chart by chart.
 
 Four chart types cover most research figures; draw with them instead of
 hand-rolling d3 and axes: `Crossplot` (1:1), `SpectrumPlot` (reversed
-wavenumber axis, faint traces, emphasised lines, median/IQR bands, regions,
+wavenumber axis, drag-to-zoom, faint traces, emphasised lines, median/IQR bands, regions,
 hover that names a trace or reads out every line, pin linked to the page
 through `highlight={useHighlight()}`), `SweepPlot` (a metric against k, a
 cutoff, a rank, a stage or a date: bands or whiskers, the agreement line,
@@ -528,10 +528,56 @@ no curated edges stay visible without invented dependencies.
 The pages that used to sit under one **Experimental** tab are grouped by topic into three areas (30 Nov 2026):
 **HIPS loading effect** (`#tab=hips-loading`: SPARTAN's own HIPS curve, which ceiling, Warren's α, the Delhi checks),
 **Protocol review** (`#tab=protocol`: the 22 Oct tests, quick fixes, season or composition, the Adama TOR
-study) and **VIBES method** (`#tab=vibes`: VIBES to convergence, on one spectrum, lot-aware blanks, the continuum).
+study) and **VIBES method** (`#tab=vibes`: VIBES to convergence, side by side, on one spectrum, lot-aware blanks, the continuum).
 The aethalometer loading k page moved to Aethalometer (`#tab=aethalometer&aep=loading-k`). Pages and their areas are
 in `app/src/experiments/index.ts`. An old link (`#tab=experimental&xp=<key>`) is rewritten to the page's new home
 before the app reads it. The three areas and Census appear in the header menu and ⌘K search in public and full builds.
+
+**FTIR regions.** Choose **Range** for a spectral band or drag over the plot to zoom.
+**+ Regions** opens one dialog with two parts. **Your regions** names intervals: type or drag the high
+and low limits in cm⁻¹, choose a color and hide individual ones. After a zoom, a button there adds the
+visible interval. **Common bands on this chart** marks the listed functional-group bands on that chart
+alone. Nothing changes until **Apply regions**, which saves both parts in the link. Other FTIR charts in that view show the parts their grids cover.
+**Shaded** shows the traces over the bands. **Gaps** hides the traces and ribbons inside
+those bands. Selecting a hidden range from the menu reveals it. Neither changes a fit or
+a similarity score. The built-in bands belong to each chart. The raw VIP comparison marks
+PTFE at 1250–1050 cm⁻¹ and the Oct 9 Addis reference chart marks 1250–1150 cm⁻¹.
+
+On the two Oct 28 VIP charts, Python fits each calibration and exports its VIP scores.
+**VIP² share** squares those saved scores in the browser and divides each by the sum over
+the model's full grid. The legend totals the channels in the current range (low < wavenumber ≤ high),
+including any hidden by gaps. It reports predictor importance. A model with no channels there
+shows **No coverage**. Links keep the preset and measure. Drag zoom is temporary.
+
+**VIBES side by side** (`#tab=vibes&xp=vibes-comparison`) starts with ETAD-0053 and ETAD-0001.
+Hold each scan’s saved noise scale fixed to isolate the baseline calculation, then refit it with Newton.
+The chart shares axes and a wavenumber cursor across panels. Use the arrow keys on a spectrum to step
+through channels. Drag across any spectrum in either direction to magnify the same band on every sample.
+The band stays selected when switching solvers or expanding a panel. **Reset zoom** returns to the selected
+range, such as C–H (3000–2800 cm⁻¹). **Full spectrum** restores the complete scan. The baseline fit, EC prediction,
+quiet-window statistic and CSV still use their original channels. With **Hold σ fixed**, **Samples → Browse library** lists the starting pair and
+nine other Addis examples first, then groups scans by site. **Refit σ with Newton** adds EC percentages
+and a sort control. The default ranking uses the magnitude of the unrounded change, calculated as
+100 × (Newton EC − original pyvibes EC) / original pyvibes EC. A dash indicates a missing comparison,
+a nonpositive original EC prediction or a scan outside PM2.5. **Sort → Presets & sites** restores the
+grouped order. Switching modes preserves selected panels and remembers the Newton sort preference.
+Search by filter, analysis, site, date, type, QC code or early stop. Newton mode also supports increase and decrease. Tick
+scans to add or remove them, drag chips to reorder, and reset to the starting pair. Repeat scans have
+separate analysis IDs. The three field blanks without an original baseline can be inspected under
+**Refit σ with Newton**. The comparison holds the 87-blank background constant, including for filters
+with a lot-specific background in other charts. It shows EC predictions for PM2.5 samples only.
+The query keys `vc.fit`, `vc.window`, `vc.order` and `vc.panels` restore the comparison.
+Use **Focus on this chart** to enlarge the comparison with its controls. The expand button
+beside a sample opens just that scan, with the active method, legend, cursor, comparison
+table and a separate plot export. **Esc** returns to the comparison with the same selections.
+The CSV includes all channels in absorbance
+units, independent of the displayed window. Both predictions use one frozen IMPROVE calibration.
+Rebuild its index and spectra with `uv run aeth gallery rebuild --only vibes-background vibes-comparison`
+after the SPARTAN network export. The exporter uses the saved matched predictions where available and
+runs `vibes_batch` on the same 87-blank model for the lot-specific cases and the later supplement.
+Ship the index and its `experimental/vibes_comparison/` blocks together.
+The browser fetches the blocks for the selected analyses on demand.
+The browser checks that the comparison’s model identifier and grid match the installed background.
 
 ### HIPS linearised: which sites, and the story page
 
@@ -597,6 +643,11 @@ iframe with `?embed=1`, which hides the header and filter panel and adds an "Ope
 link. Plain hash links still work. A link that cannot be read (usually cut off when copied) says
 so at the top of the page instead of quietly opening the default view, and a view too long for a
 link says so in the menu.
+
+**Ref → Copy link to this chart** uses the same JSON URL format and adds chart focus.
+Custom FTIR regions are part of the view under `ftir.regions`. Their names, bounds, colors,
+visibility and built-in band setting reopen in a fresh browser, including in an iframe.
+To share a manual zoom, save the interval with **+ Regions** and pick it in **Range** before copying.
 
 ### Custom sections
 
@@ -897,12 +948,12 @@ on every tab, with a summary card in the subset bar). The drawer shows:
   The default VIBES export is the completed rank-70 correction, including
   the two separately recovered held-out blanks. A labelled rank-30 selector
   preserves the earlier correction. A failed full-range load never substitutes the archived truncated fit.
-  Use +/− or enable **Zoom / pan** for wheel/pinch zoom and horizontal dragging.
-  Absorbance rescales to the visible wavenumber window; **Reset zoom** restores
-  the full range and disables gesture capture. A new filter or a change in the
-  available spectral range restores the full view.
+  As on other FTIR spectra, drag horizontally to zoom in, use +/− for centred zoom,
+  or pinch the trackpad or scroll with ⌘/Ctrl to zoom at the pointer. Shift-drag to pan.
+  Absorbance rescales to the visible wavenumber window. **Reset zoom** restores the
+  selected range. A new filter starts at its full range.
   **Expand spectrum** opens a larger modal with the same baseline choices,
-  full-range traces and zoom controls. Close, Escape or a backdrop click returns
+  full-range traces and selected zoom window. Close, Escape or a backdrop click returns
   to the drawer while keeping the filter pinned; keyboard focus returns to the
   Expand button.
 
@@ -1117,21 +1168,33 @@ The saved views prefixed "Addis ·" and "Focus sites ·" with "AERONET" in
 ## PMF source apportionment
 
 For the study results, validation limits and a map of the implementation, read the
-[PMF agent handoff](../docs/pmf-agent-handoff.md).
+[PMF study record](../docs/pmf-study-2026-12-24.md).
+
+### The PMF page
+
+**Charts → PMF sources** opens on six questions. Each row gives the current
+answer, computed from the open study file, and a button that opens the view
+showing it. Without a file only the wood and charcoal split is answered. A link
+to `#tab=pmf` with no view still opens the published **Addis archive**.
+
+The bar above the views holds what every view shares: the private file, **Blank
+weights** and the **Review limit**. A Dashboard tile draws its own copy.
+**What do the names mean?** defines Published, Recreated, Recovered and Fixed.
+Anything that trains new shapes is under **Refit** on each chart.
 
 ### Fixed profiles in the browser
 
-Open **Charts → PMF sources → Fixed profiles → Open PMF file** and choose a
-private `.pmf` file. The optional projection and the original **Addis archive**
-have separate views. Use **PMF site** for one site or the full file, or use
+Choose **Open PMF file** in the bar, pick a private `.pmf` file and open
+**Fixed profiles**. Use **PMF site** for one site or the full file, or use
 **Samples** for a subset of sites, seasons and dates. The filter picker shows
 eligible scans matched to those gallery rows by physical ID. A date discrepancy
 is flagged at the sample. Site-year cells pin a filter near the median residual.
 
 - **Profiles** compares the five recovered shapes. Select a bar to isolate one.
-  **In this sample** scales it by the fitted amplitude. **Reconstruction**
+  **Fitted amplitude** scales it by the fitted amplitude. **Reconstruction**
   compares the prepared scan with their sum and plots the signed residual.
-- **Spectral regions** works in the expanded panel as well as in the card.
+- **+ Regions** works in the expanded panel as well as in the card. On these
+  charts it lists the common bands and applies each choice at once.
   The empty PMF gap from 2300 to 2500 cm⁻¹ is shaded by default. Pick a
   **Window** or drag across the plot to zoom. Click legend entries to hide
   traces. Adjust **Height** in the card and expanded view independently.
@@ -1139,7 +1202,7 @@ is flagged at the sample. Site-year cells pin a filter near the median residual.
 - **Blank weights** switches between fits using two sets of blank standard errors. Both fits use the
   same shapes and conversion factors. **Reference** keeps one residual cutoff
   for both fits. **Follow weights** uses the selected weighting's stored cutoff.
-  **Custom** changes the review flag. Zooming or masking changes the display only.
+  **Custom** changes the review flag, and turning **Follow weights** off returns to it. Zooming or masking changes the display only.
 - **Plot** opens the selected field in a time series or against HIPS BC. The pin
   follows the filter. A matched record can return via **Inspect fixed PMF**.
   Look for the **Fixed PMF** fields in other charts or add either tile to the Dashboard.
@@ -1165,18 +1228,35 @@ run `AETHMODULAR_PMF_FILE="$PRIVATE_BUNDLE" npm run dev` from `gallery/app`
 and open the printed loopback address. The development route requires a
 same-origin request to the loopback address. Keep it off proxies and tunnels.
 
-**Advanced dashboard** adds site comparisons, threshold curves, band residuals,
-version checks, private downloads and a research library. **Compare site profiles**
-fits 2, 5 or 7 local factors in a worker, holds out later scans, and projects
-both libraries onto the same spectral channels. Follow the
-[profile transfer guide](../docs/pmf-profile-library.md) to save a view or
-evaluate a new model.
+**Across sites**, lower on the same page, has coverage and band residuals by
+site, threshold curves, private downloads and **Compare site profiles with
+Addis**, which fits 2, 5 or 7 local factors in a worker, holds out later scans,
+and projects both libraries onto the same spectral channels. **Profile library &
+papers** and **Save or restore view** are on the first card. Follow the
+[profile transfer guide](../docs/pmf-gallery-guide.md) to evaluate a new model.
+Links to the former Advanced dashboard open this page.
 
 **Network heatmap** trains one library per site on earlier dates and compares
-every row on each column’s held-out filters. See the [network transfer protocol](../docs/pmf-network-transfer.md)
+every row on each column's held-out filters. **Single split** and **Repeated
+windows** share the pair, the measure and the weights. The card above the matrix
+gives the chosen pair both ways under both weightings, with a plain verdict. A
+hatched column is a site where at least half the local tests fitted zero, so no
+library can be told apart there. See the [network transfer protocol](../docs/pmf-gallery-guide.md)
 for the split, browser settings, export format, checks and interpretation limits.
 
-**Published PMF vs Recreated PMF** compares archive contributions, joint fits and fixed projections using linked crossplots and a timeline. **Network heatmap → Repeated** adds common calendar windows and regional checks. Select a cell to compare fitted shapes across sites and over time. A study with bundled window libraries opens these profiles automatically. Choose **Save window profiles** after a custom run to keep all site and pooled fits privately. Reopen them with the same study via **Open window profiles**. See the [walkthrough and validation protocol](../docs/pmf-temporal-validation.md).
+**Compare profiles** shows the two sites' shapes. Over repeated windows a
+factor's label is carried from each window to the next. An orange bar marks a
+step where the label is uncertain: the shapes match below cosine 0.90, or
+trading labels with another factor would cost less than 0.02 (`chainRule` in
+`app/src/lib/pmfCompare.ts`). A study with bundled window libraries opens these
+profiles automatically. Under **Refit**, **Save window profiles** keeps a custom
+run privately and **Open window profiles** reopens it with the same study.
+
+**Published PMF vs Recreated PMF** has four parts: the walkthrough, linked
+crossplots, the filters whose leading factor changes between the two libraries,
+and **Blank sets**, the wood and charcoal split over the choice of field blanks.
+The last needs no private file: its aggregates are in `app/src/lib/pmfSplit.ts`,
+one row each. See the [walkthrough and validation protocol](../docs/pmf-gallery-guide.md).
 
 ### Archived Addis solution
 
@@ -1819,6 +1899,79 @@ deployment supersedes older ones. Run names include the source commit and data
 snapshot so the current version can be identified in Actions.
 
 ## Dashboard cohorts, contributing data and snapshots
+
+On **Network → Map**, the SPARTAN picker groups sites by their last dated sample in the loaded
+inventory. **Recent** covers the two calendar years ending on the newest sample in that release,
+including both dates. **Earlier** covers last samples before the cutoff. **All** also includes
+sites without a dated sample. The picker describes sampling history. It cannot establish which
+stations are operating. The choice follows the Network sheets. Dates, seasons and exclusions
+then narrow the filters at those sites, leaving each site's classification unchanged.
+
+The table above the map shows PM₂.₅ mass, FTIR EC and HIPS BC. Choose a measurement name to
+map it, or use the picker for another field. The median, mean and middle 50% use individual
+physical filters pooled across sites, so sites with more measurements contribute more weight.
+Select a count to inspect the contributing filters and download all three fields together.
+The bubbles summarize each site separately.
+
+**Available** uses each measurement's own filters. **Matched** keeps only physical filters
+with all three values, including the selected FTIR variant. **Linearised only** narrows that
+set to filters with a finite corrected HIPS BC value. These choices apply to the SPARTAN
+Network sheets, including the site cards. Switching HIPS to **Measured** shows **Matched**
+in place of **Linearised only** until the correction is enabled again. Changing the cutoff
+can change the PM₂.₅ and FTIR summaries by changing which filters qualify.
+
+**FTIR vs HIPS** always plots matched filters, colored by PM₂.₅ mass. Select the count
+beside R² for the exact rows in the plot. HIPS BC is optical absorption divided by the
+selected MAC. The comparison describes association with FTIR EC and cannot establish EC
+accuracy. Public BC and SSR estimates never substitute for lab HIPS BC in this comparison.
+
+Use **HIPS** above the network map to switch between **Measured** (the default), **From τ**
+and **All filters**. Drag or type the cutoff in **From τ**. Filters below the cutoff keep
+their measured response. The full correction starts at the cutoff, creating a step of about
+×1.25 at τ = 0.45 with the default ceiling. The cutoff is a sensitivity setting. **Plot**
+opens the gallery's shared model, ceiling, MAC and site rules. The link keeps these choices.
+
+The **HIPS BC** row selects the lab series for the bubbles. The dashboard
+count includes any physical filter with lab or public HIPS once. A missing volume or undefined
+correction leaves the affected HIPS values unavailable. Each card and the map report how many
+of their own contributors were linearised. The before and after means use the same lab HIPS
+contributors, MAC and units on both sides. Public SSR estimates, PM₂.₅ mass and FTIR EC keep
+their original values. Ratios involving HIPS follow the chosen correction. Saved summaries
+such as the separate All SPARTAN sites map retain their exported values.
+
+**Site cards** opens in groups on the Network dashboard. Choose **Auto**, 1, 2, 4, 6 or **All sites**.
+Step through groups, or press **Play** and choose a time per side. **Flip** shows Medians and
+Stats in turn. Switch it off to keep the chosen side. Playback pauses while a card is hovered
+or focused, and while the tab is hidden. Shared links reopen paused. The first card tile rings
+its current group on the map. **Follow cards** fits the map to those sites with mapped values.
+**Compare** opens the group together. Select a site name for its own dashboard or a measurement
+count for its contributing filters.
+
+Bars scale positive medians to the largest site median across all groups in the tile. Lines show
+monthly medians. Stats adds the mean, measurement coverage and quartile bounds (at least four
+values). The actual field name identifies any documented substitute. Use **⋯ → Card accent** for
+a dot, a straight line on any edge, an outline or no accent. The same menu sets the three
+measurements and sort order.
+
+**TV mode** shows the current dashboard sheet without chart controls or legends. Choose the filters, card
+group size, **Flip**, **Time per side** and **Follow cards** in the interactive dashboard,
+then select **TV** beside **Present**. Site cards advance automatically, even with the pointer
+over them. Playback pauses in a hidden tab. Groups shrink to fit the display, including when
+**All sites** is selected. The map rings the displayed sites with mapped measurements.
+The totals still describe the full selection. On the Charts
+sheet, long correlation rankings advance every 12 seconds and show the current row range.
+
+TV mode opens in the current window, including from **Aa → Copy TV link**. Move the pointer,
+tap, or press **Tab** to reveal **Quit TV mode** and, in supported browsers, **Full screen**.
+The buttons fade after three idle seconds and stay visible during keyboard use. Leaving full
+screen keeps TV mode running. Use the left and right arrows to change sheets. **Quit TV mode**
+or a double-click returns to the dashboard. **Esc** leaves full screen first and quits TV mode
+when windowed. A local preview link works only on the computer running the gallery.
+
+When adding dashboard UI, mark interactive-only groups with `data-tv="hide"` on their outer
+element. A single rule under `html.dash-tv` hides them. Use `useDashboardTV()` when a component
+needs different behaviour, such as automatic playback, or a read-only replacement. TV applies
+the tile legend's Off setting temporarily and preserves the saved setting for the interactive view.
 
 Dashboard tiles have an information strip showing the physical-filter count and whether they follow
 page filters, additional tile filters, or a retained reference cohort. Open the strip for the effective

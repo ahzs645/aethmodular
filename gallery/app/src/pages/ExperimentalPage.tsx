@@ -13,6 +13,7 @@ import { VibesNewtonStudy } from '@/pages/experimental/VibesNewtonStudy'
 // the TOR study draws its network on a MapLibre map, so it (and MapLibre) loads when it is opened
 // the VIBES tool starts a worker and loads the solver module, so it loads when it is opened
 const VibesTool = lazy(() => import('@/pages/experimental/VibesTool').then((m) => ({ default: m.VibesTool })))
+const VibesComparison = lazy(() => import('@/pages/experimental/VibesComparison'))
 const HipsPaper = lazy(() => import('@/pages/experimental/HipsPaper'))
 const SpartanCurveStudy = lazy(() => import('@/pages/experimental/SpartanCurveStudy').then((m) => ({ default: m.SpartanCurveStudy })))
 const CeilingEvidenceStudy = lazy(() => import('@/pages/experimental/CeilingEvidenceStudy').then((m) => ({ default: m.CeilingEvidenceStudy })))
@@ -38,6 +39,7 @@ export function ExperimentalPage({ experiment }: { experiment: string }) {
       {experiment === 'season' && <SeasonStudy />}
       {experiment === 'continuum' && <ContinuumStudy />}
       {experiment === 'vibes-newton' && <VibesNewtonStudy />}
+      {experiment === 'vibes-comparison' && <Suspense fallback={<Empty>Loading the VIBES comparison…</Empty>}><VibesComparison /></Suspense>}
       {experiment === 'vibes-tool' && <Suspense fallback={<Empty>Loading the VIBES solver…</Empty>}><VibesTool /></Suspense>}
       {experiment === 'hips-paper' && <Suspense fallback={<Empty>Loading the HIPS paper…</Empty>}><HipsPaper /></Suspense>}
       {experiment === 'spartan-curve' && <Suspense fallback={<Empty>Loading the SPARTAN curve study…</Empty>}><SpartanCurveStudy /></Suspense>}

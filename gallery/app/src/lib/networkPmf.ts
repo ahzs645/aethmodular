@@ -1,5 +1,6 @@
 /** Temporal transfer experiment. One split per target, shared by every source including itself. */
-import type { IdentifiedRun, Projection } from './fixedPmf.ts'
+import { withinLimit, type IdentifiedRun, type Projection } from './fixedPmf.ts'
+import { sha256 } from './sha256.ts'
 import { ranks, starts, losses, budgets, fitShapes, projection, type Settings } from './sitePmf.ts'
 import { median, quantile } from './stats.ts'
 
@@ -97,15 +98,12 @@ export function evaluate({ source, options, saved }: Job, { errors, tests }: Tes
   }
 }
 
-export async function digest(parts: BlobPart[]) {
-  const bytes = await crypto.subtle.digest('SHA-256', await new Blob(parts).arrayBuffer())
-  return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
-}
+export { sha256 as digest }
 
 export async function fingerprint(run: IdentifiedRun, plan: Plan) {
   if (!run.version || !globalThis.crypto?.subtle) throw Error('Use localhost or HTTPS to check the private file.')
   const scans = plan.splits.flatMap(s => [...s.train, ...s.test])
-  return digest([run.version, JSON.stringify([plan.start, plan.end, scans.map(s => [s.id, s.date])]),
+  return sha256([run.version, JSON.stringify([plan.start, plan.end, scans.map(s => [s.id, s.date])]),
     ...scans.map(s => s.x.buffer as ArrayBuffer)])
 }
 
@@ -115,14 +113,14 @@ export async function saveNetwork(plan: Plan, options: NetworkOptions, input: st
   const model: NetworkModel = { schema: 'aeth-network-pmf/1', options: { rank, loss, budget, starts, holdout },
     input, sites: plan.splits.map(s => s.site),
     libraries: results.map(r => r.library), digest: '' }
-  model.digest = await digest([JSON.stringify(model)])
+  model.digest = await sha256([JSON.stringify(model)])
   return model
 }
 
 export async function openNetwork(run: IdentifiedRun, nonPm25: Readonly<Record<string, string>>, text: string) {
   const model: NetworkModel = JSON.parse(text)
   const invalid = () => Error('Use an intact network model with the same filters, grid and blank weights.')
-  if (model?.schema !== 'aeth-network-pmf/1' || model.digest !== await digest([JSON.stringify({ ...model, digest: '' })])) throw invalid()
+  if (model?.schema !== 'aeth-network-pmf/1' || model.digest !== await sha256([JSON.stringify({ ...model, digest: '' })])) throw invalid()
   const plan = planNetwork(run, model.options, nonPm25)
   if (model.input !== await fingerprint(run, plan) || !Array.isArray(model.libraries) ||
       model.libraries.length !== plan.splits.length || JSON.stringify(model.sites) !== JSON.stringify(plan.splits.map(s => s.site))) throw invalid()
@@ -145,7 +143,7 @@ export function validLibrary(l: Library, plan: Plan, source: Split, o: NetworkOp
 export function summarize(results: Result[], i: number, j: number, mode: number, limit: number) {
   const scores = results[i].scores[mode]?.[j], local = results[j].scores[mode]?.[j]
   if (!scores?.length) return null
-  const passed = scores.filter(v => v <= limit + 1e-12).length
+  const passed = scores.filter(v => withinLimit(v, limit)).length
   return { zero: results[i].zeroCounts[mode][j], median: median(scores), p90: quantile(scores, .9), passed, fraction: passed / scores.length,
     delta: local ? median(scores.map((v, k) => v - local[k])) : null }
 }

@@ -2,38 +2,39 @@
  * The Research diagnostics tab's sub-pages, in menu order. Each is its own file under ./pages and takes
  * SectionPageProps; list it here.
  */
+import { lazyView } from '@/components/LazyView'
 import type { ComponentType } from 'react'
 import type { SamplePreset } from '@/lib/samplePresets'
 import type { SectionPage, SectionPageProps } from '../types'
-import { Index } from './pages/Index'
+const Index = lazyView(() => import('./pages/Index').then(m => m.Index))
 // research-spectra: FTIR spectral and calibration diagnostics (gallery/data/export_research_spectral.py)
-import { Band1617 } from './pages/Band1617'
-import { MacChoice } from './pages/MacChoice'
-import { ProvisionalSeries } from './pages/ProvisionalSeries'
-import { Applicability } from './pages/Applicability'
-import { NetworkMap } from './pages/NetworkMap'
-import { EthiopiaCalibrations } from './pages/EthiopiaCalibrations'
-import { Generalise } from './pages/Generalise'
+const Band1617 = lazyView(() => import('./pages/Band1617').then(m => m.Band1617))
+const MacChoice = lazyView(() => import('./pages/MacChoice').then(m => m.MacChoice))
+const ProvisionalSeries = lazyView(() => import('./pages/ProvisionalSeries').then(m => m.ProvisionalSeries))
+const Applicability = lazyView(() => import('./pages/Applicability').then(m => m.Applicability))
+const NetworkMap = lazyView(() => import('./pages/NetworkMap').then(m => m.NetworkMap))
+const EthiopiaCalibrations = lazyView(() => import('./pages/EthiopiaCalibrations').then(m => m.EthiopiaCalibrations))
+const Generalise = lazyView(() => import('./pages/Generalise').then(m => m.Generalise))
 
 // research-hips-met: the HIPS offset and meteorology pages
-import { RhSweep } from './pages/RhSweep'
-import { OffsetDrivers } from './pages/OffsetDrivers'
-import { TwoProblem } from './pages/TwoProblem'
-import { OffsetShift } from './pages/OffsetShift'
-import { MoistureMac } from './pages/MoistureMac'
-import { HipsEnvelope } from './pages/HipsEnvelope'
-import { ImproveEnvelope } from './pages/ImproveEnvelope'
-import { ImproveOrigin } from './pages/ImproveOrigin'
-import { SpartanImprove } from './pages/SpartanImprove'
-import { SourceWeather } from './pages/SourceWeather'
-import { BlankLines } from './pages/BlankLines'
-import { MassLead } from './pages/MassLead'
-import { FilterOnly } from './pages/FilterOnly'
-import { CharcoalScores } from './pages/CharcoalScores'
-import { LotSpectra } from './pages/LotSpectra'
-import { BaselineLab } from './pages/BaselineLab'
+const RhSweep = lazyView(() => import('./pages/RhSweep').then(m => m.RhSweep))
+const OffsetDrivers = lazyView(() => import('./pages/OffsetDrivers').then(m => m.OffsetDrivers))
+const TwoProblem = lazyView(() => import('./pages/TwoProblem').then(m => m.TwoProblem))
+const OffsetShift = lazyView(() => import('./pages/OffsetShift').then(m => m.OffsetShift))
+const MoistureMac = lazyView(() => import('./pages/MoistureMac').then(m => m.MoistureMac))
+const HipsEnvelope = lazyView(() => import('./pages/HipsEnvelope').then(m => m.HipsEnvelope))
+const ImproveEnvelope = lazyView(() => import('./pages/ImproveEnvelope').then(m => m.ImproveEnvelope))
+const ImproveOrigin = lazyView(() => import('./pages/ImproveOrigin').then(m => m.ImproveOrigin))
+const SpartanImprove = lazyView(() => import('./pages/SpartanImprove').then(m => m.SpartanImprove))
+const SourceWeather = lazyView(() => import('./pages/SourceWeather').then(m => m.SourceWeather))
+const BlankLines = lazyView(() => import('./pages/BlankLines').then(m => m.BlankLines))
+const MassLead = lazyView(() => import('./pages/MassLead').then(m => m.MassLead))
+const FilterOnly = lazyView(() => import('./pages/FilterOnly').then(m => m.FilterOnly))
+const CharcoalScores = lazyView(() => import('./pages/CharcoalScores').then(m => m.CharcoalScores))
+const LotSpectra = lazyView(() => import('./pages/LotSpectra').then(m => m.LotSpectra))
+const BaselineLab = lazyView(() => import('./pages/BaselineLab').then(m => m.BaselineLab))
 // research-python-pmf: the independent Python PMF package (gallery/data/export_python_pmf.py)
-import { PythonPmf } from './pages/PythonPmf'
+const PythonPmf = lazyView(() => import('./pages/PythonPmf').then(m => m.PythonPmf))
 
 /**
  * What each page is presented on, as the notebooks ran it: a visit opens with these Samples (lib/samplePresets), and

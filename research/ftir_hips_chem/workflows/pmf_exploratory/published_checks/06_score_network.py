@@ -26,7 +26,7 @@ def score(site):
     records = []
     for r in inventory.itertuples():
         x = X[at[r.Index]]
-        g = nnls(Fw[m], (x / se)[m])[0]
+        g = rows(Fw[m], (x / se)[m][None])[0]
         rel = np.sqrt((((x - g @ F)[m]) ** 2).sum() / (x[m] ** 2).sum())
         records.append(dict(site=site, filter_id=r.Index, status=r.status, date=r.date, lot=r.lot, rel=rel,
                             negative=-np.minimum(x[m], 0).sum() / np.abs(x[m]).sum(), om_ug=g @ K,

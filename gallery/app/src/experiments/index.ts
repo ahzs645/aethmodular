@@ -24,6 +24,7 @@ export const EXPERIMENTS: Experiment[] = [
   { key: 'season', area: 'protocol', label: 'Season or composition?', title: 'Addis FTIR EC by season against the TOR yardstick: how much the organic stand-in explains, and where in the spectrum the rest sits (3 Nov)' },
   { key: 'continuum', area: 'vibes', label: 'Continuum and the baseline', title: 'What the existing data show: baseline preservation, source-reference performance, seasonal structure and optical-response sensitivity' },
   { key: 'vibes-newton', area: 'vibes', label: 'VIBES solved to convergence', title: 'The v2 run next to 19 Oct: what the 155 premature optimizer stops change, and the independent checks at Addis' },
+  { key: 'vibes-comparison', area: 'vibes', label: 'VIBES side by side', title: 'Start with ETAD-0053 and ETAD-0001 or search the SPARTAN scan library. Hold the noise scale fixed, then refit it to see why the corrections differ.' },
   { key: 'vibes-tool', area: 'vibes', label: 'VIBES on one spectrum', title: 'Run the converged VIBES baseline in your browser on any network scan or your own file, at a chosen rank and tau' },
   { key: 'spartan-curve', area: 'hips-loading', label: 'SPARTAN’s own HIPS curve', title: 'Loading or the air? Delhi’s run lengths, Addis against the aethalometer, the MAC at each ceiling, and the paired light/dark experiment (24 Nov)' },
   { key: 'hips-paper', area: 'hips-loading', label: 'HIPS paper', title: 'Explore Warren White’s mesh effect, a flame-soot calibration, the 0.45 flag and paired sampling with IMPROVE and SPARTAN' },

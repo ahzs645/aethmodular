@@ -118,7 +118,7 @@ jobs:
       - name: Source and public-data checks
         working-directory: gallery/app
         run: |
-          npm run typecheck
+          # the build step below typechecks
           npm run test:source
           npm run test:data:public
       - name: Build

@@ -7,7 +7,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 from checks_common import *
 
-from src.pmf.solver import fit, objective_from_residual, profile_match
+from src.pmf.solver import fit, objective_from_residual
 
 t = training()
 ok = t["ok"]
@@ -19,9 +19,7 @@ F = np.load(out() / "model_v1.npz")["F"]
 def one(start):
     given = dict(initial_G=G0, initial_H=F + 1e-12) if start == "published" else {}
     f = fit(X, U, 5, 0 if start == "published" else start, loss="huber", max_iter=2500, tol=1e-6, **given)
-    _, column, cosine, _ = profile_match(F, f["H"])
-    G = f["G"][:, column]
-    M = G * nnls(G, OM * V)[0] / V[:, None]
+    G, _, cosine, M = match_and_calibrate(F, f["G"], f["H"], OM, V)
     r = np.array([np.corrcoef(K[:, i], G[:, i])[0, 1] for i in range(5)])
     burning = np.corrcoef(M[:, 1] + M[:, 2], K[:, 1] + K[:, 2])[0, 1]
     return start, f["metrics"]["objective"], f["metrics"]["converged"], cosine, r, M.sum(0) / M.sum(), burning

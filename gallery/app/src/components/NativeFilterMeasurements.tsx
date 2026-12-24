@@ -4,6 +4,7 @@ import { baseFilterId } from '@/lib/highlight'
 import { selectNativeAnalysis } from '@/lib/nativeScanReview'
 import { loadSpartanIndex, loadNativeSite, loadNativeTraces, vibesProvenance } from '@/lib/spartan'
 import { SpectrumModal, SpectrumPlot } from '@/components/FilterSpectrumPlot'
+import { LinkedSpectra } from '@/components/SpectrumZoom'
 import { useAddisStatus, useFilterSpectrum } from '@/lib/filterSpectrum'
 import { BASELINE_COLOR, INK } from '@/lib/theme'
 import { Combobox } from '@/components/Combobox'
@@ -104,7 +105,7 @@ export function NativeFilterMeasurements({ id }: { id: string }) {
       : !analysis ? <p className="ftir-meta">{entry
         ? 'The native FTIR archive holds this filter only as a blank scan, so there is no sample spectrum to draw.'
         : 'This filter is not in the native FTIR archive, so there is no spectrum to draw; its measurements come from the public data.'}</p>
-      : <>
+      : <LinkedSpectra key={key}>
         {pm10 && <p className="ftir-meta">The archive holds this filter as PM₁₀, not PM₂.₅: its own spectrum is shown, but it sits outside every PM₂.₅ comparison.</p>}
         {reviewNote && <p className="ftir-meta">{reviewNote}</p>}
         {current.error ? <p role="alert">Spectrum could not be loaded: {current.error}</p> : t ? <>{traces}{plot()}</> : <p className="ftir-meta">Loading this filter’s spectrum…</p>}
@@ -116,7 +117,7 @@ export function NativeFilterMeasurements({ id }: { id: string }) {
         {expanded && t && <SpectrumModal id={id} title="FTIR spectrum" onClose={() => setExpanded(false)}>
           {traces}{plot(true)}
         </SpectrumModal>}
-      </>}
+      </LinkedSpectra>}
   </section>
 }
 

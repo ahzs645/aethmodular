@@ -7,6 +7,7 @@ import { RegressionLines, RegressionBand, RegressionGroupLines, useRegressionSum
 import { AxisSwap, OrientedPlotLayer, useAxisSwap, XAxis, YAxis } from '@/components/Axes'
 import { orientErrorRatio, orientPoints, sourceScales } from '@/lib/plotOrientation'
 import { useDimensions } from '@/hooks/useGalleryData'
+import { useFullscreenHeight } from '@/lib/chartFit'
 import { useTooltip } from '@/hooks/useTooltip'
 import { groupedRegressions, type FitGrouping } from '@/lib/siteRegression'
 import { fidProps, useFilterEdits } from '@/lib/filterEdits'
@@ -104,7 +105,8 @@ export function Crossplot({ points: inputPoints, marked: inputMarked, title, xLa
   // pins and handlers without re-rendering on hovers; the hover is read below for this panel's filters only
   const hl = useHighlight(NO_KEYS)
   const m = { top: 24, right: 14, bottom: brushable ? 62 : 46, left: 56 }
-  const side = Math.max(160, Math.min(width - m.left - m.right, maxSide))
+  const fullscreen = useFullscreenHeight()
+  const side = Math.max(160, Math.min(width - m.left - m.right, fullscreen === null ? maxSide : fullscreen - m.top - m.bottom))
   const iw = side, ih = side, w = side + m.left + m.right
   const clipId = useId()
   // Filters → excluded acts on every crossplot, points and refit alike: a filter excluded by hand on any page (or

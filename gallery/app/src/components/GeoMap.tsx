@@ -5,6 +5,7 @@ import '@pgmaps/geo-toolkit/styles.css'
 import { SnapshotFiles, dataUrl } from '@/lib/data'
 import { INK_DARK, INK_LIGHT, type Ink } from '@/lib/theme'
 import { useTheme } from '@/lib/colorTheme'
+import { useDashboardTV } from '@/lib/chartFit'
 
 /**
  * The gallery's map: @pgmaps/geo-toolkit's MapLibre <Map> (gallery/packages/geo-toolkit) over the offline
@@ -52,6 +53,7 @@ export const GeoMap = forwardRef<GeoMapHandle, {
     return { light: style(INK_LIGHT), dark: style(INK_DARK) }
   }, [snapshot, globe])
   const theme = useTheme()
+  const tv = useDashboardTV()
   const mapRef = useRef<MapRef | null>(null)
   const bandRef = useRef<HTMLDivElement>(null)
   useImperativeHandle(ref, () => ({
@@ -62,7 +64,7 @@ export const GeoMap = forwardRef<GeoMapHandle, {
   return (
     <div ref={bandRef} className={`geo-map ${className ?? ''}`} style={{ height }} role="region" aria-label={label} data-zoom="far">
       <ToolkitMap ref={mapRef} theme={theme} styles={styles} loader="spinner"
-        controls={<MapControls position="top-right" showZoom showCompass={globe} />}
+        controls={tv ? null : <MapControls position="top-right" showZoom showCompass={globe} />}
         center={[15, 15]} zoom={0.4} minZoom={0} maxZoom={11}
         dragRotate={globe} pitchWithRotate={false} touchPitch={false} attributionControl={false}
         canvasContextAttributes={{ preserveDrawingBuffer: true }}>
@@ -106,6 +108,14 @@ function ZoomBand({ target }: { target: RefObject<HTMLDivElement> }) {
 function Frame({ points, options, frameKey }: { points: readonly LngLatPoint[]; options?: FitMapToPointsOptions; frameKey: string }) {
   const { map, isLoaded } = useMap()
   const [framed, setFramed] = useState<string | null>(null)
+  const tv = useDashboardTV()
+  useEffect(() => {
+    if (!map || !tv) return
+    // The screen can change after fullscreen entry or when the browser moves to another display.
+    const reset = () => setFramed(null)
+    map.on('resize', reset)
+    return () => { map.off('resize', reset) }
+  }, [map, tv])
   useEffect(() => {
     if (!map || !isLoaded || framed === frameKey || !points.length) return
     if (fitMapToPoints(map, points, { padding: 36, ...options, duration: framed === null ? 0 : 400 })) setFramed(frameKey)

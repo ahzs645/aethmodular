@@ -3,7 +3,7 @@ import * as d3 from 'd3'
 import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
 import { useTooltip } from '@/hooks/useTooltip'
 import { useDimensions } from '@/hooks/useGalleryData'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { fmt } from '@/lib/stats'
 import { useChartOptions } from '@/lib/chartOptions'
 import { FONT, INK } from '@/lib/theme'
@@ -35,7 +35,7 @@ export function WindRoses({ rows, meta, roses, source, site, pmfLabelOfDate, spl
   const wrapRef = useRef<HTMLDivElement>(null)
   const tip = useTooltip(wrapRef)
   const { width } = useDimensions(wrapRef)
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   // the options and when each applies (lib/chartOptions): the page says which splits it offers
   const o = useChartOptions(id, [
     { key: 'split', label: 'Split by', default: splits[0], choices: SPLITS.map((v) => ({ value: v, when: () => splits.includes(v) })),
@@ -71,7 +71,7 @@ export function WindRoses({ rows, meta, roses, source, site, pmfLabelOfDate, spl
   const label = (name: string) => name.replace(`${site?.name} · `, '')
 
   return (
-    <ChartFrame id={id} title={title}
+    <ChartFrame id={id} onFit={onFit} title={title}
       subtitle={`Hours inside the filters' sampling windows, by direction (8 sectors) and speed; the number in the middle is calm (${roses?.calm ?? '< 0.5 m/s'}). ${source === 'station' ? 'Airport station winds (10 m, open site).' : 'ERA5 10 m winds are a 0.25° grid-box average and run lower than an airport mast.'} Every panel shares one radial scale.`}
       provenance="meteorology_source_interaction §2 · meteorology_revisions R1"
       controls={o.controls()}>

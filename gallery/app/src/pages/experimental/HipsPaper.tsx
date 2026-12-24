@@ -17,7 +17,7 @@ import { Filter, FilterExamples, screenTypes, shade } from './HipsFilterViews'
 import { pixelationLimit, screenLight, WHITE_ALPHA } from '@/lib/hipsPattern'
 import { RESEARCH_SERIES } from '@/lib/palettes'
 import { INK, themed } from '@/lib/theme'
-import { useSearchParam } from '@/lib/url'
+import { patchHash, useSearchParam } from '@/lib/url'
 import { useImproveDensity, DensityCells } from '@/pages/hipsDensity'
 import { LoadState } from '@/components/ExportState'
 import { Forest, sourceOf } from './shared'
@@ -621,6 +621,10 @@ function FilterStudy() {
 
 export default function HipsPaper() {
   return <article className="hips-paper">
+    <div className="hp-options">
+      <button type="button" className="btn" onClick={() => patchHash({ tab: 'meeting', meeting: 'hips-story', xp: null }, { 'hn.guide': 'improve' })}>Guided walkthrough</button>
+      <span className="hp-small">Follow the IMPROVE and Addis comparisons, then try a per-filter QC flag.</span>
+    </div>
     <FilterStudy /><Flag /><Time /><Check /><Rules /><Test /><Trial />
   </article>
 }

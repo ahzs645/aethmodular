@@ -48,7 +48,7 @@ if __name__ == "__main__":
         for p, seed, q, G, H in pool.map(one, [(p, s) for p in (2, 7) for s in (1, 10, 100)]):
             ratio = H[:, carbonyl].sum(1) / H[:, (wn > 3000) & (wn < 3300)].sum(1)
             biomass = ratio > 0.25  # clear carbonyl beside the ammonium band
-            M = G * nnls(G[ok], om[ok] * volume[ok])[0] / volume[:, None]
+            M, _ = calibrate(G, om, volume, ok)
             part = lambda m: 100 * M[m][:, biomass].sum() / M[m].sum()
             r = lambda x, name: pd.Series(x).corr(pd.to_numeric(chem[name], errors="coerce").reset_index(drop=True))
             print(

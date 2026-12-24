@@ -84,7 +84,8 @@ function Disc({ screen, detail, deposit, L, exposed = area }: View & { exposed?:
   const { alpha, h, clumps } = typeof deposit === 'string'
     ? { alpha:1, h:0, clumps:deposit === 'Clumped' } : deposit
   useEffect(()=>{
-    const ctx = canvas.current?.getContext('2d')
+    // The clump model reads the mask back. Keep rasterisation consistent across zooms.
+    const ctx = canvas.current?.getContext('2d', { willReadFrequently: true })
     if (!ctx) return
     const draw = () => {
       if (clumps) return paintClumps(ctx,screen,detail,h,alpha,L,exposed)

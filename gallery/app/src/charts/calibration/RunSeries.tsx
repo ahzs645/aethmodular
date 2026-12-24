@@ -20,7 +20,7 @@ import { groupColorFn, presetName } from './common'
 import { ExcludedNote, useCountedFilter, useExclusionSplit, useMarkReason, type MarkPoint } from '@/lib/markedRows'
 import { markTip } from '@/lib/exclusionMode'
 import { useSearchParam } from '@/lib/url'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 
 const DEPLOYED_LABEL = 'deployed SPARTAN EC (hollow)'
 
@@ -44,7 +44,7 @@ export function RunSeries({ run, runs, meta, knownIds, empty }: { run: CalibRun;
   const tip = useTooltip(wrapRef)
   // opens records only: the dots read the hover themselves (components/ScatterLayer)
   const hl = useHighlightActions()
-  const height = useFitHeight() ?? 400
+  const [height, onFit] = useFrameHeight(400)
 
   // the rolling line and the deployed EC are switched from the legend, like the seasons (kept in the link)
   const [deployedParam, setDeployedParam] = useSearchParam<'1' | '0'>('run-series.deployed', '1', ['1', '0'])
@@ -121,7 +121,7 @@ export function RunSeries({ run, runs, meta, knownIds, empty }: { run: CalibRun;
 
   return (
     <ChartFrame
-      id="run-series"
+      id="run-series" onFit={onFit}
       title={`Dated series — predicted EC at ${target?.site ?? run.target} under this configuration`}
       subtitle={`Every dated test-set filter as a point, with the ${rolling.label} (at least ${rolling.spec.minN} filters in the window; broken where filters are more than ${rolling.spec.days} days apart). The default is ftir_29's: pandas rolling('45D', min_periods=5).median(), a trailing window; set any number of days, mean or median, trailing or centred. Negative days and days above 8 µg/m³ are the plausibility checks from ftir_29; the deployed SPARTAN EC (hollow) is the record this calibration would replace. The legend shows and hides the seasons, the rolling line and the deployed EC.`}
       provenance="calibration_explorer Series tab · /api/run eval.date / eval.deployed"

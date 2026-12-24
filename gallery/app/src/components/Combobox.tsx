@@ -138,7 +138,7 @@ export function Combobox<T extends string>({ label, value, options, onChange, ti
     }
   }
 
-  return <div className="combobox-control" ref={root} title={title} onBlur={(event) => {
+  return <div className="combobox-control" data-tv="hide" ref={root} title={title} onBlur={(event) => {
     const to = event.relatedTarget as Node | null
     if (!event.currentTarget.contains(to) && !menu.current?.contains(to)) setOpen(false)
   }}>

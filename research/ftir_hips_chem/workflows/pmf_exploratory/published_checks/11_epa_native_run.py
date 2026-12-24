@@ -10,11 +10,15 @@ EPA factors have no mass units. Each gets one weight, fitted (non-negative) so t
 matter of the shared filters. The weights set the shares; r and the spectra do not depend on them.
 """
 import argparse
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from scipy.optimize import linear_sum_assignment, nnls
+from scipy.optimize import linear_sum_assignment
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
+from src.pmf.published import calibrate
 
 DATA = Path(__file__).resolve().parents[3] / "Filter Data"
 NAMES = ["Sea salt mixed", "Wood", "Charcoal", "Polluted marine", "Fossil fuel"]     # K_F1 .. K_F5
@@ -38,8 +42,8 @@ def match(path, K, F, wn):
     both = K.index.intersection(g.index)
     r = np.array([[np.corrcoef(K.loc[both, a], g.loc[both, j])[0, 1] for j in g] for a in NAMES])
     order = list(linear_sum_assignment(-r)[1])
-    w, _ = nnls(g.loc[both].to_numpy(), K.loc[both].sum(axis=1).to_numpy())
-    mass = pd.DataFrame(g.to_numpy() * w, index=ids)[order]
+    total = K.sum(axis=1).reindex(g.index).to_numpy()
+    mass = pd.DataFrame(calibrate(g, total, use=g.index.get_indexer(both))[0], index=ids)[order]
     mass.columns = NAMES
     o, s = np.argsort(x), H[order]
     y = np.array([np.interp(wn, x[o], h[o]) for h in s])

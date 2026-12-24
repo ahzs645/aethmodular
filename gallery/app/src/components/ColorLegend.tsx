@@ -96,7 +96,7 @@ export function ColorLegend({
   )
   const svg = <>{horizontal}{vertical}</>
   return (
-    <span className="legend-item" style={{ gap: 8 }}>
+    <span className="legend-item" data-tv="hide" style={{ gap: 8 }}>
       {label && <span>{label ? estimatorText(label, method) : label}</span>}
       {scheme ? <span ref={ramp} className={`legend-ramp${open ? ' open' : ''}`} role="button" tabIndex={0} aria-haspopup="dialog" aria-expanded={open}
         title={`Colours: ${scheme.value}${scheme.reverse ? ', reversed' : ''}. Click for other palettes`}
@@ -139,7 +139,7 @@ export function SizeLegend({
   const w = cx + 4
   const h = rMax * 2 + 18
   return (
-    <span className="legend-item" style={{ gap: 8 }}>
+    <span className="legend-item" data-tv="hide" style={{ gap: 8 }}>
       {label && <span>{label ? estimatorText(label, method) : label}</span>}
       <svg width={w} height={h} style={{ overflow: 'visible' }} fontFamily={FONT.family}>
         {items.map((it) => (

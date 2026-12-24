@@ -72,6 +72,7 @@ export default defineConfig(({ mode, command }) => {
       dedupe: ['d3', 'react', 'react-dom', 'maplibre-gl'],
     },
     server: { port: 5178, open: !local, ...(local ? { host: '127.0.0.1', cors: false } : {}) },
-    build: { outDir: 'dist' },
+    // the source-only visibility check reads the bundle alone, so it skips copying the data
+    build: { outDir: 'dist', copyPublicDir: process.env.GALLERY_BUNDLE_ONLY !== '1' },
   }
 })

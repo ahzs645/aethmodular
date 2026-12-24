@@ -9,7 +9,7 @@ import { useLegendOrder } from '@/lib/legendOrderPrefs'
 
 /**
  * The event that holds a legend's hovered view (detail: an item's label, or null to let go), dispatched on the chart's
- * panel (section.panel). The export dialog's Focus sends it so the file is drawn with one series picked out, as a hover
+ * panel (a chart or an enlarged facet). The export dialog's Focus sends it so the file is drawn with one series picked out, as a hover
  * shows it; shift-click on an item does the same on the page.
  */
 export const LEGEND_FOCUS = 'legend-focus'
@@ -80,7 +80,7 @@ export function Legend({
   const [root, setRoot] = useState<HTMLDivElement | null>(null)
   // the order set in the export dialog (lib/legendOrder): for the file while the dialog is open, on the page if asked.
   // A sorted copy, so nothing the chart draws from changes
-  const panel = root?.closest<HTMLElement>('section.panel') ?? null
+  const panel = root?.closest<HTMLElement>('section.panel, .expanded-panel') ?? null
   const saved = useLegendOrder(panel?.dataset.chartKey)
   const drawing = useExportRender()
   const order = saved && (saved.page || drawing?.panel === panel) ? saved.order : undefined
@@ -98,7 +98,6 @@ export function Legend({
   live$.current = { onHover, items, pinned }
   const pin = (l: string | null) => { setPinned(l); live$.current.onHover?.(l) }
   useEffect(() => {
-    const panel = root?.closest('section.panel')
     if (!panel) return
     const on = (e: Event) => {
       const { onHover: hover, items: its } = live$.current
@@ -109,7 +108,7 @@ export function Legend({
     }
     panel.addEventListener(LEGEND_FOCUS, on)
     return () => panel.removeEventListener(LEGEND_FOCUS, on)
-  }, [root])
+  }, [panel])
   const leave = onHover ? () => onHover(live$.current.pinned) : undefined
   // a tile's legend setting: off draws nothing; bottom and right draw every item
   const long = inTile && (tile?.mode ?? 'auto') === 'auto' && displayItems.length > TILE_LIMIT + 1
@@ -178,7 +177,7 @@ export function Legend({
     )
   }
   return (
-    <div ref={setRoot} className={`legend${grouped ? ' grouped' : ''}`}>
+    <div ref={setRoot} data-tv="hide" className={`legend${grouped ? ' grouped' : ''}`}>
       {parts.filter((p) => !grouped || (!p.group && !groups.includes(p.it.label))).map(item)}
       {grouped && <div className="legend-groups">{groups.map((g) => <div key={g} className="legend-group">
         <span className="legend-group-name">{parts.some(p => p.it.label === g) ? item(parts.find(p => p.it.label === g)!) : groupName(g)}</span>

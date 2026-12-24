@@ -8,20 +8,23 @@ import { Readouts } from '@/components/Readouts'
 import { SweepPlot } from '@/components/SweepPlot'
 import { useFitHeight } from '@/lib/chartFit'
 import { downloadCsv } from '@/lib/export'
-import { auditFits, patterns, within } from '@/lib/fixedPmf'
+import { auditFits, patterns, weightingId, within } from '@/lib/fixedPmf'
 import { useFixedPmf, useProjectedRows } from '@/lib/fixedPmfSession'
 import { baseFilterId, useHighlightActions } from '@/lib/highlight'
 import { useSearchParam } from '@/lib/url'
 import { siteCodeColor } from '@/lib/siteColours'
 import { pct } from '@/lib/format'
 import { INK } from '@/lib/theme'
+import { usePmfSites } from '@/lib/pmfSites'
+import { TileSettings } from './PmfArea'
 import type { FilterRow, MetaFile } from '@/lib/types'
 
 type Props = { rows: FilterRow[]; meta: MetaFile; onAll?: () => void; onInspect?: () => void }
 const cohorts = ['Outside reference', 'All eligible', 'Outside Addis'] as const
 
 export function FixedTransfer({ rows, meta, onAll, onInspect }: Props) {
-  const { run, limit, mode, setRule, setCustom, weight, setWeight, modes } = useFixedPmf()
+  const { run, limit, mode, setRule, setCustom } = useFixedPmf()
+  const { name: siteName } = usePmfSites()
   const eligible = useProjectedRows(rows)
   const height = useFitHeight()
   const { pinnedId, setPinned } = useHighlightActions()
@@ -35,9 +38,9 @@ export function FixedTransfer({ rows, meta, onAll, onInspect }: Props) {
       if (!bySite.has(code)) bySite.set(code, [])
       bySite.get(code)!.push(item)
     }
-    return [...bySite].map(([code, items]) => ({ code, label: items[0].row.site, items, scans: items.map(s => s.sample) }))
+    return [...bySite].map(([code, items]) => ({ code, label: siteName(code), items, scans: items.map(s => s.sample) }))
       .sort((a, b) => a.label.localeCompare(b.label))
-  }, [eligible, cohort])
+  }, [eligible, cohort, siteName])
   const [curve, setSelected] = useSearchParam<string>('fixed.curve', '*')
   const target = groups.find(g => g.code === curve)
   const selected = target?.code ?? '*'
@@ -74,7 +77,7 @@ export function FixedTransfer({ rows, meta, onAll, onInspect }: Props) {
       'within_reference_weights', 'within_alternative_weights', 'flags_changed', 'undefined_residual'],
     groups.map(g => {
       const a = auditFits(g.scans, 0, limit), b = auditFits(g.scans, 1, limit)
-      return [g.code, cohort, run.version, names[mode], limit, a.n, a.count, b.count, a.changed.length, a.undefinedCount]
+      return [g.code, cohort, run.version, weightingId(run, mode), limit, a.n, a.count, b.count, a.changed.length, a.undefinedCount]
     }), 'PMF site comparison')
   }
   const exportFits = () => {
@@ -83,7 +86,7 @@ export function FixedTransfer({ rows, meta, onAll, onInspect }: Props) {
       'organic_matter_ug_m3', ...patterns.map(p => p + ' ug/m3'), ...patterns.map(p => p + ' fraction')],
     scans.map(s => {
       const f = s.fits[mode]
-      return [s.id, s.date, run.version, names[mode], limit, f.residual,
+      return [s.id, s.date, run.version, weightingId(run, mode), limit, f.residual,
         f.residual === null ? null : Number(within(f, limit)), f.total, ...f.mass, ...f.mass.map(v => f.total ? v / f.total : null)]
     }), 'Private PMF contributions')
   }
@@ -96,11 +99,10 @@ export function FixedTransfer({ rows, meta, onAll, onInspect }: Props) {
       <Segmented label="Cohort" value={cohort} options={cohorts} onChange={v => { setCohort(v); setSelected('*') }} />
       <Select label="Curve" options={['*', ...groups.map(g => g.code)]} value={selected} onChange={setSelected}
         optionLabel={code => groups.find(g => g.code === code)?.label ?? 'Selected sites'} />
-      <Segmented label="Blank weights" options={modes} value={weight} onChange={setWeight} optionLabel={v => v === 'Reference' ? v : alt} />
-      <button className="btn" onClick={() => setRule('Reference')}>Reference limit</button>
+      <TileSettings />
       <button className="btn" disabled={!audit.changed.length} onClick={nextChange}>Next changed filter</button>
     </>}>
-    {!run ? <Empty>Open a private bundle in Fixed PMF profiles.</Empty> : !count ?
+    {!run ? <Empty>Open a private .pmf file to score its filters.</Empty> : !count ?
       <Empty>No filters match. Choose All eligible or widen the Samples selection.</Empty> : <>
       <Readouts items={[
         { label: 'Within limit', value: pct(audit.rate, 1), sub: audit.count + ' of ' + count + ' · ' + source },

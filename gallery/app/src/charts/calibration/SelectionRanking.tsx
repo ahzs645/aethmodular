@@ -4,7 +4,7 @@ import { Marker } from '@/components/RefLines'
 import * as d3 from 'd3'
 import { ChartFrame, Empty } from '@/components/ChartFrame'
 import { cohortOption, useChartOptions } from '@/lib/chartOptions'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { Legend, useLegend } from '@/components/Legend'
 import { XAxis, YAxis } from '@/components/Axes'
 import { useDimensions } from '@/hooks/useGalleryData'
@@ -30,7 +30,7 @@ export function SelectionRanking({ runs, calib, cohort: sharedCohort }: { runs: 
   const { width } = useDimensions(wrapRef)
   const tip = useTooltip(wrapRef)
   const lg = useLegend()
-  const height = useFitHeight() ?? 340
+  const [height, onFit] = useFrameHeight(340)
 
   const cohorts = useMemo(() => sharedCohort ? [sharedCohort] : [...new Set(runs.rankings.map((r) => r.cohort))], [runs.rankings, sharedCohort])
   const o = useChartOptions('selection-ranking', [
@@ -61,7 +61,7 @@ export function SelectionRanking({ runs, calib, cohort: sharedCohort }: { runs: 
 
   return (
     <ChartFrame
-      id="selection-ranking"
+      id="selection-ranking" onFit={onFit}
       title="Selection ranking — where the cutoff sits on the metric"
       subtitle={`${primary?.label ?? 'metric'} against rank for every TOR-eligible IMPROVE filter, lowest (most Addis-like) first. The dashed line is the locked cutoff. 'Distribution' shows the same metric as a histogram of the whole pool with the cutoff value marked.`}
       provenance="calibration_explorer /api/ranking · Selection tab"

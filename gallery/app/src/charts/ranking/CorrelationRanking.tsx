@@ -1,7 +1,7 @@
 import { confidence } from '@/lib/regressionCI'
 import { useRegressions, fitsFor, equation } from '@/lib/regressionPrefs'
 import { fitUncertainty } from '@/lib/fitUncertainty'
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty } from '@/components/ChartFrame'
 import { useChartOptions } from '@/lib/chartOptions'
@@ -20,7 +20,7 @@ import { regression, spearman, fmt, type RegressionStats } from '@/lib/stats'
 import { INK, MARGIN, FONT } from '@/lib/theme'
 import { chemText } from '@/lib/format'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { useFitHeight } from '@/lib/chartFit'
+import { useDashboardTV, useFrameHeight } from '@/lib/chartFit'
 import { ExcludedNote } from '@/lib/markedRows'
 
 const SAME = 'same product (unit conversion or public FTIR report)'
@@ -184,7 +184,33 @@ export function CorrelationRanking({ rows, meta, target }: { rows: FilterRow[]; 
     return { per, fields }
   }, [view, sites, rows, meta, target, minN, order, measure, chosen]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
+  const tv = useDashboardTV()
+  const visiblePairs = ranked.filter(d => lg.show(kindOf(d)))
+  const visibleFields = grid?.fields.filter(f => grid.per.some(m => {
+    const d = m.get(f)
+    return d && lg.show(kindOf(d))
+  })).slice(0, top) ?? []
+  // Keep the axes and field order fixed while a long ranking pages on a non-scrolling screen.
+  const head = grid ? 30 : 0
+  const total = grid ? visibleFields.length : visiblePairs.length
+  const room = tv && fit !== null ? Math.max(12, fit - MARGIN.top - head - MARGIN.bottom) : null
+  const pageSize = room === null ? Math.max(1, total) : Math.max(1, Math.floor(room / 18))
+  const pages = Math.ceil(total / pageSize)
+  const [page, setPage] = useState(0)
+  useEffect(() => {
+    setPage(0)
+    if (pages < 2) return
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setPage(p => (p + 1) % pages)
+    }, 12000)
+    return () => window.clearInterval(timer)
+  }, [pages, pageSize, site, view, target])
+  const start = page < pages ? page * pageSize : 0
+  const end = Math.min(start + pageSize, total)
+  const heading = tv && total > 0 && <text x={2} y={17} fontSize={13} fontWeight={600} fontFamily={FONT.family} fill={INK.text}>
+    {grid ? 'Site comparison' : site} · {start + 1}–{end} of {total}
+  </text>
   const narrow = width < 520
   const tipLines = (d: Ranked, where: string) => [
     `${d.field} · ${where}`,
@@ -216,20 +242,21 @@ export function CorrelationRanking({ rows, meta, target }: { rows: FilterRow[]; 
   let plot: ReactNode
   let count: number
   if (view === 'One site') {
-    const shown = ranked.filter((d) => lg.show(kindOf(d)))
+    const shown = visiblePairs.slice(start, end)
     count = ranked.length
     // right gutter holds the "0.939 · n = 190" annotation, which used to run off the canvas for the top-ranked rows
     const LABEL_GUTTER = 96
-    const labelW = labelWidth(shown.map((d) => d.field), Math.max(110, width * 0.36))
+    const labelW = labelWidth(visiblePairs.map((d) => d.field), Math.max(110, width * 0.36))
     const innerW = Math.max(120, width - labelW - MARGIN.right - LABEL_GUTTER)
-    const rowH = rowHeight(shown.length)
-    const innerH = shown.length * rowH
+    const rowH = rowHeight(Math.min(total, pageSize))
+    const innerH = room ?? shown.length * rowH
     const x = d3.scaleLinear().domain(domain).range([0, innerW])
     plot = ranked.length === 0 ? (
       chosen.length === 0 ? <Empty>No fields chosen to rank. Pick a preset or tick some fields under Fields.</Empty>
         : <Empty>No pair reaches n ≥ {minN} at {site}{narrowed ? ' among the fields chosen' : ''}. Lower the minimum{narrowed ? ', choose more fields' : ''} or widen the subset.</Empty>
     ) : (
       <svg width={width} height={innerH + MARGIN.top + MARGIN.bottom} className="animated">
+        {heading}
         <g transform={`translate(${labelW},${MARGIN.top})`}>
           <XAxis scale={x} y={innerH} label={`${measureText} against ${target}`} gridHeight={innerH} pick={axisPicker ? 'field' : undefined} />
           {signed && <RefLine orient="v" at={x(0)} from={0} to={innerH} />}
@@ -254,24 +281,23 @@ export function CorrelationRanking({ rows, meta, target }: { rows: FilterRow[]; 
     )
   } else {
     const { per, fields } = grid!
-    // a field is drawn while any site's dot for it is in a shown kind (the legend hides kinds)
-    const shown = fields.filter((f) => per.some((m) => { const d = m.get(f); return d && lg.show(kindOf(d)) })).slice(0, top)
+    const shown = visibleFields.slice(start, end)
     count = fields.length
-    const HEAD = 30
-    const labelW = labelWidth(shown, Math.max(100, width * (narrow ? 0.34 : 0.3)))
+    const labelW = labelWidth(visibleFields, Math.max(100, width * (narrow ? 0.34 : 0.3)))
     const plotW = Math.max(sites.length * 44, width - labelW - MARGIN.right)
     const colW = plotW / sites.length
     const GAP = Math.min(14, colW * 0.18)
     const x = d3.scaleLinear().domain(domain).range([0, colW - GAP])
-    const rowH = rowHeight(shown.length, HEAD)
-    const innerH = shown.length * rowH
+    const rowH = rowHeight(Math.min(total, pageSize), head)
+    const innerH = room ?? shown.length * rowH
     const withValues = colW >= 88
     plot = fields.length === 0 ? (
       chosen.length === 0 ? <Empty>No fields chosen to rank. Pick a preset or tick some fields under Fields.</Empty>
         : <Empty>No pair reaches n ≥ {minN} at any site in view{narrowed ? ' among the fields chosen' : ''}. Lower the minimum{narrowed ? ', choose more fields' : ''} or widen the subset.</Empty>
     ) : (
-      <svg width={labelW + plotW + MARGIN.right} height={innerH + MARGIN.top + HEAD + MARGIN.bottom} className="animated">
-        <g transform={`translate(${labelW},${MARGIN.top + HEAD})`}>
+      <svg width={labelW + plotW + MARGIN.right} height={innerH + MARGIN.top + head + MARGIN.bottom} className="animated">
+        {heading}
+        <g transform={`translate(${labelW},${MARGIN.top + head})`}>
           {hoverField && shown.includes(hoverField) && (
             <rect x={-labelW} y={shown.indexOf(hoverField) * rowH} width={labelW + plotW} height={rowH} fill={INK.grid} opacity={0.6} />
           )}
@@ -282,10 +308,10 @@ export function CorrelationRanking({ rows, meta, target }: { rows: FilterRow[]; 
             const name = colW + 8 - 14 < textWidth(s.name.slice(0, 9), 11.5, 600) ? s.code : clip(s.name, colW + 8, 600)
             return (
               <g key={s.code} transform={`translate(${j * colW},0)`}>
-                <text x={(colW - GAP) / 2} y={-HEAD + 8} textAnchor="middle" fontSize={11.5} fontWeight={600} fill={INK.text} fontFamily={FONT.family}>
+                <text x={(colW - GAP) / 2} y={-head + 8} textAnchor="middle" fontSize={11.5} fontWeight={600} fill={INK.text} fontFamily={FONT.family}>
                   <title>{s.name}</title>{name}
                 </text>
-                <text x={(colW - GAP) / 2} y={-HEAD + 21} textAnchor="middle" fontSize={9.5} fill={INK.muted} fontFamily={FONT.family}>
+                <text x={(colW - GAP) / 2} y={-head + 21} textAnchor="middle" fontSize={9.5} fill={INK.muted} fontFamily={FONT.family}>
                   {m.size} pairs
                 </text>
                 {(signed ? [-1, 0, 1] : [0, 0.5, 1]).map((t) => <line key={t} x1={x(t)} x2={x(t)} y1={0} y2={innerH} stroke={t === 0 && signed ? INK.axis : INK.grid} />)}
@@ -341,7 +367,7 @@ export function CorrelationRanking({ rows, meta, target }: { rows: FilterRow[]; 
 
   return (
     <ChartFrame
-      id="ranking"
+      id="ranking" onFit={onFit}
       title={`Lollipop — everything that predicts ${target}, ranked`}
       subtitle={`${measureText} of every other measured quantity against the measurement chosen in the bar, within one site, ranked by strength; side by side, one column per site in a shared order. ${signed ? `Length is ${measureText}, signed (the axis runs −1 to 1)` : 'Length is R² (never signed)'}; colour carries the sign of r. This is the view that tells you where to point a crossplot, instead of drawing 281 of them one pair at a time.`}
       provenance="stands in for 70 barplot + 11 lollipop figures · react-graph-gallery.com/lollipop"

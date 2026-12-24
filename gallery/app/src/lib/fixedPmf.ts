@@ -1,5 +1,6 @@
 /** The model, scans and contributions stay in the browser. Only physical ids join the gallery. */
 import { baseFilterId } from './filterId.ts'
+import { sha256 } from './sha256.ts'
 
 export const patterns = ['Sea Salt Mixed', 'Wood Burning', 'Charcoal', 'Polluted Marine', 'Fossil Fuel Combustion']
 export const residualField = 'Residual (fixed PMF)'
@@ -31,7 +32,8 @@ export interface FixedRun {
 export const maxPackBytes = 256 * 1024 * 1024
 const positive = (v: number) => Number.isFinite(v) && v > 0
 // The reference quantile can land exactly on a reference scan. Allow roundoff in the last digits.
-export const within = (fit: Fit, limit: number) => fit.residual !== null && fit.residual <= limit + 1e-12
+export const withinLimit = (residual: number | null, limit: number) => residual !== null && residual <= limit + 1e-12
+export const within = (fit: Fit, limit: number) => withinLimit(fit.residual, limit)
 
 /** Pivoted Gauss-Jordan elimination for a principal submatrix of the profile Gram matrix. */
 function inverse(a: number[][]) {
@@ -233,20 +235,31 @@ export function qualityLimit(weights: Weight[], mode: number, rule: QualityRule,
   return weights[rule === 'Own limit' ? mode : Number(rule === 'Alternative')].limit
 }
 
+/**
+ * The Follow weights switch. On takes the cutoff calibrated for the chosen weighting and remembers a Custom limit;
+ * off goes back to that Custom limit, else to the named cutoff of the weighting in use.
+ */
+export function followWeights(on: boolean, rule: QualityRule, kept: string, mode: number): { rule: QualityRule; kept: string } {
+  if (on) return { rule: 'Own limit', kept: rule === 'Custom' ? 'Custom' : '' }
+  return { rule: kept === 'Custom' ? 'Custom' : mode ? 'Alternative' : 'Reference', kept: '' }
+}
+
 export type IdentifiedRun = FixedRun & { version: string; alternative: string }
 
-/** The model identifier excludes the sample batch. Only a known blank list gets the search set label. */
+/** The second blank list when it is the one whose joint fit came nearest to the published amounts. */
+export const closestMatch = 'Closest match'
+/** What a download calls the active weighting: the label, with the blank set it stands for. */
+export const weightingId = (run: IdentifiedRun, mode: number) =>
+  !mode ? 'Reference' : run.alternative === closestMatch ? closestMatch + ' (blank set 43,989)' : run.alternative
+
+/** The model identifier excludes the sample batch. Only a known blank list gets the closest-match label. */
 export async function identifyRun(run: FixedRun): Promise<IdentifiedRun> {
-  const hash = async (parts: BlobPart[]) => {
-    const bytes = await crypto.subtle.digest('SHA-256', await new Blob(parts).arrayBuffer())
-    return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
-  }
   if (!globalThis.crypto?.subtle) return { ...run, version: '', alternative: 'Alternative' }
   const lists = run.weights.map(w => [...w.blanks].sort().join(','))
-  const version = await hash([JSON.stringify([patterns, run.k, lists, run.weights.map(w => w.limit)]),
+  const version = await sha256([JSON.stringify([patterns, run.k, lists, run.weights.map(w => w.limit)]),
     ...[run.grid, ...run.profiles, ...run.errors].map(a => a.slice().buffer)])
-  const best = await hash([lists[1]]) === '091402a0c0255d11c79643f91c0487d4b06a3a7ba5af2be71ea6eefe8cd1d782'
-  return { ...run, version, alternative: best ? 'Set 43,989' : 'Alternative' }
+  const best = await sha256([lists[1]]) === '091402a0c0255d11c79643f91c0487d4b06a3a7ba5af2be71ea6eefe8cd1d782'
+  return { ...run, version, alternative: best ? closestMatch : 'Alternative' }
 }
 
 export function auditFits(samples: Projection[], mode: number, limit: number) {

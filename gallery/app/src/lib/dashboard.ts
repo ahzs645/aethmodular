@@ -164,9 +164,11 @@ const CELL_ASPECT = 1.8
  * largest gap it fits in shrunk (to no less than 3 × 3); else the largest tile on the sheet is
  * split in half (across its longer side on screen) and the new tile takes one half, the way tiling window
  * managers make room. Only a sheet with nothing left to split puts it below the window.
+ * A chart that cannot be read small names its own `min`: it is never shrunk or split below that, and goes under the
+ * window at its full size instead.
  * Returns the sheet (with a split tile resized) and the new tile's place and size.
  */
-export function placeNew(tiles: Tile[], w: number, h: number, rows = ROWS): { tiles: Tile[]; x: number; y: number; w: number; h: number } {
+export function placeNew(tiles: Tile[], w: number, h: number, rows = ROWS, min: readonly [number, number] = [MIN_W, MIN_H]): { tiles: Tile[]; x: number; y: number; w: number; h: number } {
   const ww = clamp(w, 1, COLS), hh = Math.max(1, h)
   const inside = (x: number, y: number, cw: number, ch: number) => y + ch <= rows && !tiles.some((t) => hits(t, { x, y, w: cw, h: ch }))
   const scan = (cw: number, ch: number) => {
@@ -177,7 +179,7 @@ export function placeNew(tiles: Tile[], w: number, h: number, rows = ROWS): { ti
   if (exact) return { tiles, ...exact, w: ww, h: hh }
   // shrunk: the largest area that fits, keeping as much of the asked width as it can
   let best: { x: number; y: number; w: number; h: number } | null = null
-  for (let cw = ww; cw >= Math.min(MIN_W, ww); cw--) for (let ch = hh; ch >= Math.min(MIN_H, hh); ch--) {
+  for (let cw = ww; cw >= Math.min(min[0], ww); cw--) for (let ch = hh; ch >= Math.min(min[1], hh); ch--) {
     if (best && cw * ch <= best.w * best.h) continue
     const at = scan(cw, ch)
     if (at) best = { ...at, w: cw, h: ch }
@@ -190,18 +192,17 @@ export function placeNew(tiles: Tile[], w: number, h: number, rows = ROWS): { ti
   if (big) {
     const across = big.w >= 2 * MIN_W && (big.w * CELL_ASPECT >= big.h || big.h < 2 * MIN_H)
     const keep = across ? Math.ceil(big.w / 2) : Math.ceil(big.h / 2)
+    const half = across ? { x: big.x + keep, y: big.y, w: big.w - keep, h: big.h } : { x: big.x, y: big.y + keep, w: big.w, h: big.h - keep }
     const resized = tiles.map((t) => (t.id !== big.id ? t : across ? { ...t, w: keep } : { ...t, h: keep }))
-    return across
-      ? { tiles: resized, x: big.x + keep, y: big.y, w: big.w - keep, h: big.h }
-      : { tiles: resized, x: big.x, y: big.y + keep, w: big.w, h: big.h - keep }
+    if (half.w >= Math.min(min[0], ww) && half.h >= Math.min(min[1], hh)) return { tiles: resized, ...half }
   }
   return { tiles, ...firstFit(tiles, ww, hh), w: ww, h: hh }
 }
 
-export const addTile = (tiles: Tile[], tile: Omit<Tile, 'id' | 'x' | 'y'> & Partial<Pick<Tile, 'x' | 'y'>>): Tile[] => {
+export const addTile = (tiles: Tile[], tile: Omit<Tile, 'id' | 'x' | 'y'> & Partial<Pick<Tile, 'x' | 'y'>>, min?: readonly [number, number]): Tile[] => {
   const id = nextTileId(tiles)
   if (tile.x !== undefined && tile.y !== undefined) return arrange([...tiles, { ...tile, x: tile.x, y: tile.y, id }], id)
-  const p = placeNew(tiles, tile.w, tile.h)
+  const p = placeNew(tiles, tile.w, tile.h, ROWS, min)
   return arrange([...p.tiles, { ...tile, x: p.x, y: p.y, w: p.w, h: p.h, id }], id)
 }
 

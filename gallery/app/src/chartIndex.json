@@ -465,7 +465,7 @@
    "file": "charts/flow/MethodSankey.tsx"
   },
   {
-   "title": "Bubble map — …",
+   "title": "FTIR EC vs HIPS BC by PM₂.₅ mass",
    "types": [
     "Map"
    ],
@@ -578,6 +578,16 @@
    "component": "PmfCoverage",
    "tab": "pmf",
    "file": "charts/pmf/PmfCoverage.tsx"
+  },
+  {
+   "title": "What the PMF study says",
+   "types": [
+    "Other figures"
+   ],
+   "id": "pmfquestions",
+   "component": "PmfQuestions",
+   "tab": "pmf",
+   "file": "charts/pmf/PmfQuestions.tsx"
   },
   {
    "title": "Method difference against the biomass share, by season — ……, per … PMF day",
@@ -4271,7 +4281,7 @@
    "file": "pages/HipsLinearisePage.tsx"
   },
   {
-   "title": "Stretch the HIPS axis back out and the negative intercept disappears — SPARTAN published FTIR EC against HIPS BC, Addis Ababa",
+   "title": "FTIR EC against HIPS BC in …",
    "types": [
     "Scatter plot"
    ],
@@ -4480,7 +4490,7 @@
    "file": "pages/HipsWarrenPage.tsx"
   },
   {
-   "title": "Why a dark filter reads low — the same soot spread unevenly lets light through the thin places, so HIPS sees less of it",
+   "title": "How an uneven deposit could lower the optical reading",
    "types": [
     "Filter simulation"
    ],
@@ -6523,6 +6533,17 @@
    "tab": "protocol",
    "page": "tor",
    "file": "pages/experimental/TorStudy.tsx"
+  },
+  {
+   "title": "VIBES side by side — why does one correction change?",
+   "types": [
+    "Spectrum"
+   ],
+   "id": "vc-comparison",
+   "component": "VibesComparison",
+   "tab": "vibes",
+   "page": "vibes-comparison",
+   "file": "pages/experimental/VibesComparison.tsx"
   },
   {
    "title": "VIBES solved to convergence — short answers",

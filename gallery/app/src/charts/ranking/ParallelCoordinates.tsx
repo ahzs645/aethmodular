@@ -12,7 +12,7 @@ import { fmt } from '@/lib/stats'
 import { num } from '@/lib/table'
 import { INK, FONT, withUnit } from '@/lib/theme'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { ExcludedNote } from '@/lib/markedRows'
 import { clipText } from '@/lib/fitLabel'
 
@@ -129,7 +129,7 @@ export function ParallelCoordinates({ rows, meta }: { rows: FilterRow[]; meta: M
   const step = fields.length > 1 ? innerW / (fields.length - 1) : innerW
   const stagger = fields.length > 1 && maxTitleW > step * 0.95
   const top = stagger ? 58 : 36
-  const height = useFitHeight() ?? HEIGHT
+  const [height, onFit] = useFrameHeight(HEIGHT)
   const innerH = Math.max(80, height - top - BOTTOM)
   const xs = fields.map((_, i) => (fields.length > 1 ? (i * innerW) / (fields.length - 1) : innerW / 2))
 
@@ -265,7 +265,7 @@ export function ParallelCoordinates({ rows, meta }: { rows: FilterRow[]; meta: M
 
   return (
     <ChartFrame
-      id="parallel"
+      id="parallel" onFit={onFit}
       hoverCard={hoverCard}
       title="Parallel coordinates — every species of a family, every filter"
       subtitle="One polyline per filter across one axis per species, where the radar shows only a site median per axis: the whole composition of every filter at once, so co-varying species read as parallel strands and a filter that is odd on one axis shows which others it is odd on. Each axis spans the 2–98 % bulk of its species. Drag along an axis to keep only the filters in that range; brush several axes to intersect them. Click a line to pin the filter on every chart and open its full record."

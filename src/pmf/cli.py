@@ -175,6 +175,36 @@ def build_parser():
     p.add_argument('--prepared',required=True,type=Path)
     p.add_argument('--model',required=True,type=Path)
     p.add_argument('--output',required=True,type=Path)
+    p=sub.add_parser('batch',help='raw laboratory bundle to PMF scores, summary and fix list, one or all sites',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        description='Prepare and score a laboratory bundle with a saved published model.',
+        epilog='exit codes: 0 every requested site was processed (review_required is normal away from the home site);\n'
+               '3 some sites or the gallery file failed, the rest is saved; 2 nothing scored or a wrong argument')
+    p.add_argument('--bundle',type=Path,default=os.environ.get('AETHMODULAR_SPARTAN_FTIR_BUNDLE'),
+        help='folder with SITE/SITE_{filters,ftir_analysis,scans_base64}.csv (default: $AETHMODULAR_SPARTAN_FTIR_BUNDLE)')
+    p.add_argument('--model',required=True,type=Path,help='folder written by published-build')
+    p.add_argument('--output',type=Path,help='new folder outside the repository')
+    p.add_argument('--sites',nargs='+',default=['all'],help='site codes, or all (default)')
+    p.add_argument('--alternative',type=Path,help='second model with the same spectra and other weights')
+    p.add_argument('--home-site',default='ETAD',help='site where the source names were assigned')
+    p.add_argument('--blanks',choices=['library','strict'],default='library',
+        help='library: also score filters held only for too few lot blanks, and mark them; strict: leave them out')
+    p.add_argument('--previous',type=Path,help='earlier batch output: write new_or_changed.csv')
+    p.add_argument('--gallery',action='store_true',help='also write PMF-batch.pmf for the gallery (needs --alternative)')
+    p.add_argument('--dry-run',action='store_true',help='report what would be scored and write nothing')
+    p.add_argument('--jobs',type=int,default=4)
+    p=sub.add_parser('study',help='rebuild the time-window summaries and the combined gallery study from a batch')
+    p.add_argument('--batch',required=True,type=Path,help='output folder of aeth pmf batch')
+    p.add_argument('--model',required=True,type=Path)
+    p.add_argument('--alternative',required=True,type=Path)
+    p.add_argument('--output',required=True,type=Path,help='private folder; the same command continues an interrupted run')
+    p.add_argument('--first',default='2022-10',help='first test month')
+    p.add_argument('--last',default='2026-09',help='last test month')
+    p.add_argument('--months',nargs='+',default=['1','3','6','12'],help='lengths of the test windows')
+    p.add_argument('--site-model',type=Path,help='saved private site model to carry along')
+    p.add_argument('--replay',type=Path,help='saved replay of the 2023 search to carry along')
+    p.add_argument('--reuse',type=Path,nargs='+',default=[],help='earlier study folders whose identical fits can be copied')
+    p.add_argument('--jobs',type=int,default=4)
     p=sub.add_parser('pipeline')
     p.add_argument('--config',required=True,type=Path)
     p=sub.add_parser('report')
@@ -231,6 +261,19 @@ def main(argv=None):
         elif c=='published-score':
             from .published import score
             result=score(args.prepared,args.model,args.output)
+        elif c=='batch':
+            from .batch import run_batch
+            if args.bundle is None:
+                raise ValueError('Give --bundle or set AETHMODULAR_SPARTAN_FTIR_BUNDLE')
+            result=run_batch(args.bundle,args.model,args.output,sites=args.sites,alternative=args.alternative,
+                home_site=args.home_site,blanks=args.blanks,previous=args.previous,gallery=args.gallery,
+                dry_run=args.dry_run,jobs=args.jobs)
+            print(result['text'],end='')
+            return {'passed':0,'partial':3,'failed':2}[result['status']]
+        elif c=='study':
+            from .study import run_study
+            result=run_study(args.batch,args.model,args.alternative,args.output,first=args.first,last=args.last,
+                months=args.months,site_model=args.site_model,replay=args.replay,jobs=args.jobs,reuse=args.reuse)
         elif c=='pipeline':
             result=pipeline(args.config)
         elif c=='report':

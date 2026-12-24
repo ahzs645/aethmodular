@@ -93,3 +93,15 @@ test('placeNew: a free gap, else shrunk into the largest gap, else half of the l
   assert.equal(rowsUsed(added), 12)
   assert.equal(added.length, 3)
 })
+
+test('a chart with its own minimum goes below a full sheet at full size', () => {
+  const full = [T('a', 0, 0, 6, 12), T('b', 6, 0, 6, 12)]
+  assert.deepEqual(placeNew(full, 12, 11, 12, [12, 11]), { tiles: full, x: 0, y: 12, w: 12, h: 11 })
+  assert.deepEqual(placeNew([], 12, 11, 12, [12, 11]), { tiles: [], x: 0, y: 0, w: 12, h: 11 })
+  // a gap that is wide enough is still used, shrunk no further than the minimum
+  assert.deepEqual(placeNew([T('a', 0, 0, 12, 4)], 12, 11, 12, [9, 7]), { tiles: [T('a', 0, 0, 12, 4)], x: 0, y: 4, w: 12, h: 8 })
+  const added = addTile(full, { kind: 'networkpmf', w: 12, h: 11, fields: [] }, [12, 11])
+  const tile = added.find(t => t.kind === 'networkpmf')
+  assert.deepEqual([tile.w, tile.h, tile.y], [12, 11, 12])
+  assert.deepEqual(added.filter(t => t !== tile).map(t => [t.w, t.h]), [[6, 12], [6, 12]])
+})

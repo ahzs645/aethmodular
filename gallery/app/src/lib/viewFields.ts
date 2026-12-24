@@ -26,6 +26,7 @@
  */
 import { curveFactor, curveMark, DEFAULT_ALPHA, filterInScope, opticalDepth, scopeMark, underRead, type HipsCurve, type HipsModelKey, type HipsScope } from './hipsLinearise.ts'
 import { baseUnit, HIPS_LINEARISED_MARK, LINEARISED_MARK, linearisedScope, prettyUnit } from './theme.ts'
+import { hasHips } from './ssrFilters.ts'
 
 export interface RatioDef { num: string; den: string }
 export type Basis = 'conc' | 'mass'
@@ -34,7 +35,7 @@ export const RATIO_GROUP = 'Ratios'
 export const VOLUME = 'Sampled volume'
 export const MAC_CHOICES = [5, 7.5, 10, 12.5, 15, 17.5, 20] as const
 /** fields recomputed from HIPS Fabs when the MAC changes */
-const HIPS_BC = 'HIPS BC'
+export const HIPS_BC = 'HIPS BC'
 const HIPS_FABS = 'HIPS Fabs'
 const PUBLIC_BC = 'BC (public HIPS)'
 /** the fields the linearised view changes */
@@ -166,22 +167,47 @@ export function withHipsLoading<R extends Row>(rows: R[], exportMac = 10): R[] {
   })
 }
 
-const isLighter = (tau: number, cut: number | null | undefined) => Number.isFinite(tau) && !filterInScope(tau, 'past', cut ?? undefined)
+/** Decide from the raw reading, including zero. An unknown τ needs a correction attempt,
+ * which will yield no value. The positive-only loading field cannot distinguish those cases. */
+function needsLinearisation(r: Row, o: ViewOptions) {
+  if (o.hipsCeiling == null || (o.hipsSites && !o.hipsSites.has(r.code as string))) return false
+  if (o.hipsScope !== 'past') return true
+  const tau = hipsTau(r, o.exportMac)
+  return !Number.isFinite(tau) || filterInScope(tau, 'past', o.hipsCut ?? undefined)
+}
+
+/** The correction decision uses raw depth, even for a dashboard restricted to corrected values.
+ * A filter in scope still needs a finite result to contribute to a measurement. */
+export function hipsScopeIds(raw: (Row & { id: string })[], o: ViewOptions) {
+  return new Set(raw.filter(r => hasHips(r) && needsLinearisation(r, o)).map(r => r.id))
+}
+
+/** Count physical filters once, using the same decision as viewRow and the actual result in view.
+ * Neither a public duplicate of Fabs nor a separate SSR estimate adds a HIPS observation. */
+export function hipsCounts(raw: (Row & { id: string })[], shown: (Row & { id: string })[], o: ViewOptions, inScopeIds = hipsScopeIds(raw, o)) {
+  const visible = new Map(shown.map(r => [r.id, r]))
+  let linearised = 0, asMeasured = 0, dropped = 0
+  for (const r of raw) {
+    if (!hasHips(r)) continue
+    const result = visible.get(r.id)
+    if (!result) continue
+    visible.delete(r.id)
+    if (!inScopeIds.has(r.id)) asMeasured++
+    else if (hasHips(result)) linearised++
+    else dropped++
+  }
+  return { linearised, asMeasured, dropped, inScopeIds }
+}
 
 /** one row under the view; the same object when nothing changes */
 export function viewRow<R extends Row>(r: R, o: ViewOptions, concFields: string[]): R {
   const macChanged = o.mac !== o.exportMac
-  const curve = viewCurve(o)
-  // a site outside the view's scope keeps HIPS as measured
-  const linear = curve !== null && (o.hipsSites == null || o.hipsSites.has(r.code as string))
-    // under `past` a filter known to be lighter than the cut keeps HIPS as measured; one without a τ (no sampled volume)
-    // is not known to be light, so it drops out of the HIPS fields as under every other scope
-    && (o.hipsScope !== 'past' || !isLighter(hipsTau(r, o.exportMac), o.hipsCut))
+  const linear = needsLinearisation(r, o)
   if (!macChanged && o.basis === 'conc' && !o.ratios.length && !linear) return r
   const out: Row = { ...r }
   if (linear) {
     // the filter's own factor, from its own optical depth; the public BC is Fabs / exportMac, so it stands in for a missing Fabs
-    const k = hipsFactor(r, curve!, o.exportMac)
+    const k = hipsFactor(r, viewCurve(o)!, o.exportMac)
     const ok = Number.isFinite(k)
     if (HIPS_FABS in r) out[HIPS_FABS] = ok && num(r[HIPS_FABS]) ? (r[HIPS_FABS] as number) * k : null
     if (HIPS_BC in r || HIPS_FABS in r) out[HIPS_BC] = ok && num(r[HIPS_FABS]) ? ((r[HIPS_FABS] as number) * k) / o.mac : null

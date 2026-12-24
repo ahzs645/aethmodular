@@ -9,7 +9,7 @@ import { PmfSpectrumPlot } from '@/components/SpectrumPlot'
 import { SpectrumFrame } from '@/components/SpectrumViewport'
 import { useColourScheme } from '@/lib/colourSchemes'
 import { fmt } from '@/lib/format'
-import { compareShapes, type Snapshot } from '@/lib/pmfCompare'
+import { chainRule, compareShapes, type Snapshot } from '@/lib/pmfCompare'
 import { siteCodeColor } from '@/lib/siteColours'
 import { spectrumLines } from '@/lib/spectra'
 import { INK } from '@/lib/theme'
@@ -58,6 +58,9 @@ export function ProfilePair({ codes, names, grid, list, meta, initial, onClose, 
   const { visible, dim, legend } = useSpectrumLegend('pair', lines)
   const palette = useColourScheme('pmfpair', 'sequential', 'Blues')
   const color = useMemo(() => scaleQuantize<string>().domain([0, 1]).range(palette.stops), [palette.stops.join()])
+  const stepText = (k: number, row: typeof pair) => row.step ? 'Factor ' + keys[k] + ' label carried from ' + dates[row.step.from] + ' at cosine ' +
+    fmt(row.step.cosine, 3) + (row.step.weak ? ' · weak step' : '') + (row.step.ambiguous ? ' · ambiguous step' : '') : null
+  const breaks = history.flatMap(({ factors }, c) => factors.flatMap((v, r) => v.broken ? [[r, c]] : []))
   const badge = (lib: typeof a, code: string, n: number) => code + ' · ' + n + (lib ?
     ' trained' + (lib.trials[lib.best].plateau ? '' : ' · sweep cap') : ' earlier · no fit')
   const title = same ? names[0] + ' profiles' : names.join(' ↔ ')
@@ -69,8 +72,9 @@ export function ProfilePair({ codes, names, grid, list, meta, initial, onClose, 
       {onRepeated && <button className="btn" onClick={onRepeated}>Compare over time</button>}
       <ChartGuide trigger="How factors match" heading="Matching spectral shapes">
         <p>Each site learns its own numbered factors. We pair each factor once, maximizing the total cosine similarity across all fitted channels. A cosine of 1 means identical shapes after scaling. The original factor numbers appear in the legend.</p>
-        <p>Factor buttons follow the first available library at the selected site. For each window we align its factors to that order and match to the other site. Over time compares one site with a chosen baseline. Test dates identify the training cutoff. Later fits may reuse many of the same filters.</p>
-        <p>Each line is scaled to its own peak. Zooming, shading and hiding lines leave scores unchanged. A match can be ambiguous and cannot establish source identity. Scoring weights change test amplitudes only.</p>
+        <p>A factor’s label is carried from each window to the next by matching the site’s library to its previous one, so a refit that barely changes keeps its labels. An orange bar marks a step where the label is uncertain: the two shapes match below cosine {chainRule.cosine.toFixed(2)}, or trading labels with another factor would cost less than {chainRule.margin.toFixed(2)} of cosine. Read a factor across a bar with care.</p>
+        <p>Across sites, each window’s two libraries are matched one to one. Over time compares the labelled factor with itself in a chosen baseline, and the tooltip says when another factor has become the closer match. Test dates identify the training cutoff. Later fits may reuse many of the same filters.</p>
+        <p>Each line is scaled to its own peak. Zooming, shading and hiding lines leave scores unchanged. A match can be ambiguous and cannot establish source identity. Blank weights change test amplitudes only.</p>
       </ChartGuide>
     </div>
     {repeated && <div className="frame-controls pmf-pair-tools">
@@ -84,6 +88,7 @@ export function ProfilePair({ codes, names, grid, list, meta, initial, onClose, 
       <strong>{pair?.cosine == null || (same && !repeated) ? 'Individual profiles' : 'Cosine ' + fmt(pair.cosine, 3)}</strong>
       <span>{over && reference.date + ' · '}{badge(a, left, reference.counts[pos])}</span>
       {(!same || repeated) && <span>{over && current.date + ' · '}{badge(b, right, current.counts[over ? pos : 1])}</span>}
+      {repeated && pair?.step && <span>{pair.broken ? <strong>Label break · </strong> : null}Step from {dates[pair.step.from]} at cosine {fmt(pair.step.cosine, 3)}</span>}
     </div>
     {lines.length ? <SpectrumFrame id="networkpmf" inline expanded>
       {lines.some(visible) ? <PmfSpectrumPlot height={Math.max(220, Math.min(400, globalThis.innerHeight - (repeated ? 510 : 310)))}
@@ -102,8 +107,14 @@ export function ProfilePair({ codes, names, grid, list, meta, initial, onClose, 
           const match = history[c].factors[r], value = match.cosine
           return { value, label: value == null ? '–' : fmt(value, 2), stroke: r === f && c === i ? INK.accent : undefined,
             strokeWidth: r === f && c === i ? 2.5 : undefined, tip: [dates[c] + ' · Factor ' + keys[r],
-              value == null ? 'No paired fit' : left + ' F' + (match.left! + 1) + ' ↔ ' + right + ' F' + (match.right! + 1) + ' · ' + fmt(value, 4)] }
-        }} />
+              value == null ? 'No paired fit' : left + ' F' + (match.left! + 1) + ' ↔ ' + right + ' F' + (match.right! + 1) + ' · ' + fmt(value, 4),
+              ...(match.closest != null ? ['The baseline now resembles factor ' + keys[match.closest] + ' more'] : []),
+              ...[stepText(r, match)].flatMap(t => t ? [t] : [])] }
+        }}
+        legendItems={breaks.length ? [{ label: 'Label uncertain from here', color: INK.warn, kind: 'bar' }] : undefined}>
+        {m => <g data-label-breaks={breaks.length} pointerEvents="none">{breaks.map(([r, c]) =>
+          <line key={r + ':' + c} x1={m.x(c) - .5} x2={m.x(c) - .5} y1={m.y(r) + 1} y2={m.y(r) + m.cellH - 2} stroke={INK.warn} strokeWidth={3} />)}</g>}
+      </HeatMatrix>
     </div>}
   </SpectrumModal>
 }

@@ -25,7 +25,7 @@ const OPENS_RIGHT = 'Precipitation (station)'
  *
  * `fieldRows` are the site's filter rows: each PMF day takes that filter's other fields, so the time view's Right
  * axis can draw any of them over the stack. It opens on the airport station's precipitation, as the paper's Figure 7
- * draws rain, in the 'PMF paper' palette's olive: the station is the source nearer the paper (More Rainy 2023 means
+ * draws rain, in the paper's olive: the station is the source nearer the paper (More Rainy 2023 means
  * 7.5 mm/day against the paper's ~8.3; ERA5 12.9).
  */
 export function SourceStack({ pmf, rows: inView, fieldRows, meta, id = 'sourcestack', initialGrouping = 'over time', title = 'Stacked area · Streamgraph — PMF source contributions over time' }: {
@@ -64,7 +64,7 @@ export function SourceStack({ pmf, rows: inView, fieldRows, meta, id = 'sourcest
     return r?.dominant_source ? { label: labelOfKey(r.dominant_source), share: r.dominant_fraction ?? 0 } : null
   }, [byId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <><CompositionTreemap rows={asRows} meta={meta} id={id} species={labels} palette="PMF paper"
+  return <><CompositionTreemap rows={asRows} meta={meta} id={id} species={labels} palette="PMF sources"
     initialGrouping={initialGrouping} dominantOf={dominantOf} initialUnits="composition (%)" share={share} massField={null}
     calendars={[{ value: PAPER, seasons: PAPER_CALENDAR, title: "the PMF paper's four seasons (its 2023 dates)" }]} initialCalendar={PAPER}
     initialRight={OPENS_RIGHT}

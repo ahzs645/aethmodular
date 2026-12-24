@@ -13,7 +13,7 @@ import { useChartOptions, type OptionContext } from '@/lib/chartOptions'
 import { fidsProps, useFilterEdits } from '@/lib/filterEdits'
 import { INK, MARGIN, FONT, withUnit } from '@/lib/theme'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { useChartLabel, useFitHeight } from '@/lib/chartFit'
+import { useChartLabel, useFrameHeight } from '@/lib/chartFit'
 import { MeasurementControl } from '@/components/AxisFieldPopover'
 import { useSearchParam } from '@/lib/url'
 import { ChartAside } from '@/lib/singleView'
@@ -130,7 +130,7 @@ export function Histogram({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
   const dimOf = layout === 'Mirror' ? mirror.dim : dim
 
   const innerW = Math.max(240, width - MARGIN.left - MARGIN.right)
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const panelH = fit === null ? (layout === 'Small multiples' ? 190 : 420) : Math.max(140, fit / (layout === 'Small multiples' ? Math.max(1, series.length) : 1))
   const innerH = panelH - MARGIN.top - MARGIN.bottom
 
@@ -249,7 +249,7 @@ export function Histogram({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
 
   return (
     <ChartFrame
-      id="histogram"
+      id="histogram" onFit={onFit}
       title="Histogram + density — overlaid, panelled, or mirrored"
       subtitle="Counts per bin with an optional kernel density curve. Normalising to a fraction lets Delhi (n≈97) and Beijing (n≈375) be compared directly instead of the larger site simply looking taller. Mirror puts any two groups (a site or a season) back to back. Drag the bin slider to see how much the shape depends on it. ECDF draws each site's cumulative share of filters at or below a value, with no bins at all; Mark at draws the cutoffs being weighed."
       provenance="stands in for 36 histogram figures · react-graph-gallery.com/histogram · /histogram-mirror · /histogram-small-multiple · ECDF: research/ftir_hips_chem/primary_tasks_notebook.ipynb c11 (Fe/EC CDF), vs_improve fig02, mass M2"

@@ -3,30 +3,29 @@ import { sliceWindows, unpackWindows } from '@/lib/pmfArchive'
 import { snapshots } from '@/lib/pmfCompare'
 import type { MetaFile } from '@/lib/types'
 import { ChartGuide } from '@/components/ChartGuide'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { scaleQuantize } from 'd3'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { haversineKm } from '@pgmaps/geo-toolkit/calculations'
 import { Empty, Segmented, Select } from '@/components/ChartFrame'
 import { DataTable } from '@/components/DataTable'
-import { HeatMatrix } from '@/components/HeatMatrix'
-import { Readouts } from '@/components/Readouts'
-import { useColourScheme } from '@/lib/colourSchemes'
-import { useExport, useLoaded } from '@/lib/data'
+import { useLoaded } from '@/lib/data'
+import { usePmfSites, type PmfSite as Site } from '@/lib/pmfSites'
+import { measureIn, measures, weakSignal, windowVerdict, type Measure } from '@/lib/pmfTransfer'
+import { readStudies } from '@/lib/temporalStudies'
+import { MeasurePick } from './NetworkPmf'
+import { PairCard, points as pp, useAllowedGap, usePair, type PairScore } from './PairCard'
+import { describeFit, RefitPanel } from './PmfArea'
+import { TransferMatrix } from './TransferMatrix'
 import { downloadBlob, downloadCsv } from '@/lib/export'
 import { useFixedPmf } from '@/lib/fixedPmfSession'
+import { weightingId } from '@/lib/fixedPmf'
 import { fmt, pct } from '@/lib/format'
-import { fingerprint, planNetwork, type NetworkOptions } from '@/lib/networkPmf'
+import type { NetworkOptions } from '@/lib/networkPmf'
 import { runTemporal } from '@/lib/networkWorkers'
-import { encodeProfiles, assessPair, durations, histories, gaps, month, monthNumber, preset, readTemporal, summarizePeriods,
+import { encodeProfiles, assessPair, durations, histories, gaps, month, monthNumber, preset, screenPair, summarizePeriods, transferRule,
   temporalDefaults, type Pair, type Temporal, type TimingSettings, type WindowProfiles } from '@/lib/temporalPmf'
-import { INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
 
-const metrics = ['Paired gap', 'Median error', 'P90 error', 'Test windows'] as const
-const limits = ['1', '2', '3', '5'] as const
 const minimums = ['2', '3', '4', '6'] as const
-const pp = (n?: number | null) => n == null ? '—' : (n > 0 ? '+' : '') + fmt(n * 100, 2) + ' pp'
-type Site = { code: string; name: string; lat: number; lon: number }
 function nearby(sites: string[], meta: Map<string, Site>) {
   const pairs: Pair[] = []
   sites.forEach((a, i) => sites.forEach((b, j) => {
@@ -38,29 +37,30 @@ function nearby(sites: string[], meta: Map<string, Site>) {
   return pairs
 }
 
-function Results({ data, saved, names, height, profiles, meta }: { profiles?: WindowProfiles; meta: MetaFile; data: Temporal; saved: Temporal[]; names: Map<string, Site>; height: number | null }) {
+function Results({ data, saved, name, height, profiles, meta }: { profiles?: WindowProfiles; meta: MetaFile; data: Temporal; saved: Temporal[]; name: (code: string) => string; height: number | null }) {
   const { sites, periods, pairs, options } = data
-  const { weight, modes, setWeight, mode, run } = useFixedPmf()
-  const [metric, setMetric] = useSearchParam<typeof metrics[number]>('temporal.metric', metrics[0], metrics)
+  const { mode, run } = useFixedPmf()
+  const [picked] = useSearchParam<Measure>('networkpmf.metric', measures[0], measures)
+  const metric = measureIn(true, picked)
   const [selected, setSelected] = useSearchParam<string>('temporal.period', 'All windows')
-  const [source, setSource] = useSearchParam<string>('temporal.source', 'ZAJB')
-  const [target, setTarget] = useSearchParam<string>('temporal.target', 'ZAPR')
-  const [limit, setLimit] = useSearchParam<typeof limits[number]>('temporal.tolerance', '2', limits)
+  const { source, target, setPair } = usePair()
+  const [limit] = useAllowedGap()
   const [minimum, setMinimum] = useSearchParam<typeof minimums[number]>('temporal.minimum', '3', minimums)
-  const name = (s: string) => names.get(s)?.name.split(',')[0] || s
   const i = Math.max(0, sites.indexOf(source)), j = Math.max(0, sites.indexOf(target))
-  function pick(a: number, b: number) { setSource(sites[a]); setTarget(sites[b]) }
-  const [compare, setCompare] = useSearchParam<'no' | 'single' | 'repeated'>('pair.open', 'no', ['no', 'single', 'repeated'])
+  const pick = (a: number, b: number) => setPair(sites[a], sites[b])
+  const [compare, setCompare] = useSearchParam<'no' | 'yes'>('pair.compare', 'no', ['no', 'yes'])
   const [, setDate] = useSearchParam<string>('pair.date', '')
   const [, setView] = useSearchParam<string>('pair.view', 'both', ['both', 'left', 'right'])
   const [, setBase] = useSearchParam<string>('pair.baseline', '')
-  const open = () => { setDate(''); setView('both'); setBase(''); setCompare('repeated') }
-  const history = useMemo(() => profiles && compare === 'repeated' ? snapshots(data, profiles, i, j) : [], [data, profiles, i, j, compare])
+  const open = () => { setDate(''); setView('both'); setBase(''); setCompare('yes') }
+  const history = useMemo(() => profiles && compare === 'yes' ? snapshots(data, profiles, i, j) : [], [data, profiles, i, j, compare])
   const period = periods.find(p => p.first === selected)
   const list = useMemo(() => period ? [period] : periods, [period, periods])
   const missing = sites.flatMap((site, k) => list.some(p => p.rows[k]) ? [] :
     [{ site, most: Math.max(...list.map(p => p.train[k])) }])
-  const cells = useMemo(() => sites.map((_, a) => sites.map((_, b) => summarizePeriods(list, a, b, mode))), [sites, list, mode])
+  const both = useMemo(() => [0, 1].map(w => sites.map((_, a) => sites.map((_, b) => summarizePeriods(list, a, b, w)))), [sites, list])
+  const cells = both[mode]
+  const weak = sites.map((_, c) => weakSignal(cells[c][c], cells[c][c]?.n ?? 0))
   const assessments = useMemo(() => pairs.map((pair, k) => ({ ...assessPair(data, k, Number(limit) / 100, Number(minimum)), km: pair.km }))
     .sort((x, y) => y.support - x.support || y.windows - x.windows), [data, pairs, limit, minimum])
   const sensitivity = useMemo(() => durations.flatMap(m => {
@@ -78,13 +78,14 @@ function Results({ data, saved, names, height, profiles, meta }: { profiles?: Wi
   }), [saved, options, limit, minimum])
   const pair = assessments.find(r => (r.a === i && r.b === j) || (r.a === j && r.b === i))
   const rows = useMemo(() => sites.map((s, r) => ({ key: s, label: name(s), suffix: s,
-    tip: [name(s), (cells[r][r]?.windows ?? 0) + ' local tests by window'] })), [sites, names, cells])
-  const gap = metric === 'Paired gap', count = metric === 'Test windows'
-  const seq = useColourScheme('temporal', 'sequential', 'Blues'), div = useColourScheme('temporalgap', 'diverging')
-  const palette = gap ? div : seq
-  const max = count ? list.length : gap ? .1 : metric === 'Median error' ? .3 : .5
-  const color = useMemo(() => scaleQuantize<string>().domain([gap ? -max : 0, max]).range(palette.stops), [max, gap, palette.stops.join()])
-  const metricValue = (v: number) => count ? String(Math.round(v)) : fmt(100 * v, gap && Math.abs(v) < .10 ? 1 : 0)
+    tip: [name(s), (cells[r][r]?.windows ?? 0) + ' local tests by window'] })), [sites, name, cells])
+  const screen = useMemo(() => i === j ? null : pair ?? screenPair(data, i, j, null, Number(limit) / 100, Number(minimum)), [data, pair, i, j, limit, minimum])
+  const ways = i === j ? [[i, j]] : [[i, j], [j, i]]
+  const scores: PairScore[] = ways.flatMap(([r, c]) => both.flatMap((w, k) => {
+    const v = w[r][c]
+    return v ? [{ from: sites[r], to: sites[c], mode: k, error: v.median, local: w[c][c]?.median ?? null, gap: v.gap, p90: v.p90, zero: v.zero,
+      tests: v.n, extra: v.windows + ' windows, ' + v.capped + ' capped' }] : []
+  }))
   const exportData = () => {
     const columns = ['start','end_exclusive','train_start','train_end_exclusive','source','target','train_n','test_n','scoring_weight',
       'median_error','p90_error','paired_gap','zero_fits','seed','steps','plateau','rank','loss','starts','budget','study']
@@ -94,7 +95,7 @@ function Results({ data, saved, names, height, profiles, meta }: { profiles?: Wi
       const src = group ? sites[group.a] + '+' + sites[group.b] : sites[a]
       const n = group ? p.train[group.a] + p.train[group.b] : p.train[a]
       r?.cells.forEach((c, b) => c?.forEach((v, w) => values.push([p.first, p.end, p.from, p.cut, src, sites[b], n,
-        p.test[b], modes[w], v.error, v.p90, v.gap, v.zero, r.seed, r.steps, String(r.plateau),
+        p.test[b], weightingId(run!, w), v.error, v.p90, v.gap, v.zero, r.seed, r.steps, String(r.plateau),
         options.rank, options.loss, options.starts, options.budget, data.digest])))
     })
     downloadCsv(columns, values, 'PMF-windows-' + data.digest.slice(0, 12))
@@ -106,24 +107,24 @@ function Results({ data, saved, names, height, profiles, meta }: { profiles?: Wi
     d.eligible ? String(!d.capped && !!d.p.rows[r.pool]) : null, String(d.local), String(d.transfer), String(d.pooled),
     String(d.pass), data.digest])), 'PMF-regional-' + data.digest.slice(0, 12))
   const recent = saved.find(t => t.recent)?.recent?.filter(r => r.site === sites[j])
-  const selectedCell = cells[i][j]
-  const codes = sites
   return <>
     <div className="connected-readout">
       <strong>{periods.length} test window{periods.length !== 1 && 's'} · {sites.length} sites</strong>
       <span>{options.first} to {options.last} · {options.months} months per test · {options.history === 'All earlier' ? 'Expanding history' : options.history + ' months of history'} · {options.gap} month{options.gap !== '1' && 's'} skipped</span>
-      <span>{options.rank} factors · {options.loss} · {options.starts} start{options.starts !== '1' && 's'} · {options.budget} sweeps</span>
+      <span>{describeFit(options)}</span>
       <span>{data.failures} failed fits · {data.digest.slice(0, 12)}</span>
     </div>
+    <PairCard sites={sites} name={name} scores={scores} verdict={screen && windowVerdict(screen, !!pair, Number(minimum))} onCompare={profiles ? open : undefined}>
+      {!profiles && <p className="chart-note">Run or open window profiles to compare the fitted shapes.</p>}
+    </PairCard>
     <h3>Regional profile checks</h3>
     <div className="frame-controls">
-      <Segmented label="Allowed gap" value={limit} options={limits} optionLabel={x => x + ' pp'} onChange={setLimit} />
       <Segmented label="Minimum windows" value={minimum} options={minimums} onChange={setMinimum} />
       <button className="btn" onClick={exportPairs}>Export regional checks</button>
       <button className="btn" onClick={exportData}>Export window scores</button>
     </div>
     <div className="frame-controls"><span className="frame-readout">Within 500 km · Pass ≥75% of eligible windows</span>
-      <ChartGuide trigger="Regional criteria" heading="Regional profile checks"><p> Each site needs 20 training and 5 test filters that window. Both transfer directions and the pooled fit at each site must stay within {limit} percentage points of local error under both weightings. All median errors must be ≤15%, fewer than half of fits can be zero and all selected starts must reach a plateau. Candidates pass at least 75% of eligible windows. This exploratory screen keeps individual libraries intact.</p></ChartGuide></div>
+      <ChartGuide trigger="Regional criteria" heading="Regional profile checks"><p> Each site needs {transferRule.train} training and {transferRule.test} test filters that window. Both transfer directions and the pooled fit at each site must stay within the allowed gap ({limit} percentage points of local error) under both weightings. All median errors must be ≤15%, fewer than half of fits can be zero and all selected starts must reach a plateau. Candidates pass at least 75% of eligible windows. This exploratory screen keeps individual libraries intact.</p></ChartGuide></div>
     {assessments.length ? <DataTable rows={assessments} rowKey={r => sites[r.a] + sites[r.b]} highlight={r => r === pair}
       columns={[
         { key: 'site', label: 'Compare a pair', value: r => <button className="btn quiet" onClick={() => pick(r.a, r.b)}>{name(sites[r.a])} ↔ {name(sites[r.b])}</button> },
@@ -135,51 +136,39 @@ function Results({ data, saved, names, height, profiles, meta }: { profiles?: Wi
     {sensitivity.length > 1 && <p className="chart-note">Passed / eligible windows · ✓ meets the screening rule · A dash means no eligible overlap. These schedules reuse filters. Counts across columns cannot be added as independent evidence.</p>}
     <h3>Transfer across the network</h3>
     <div className="frame-controls">
-      <Segmented label="Heatmap" value={metric} options={metrics} onChange={setMetric} />
+      <MeasurePick repeated />
       <Select label="Test period" options={['All windows', ...periods.map(p => p.first)]} value={period?.first ?? 'All windows'}
         optionLabel={s => { const p = periods.find(x => x.first === s); return p ? s + ' to ' + month(monthNumber(p.end) - 1) : s }} onChange={setSelected} />
-      <Segmented label="Scoring weights" options={modes} value={weight} optionLabel={w => w === 'Alternative' ? run!.alternative : w} onChange={setWeight} />
     </div>
     <div className="frame-controls">
-      <span className="frame-readout">{sites.length - missing.length} of {sites.length} sites fitted · {gap
-        ? 'Negative gaps favor the visiting profiles' : count ? 'Windows with scores' : 'Lower error is better'}</span>
+      <span className="frame-readout">{sites.length - missing.length} of {sites.length} sites fitted · {metric === 'Gap to local'
+        ? 'Negative gaps favor the visiting profiles' : metric === 'Test windows' ? 'Windows with scores' : 'Lower error is better'}</span>
       {profiles && <span className="frame-readout">Select a cell to compare profiles</span>}
       <ChartGuide trigger="Coverage and colors" heading="Heatmap coverage and colors">
         <p>{period ? 'Train before ' + period.cut + '.' : 'Each window gets equal weight.'} A site counts as fitted if it supplied a library in at least one displayed window. Each fit needs at least {2 * Number(options.rank)} earlier filters for {options.rank} factors and a test filter somewhere in the network.</p>
         {!!missing.length && <p><strong>Sites without a fit</strong> · Maximum earlier filters across the displayed windows</p>}
         {!!missing.length && <ul>{missing.map(({ site, most }) => <li key={site}>{name(site)} · {most}</li>)}</ul>}
-        <p>{gap ? 'The median paired error difference is in percentage points. Colors stop at ±10 pp. A gap requires a local fit and a visiting fit on the same filters.'
-          : count ? 'Each cell counts windows with a fitted source and target tests.' : 'Cells show the median of window summaries in percent. Colors stop at ' + pct(max) + '.'}</p>
+        <p>{metric === 'Gap to local' ? 'The median paired error difference is in percentage points. Colors stop at ±10 pp. A gap requires a local fit and a visiting fit on the same filters.'
+          : metric === 'Test windows' ? 'Each cell counts windows with a fitted source and target tests.' : 'Cells show the median of window summaries in percent. Colors stop at ' + (metric === 'Median error' ? '30' : '50') + ' %.'}</p>
+        <p>In a hatched column at least half the local tests fitted zero amplitude, so every library scores alike there.</p>
         <p>A dash means unavailable. The diagonal uses local earlier filters. Choosing a test period changes the heatmap only.</p>
       </ChartGuide>
     </div>
-    <HeatMatrix ariaLabel="Transfer by test window" keyboard center pinRowLabels hover="cross" rows={rows} columns={sites} rowHeader="Trained at" colHeader="Tested at" colLabels="rotate"
-      rowLabelAlign="start" maxLabelWidth={166} color={color} cellWidth={[29, 52]} cellHeight={height ? Math.max(19, Math.min(27, height / sites.length)) : 23}
-      selectedRow={i} radius={2} gap={1} labelSize={10} format={metricValue} onCell={(r, c) => { pick(r, c); if (profiles) open() }}
-      cell={(a, b) => {
+    <TransferMatrix label="Transfer by test window" rows={rows} columns={sites} measure={metric} windows={list.length} weak={weak} pair={[i, j]} height={height}
+      value={(a, b) => {
         const c = cells[a][b]
-        const v = !c ? null : gap ? c.gap : count ? c.windows : metric === 'Median error' ? c.median : c.p90
-        return { value: v, label: v == null ? '–' : metricValue(v), outline: a === b,
-          stroke: a === i && b === j ? INK.accent : undefined, strokeWidth: a === i && b === j ? 2.5 : undefined,
-          tip: [name(sites[a]) + ' → ' + name(sites[b]), ...(c ? [c.n + ' filters in ' + c.windows + ' windows',
-            pct(c.median, 2) + ' median · ' + pct(c.p90, 2) + ' P90', pp(c.gap) + ' across ' + c.paired + ' paired windows',
-            c.capped + ' capped · ' + c.zero + ' zero fits'] : ['No usable earlier fit or later filters'])] }
-      }} legend={{ label: metric + (count ? '' : gap ? ' (pp)' : ' (%)'), scheme: palette.scheme, width: 190, ticks: 5, format: metricValue }} />
-    <div className="frame-controls">
-      <Select label="Trained at" options={codes} value={sites[i]} optionLabel={name} onChange={s => setSource(s)} />
-      <Select label="Tested at" options={codes} value={sites[j]} optionLabel={name} onChange={s => setTarget(s)} />
-      <button className="btn" onClick={() => pick(j, i)}>Reverse pair</button>
-      {profiles && <button className="btn" onClick={open}>Compare profiles</button>}
-    </div>
-    {compare === 'repeated' && profiles && !!history.length && <ProfilePair
+        return c && (metric === 'Gap to local' ? c.gap : metric === 'Test windows' ? c.windows : metric === 'Median error' ? c.median : c.p90)
+      }}
+      tip={(a, b) => {
+        const c = cells[a][b]
+        return [name(sites[a]) + ' → ' + name(sites[b]), ...(c ? [c.n + ' filters in ' + c.windows + ' windows',
+          pct(c.median, 2) + ' median · ' + pct(c.p90, 2) + ' P90', pp(c.gap) + ' across ' + c.paired + ' paired windows',
+          c.capped + ' capped · ' + c.zero + ' zero fits'] : ['No usable earlier fit or later filters'])]
+      }}
+      onPick={(r, c) => { pick(r, c); if (profiles) open() }} />
+    {compare === 'yes' && profiles && !!history.length && <ProfilePair
       codes={[sites[i], sites[j]]} names={[name(sites[i]), name(sites[j])]} initial={period?.first}
       list={history} grid={profiles.grid} meta={meta} onClose={() => setCompare('no')} />}
-    {selectedCell && <Readouts items={[
-      { label: 'Test filters', value: selectedCell.n, sub: selectedCell.windows + ' windows' },
-      { label: 'Median error', value: pct(selectedCell.median, 2) },
-      { label: 'Paired gap', value: pp(selectedCell.gap), sub: selectedCell.paired + ' paired windows' },
-      { label: 'Zero fits', value: selectedCell.zero }, { label: 'Capped fits', value: selectedCell.capped },
-    ]} />}
     <h3>{name(sites[i])} → {name(sites[j])} · Window history</h3>
     <p className="chart-note">Gaps are paired differences against the target’s own earlier library. {pair ? 'Pooled profiles use earlier filters from both sites, counting each filter once. Status checks both weights.' : 'Pooled fits are available for nearby pairs.'} Dashes mean unavailable.</p>
     <DataTable rows={periods} rowKey={p => p.first} highlight={p => p === period} columns={[
@@ -205,21 +194,20 @@ function Results({ data, saved, names, height, profiles, meta }: { profiles?: Wi
         { key: 'train', label: 'Trained', num: true, value: r => r.train },
         { key: 'test', label: 'Tested', num: true, value: r => r.test },
         { key: 'reference', label: 'Reference error', num: true, value: r => pct(r.reference, 2) },
-        { key: 'alt', label: 'Alternative error', num: true, value: r => pct(r.alternative, 2) },
+        { key: 'alt', label: run!.alternative + ' error', num: true, value: r => pct(r.alternative, 2) },
         { key: 'stop', label: 'Training', value: r => r.plateau ? 'Plateau' : 'Capped' },
       ]} />
     </> : null}
   </>
 }
 
-export function TemporalPanel({ requested, excluded, height, restore, meta }: {
-  meta: MetaFile
+export function TemporalPanel({ requested, fitControls, excluded, height, restore, meta }: {
+  meta: MetaFile; fitControls: ReactNode
   restore: (options: TimingSettings) => void
   requested: NetworkOptions; excluded: Readonly<Record<string, string>>; height: number | null
 }) {
   const { run, revision, temporalRun, setTemporalRun } = useFixedPmf()
-  const index = useExport<{ sites: Site[] }>('spartan_network/index.json')
-  const names = useMemo(() => new Map(index.data?.sites.map(s => [s.code, s])), [index.data])
+  const { sites: names, name, ...index } = usePmfSites()
   const [months, setMonths] = useSearchParam<typeof durations[number]>('temporal.months', '3', durations)
   const [history, setHistory] = useSearchParam<typeof histories[number]>('temporal.history', 'All earlier', histories)
   const [gap, setGap] = useSearchParam<typeof gaps[number]>('temporal.gap', '0', gaps)
@@ -228,9 +216,7 @@ export function TemporalPanel({ requested, excluded, height, restore, meta }: {
   const { rank, loss, starts, budget } = requested
   const o: TimingSettings = { first, last, months, history, gap, rank, loss, starts, budget }
   const loaded = useLoaded(String(revision), async () => {
-    const plan = planNetwork(run!, requested, excluded)
-    const input = await fingerprint(run!, plan)
-    const batches = await Promise.all((run!.temporal ?? []).map(s => readTemporal(s, plan, input)))
+    const { plan, input, batches } = await readStudies(run!, excluded)
     const dates = plan.splits.flatMap(s => [...s.train, ...s.test].map(r => monthNumber(r.date.slice(0, 7))))
     const lo = Math.min(...dates), hi = Math.max(...dates)
     const choices = Array.from({ length: hi - lo + 1 }, (_, i) => month(lo + i))
@@ -283,23 +269,23 @@ export function TemporalPanel({ requested, excluded, height, restore, meta }: {
     }
   }
   return <>
-    <div className="frame-controls">
+    <div className="frame-controls"><RefitPanel>
+      {fitControls}
       <Select label="First test" options={choices} value={first} onChange={setFirst} />
       <Select label="Through" options={choices} value={last} onChange={setLast} />
       <Segmented label="Test months" options={durations} value={months} onChange={setMonths} />
       <Segmented label="Training months" options={histories} value={history} onChange={setHistory} />
       <Segmented label="Skip months" options={gaps} value={gap} onChange={setGap} />
-      {message ? <button className="btn" onClick={() => { active.current?.abort(); setMessage('') }}>Cancel validation</button>
-        : <button className="btn" disabled={index.loading || (!batches.length && !!index.error)} onClick={() => start()}>Run time windows</button>}
+      <button className="btn primary" disabled={!!message || index.loading || (!batches.length && !!index.error)} onClick={() => start()}>Run time windows</button>
       <input ref={pickFile} type="file" hidden aria-label="Window profiles file" accept=".pmfprofiles" onChange={e => {
         const file = e.target.files?.[0]
         e.target.value = ''
         if (file) void start(file)
       }} />
-      <button className="btn" disabled={!!message || (!batches.length && !index.data)} onClick={() => pickFile.current?.click()}>Open window profiles</button>
+      <button className="btn" disabled={!!message || (!batches.length && !names.size)} onClick={() => pickFile.current?.click()}>Open window profiles</button>
       {profiles && <button className="btn" disabled={!!message} onClick={save}>Save window profiles</button>}
-    </div>
-    <div className="frame-controls">
+    </RefitPanel>
+      {message && <button className="btn" onClick={() => { active.current?.abort(); setMessage('') }}>Cancel validation</button>}
       <span className="frame-readout">{shown && shown === temporalRun ?
         (temporalRun.profiles.fits.length - temporalRun.failures) + ' fitted libraries in memory · Save before replacing or unloading' :
         profiles ? profiles.fits.length + ' bundled libraries · Ready to compare' :
@@ -311,7 +297,7 @@ export function TemporalPanel({ requested, excluded, height, restore, meta }: {
     </div>
     {message && <p role="status" className="chart-note">{message}</p>}
     {(problem || index.error) && <p role="alert" className="chart-note">{problem || index.error}</p>}
-    {shown && !match(shown) && <p className="chart-note"><strong>Pending settings.</strong> Run time windows to apply them. The results below use the settings shown.</p>}
-    {shown ? <Results profiles={profiles} meta={meta} data={shown} saved={batches} names={names} height={height} /> : <Empty>Choose a test period and run time windows.</Empty>}
+    {shown && !match(shown) && <p className="chart-note"><strong>Pending settings.</strong> Run time windows under Refit to apply them. The results below use the settings shown.</p>}
+    {shown ? <Results profiles={profiles} meta={meta} data={shown} saved={batches} name={name} height={height} /> : <Empty>Open Refit, choose a test period and run time windows.</Empty>}
   </>
 }

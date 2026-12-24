@@ -119,7 +119,7 @@ class TestParallelProcessing:
     def test_parallel_list_processing(self):
         """Test parallel list processing"""
         
-        data = list(range(1000))
+        data = list(range(50))  # each item is its own task, with a garbage collection
         
         def square_number(x):
             return x ** 2
@@ -128,9 +128,7 @@ class TestParallelProcessing:
         
         # Verify results
         assert len(result) == len(data)
-        assert result[0] == 0
-        assert result[10] == 100
-        assert result[999] == 999 ** 2
+        assert result == [x ** 2 for x in data]
     
     def test_pipeline_processing(self):
         """Test pipeline processing"""

@@ -8,6 +8,7 @@ import { watchScrollDirection } from './lib/scrollDirection'
 import { watchScrollEdges } from './lib/scrollEdges'
 import { installPageScrollbar } from './lib/overlayScroll'
 import { upgradeExperimentalLink } from './experiments'
+import { upgradePmfLink } from './lib/pmfLinks'
 import './lib/colorTheme'
 import './lib/themeCss'
 import './styles.css'
@@ -27,6 +28,9 @@ watchScrollEdges()
 installPageScrollbar()
 // a shared `#v=<token>` link is expanded into the plain URL the app reads before it renders
 restoreSharedView().finally(() => {
+  // an old PMF link's settings under the keys the charts read now; first in line, so it runs before they do
+  upgradePmfLink()
+  window.addEventListener('popstate', upgradePmfLink)
   // ⌘Z / Ctrl+Z over every setting in the URL, from the view the link opened on
   installUndo()
   ReactDOM.createRoot(document.getElementById('root')!).render(

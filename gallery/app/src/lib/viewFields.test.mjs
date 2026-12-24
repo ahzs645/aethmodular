@@ -175,3 +175,24 @@ test('HIPS linearised through White\'s screen: the screen\'s factor x/τ, every 
   // our curve keeps the units it always had
   assert.equal(viewUnits({ ...base, hipsCeiling: 2.2596 })['HIPS BC'], 'ug/m3, linearised')
 })
+
+test('threshold counts use the original depth, include the cutoff and match the filtered view once per physical ID', async () => {
+  const { hipsCounts } = await import('./viewFields.ts')
+  const sample = (id, fabs, volume = 3.53) => ({ ...row, id, 'HIPS Fabs': fabs, 'HIPS BC': fabs / 10, 'Sampled volume': volume })
+  const equal = sample('cut', 50)
+  const raw = [equal, equal, sample('light', 49), sample('zero', 0), sample('missing', 50, null), sample('ceiling', 200),
+    sample('hidden', 90), { id: 'public', 'BC (public HIPS)': 6, 'Sampled volume': 3.53 }, { id: 'ssr', 'BC (public SSR estimate)': 7 }]
+  const options = { ...base, hipsCeiling: 2, hipsScope: 'past', hipsCut: 0.50 }
+  const shown = viewRows(raw, options).filter(r => r.id !== 'hidden')
+  const { inScopeIds, ...counts } = hipsCounts(raw, shown, options)
+  assert.deepEqual(counts, { linearised: 2, asMeasured: 2, dropped: 2 })
+  assert.ok(inScopeIds.has('cut') && inScopeIds.has('public') && !inScopeIds.has('ssr'))
+  assert.equal(shown[0]['HIPS Fabs'], 50 * (1 / (1 - 0.5 / 2)))
+  assert.equal(shown[2]['HIPS Fabs'], 49)
+  assert.equal(shown[3]['HIPS Fabs'], 0)
+  assert.equal(shown.at(-1)['BC (public SSR estimate)'], 7)
+  const screen = { ...options, hipsModel: 'alpha' }
+  const result = hipsCounts(raw, viewRows(raw, screen), screen)
+  assert.equal(result.linearised, 4)
+  assert.equal(result.dropped, 1)
+})

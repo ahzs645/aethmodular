@@ -8,7 +8,7 @@ import * as d3 from 'd3'
 import { hexbin as d3Hexbin } from 'd3-hexbin'
 import { ChartFrame, Empty, ReadingNote, Select, Segmented } from '@/components/ChartFrame'
 import { testSetOption, useChartOptions } from '@/lib/chartOptions'
-import { fitInner, useFitHeight } from '@/lib/chartFit'
+import { fitInner, useFrameHeight } from '@/lib/chartFit'
 import { Legend, useLegend } from '@/components/Legend'
 import { AxisSwap, XAxis, YAxis } from '@/components/Axes'
 import { useDimensions } from '@/hooks/useGalleryData'
@@ -130,7 +130,7 @@ export function SlopeInterceptTrap({ calib, selected, onSelect }: { calib: Calib
 
   // a crossplot is square: slope and intercept read against each other, not against the page width
   // in a tile or the one-chart view the square fits the height it is given
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const innerW = Math.min(fitInner(fit, MARGIN.top + MARGIN.bottom, 240) ?? MAX_SQUARE, Math.max(240, width - MARGIN.left - MARGIN.right))
   const innerH = innerW
   // centred in the frame: the square leaves the rest of a wide frame as even margins either side
@@ -167,7 +167,7 @@ export function SlopeInterceptTrap({ calib, selected, onSelect }: { calib: Calib
 
   return (
     <ChartFrame
-      id="slope-trap"
+      id="slope-trap" onFit={onFit}
       title={!comparison ? 'Slope vs intercept — the full-scale slope trap' : 'Does source performance carry over to the target site?'}
       subtitle={`Every fitted configuration at its rule number of PLS factors, test-set Deming at MAC ${calib.mac_value}; by default slope against intercept (click an axis title for another metric). A flat line always has a small intercept, so ranking by intercept alone rewards slope-0.4 fits; the shaded column is the slope box the explorer enforces first, and dimmed points fail it or the IMPROVE cross-validation R² floor. Click a point to load it into the PLS-factor sweep. Density hex bins the same points to show where the grid is crowded. The selected guardrail templates and custom rules are shared with Specification curve and evaluated on the displayed fixed-set fit. The shaded slope range remains a reference to the saved explorer settings.`}
       provenance="FIVE_SITE_GRID_2026-08-23.md “scoring lesson first” · ftir_17"

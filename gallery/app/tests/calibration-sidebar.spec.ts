@@ -106,7 +106,7 @@ test('shared CV updates search plots while the exported run keeps its actual sit
   await ready(page, view.replace('chart=run-crossplot', 'chart=spec-curve'))
   await panel(page).getByRole('combobox', { name: 'Cohort', exact: true }).click()
   await page.getByRole('option', { name: 'Ethiopia-shaped smoke', exact: true }).click()
-  const count = () => page.locator('#slope-trap .control').filter({ hasText: /^\d+ configurations$/ }).innerText()
+  const count = () => page.locator('#slope-trap .frame-readout').filter({ hasText: /^\d+ configurations/ }).innerText()
   const before = Number.parseInt(await count(), 10)
   const curve = await page.locator('#cv-curve .chart-wrap path').evaluateAll(els => els.map(el => el.getAttribute('d')))
   await panel(page).getByRole('combobox', { name: 'Cross-validation protocol', exact: true }).click()

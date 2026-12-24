@@ -19,7 +19,7 @@ import { AxisChoices, type AxisOption } from '@/components/AxisChoices'
 import { useSearchParam } from '@/lib/url'
 import type { CalibRun, CalibRunsFile, FilterRow, MetaFile } from '@/lib/types'
 import { deployedEC, groupColorFn, presetName, useNetworkRows } from './common'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { ExcludedNote, useCountedFilter, useExclusionSplit, useMarkReason, type MarkPoint } from '@/lib/markedRows'
 import { markTip } from '@/lib/exclusionMode'
 
@@ -55,7 +55,7 @@ export function RunCrossplot({ run, runs, meta, knownIds, lambda10: lambdaProp, 
   /** every filter's row before the view's options, for its deployed SPARTAN EC (default: galleryRows) */
   sourceRows?: FilterRow[]
 }) {
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const wrapRef = useRef<HTMLDivElement>(null)
   const { width } = useDimensions(wrapRef)
   const tip = useTooltip(wrapRef)
@@ -217,7 +217,7 @@ export function RunCrossplot({ run, runs, meta, knownIds, lambda10: lambdaProp, 
 
   return (
     <ChartFrame
-      id="run-crossplot"
+      id="run-crossplot" onFit={onFit}
       title={`Crossplot — predicted EC vs ${useDeployed ? 'deployed EC' : `HIPS reference${runHipsMark(run)}`} at ${target?.site ?? run.target}`}
       subtitle="Every test-set filter under this configuration, coloured by season. The regression fits selected in the sidebar use the displayed filters and MAC. The residual panel shows whether the calibration's error is a constant offset (a flat band) or tracks loading (a slope)."
       provenance={`calibration_explorer /api/run · ${run.n_cohort} calibration cohort filters, ${run.k} PLS factors${run.k !== run.auto_k ? ` (rule ${run.auto_k})` : ''} · site-grouped CV`}

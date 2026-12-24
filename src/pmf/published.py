@@ -12,12 +12,14 @@ private runs and out of the public repository.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
 from scipy.optimize import nnls
 
 from .io import fresh_directory, read_records, sha256, write_json, write_table
+from .solver import profile_match
 
 SCHEMA = 'aethmodular-pmf-published/1'
 FACTORS = ('Sea Salt Mixed', 'Wood Burning', 'Charcoal', 'Polluted Marine', 'Fossil Fuel')
@@ -30,19 +32,56 @@ EXCLUDE_FROM_RECOVERY = ('ETAD-0037-5',)
 # The paper uses 12 field blanks without naming them; these are the 12 that
 # start with the 2023 samples. They only weight the wavenumbers when scoring.
 ASSUMED_BLANKS = tuple(f'ETAD-{i:04d}-7' for i in range(39, 128, 8))
+# What prepare_native writes when the only thing wrong is the lot's field blanks. A refit needs those
+# blanks for its uncertainties. A fixed library brings its own weights, so it can still score the filter.
+HELD_FOR_BLANKS = 'insufficient blanks or nonpositive/nonfinite blank SD'
+
+
+def load_spectra(path):
+    """One prepared site: filter IDs, ascending wavenumbers and baseline-corrected spectra."""
+    with np.load(Path(path) / 'processed_scans.npz', allow_pickle=False) as z:
+        ids, w, y = z['sample_ids'].astype(str), z['wavenumbers'].astype(float), z['corrected'].astype(float)
+    order = np.argsort(w)
+    return ids, w[order], y[:, order]
+
+
+def in_windows(w):
+    """The published wavenumber windows: 4000-2500 and 2300-1520 cm-1."""
+    return np.any([(w >= lo) & (w <= hi) for lo, hi in WINDOWS], axis=0)
 
 
 def _prepared(path):
-    path = Path(path)
-    with np.load(path / 'processed_scans.npz', allow_pickle=False) as z:
-        ids, w, y = z['sample_ids'].astype(str), z['wavenumbers'].astype(float), z['corrected'].astype(float)
-    order = np.argsort(w)
-    rows = {r['filter_id']: r for r in read_records(path / 'inventory.csv', ('filter_id', 'status'), unique='filter_id')}
-    return dict(zip(ids, y[:, order])), w[order], rows
+    ids, w, y = load_spectra(path)
+    rows = {r['filter_id']: r for r in read_records(Path(path) / 'inventory.csv', ('filter_id', 'status'), unique='filter_id')}
+    return dict(zip(ids, y)), w, rows
 
 
-def _nnls_rows(A, Y):
+def nnls_rows(A, Y):
+    """Non-negative least squares for every row of Y."""
     return np.stack([nnls(A, y)[0] for y in Y])
+
+
+def calibrate(G, om, volume=None, use=slice(None)):
+    """Turn factor amounts into mass: one non-negative coefficient per factor, so that the factors
+    add up to the organic matter `om` (ug/m3) times the sampled volume of the filters in `use`.
+
+    Returns the mass concentration of every filter and the coefficients. Without volumes both
+    sides are taken as concentrations.
+    """
+    G, om = np.asarray(G), np.asarray(om)
+    target = om if volume is None else om * volume
+    k = nnls(G[use], target[use])[0]
+    return (G * k if volume is None else G * k / np.asarray(volume)[:, None]), k
+
+
+def match_and_calibrate(reference, G, H, om, volume, use=slice(None)):
+    """Put a refit's factors in the order of the reference spectra, then calibrate them to mass.
+
+    Returns G and H in the reference order, the cosine of each pair of spectra and the mass concentrations.
+    """
+    _, column, cosine, _ = profile_match(reference, H)
+    G, H = G[:, column], H[column]
+    return G, H, cosine, calibrate(G, om, volume, use)[0]
 
 
 def _relative_residual(X, fit):
@@ -72,12 +111,12 @@ def build_model(prepared, contributions, output, *, blanks=ASSUMED_BLANKS, exclu
     missing = [b for b in blanks if b not in spectra]
     if missing or len(blanks) < 2:
         raise ValueError(f'Field blanks unavailable: {missing or "fewer than two given"}')
-    keep = np.any([(w >= lo) & (w <= hi) for lo, hi in WINDOWS], axis=0)
+    keep = in_windows(w)
     X = np.stack([spectra[i] for i in ids])[:, keep]
     G = np.array([[float(archive[d][c]) for c in GF] for d in dates])
     K = np.array([[float(archive[d][c]) for c in KF] for d in dates])
     V = np.array([float(rows[i]['volume_m3']) for i in ids])
-    H = _nnls_rows(G, X.T).T
+    H = nnls_rows(G, X.T).T
     ratio = np.divide(K * V[:, None], G, out=np.full(G.shape, np.nan), where=G > 0)
     k = np.nanmedian(ratio, axis=0)
     spread = np.nanmax(np.abs(ratio / k - 1), axis=0)
@@ -88,7 +127,7 @@ def build_model(prepared, contributions, output, *, blanks=ASSUMED_BLANKS, exclu
     if np.any(se <= 0):
         raise ValueError('Field blanks have no variability at some wavenumbers')
     A = (H / se).T
-    scored = _nnls_rows(A, X / se)
+    scored = nnls_rows(A, X / se)
     rel = _relative_residual(X, scored @ H)
     limit = float(np.quantile(rel, .95))
     mass = scored * k / V[:, None]
@@ -108,26 +147,39 @@ def build_model(prepared, contributions, output, *, blanks=ASSUMED_BLANKS, exclu
     return info
 
 
-def score(prepared, model, output, *, home_site='ETAD'):
-    """Score every eligible prepared filter with a fixed published model."""
-    model = Path(model)
-    import json
-    info = json.loads((model / 'model.json').read_text(encoding='utf-8'))
-    if info.get('schema') != SCHEMA or info['model_sha256'] != sha256(model / 'model.npz'):
+def read_model(folder):
+    """The record and arrays of an intact published model directory."""
+    folder = Path(folder)
+    info = json.loads((folder / 'model.json').read_text(encoding='utf-8'))
+    if info.get('schema') != SCHEMA or info['model_sha256'] != sha256(folder / 'model.npz'):
         raise ValueError('Not an intact published PMF model directory')
-    with np.load(model / 'model.npz', allow_pickle=False) as z:
-        H, grid, se, k, limit = (z[n] for n in ('profiles', 'wavenumbers', 'weights', 'mass_coefficients', 'residual_limit'))
+    with np.load(folder / 'model.npz', allow_pickle=False) as z:
+        return info, dict(z)
+
+
+def score(prepared, model, output, *, home_site='ETAD', score_held_for_blanks=False):
+    """Score every eligible prepared filter with a fixed published model.
+
+    `score_held_for_blanks` adds the filters held only because their lot has too few usable field
+    blanks, and marks them in an extra column. The default output is unchanged.
+    """
+    info, z = read_model(model)
+    H, grid, se, k, limit = (z[n] for n in ('profiles', 'wavenumbers', 'weights', 'mass_coefficients', 'residual_limit'))
     spectra, w, rows = _prepared(prepared)
     # Instruments store slightly different grids. Interpolate, never extrapolate.
     covered = (grid >= w[0]) & (grid <= w[-1])
     if covered.mean() < .99:
         raise ValueError('Prepared spectra do not cover the published wavenumber windows')
-    ids = [i for i, r in rows.items() if r['status'] == 'eligible' and i in spectra]
+    def held_for_blanks(r):
+        return r['status'] == 'held' and r.get('reason') == HELD_FOR_BLANKS
+
+    ids = [i for i, r in rows.items() if i in spectra and (
+        r['status'] == 'eligible' or (score_held_for_blanks and held_for_blanks(r)))]
     if not ids:
         raise ValueError('No eligible filters to score')
     H, se, grid = H[:, covered], se[covered], grid[covered]
     X = np.stack([np.interp(grid, w, spectra[i]) for i in ids])
-    G = _nnls_rows((H / se).T, X / se)
+    G = nnls_rows((H / se).T, X / se)
     rel = _relative_residual(X, G @ H)
     records = []
     for i, fid in enumerate(ids):
@@ -141,7 +193,8 @@ def score(prepared, model, output, *, home_site='ETAD'):
                         **{f'{n}_share': float(v / total) if total > 0 else '' for n, v in zip(KEYS, mass)},
                         'dominant': FACTORS[int(mass.argmax())] if total > 0 else '',
                         'relative_residual': float(rel[i]) if np.isfinite(rel[i]) else '',
-                        'fits_published_factors': fits, 'home_site': site == home_site})
+                        'fits_published_factors': fits, 'home_site': site == home_site,
+                        **({'too_few_lot_blanks': held_for_blanks(r)} if score_held_for_blanks else {})})
     good = sum(r['fits_published_factors'] for r in records)
     sites = sorted({r['site'] for r in records})
     out = fresh_directory(output)
@@ -153,5 +206,7 @@ def score(prepared, model, output, *, home_site='ETAD'):
               'model_sha256': info['model_sha256'], 'contributions': sha256(out / 'contributions.csv'),
               'notes': 'Shares are of organic matter, not PM2.5. Factor names were assigned for Addis Ababa; '
                        'at other sites they are spectral similarities, not identified sources.'}
+    if score_held_for_blanks:
+        result['too_few_lot_blanks'] = sum(r['too_few_lot_blanks'] for r in records)
     write_json(out / 'manifest.json', result)
     return result

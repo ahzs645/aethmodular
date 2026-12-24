@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { rowsOf, where, uniq, summarize, densities } from './table.ts'
-import { nearestIndex, channelQuantiles, iqrRows } from './spectra.ts'
+import { nearestIndex, channelQuantiles, iqrRows, selectionBands, spectrumRanges, vipSquaredFractions, visibleShare } from './spectra.ts'
+import { decodeRegions, encodeRegions, regionError } from './spectrumRegions.ts'
 import { facetGrid, panelRow, panelLetter, fitColumns } from './facets.ts'
 
 test('rowsOf accepts column and row tables', () => {
@@ -42,6 +43,59 @@ test('nearestIndex works on ascending and descending grids', () => {
   assert.equal(nearestIndex([700, 600, 500], 9999), 0)
   assert.equal(nearestIndex([700, 600, 500], -5), 2)
   assert.equal(nearestIndex([], 1), -1)
+})
+
+test('spectrum presets stay inside the measured grid, including native endpoints', () => {
+  const corrected = spectrumRanges(4000, 1425)
+  assert.deepEqual(corrected.find(r => r.key === 'ch'), { key: 'ch', label: 'C–H', high: 3000, low: 2800 })
+  assert.equal(corrected.some(r => ['ptfe', 'common', 'below'].includes(r.key)), false)
+  const native = spectrumRanges(3998.423, 500.124)
+  assert.equal(native.find(r => r.key === 'high').high, 3998.423)
+  assert.equal(native.find(r => r.key === 'below').low, 500.124)
+  assert.ok(native.some(r => r.key === 'ptfe'))
+  assert.deepEqual(spectrumRanges(2500, 2000).map(r => r.key), ['full'])
+})
+
+test('a chart’s own PTFE limits take precedence over the generic range', () => {
+  const hump = spectrumRanges(1900, 550, [{ hi: 1250, lo: 1150, label: 'PTFE C–F' }])
+  assert.deepEqual(hump.filter(r => r.label.includes('PTFE')), [
+    { key: 'band-1250-1150', label: 'PTFE C–F', high: 1250, low: 1150, group: 'Marked bands' },
+  ])
+})
+
+test('ignored channel presets follow the selected mask and the measured endpoints', () => {
+  const mask = { key: 'oct1', co2_low: 1800, upper: 3600 }
+  const ignored = (low, mask) => spectrumRanges(3993.923, low, selectionBands(mask), 'Ignored channels')
+    .filter(r => r.group === 'Ignored channels').map(r => [r.high, r.low])
+  assert.deepEqual(ignored(500.767, mask), [[3993.923, 3600], [2500, 1800], [1250, 1050], [600, 500.767]])
+  assert.deepEqual(ignored(1426.447, mask), [[3993.923, 3600], [2500, 1800]])
+  assert.deepEqual(ignored(500, { co2_low: 1850, upper: 3500 }), [[3993.923, 3500], [2500, 1850]])
+  assert.deepEqual(ignored(500, { co2_low: null, upper: null }), [])
+})
+
+test('custom bands round-trip in links, clip to the source and reject invalid settings', () => {
+  const r = { custom: true, label: 'C–H | α & β', hi: 2980.1, lo: 2810.4, visible: true, fill: '#fed123' }
+  const settings = { regions: [r], builtins: false }
+  assert.deepEqual(decodeRegions(encodeRegions(settings)), settings)
+  const clipped = spectrumRanges(2900, 2000, [r])[1]
+  assert.deepEqual([clipped.group, clipped.high, clipped.low], ['Custom regions', 2900, r.lo])
+  assert.ok(!spectrumRanges(1900, 550, [r]).some(range => range.group === 'Custom regions'))
+  assert.ok(regionError([r, { ...r, label: 'Duplicate' }]))
+  assert.ok(regionError([r, { ...r, lo: 2800 }]))
+  assert.ok(regionError([{ ...r, lo: r.hi }]))
+  for (const bad of ['garbage', 'null', '[false,{}]', encodeRegions({ regions: [{ ...r, fill: 'url(#bad)' }], builtins: false }),
+    encodeRegions({ regions: [{ ...r, hi: 4100 }], builtins: true })]) {
+    assert.deepEqual(decodeRegions(bad), { regions: [], builtins: true })
+  }
+})
+
+test('meeting VIP² shares use the full model and assign a boundary channel once', () => {
+  const wn = [3000, 2900, 2800, 2700]
+  const shares = vipSquaredFractions([2, 1, 0, 1])
+  assert.ok(Math.abs(visibleShare(wn, shares, 3000, 2800) - 5 / 6) < 1e-12)
+  assert.equal(visibleShare(wn, shares, 2800, 2700), 0)
+  assert.equal(visibleShare(wn, shares, 1250, 1050), null)
+  assert.equal(visibleShare(wn, vipSquaredFractions([0, 0, 0, 0]), 3000, 2800), null)
 })
 
 test('channelQuantiles and iqrRows', () => {

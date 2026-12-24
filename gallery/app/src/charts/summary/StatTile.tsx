@@ -6,7 +6,7 @@ import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
 import { useFitHeight } from '@/lib/chartFit'
 import { chemText, fmt } from '@/lib/format'
-import { boxStats } from '@/lib/stats'
+import { boxStats, monthlyMedians } from '@/lib/stats'
 import { useDashboardDetails } from '@/lib/dashboardDetails'
 import { measuredRows } from '@/lib/metricDefinition'
 import type { FilterRow, MetaFile } from '@/lib/types'
@@ -28,12 +28,11 @@ export function StatTile({ rows, meta, field }: { rows: FilterRow[]; meta: MetaF
   const sparkH = Math.max(24, fit ?? 56)
 
   const { values, sites, lines, months } = useMemo(() => {
-    const ok = rows.filter((r) => typeof r[field] === 'number' && Number.isFinite(r[field] as number) && r.date)
+    const ok = measuredRows(rows, [field], true)
     const values = ok.map((r) => r[field] as number).sort(d3.ascending)
     const bySite = d3.group(ok, (r) => r.site)
     const sites = [...bySite.keys()]
-    const monthly = (rs: FilterRow[]) => d3.rollups(rs, (g) => d3.median(g, (r) => r[field] as number) ?? 0, (r) => r.date.slice(0, 7))
-      .map(([m, v]) => ({ t: new Date(`${m}-15`), v })).sort((a, b) => +a.t - +b.t)
+    const monthly = (rs: FilterRow[]) => monthlyMedians(rs, field)
     const lines = sites.length <= MAX_LINES
       ? sites.map((s) => ({ name: s, color: bySite.get(s)![0].color, pts: monthly(bySite.get(s)!) }))
       : [{ name: 'All sites', color: 'var(--accent)', pts: monthly(ok) }]

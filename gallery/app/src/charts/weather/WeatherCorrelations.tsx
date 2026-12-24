@@ -84,8 +84,8 @@ export function WeatherCorrelations({ rows, meta, source, site }: { rows: Filter
         {!site || species.length === 0 || vars.length === 0 ? <Empty>No site with weather and at least {MIN_N} measured filters in this subset.</Empty>
           : <FacetGrid items={shownFacets} itemKey={(fc) => fc.name} minCell={fw} maxCell={fw} maxCols={12} gap={18} center expandable={fit === null}
               title={(fc) => <span style={{ color: fc.color }}>{fc.name}</span>} note={(fc) => `n = ${fc.n}`} label={(fc) => `${site.name} · ${fc.name}`}
-              render={(fc, _w, _i, c) => c.expanded
-                ? <div style={{ overflowX: 'auto' }}>{matrix(fc, Math.max(22, Math.min(46, (window.innerWidth - 300) / Math.max(1, species.length), (window.innerHeight - 320) / Math.max(1, vars.length))), 170)}</div>
+              render={(fc, w, _i, c) => c.expanded
+                ? matrix(fc, Math.max(16, Math.min((w - widthOf(0, labelW)) / species.length, ((c.height ?? 400) - slant) / vars.length)), labelW)
                 : matrix(fc, cell, labelW)} />}
       </div>
       <Legend items={[]}>

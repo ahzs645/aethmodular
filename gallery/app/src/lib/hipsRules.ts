@@ -31,7 +31,7 @@ export const ruleLabel = (rule: HipsRule): string => HIPS_RULES.find((r) => r.ke
 /** filters a site needs, with FTIR EC and PM2.5, for its own exponent (hips_loading.MIN_TEST) */
 export const MIN_TEST = 40
 
-export interface NetFilter { id: string; code: string; date: string; fabs: number; volume: number; tau: number; ec: number | null; pm: number | null }
+export interface NetFilter { inferred?: boolean; id: string; code: string; date: string; fabs: number; volume: number; tau: number; ec: number | null; pm: number | null }
 
 type Row = { id: string; code: string; date: string; excluded?: boolean } & Record<string, unknown>
 
@@ -46,7 +46,7 @@ export function networkFilters(rows: readonly Row[], exportMac = 10): NetFilter[
     const fabs = isFiniteNumber(r['HIPS Fabs']) ? r['HIPS Fabs'] : isFiniteNumber(r['BC (public HIPS)']) ? r['BC (public HIPS)'] * exportMac : NaN
     const volume = r['Sampled volume']
     if (!(fabs > 0) || !isFiniteNumber(volume) || !(volume > 0)) continue
-    out.push({ id: r.id, code: r.code, date: r.date, fabs, volume, tau: opticalDepth(fabs, volume),
+    out.push({ id: r.id, code: r.code, date: r.date, inferred: !isFiniteNumber(r['HIPS Fabs']), fabs, volume, tau: opticalDepth(fabs, volume),
       ec: isFiniteNumber(r['EC (FTIR)']) ? r['EC (FTIR)'] : null, pm: isFiniteNumber(r['PM2.5 mass']) ? r['PM2.5 mass'] : null })
   }
   return out

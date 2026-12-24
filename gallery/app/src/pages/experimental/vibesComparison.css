@@ -1,0 +1,28 @@
+.vc-study { font-size: calc(14px * var(--text-scale)); line-height: 1.45; }
+.vc-library { scroll-padding-top: 58px; }
+.vc-library .combobox-search .combobox-detail { padding: 5px 4px 0; color: var(--ink-axis); }
+.vc-library .combobox-hint { flex: none; margin-left: 3px; font-size: calc(12px * var(--text-scale)); font-weight: 600; color: var(--ink-text); }
+.vc-intro, .vc-readout { display: flex; align-items: center; justify-content: space-between; gap: 2px 12px; flex-wrap: wrap; }
+.vc-intro { padding: 9px 12px; background: var(--accent-soft); border-left: 3px solid var(--accent); margin-block: 4px 10px; }
+.vc-intro div { flex: 1 1 440px; }
+.vc-intro span, .vc-metrics small { color: var(--ink-axis); font-size: calc(12px * var(--text-scale)); }
+.vc-readout, .vc-metrics { font-variant-numeric: tabular-nums; font-size: calc(13px * var(--text-scale)); }
+.vc-readout { background: var(--ink-hover); padding: 5px 9px; border-radius: 5px; }
+.vc-metrics table { width: 100%; border-collapse: collapse; margin-block: 4px 7px; }
+.vc-metrics th, .vc-metrics td { padding: 4px 8px; text-align: right; }
+.vc-metrics tr { border-bottom: 1px solid var(--ink-grid); }
+.vc-metrics th:first-child { text-align: left; font-weight: 450; color: var(--ink-axis); }
+.vc-metrics thead th:nth-child(2) { color: var(--ink-warn); }
+.vc-metrics tr > :last-child, .vc-metrics strong { color: var(--good); font-weight: 600; }
+.vc-metrics p { margin: 5px 0; }
+@media (min-width: 820px) {
+  .expanded-panel .vc-metrics { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
+  .expanded-panel .vc-metrics p, .expanded-panel .vc-metrics small { line-height: 1.45; }
+}
+.vc-method { border-top: 1px solid var(--ink-border); margin-top: 15px; padding: 10px 0 4px; }
+.vc-method summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.vc-method p { max-width: 90ch; margin: 9px 0; }
+@media (max-width: 480px) {
+  .vc-metrics th, .vc-metrics td { padding-inline: 3px; }
+  .vc-readout, .vc-metrics { font-size: calc(12px * var(--text-scale)); }
+}

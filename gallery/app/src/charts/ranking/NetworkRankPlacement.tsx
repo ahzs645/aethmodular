@@ -12,7 +12,7 @@ import { Legend, useLegend } from '@/components/Legend'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
 import { useChartOptions } from '@/lib/chartOptions'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { useExport, useLoaded } from '@/lib/data'
 import { fmt } from '@/lib/format'
 import { placePointLabels } from '@/lib/fitLabel'
@@ -45,7 +45,7 @@ export function NetworkRankPlacement({ rows, meta, field: selectedField, improve
   const wrapRef = useRef<HTMLDivElement>(null)
   const { width } = useDimensions(wrapRef)
   const tip = useTooltip(wrapRef)
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const m = useMac()
   const lg = useLegend()
   const [open, setOpen] = useState<string | null>(null)
@@ -179,7 +179,7 @@ export function NetworkRankPlacement({ rows, meta, field: selectedField, improve
   const star = d3.symbol(d3.symbolStar, 130)() ?? ''
 
   return <AxisFieldsProvider meta={pickerMeta} value={axisValue} set={(_, value) => setQuantityPick(value)}>
-    <ChartFrame id="netrank" title={`Network rank — site medians of ${field}`}
+    <ChartFrame id="netrank" onFit={onFit} title={`Network rank — site medians of ${field}`}
     subtitle={`${networkLabel} comparison background: IMPROVE is grey; other SPARTAN sites are coloured. Active Samples sites always appear as stars in their Samples colours, replacing their background dots. ${referenceOrder ? 'Sites are placed in the IMPROVE ordering.' : 'The comparison networks are ranked together, lowest median first.'} Click a site for its right sidebar.${carbon ? ' Carbon: SPARTAN FTIR; IMPROVE thermal-optical (TOR).' : ''}`}
     provenance={<>Site-rank notebooks: follow_up_mass_and_ratio_plots, site_ratios_mass_space, ftir_51 §11 · IMPROVE: {FILE} · SPARTAN: bundled network filter records, or rows in view</>}
     tip={<>

@@ -124,10 +124,10 @@ jobs:
             --require-historical-base --legacy-fixture "$CLOSEOUT_LEGACY_EXPORT" \
             --receipt tmp/closeout-receipt/data-inputs.json
           echo 'CLOSEOUT_OVERLAY_APPLIED=1' >> "$GITHUB_ENV"
-      - name: Source, public-data and type checks
+      - name: Source and public-data checks
         working-directory: gallery/app
         run: |
-          npm run typecheck
+          # the build step below typechecks
           npm run test:source
           npm run test:data:public
       - name: Public production build

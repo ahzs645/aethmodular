@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { coefficients, auditFits, bandErrors, fixedFields, identifyRun, profileArea, projectPack, qualityLimit, within } from './fixedPmf.ts'
+import { followWeights, coefficients, auditFits, bandErrors, fixedFields, identifyRun, profileArea, projectPack, qualityLimit, within } from './fixedPmf.ts'
 import { compareSite, readModel, trainSite, trainingSet } from './sitePmf.ts'
 import { fixture } from '../../tests/fixedPmfFixture.mjs'
 
@@ -125,4 +125,13 @@ test('Huber trial keeps signed scans intact and rejects a changed reference', as
   assert.equal(x[1], -15)
   assert.ok(model.trials[0].objective > 0)
   await assert.rejects(readModel({ ...run, version: 'wrong' }, JSON.stringify(model)), /intact site model/)
+})
+
+test('follow weights returns to a custom limit, else to the weighting in use', () => {
+  const on = followWeights(true, 'Custom', '', 1)
+  assert.deepEqual(on, { rule: 'Own limit', kept: 'Custom' })
+  assert.deepEqual(followWeights(false, on.rule, on.kept, 1), { rule: 'Custom', kept: '' })
+  const plain = followWeights(true, 'Reference', '', 0)
+  assert.deepEqual(followWeights(false, plain.rule, plain.kept, 1), { rule: 'Alternative', kept: '' })
+  assert.deepEqual(followWeights(false, plain.rule, plain.kept, 0), { rule: 'Reference', kept: '' })
 })

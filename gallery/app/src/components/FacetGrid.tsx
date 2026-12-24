@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { ExpandedPanel, PANEL_TITLE_H, PanelCell, panelTracks, type PanelGroupProps } from '@/components/Panels'
 import { PanelGroupControls, PanelGroupProvider, PanelSlot, usePanelGroupValue } from '@/components/PanelGroup'
 import { useDimensions } from '@/hooks/useGalleryData'
-import { useFitHeight } from '@/lib/chartFit'
+import { ChartFit, useFitHeight } from '@/lib/chartFit'
 import { facetGrid, panelLetter, pickedPanels } from '@/lib/facets'
 
 /**
@@ -13,8 +13,8 @@ import { facetGrid, panelLetter, pickedPanels } from '@/lib/facets'
  * Optional chrome, the same as a composite's panels (components/Panels PanelCell): `title` and
  * `note` per item make the title row (`.facet-title`, kept in exports), `letters` puts a, b, …
  * before it, and ⤢ (on unless `expandable={false}`) draws a facet larger in a dialog (`cell.expanded`, a
- * wider `cellWidth`), on the title row or in the facet's corner. In a Dashboard tile `cell.height` is each
- * row's share of the fitted height (null elsewhere: draw at the facet's own height).
+ * wider `cellWidth`), on the title row or in the facet's corner. In a tile, single view or fullscreen,
+ * `cell.height` is each row's share of the fitted height (null on the page).
  *
  * The facets are one panel group (components/PanelGroup), as Panels': `share` gives the shared charts inside one
  * axis range under the gallery's Panel axes setting (`site` per item for Per site), crossplots draw one fit grouping
@@ -61,7 +61,10 @@ export function FacetGrid<T>({ items, render, minCell, maxCols, maxCell, gap, ti
   const head = !!(title || note || letters)
   const rows = Math.max(1, Math.ceil(drawn.length / g.cols))
   const height = fit === null ? null : Math.max(minHeight, (fit - g.gap * (rows - 1)) / rows - (head ? PANEL_TITLE_H : 0))
-  const name = (it: T, i: number) => label?.(it, i) ?? (typeof title?.(it, i) === 'string' ? title!(it, i) as string : undefined)
+  const name = (it: T, i: number) => {
+    const heading = title?.(it, i)
+    return label?.(it, i) ?? (typeof heading === 'string' ? heading : typeof it === 'string' ? it : itemKey?.(it, i))
+  }
   const at = open === null ? -1 : drawn.findIndex((d) => d.key === open)
   const shown = at >= 0 ? drawn[at] : null
   const sharing = !!share && !mode && drawn.length > 1
@@ -72,12 +75,16 @@ export function FacetGrid<T>({ items, render, minCell, maxCols, maxCell, gap, ti
         {drawn.map(({ it, i, key }, pos) => (
           <PanelCell key={key} gridColumn={tracks.column(pos)} title={title?.(it, i)} note={note?.(it, i)} letter={letters ? panelLetter(pos) : undefined} label={name(it, i)}
             onExpand={expandable ? () => setOpen(key) : undefined}>
-            <PanelSlot panelKey={key} site={site?.(it, i)}>{render(it, g.cell, i, { height, expanded: false })}</PanelSlot>
+            <PanelSlot panelKey={key} site={site?.(it, i)}>
+              <ChartFit height={height}>{render(it, g.cell, i, { height, expanded: false })}</ChartFit>
+            </PanelSlot>
           </PanelCell>
         ))}
-        {shown && <ExpandedPanel name={name(shown.it, shown.i)} letter={letters ? panelLetter(at) : undefined} onClose={() => setOpen(null)} maxWidth={maxCell && maxCell * 1.6}>
-          {available => <PanelSlot panelKey={shown.key} site={site?.(shown.it, shown.i)}>{render(shown.it, available, shown.i, { height: null, expanded: true })}</PanelSlot>}
-        </ExpandedPanel>}
+        {shown && <ExpandedPanel name={name(shown.it, shown.i)}
+          letter={letters ? panelLetter(at) : undefined} note={note?.(shown.it, shown.i)} legend={legend} onClose={() => setOpen(null)}
+          render={(width, height) => <PanelSlot panelKey={shown.key} site={site?.(shown.it, shown.i)}>
+            {render(shown.it, width, shown.i, { height, expanded: true })}
+          </PanelSlot>} />}
       </div>
       {legend}
     </PanelGroupProvider>

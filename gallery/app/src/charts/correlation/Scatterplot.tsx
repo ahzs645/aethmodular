@@ -18,14 +18,14 @@ import { PanelAxesControl } from '@/lib/panelAxes'
 import { useTooltip } from '@/hooks/useTooltip'
 import { focusStyle, useHighlight } from '@/lib/highlight'
 import { ScatterLayer } from '@/components/ScatterLayer'
-import { axesForUnits, inDomain, pairDomain, panelAxesKey, type AxesOpts, type PairDomain, robustDomain } from '@/lib/axes'
+import { axesForUnits, inDomain, pairDomain, panelAxesKey, type AxesOpts, type PairDomain } from '@/lib/axes'
 import { regression, fmt, type RegressionStats } from '@/lib/stats'
 import { num } from '@/lib/table'
 import { INK, MARGIN, FONT, withUnit } from '@/lib/theme'
-import { useColourScheme } from '@/lib/colourSchemes'
+import { useColourScheme, valueScale } from '@/lib/colourSchemes'
 import type { FilterRow, MetaFile } from '@/lib/types'
 import { NO_PMF, PMF_SOURCE } from '@/lib/pmfGroups'
-import { ChartSite, useChartLabel, useFitHeight } from '@/lib/chartFit'
+import { ChartSite, useChartLabel, useFrameHeight } from '@/lib/chartFit'
 import { useSearchParam } from '@/lib/url'
 import { GroupingPicker, useGroupings } from '@/components/GroupingDialog'
 import { NO_BAND_COLOR, applyGrouping, noBandLabel } from '@/lib/groupings'
@@ -50,17 +50,6 @@ const NO_SIZE = 'none'
 /** several panels drawn at a fixed plot side (px), dragged or typed, instead of fitted to the chart or the window */
 const PANEL_MIN = 120
 const PANEL_MAX = 900
-
-/**
- * Sequential ramp over the 2–98 % bulk of a third variable, so one outlier does not wash the rest to the first colour.
- * The palette's two palest stops are left out (whichever end they are at): a near-white point vanishes on the plot.
- */
-function valueScale(values: number[], stops: string[]) {
-  const [lo, hi] = robustDomain(values, 0.02, 0.98).domain
-  const paleFirst = d3.lab(stops[0]).l > d3.lab(stops[stops.length - 1]).l
-  const ramp = paleFirst ? stops.slice(2) : stops.slice(0, -2)
-  return d3.scaleSequential(d3.interpolateRgbBasis(ramp)).domain([lo, hi === lo ? lo + 1 : hi]).clamp(true)
-}
 
 interface ScatterplotProps {
   rows: FilterRow[]; meta: MetaFile; xField: string; yField: string; axes: AxesOpts
@@ -316,7 +305,7 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
 
   // PlotConfig.equal_axes: a 1:1 line only reads correctly on a square panel.
   const MAX_SQUARE = 560
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const rowed = layout === 'Per season' || (layout === 'Per group' && !!grp)
   const seasonGroups = rowed ? [...new Set(panels.map((p) => p.group ?? ''))] : []
   const perGroup = rowed ? Math.max(1, ...seasonGroups.map((g) => panels.filter((p) => p.group === g).length)) : 1
@@ -426,7 +415,7 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
 
   return (
     <ChartFrame
-      id={id}
+      id={id} onFit={onFit}
       title={title}
       readout={`${points.length} points`}
       subtitle="Any measured quantity against any other, coloured by site, by the selected season calendar, or by a third measurement (the 123 'colour-coded' crossplots in the estate); a fourth can size the marks. The stats box reports R² and the regression fits selected in the sidebar. Hover anywhere near a point to read it; click it to pin it on every chart and open its full record."

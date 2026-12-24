@@ -8,17 +8,16 @@ from pathlib import Path
 import numpy as np
 
 from . import published
-from .io import sha256
+from .io import private_destination, sha256
+
+PRETORIA_BLANKS = 13  # as in the dissertation
 
 
 def _model(folder):
-    meta = json.loads((folder / 'model.json').read_text())
-    file = folder / 'model.npz'
-    if (meta.get('schema') != published.SCHEMA or meta['model_sha256'] != sha256(file)
-            or tuple(meta['factors']) != published.FACTORS):
-        raise ValueError('Expected an intact published five-factor model')
-    with np.load(file, allow_pickle=False) as z:
-        return dict(z), dict(blanks=meta['field_blanks'], limit=float(z['residual_limit']))
+    meta, arrays = published.read_model(folder)
+    if tuple(meta['factors']) != published.FACTORS:
+        raise ValueError('Expected a published five-factor model')
+    return arrays, dict(blanks=meta['field_blanks'], limit=float(arrays['residual_limit']))
 
 
 def pack(prepared, model, alternative, output, *, pretoria=False, site_model=None, network_model=None,
@@ -46,8 +45,8 @@ def pack(prepared, model, alternative, output, *, pretoria=False, site_model=Non
         if pretoria and receipt['protocol']['site'] == 'ZAPR':
             # Match the exploratory Pretoria check's pool in processed scan order.
             # Only channel SEs and blank IDs are needed to fit a new model in the browser.
-            blanks = [fid for fid in spectra if rows[fid]['status'] == 'blank'][-13:]
-            if len(blanks) != 13 or 'pretoria' in local:
+            blanks = [fid for fid in spectra if rows[fid]['status'] == 'blank'][-PRETORIA_BLANKS:]
+            if len(blanks) != PRETORIA_BLANKS or 'pretoria' in local:
                 raise ValueError('Expected one Pretoria batch with at least 13 field blanks')
             traces = np.stack([np.interp(grid[covered], w, spectra[b]) for b in blanks])
             se = traces.std(axis=0, ddof=1) / np.sqrt(len(blanks))
@@ -117,8 +116,10 @@ def main():
     p.add_argument('--temporal', type=Path, action='append', help='Carry a private temporal summary, repeat per window size')
     p.add_argument('--replay', type=Path, help='Carry the audited 2023 search replay')
     a = p.parse_args()
-    if Path(__file__).resolve().parents[2] in a.output.resolve().parents:
-        p.error('Choose a private destination outside the repository')
+    try:
+        private_destination(a.output)
+    except ValueError as exc:
+        p.error(str(exc))
     count = pack(a.prepared, a.model, a.alternative, a.output, pretoria=a.pretoria,
                  site_model=a.site_model, network_model=a.network_model,
                  temporal=a.temporal, replay=a.replay)

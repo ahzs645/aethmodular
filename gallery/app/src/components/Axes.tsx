@@ -8,6 +8,7 @@ import { AxisFieldPopover, useAxisFields, type AxisRole } from '@/components/Axi
 import { fieldHelp } from '@/lib/glossary'
 import { useTooltip } from '@/hooks/useTooltip'
 import { useSearchParam } from '@/lib/url'
+import { useDashboardTV } from '@/lib/chartFit'
 
 function useAxisLabel(label?: string) {
   const method = useEstimator()
@@ -47,6 +48,7 @@ export function YAxis(props: Omit<ComponentProps<typeof PlotY>, 'AxisTitle'>) {
 
 /** An axis title that, when the axis shows a shared field, opens the field picker on click or Enter. */
 export function AxisTitle({ pick, children }: { pick?: AxisRole; children: ReactNode }) {
+  const tv = useDashboardTV()
   const ctx = useAxisFields()
   const titleRef = useRef<SVGGElement>(null)
   const tipId = useId()
@@ -56,7 +58,7 @@ export function AxisTitle({ pick, children }: { pick?: AxisRole; children: React
     setAnchor(null)
     if (restoreFocus) (anchor as HTMLElement | SVGElement | null)?.focus({ preventScroll: true })
   }, [anchor])
-  if (!pick || !ctx) return <>{children}</>
+  if (tv || !pick || !ctx) return <>{children}</>
   const field = ctx.value[pick]
   const help = [
     ...(field === 'HIPS BC'
@@ -93,7 +95,7 @@ export function AxisSwap({ x, y, onSwap }: { x: number; y: number; onSwap?: () =
   const label = 'Swap x and y axes'
   const swap = () => { tip.hide(); if (onSwap) onSwap(); else if (ctx) ctx.set('x', ctx.value.y) }
   return <>
-    <g ref={ref} className="axis-swap" transform={`translate(${x},${y})`} data-export="skip"
+    <g ref={ref} className="axis-swap" data-tv="hide" transform={`translate(${x},${y})`} data-export="skip"
       role="button" tabIndex={0} aria-label={label} aria-describedby={tip.active ? tipId : undefined}
       onMouseEnter={e => tip.show(e, [label])} onMouseLeave={tip.hide}
       onFocus={e => { if (e.currentTarget.matches(':focus-visible')) tip.show(e, [label]) }} onBlur={tip.hide}

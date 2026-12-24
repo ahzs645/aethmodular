@@ -16,6 +16,9 @@ import { FullRangeVibesStatus } from '@/components/FullRangeVibesStatus'
 import { FullRangeVibesResults } from '@/components/FullRangeVibesResults'
 import { VibesValidation } from '@/components/VibesValidation'
 import { StackedPanels, type StackPanel } from '@/components/StackedPanels'
+import { spectrumHeight, SpectrumSelection, SpectrumTools, useSpectrumZoom } from '@/components/SpectrumZoom'
+import { SpectralRegions } from '@/components/SpectralRegions'
+import { selectionBands } from '@/lib/spectra'
 import { BASELINE_COLOR, FONT, INK } from '@/lib/theme'
 import { fmt as f } from '@/lib/format'
 import { baselineName } from '@/lib/labels'
@@ -217,14 +220,21 @@ function SpectraPlot({ spectrum:s, data, onSample, masks, archivedBenchmark=true
   const [view,setView]=useComparisonParam<string>('bview', 'Corrected spectra', archivedBenchmark?['Corrected spectra','Raw and baselines','VIBES − AIRSpec','Spline fit']:['Corrected spectra','Spline fit']);const [mask,setMask]=useComparisonParam<string>('bmask', archivedBenchmark?'no_co2_max3600':'full', ['full','no_co2','no_co2_max3600','no_co2_max3500'])
   const [regions,setRegions]=useComparisonParam<string>('bregions', 'Shade excluded regions', ['Shade excluded regions','Hide excluded regions'])
   const display = useSpectrumDisplay('baseline-spectrum', { defaultShared: archivedBenchmark })
-  const { range, fullRange, xDomain, layout } = display
+  const { range, fullRange, layout } = display
   const { bands, narrow, scroll } = useSpectralSelection('baseline-spectrum')
   const [vibesRank,setVibesRank]=useComparisonParam<'30'|'70'>('bvibesRank','70',['30','70'])
   const fullSpectrum=useFilterSpectrum((!archivedBenchmark||fullRange)&&view==='Corrected spectra'?s.sample_id:null,archivedBenchmark?['VIBES']:['AIRSpec','VIBES'],vibesRank)
   const fullTrace=fullSpectrum?.series.VIBES
   const hidden=regions==='Hide excluded regions'
   const chosen=masks.find(m=>m.mask===mask)!
-  const visible=(wn:number)=>!bands.hidden(wn)&&wn>=(fullRange?500:1425)&&wn<=4000&&(!hidden||retainedWavenumber(wn,chosen))
+  // one wavenumber axis for every panel (components/StackedPanels), high to low as spectra are read
+  const marks = selectionBands(chosen)
+  const zoom = useSpectrumZoom(...display.xDomain, {
+    marks, group: 'Ignored channels',
+    display: [hidden ? 'gaps' : 'shaded', mode => setRegions(mode === 'gaps' ? 'Hide excluded regions' : 'Shade excluded regions')],
+  })
+  const visible=(wn:number)=>!bands.hidden(wn)&&wn>=zoom.low&&wn<=zoom.high&&(!hidden||!zoom.settings.builtins||retainedWavenumber(wn,chosen))&&!zoom.customGap(wn)
+  const xDomain:[number,number]=[zoom.high,zoom.low]
   const difference=view==='VIBES − AIRSpec'
   const archived=difference?[{label:'VIBES − spline',values:s.vibes.map((v,i)=>v-s.airspec[i]),color:COLOR.VIBES}]:view==='Corrected spectra'?[{label:'Spline baseline',values:s.airspec,color:COLOR.AIRSpec},{label:'VIBES',values:s.vibes,color:COLOR.VIBES}]:[{label:'Raw',values:s.raw,color:INK.muted},{label:'Spline baseline curve',values:s.raw.map((v,i)=>v-s.airspec[i]),color:COLOR.AIRSpec},{label:'VIBES baseline',values:s.raw.map((v,i)=>v-s.vibes[i]),color:COLOR.VIBES}]
   const currentAir=fullSpectrum?.series.AIRSpec
@@ -258,7 +268,6 @@ function SpectraPlot({ spectrum:s, data, onSample, masks, archivedBenchmark=true
   const pad=(ext[1]-ext[0])*.06||0.01
   const yDomain:[number,number]=[ext[0]-pad,ext[1]+pad]
   const line=(r:typeof series[number],x:d3.ScaleLinear<number,number>,y:d3.ScaleLinear<number,number>)=>d3.line<number>().defined((v,i)=>visible(r.wn[i])&&Number.isFinite(v)).x((_,i)=>x(r.wn[i])).y(v=>y(v))(r.values)??''
-  const shade=(lo:number,hi:number,x:d3.ScaleLinear<number,number>,ih:number)=><g key={lo}>{hidden?<><line x1={x(lo)} x2={x(lo)} y2={ih} stroke={INK.axis} strokeDasharray="3 3"/><line x1={x(hi)} x2={x(hi)} y2={ih} stroke={INK.axis} strokeDasharray="3 3"/><text x={(x(lo)+x(hi))/2} y={15} textAnchor="middle" fontFamily={FONT.family} fontSize={11} fill={INK.muted}>Hidden</text></>:<rect x={x(hi)} width={x(lo)-x(hi)} height={ih} fill="#c49442" fillOpacity={0.18}/>}</g>
   return <ChartFrame id="baseline-spectrum"
       subtitle="Follow each trace at the same wavenumber. Where the corrections differ, check the raw signal and the selected spectral mask. Blank regions outside a method’s range have no measurement." title={archivedBenchmark?'One physical filter, both corrections':'One physical filter, spline and full-range VIBES'} controls={<>
     {!inspect && <Segmented label="VIBES run" value={vibesRank} options={['70','30']} optionLabel={v=>v==='70'?'Completed · rank 70':'Archived · preliminary rank 30'} onChange={v=>setVibesRank(v as '30'|'70')}/> }
@@ -266,25 +275,32 @@ function SpectraPlot({ spectrum:s, data, onSample, masks, archivedBenchmark=true
     <Segmented label="Spectrum view" value={view} options={archivedBenchmark ? ['Corrected spectra','Raw and baselines','VIBES − AIRSpec','Spline fit'] : ['Corrected spectra','Spline fit']} optionLabel={v=>v==='VIBES − AIRSpec'?'VIBES − spline':v} onChange={setView}/>
     {controls}
     <Select label="Earlier selection mask" value={mask} options={masks.map(m=>m.mask)} optionLabel={maskName} onChange={setMask}/>
-    {/* the full mask excludes nothing, so there is nothing to shade or hide */}
-    {mask!=='full'&&<Segmented label="Excluded regions" value={regions} options={['Shade excluded regions','Hide excluded regions']} optionLabel={v=>v.replace(' excluded regions','')} onChange={setRegions}/>}
   </>}>
-    <Note><strong>Display only:</strong> {mask !== 'full' && (hidden ? 'Gaps show regions excluded from earlier analog matching. ' : 'Amber marks regions excluded from earlier analog matching. ')}{bands.exclude.length > 0 && 'Hatching marks the bands you excluded. '}Saved predictions, corrections and model-fitting grids remain unchanged.</Note>
+    <Note><strong>Display only:</strong> {marks.length > 0 && zoom.settings.builtins && (hidden ? 'Gaps show regions excluded from earlier analog matching. ' : 'The marked bands show regions excluded from earlier analog matching. ')}{bands.exclude.length > 0 && 'Hatching marks the bands you excluded. '}Saved predictions, corrections and model-fitting grids remain unchanged.</Note>
     {inspect && <p className="experiment-note">One filter · raw absorbance minus the fitted background gives the signed correction. The archived spline ends near 1425 cm⁻¹.</p>}
     {!inspect&&archivedBenchmark&&fullRange&&<ReadingNote>The archived raw spectrum and paired corrections end near 1425 cm⁻¹. {view==='Corrected spectra'?<>Orange shows the selected full-range VIBES correction (4000–500 cm⁻¹; 8-channel display means{fullTrace?`; ${traceVersionLabel(fullTrace)}`:''}). The prediction values below still refer to the archived fits.{!fullTrace&&' Full-range trace is loading or unavailable for this filter.'}</>:<>Choose Corrected spectra to display the current full-range VIBES trace. Raw/baseline and difference values below 1425 cm⁻¹ are unavailable.</>}</ReadingNote>}
     {!inspect&&!archivedBenchmark&&<Note>VIBES is corrected on 4000–500 cm⁻¹{fullTrace?` (${traceVersionLabel(fullTrace)})`:''}; the spline ends near 1425 cm⁻¹. Traces are 8-channel display means. Selecting the shared window crops the display of the full-range fit.{!fullTrace&&' Full-range VIBES is loading or unavailable; no archived trace is substituted.'}</Note>}
     {difference&&<Note summary="Zero means the corrections agree at that wavenumber.">Pointwise corrected absorbance: VIBES − spline baseline. Zero means the corrections agree at that channel; a difference does not establish which is chemically correct.</Note>}
-    <div className="chart-wrap">{series.length > 0 && !drawn.length ? <Empty>Choose a trace in the legend.</Empty> : <SpectrumViewport scroll={scroll} range={xDomain}><StackedPanels readout={readout} x={{type:'linear',domain:xDomain}} ariaLabel={`Single-filter ${view.toLowerCase()}, ${range}, ${layout}`}
+    <SpectrumTools zoom={zoom} id="baseline-spectrum" />
+    <div className="chart-wrap">{series.length > 0 && !drawn.length ? <Empty>Choose a trace in the legend.</Empty> : <SpectrumViewport scroll={scroll} range={xDomain}><StackedPanels readout={readout} minPanelHeight={150} maxFitHeight={spectrumHeight} x={{type:'linear',domain:xDomain}} ariaLabel={`Single-filter ${view.toLowerCase()}, ${range}, ${layout}`}
       minInnerWidth={narrow ? 120 : undefined} margin={{top:20,right:28,left:72,bottom:82}} gap={28} panelHeight={270} xAxis={{label:'Wavenumber (cm⁻¹)',tickCount:7}}
       panels={(layout==='Stacked'&&drawn.length?drawn.map(r=>[r]):[drawn]).map((panel,k):StackPanel<d3.ScaleLinear<number,number>>=>({key:layout==='Stacked'?panel[0]?.label??String(k):'comparison',
         y:{domain:yDomain,nice:true,label:difference?'Δ absorbance':'Absorbance',tickCount:6},
         // stacked: each panel names its trace at its top right, in the trace's colour
         readout:layout==='Stacked'&&panel[0]?<tspan fill={panel[0].color} fontWeight={600}>{panel[0].label}</tspan>:undefined,
-        children:({x,y,height})=><>{chosen.co2_low!==null&&shade(chosen.co2_low,chosen.co2_high!,x,height)}{chosen.upper!==null&&shade(chosen.upper,4000,x,height)}<SpectrumShading bands={bands} x={x} height={height}/>{difference&&<line x2={x.range()[1]} y1={y(0)} y2={y(0)} stroke={INK.fit} strokeDasharray="4 3"/>}{panel.map(r=><path key={r.label} aria-label={r.label} d={line(r,x,y)} stroke={r.color} strokeWidth={1.7} strokeOpacity={display.dim(r.label)} fill="none"/>)}</>}))}
+        // the zoom layer takes the pointer and hands plain moves to the stack's cursor and readout
+        pointer:false,
+        children:({x,y,height,width,clip,point,clear})=><g clipPath={clip}>
+          <SpectralRegions x={x} height={height} regions={zoom.marks} gaps={zoom.gaps} />
+          <SpectrumShading bands={bands} x={x} height={height} />
+          {difference&&<line x2={width} y1={y(0)} y2={y(0)} stroke={INK.fit} strokeDasharray="4 3"/>}
+          {panel.map(r=><path key={r.label} aria-label={r.label} d={line(r,x,y)} stroke={r.color} strokeWidth={1.7} strokeOpacity={display.dim(r.label)} fill="none"/>)}
+          <SpectrumSelection zoom={zoom} width={width} height={height} onMove={point} onLeave={clear} />
+        </g>}))}
       overlay={({ tops, heights, width }) => {
         const end = tops[tops.length - 1] + heights[heights.length - 1]
         const run = inspect ? 'Spline fit' : (vibesRank === '70' ? 'VIBES completed rank 70' : 'VIBES preliminary rank 30')
-        const caption = fitInRect(`${range} · ${run} · ${maskName(mask)} · display only`, width + 52, 24, { min: 10, max: 10 })
+        const caption = fitInRect(`${zoom.k > 1 ? xDomain.map(Math.round).join('–') + ' cm⁻¹' : range} · ${run} · ${maskName(mask)} · display only`, width + 52, 24, { min: 10, max: 10 })
         return <text fontFamily={FONT.family} fontSize={10} fill={INK.muted}>
           {caption?.lines.map((line, i) => <tspan key={i} x={-48} y={end + 60 + 12 * i}>{line}</tspan>)}
         </text>

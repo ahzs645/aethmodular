@@ -16,7 +16,7 @@ import { calendarLabel, mixedCalendars, seasonsForSite } from '@/siteSeasons'
 import { useChartOptions } from '@/lib/chartOptions'
 import { BASIC_PANEL_AXES } from '@/lib/axes'
 import { useChartGrouping } from '@/components/GroupingDialog'
-import { useChartLabel, useFitHeight } from '@/lib/chartFit'
+import { useChartLabel, useFrameHeight } from '@/lib/chartFit'
 import { ExcludedNote, toMarks, useMarkReason, useMarkedRows } from '@/lib/markedRows'
 
 const LAYOUTS = ['Overlay', 'Per site'] as const
@@ -111,7 +111,7 @@ export function Timeseries({ rows, meta, field }: { rows: FilterRow[]; meta: Met
   const dim = lg.dim
 
   const innerW = Math.max(240, width - MARGIN.left - MARGIN.right)
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const panelCount = layout === 'Overlay' ? 1 : Math.max(1, series.length)
   const panelH = fit === null ? (layout === 'Overlay' ? 430 : 250) : Math.max(140, fit / panelCount)
   const innerH = panelH - MARGIN.top - MARGIN.bottom
@@ -155,7 +155,7 @@ export function Timeseries({ rows, meta, field }: { rows: FilterRow[]; meta: Met
 
   return (
     <ChartFrame
-      id="timeseries"
+      id="timeseries" onFit={onFit}
       title="Timeseries — filter measurements over time"
       subtitle={`Every filter as a point, with an optional ${ROLLING_WINDOW_SAMPLES}-sample rolling median that breaks at sampling gaps over 45 days. Season bands use the ${calendarLabel(meta)} selected in the filters${mixedCalendars(meta) ? ', one per site panel (the overlay has no single calendar, so it is left unshaded)' : ''}. Move the pointer across any panel and a date cursor follows on every other panel. Drag on the timeline in the subset bar to zoom every tab to a date range.`}
       provenance="stands in for 73 timeseries + 59 area + 46 line figures · plotting/timeseries.py · react-graph-gallery.com/timeseries · /line-chart-synchronized-cursors"

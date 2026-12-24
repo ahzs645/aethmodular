@@ -166,26 +166,34 @@ export function summarizePeriods(periods: Period[], i: number, j: number, mode: 
     capped: blocks.filter(x => x.capped).length, zero: blocks.reduce((s, x) => s + x.zero, 0) } : null
 }
 
+/** What a visiting library must meet at a site before it is worth a trial (docs/pmf-gallery-guide.md). */
+export const transferRule = { train: 20, test: 5, error: .15, support: .75 } as const
+
 /** Regional screen uses only matched windows. Capped and weak-signal windows count against support. */
 export function assessPair(t: Temporal, index: number, tolerance: number, minimum: number) {
-  const { a, b } = t.pairs[index], pool = t.sites.length + index
+  const { a, b } = t.pairs[index]
+  return { ...screenPair(t, a, b, t.sites.length + index, tolerance, minimum), pool: t.sites.length + index }
+}
+
+/** The same screen for any two sites; `pool` is null when the study has no pooled fit for them. */
+export function screenPair(t: Temporal, a: number, b: number, pool: number | null, tolerance: number, minimum: number) {
   const details = t.periods.map(p => {
     const ab = p.rows[a]?.cells[b], ba = p.rows[b]?.cells[a]
-    const pa = p.rows[pool]?.cells[a], pb = p.rows[pool]?.cells[b]
+    const pa = pool === null ? null : p.rows[pool]?.cells[a], pb = pool === null ? null : p.rows[pool]?.cells[b]
     const aa = p.rows[a]?.cells[a], bb = p.rows[b]?.cells[b]
-    const eligible = Math.min(p.train[a], p.train[b]) >= 20 && Math.min(p.test[a], p.test[b]) >= 5
-    const capped = [a, b, pool].some(i => p.rows[i] && !p.rows[i]!.plateau)
+    const eligible = Math.min(p.train[a], p.train[b]) >= transferRule.train && Math.min(p.test[a], p.test[b]) >= transferRule.test
+    const capped = [a, b, pool].some(i => i !== null && p.rows[i] && !p.rows[i]!.plateau)
     const check = (cell: Estimate[] | null | undefined, n: number) => !!cell && cell.every(s =>
-      s.gap !== null && s.gap <= tolerance && s.error <= .15 && s.zero * 2 < n)
+      s.gap !== null && s.gap <= tolerance && s.error <= transferRule.error && s.zero * 2 < n)
     const local = check(aa, p.test[a]) && check(bb, p.test[b])
     const transfer = check(ab, p.test[b]) && check(ba, p.test[a])
-    const pooled = check(pa, p.test[a]) && check(pb, p.test[b])
+    const pooled = pool === null || check(pa, p.test[a]) && check(pb, p.test[b])
     return { p, eligible, capped, local, transfer, pooled, pass: eligible && !capped && local && transfer && pooled }
   })
   const valid = details.filter(d => d.eligible)
   const support = valid.filter(d => d.pass).length
-  const label = valid.length < minimum ? 'Limited overlap' : support / valid.length >= .75 ? 'Candidate' : 'Keep local'
-  return { a, b, pool, support, windows: valid.length, label, details }
+  const label = valid.length < minimum ? 'Limited overlap' : support / valid.length >= transferRule.support ? 'Candidate' : 'Keep local'
+  return { a, b, support, windows: valid.length, label, details }
 }
 
 /** Subsetting complete test windows can reuse frozen fits. Never borrow a fit with a different cutoff. */

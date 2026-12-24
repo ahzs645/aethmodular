@@ -9,7 +9,7 @@ import { useTooltip } from '@/hooks/useTooltip'
 import { fmt } from '@/lib/stats'
 import { INK, MARGIN, FONT } from '@/lib/theme'
 import type { CohortInfo } from '@/lib/types'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 
 /**
  * The cohort's OC/EC composition against the whole IMPROVE pool — the
@@ -24,7 +24,7 @@ export function CohortComposition({ info, label }: { info: CohortInfo | undefine
   const tip = useTooltip(wrapRef)
   const lg = useLegend()
   const POOL = 'IMPROVE pool', COHORT = 'this cohort'
-  const height = useFitHeight() ?? 280
+  const [height, onFit] = useFrameHeight(280)
 
   const c = info?.composition
   const innerW = Math.max(240, width - MARGIN.left - MARGIN.right)
@@ -37,7 +37,7 @@ export function CohortComposition({ info, label }: { info: CohortInfo | undefine
 
   return (
     <ChartFrame
-      id="cohort-composition"
+      id="cohort-composition" onFit={onFit}
       title="Cohort composition — TOR OC/EC of the cohort against the pool"
       subtitle="Relative frequency of the TOR OC/EC ratio (clipped at 25) for this cohort and for the whole IMPROVE pool, each scaled to its own peak. Selecting on Addis-likeness should pull the cohort toward the Addis marker; the lowest-OC/EC cohort does so by construction."
       provenance="calibration_explorer /api/cohort_info · composition ruler"

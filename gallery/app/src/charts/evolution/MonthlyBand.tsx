@@ -15,7 +15,7 @@ import type { FilterRow, MetaFile } from '@/lib/types'
 import { calendarLabel, mixedCalendars, seasonsForSite } from '@/siteSeasons'
 import { useDashboardDetails } from '@/lib/dashboardDetails'
 import { measuredRows } from '@/lib/metricDefinition'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { ExcludedNote } from '@/lib/markedRows'
 
 
@@ -33,7 +33,7 @@ export function MonthlyBand({ rows, meta, field }: { rows: FilterRow[]; meta: Me
   const wrapRef = useRef<HTMLDivElement>(null)
   const { width } = useDimensions(wrapRef)
   const tip = useTooltip(wrapRef)
-  const height = useFitHeight() ?? 420
+  const [height, onFit] = useFrameHeight(420)
 
   // sites are series; seasons are background keys (hover deepens their shading, they do not hide)
   const lg = useLegend(undefined, { background: meta.seasons.map((s) => s.name) })
@@ -72,7 +72,7 @@ export function MonthlyBand({ rows, meta, field }: { rows: FilterRow[]; meta: Me
 
   return (
     <ChartFrame
-      id="monthly"
+      id="monthly" onFit={onFit}
       title="Area chart — monthly climatology with an IQR band"
       subtitle={`Median by calendar month with the interquartile range shaded. ${mixed ? 'Each site keeps its own calendar, so the month axis is left unshaded; hover a point for its local season.' : `Season shading uses the ${calendarLabel(meta)}.`}${emphasizeFebruary ? ' February is flagged because the two Ethiopian conventions assign it to different seasons.' : ''}`}
       provenance="stands in for 59 fill_between+plot figures · react-graph-gallery.com/area-plot"

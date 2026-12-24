@@ -119,11 +119,11 @@ export default {
         {
           kind: 'spectrum', id: 'a1009-hump', table: 'hump', wn: 'wn', y: 'median', lo: 'q25', hi: 'q75', series: 'series',
           title: 'Addis vs IMPROVE below 1900 cm⁻¹ — CH-normalised median spectra',
-          subtitle: 'VIBES full range, rank 70. Each filter divided by its CH band area (2800–3000 cm⁻¹), then the median and interquartile range per population. Shaded: reference band positions.',
+          subtitle: 'VIBES full range, rank 70. Each filter divided by its CH band area (2800–3000 cm⁻¹), then the median and interquartile range per population. Shading or gaps mark reference bands.',
           yLabel: 'Absorbance / CH band area', window: [1900, 550], hover: 'readout',
           annotations: [
             { lo: 600, hi: 640, label: 'SO₄ ν4' }, { lo: 1000, hi: 1060, label: 'Si-O' }, { lo: 1080, hi: 1140, label: 'SO₄ ν3' },
-            { lo: 1150, hi: 1250, label: 'PTFE C-F', fill: SPECTRAL_REGION.ptfe.fill }, { lo: 1400, hi: 1430, label: 'NH₄⁺' },
+            { lo: 1150, hi: 1250, label: SPECTRAL_REGION.ptfe.short, fill: SPECTRAL_REGION.ptfe.fill }, { lo: 1400, hi: 1430, label: 'NH₄⁺' },
           ],
         },
         {

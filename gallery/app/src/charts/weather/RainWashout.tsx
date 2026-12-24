@@ -66,7 +66,7 @@ export function RainWashout({ rows, meta, field, prcpField, id = 'weather-washou
       <div ref={wrapRef} className="chart-wrap">
         {shown.length === 0 ? <Empty>No filters carry both {field} and {prcpField} in this subset.</Empty> : <FacetGrid items={shown} minCell={288} maxCols={4} gap={12}
           title={(p) => p.site} note={(p) => `ρ = ${fmt(p.rho, 2)} · n = ${p.n}`} label={(p) => `${p.site}: ${field} by rain`}
-          render={(p, pw, _, cell) => <WashoutPanel p={p} pw={pw} h={cell.expanded ? 380 : cell.height ?? H} meta={meta} field={field} prcpField={prcpField}
+          render={(p, pw, _, cell) => <WashoutPanel p={p} pw={pw} h={cell.height ?? H} meta={meta} field={field} prcpField={prcpField}
             selected={hl.selected} tip={tip} axisPicker={axisPicker} />} />}
         {tip.node}
       </div>

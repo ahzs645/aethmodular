@@ -1,6 +1,6 @@
 import { copyText } from '@/lib/views'
 import { fitUncertainty } from '@/lib/fitUncertainty'
-import { PAPER_COLORS, PAPER_ORDER, paperSeasonOf } from '@/lib/pmfPaper'
+import { PAPER_ORDER, pmfColor, paperSeasonOf } from '@/lib/pmfPaper'
 import { fieldHelp } from '@/lib/glossary'
 import { seasonOnly } from '@/lib/seasons'
 import { chemText } from '@/lib/format'
@@ -120,8 +120,8 @@ export function SampleDrawer({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as Element)?.closest('input, textarea, select, [role="combobox"], .axis-popover')) return
-      if (document.querySelector('.axis-popover, .map-dialog-backdrop')) return
+      if ((e.target as Element)?.closest('input, textarea, select, [role="combobox"], .axis-popover, [aria-modal="true"]')) return
+      if (document.querySelector('.axis-popover, .map-dialog-backdrop, .expanded-panel[aria-modal="true"]')) return
       if (e.key === 'Escape') onClose()
       if (e.key === 'ArrowLeft' && prev) onOpen(prev.id)
       if (e.key === 'ArrowRight' && next) onOpen(next.id)
@@ -404,14 +404,14 @@ export function SampleDrawer({
 
 /**
  * The filter's PMF day: its dominant source, the day's bar from the PMF paper's Figure 7 (the
- * sources stacked in the paper's order and colours) and each factor's share, with the paper's
+ * sources stacked in the paper's order, in the gallery's PMF colours) and each factor's share, with the paper's
  * season for the day. Shown where the site has a PMF solution.
  */
 function PmfDay({ row, meta }: { row: FilterRow; meta: MetaFile }) {
   const sources = meta.pmf_sources ?? []
   const label = row[PMF_SOURCE]
   if (!sources.length || typeof label !== 'string' || label === NO_PMF) return null
-  const colour = (name: string, fallback: string) => PAPER_COLORS[name] ?? fallback
+  const colour = pmfColor
   const shares = sources.map((s) => ({ ...s, color: colour(s.name, s.color), v: row[pmfShareField(s.name)] })).filter((s): s is typeof s & { v: number } => typeof s.v === 'number' && Number.isFinite(s.v))
     .sort((a, b) => b.v - a.v)
   if (!shares.length) return null

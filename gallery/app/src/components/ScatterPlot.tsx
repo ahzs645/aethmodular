@@ -10,7 +10,7 @@ import { scatterDomains, scatterPosition, scatterScale, logTickFormat, type Axis
 import { Mark, type ScatterShape } from '@ahzs645/graph-kit/react/ScatterMark'
 export { logTickFormat } from '@ahzs645/graph-kit/scatter'
 import { clipText } from '@/lib/fitLabel'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFitHeight, useFullscreenHeight } from '@/lib/chartFit'
 import { fidProps } from '@/lib/filterEdits'
 import { baseFilterId, dotFill, dotRim, useHighlightActions, type FilterRecord } from '@/lib/highlight'
 import { useExclMode, useExclusionSplit, ExcludedNote, useMarkReason, type MarkPoint } from '@/lib/markedRows'
@@ -202,7 +202,7 @@ export function ScatterPlot({
   const avail = (width || maxSide + m.left + m.right) - m.left - m.right
   const fitInner = fitHeight == null ? null : fitHeight - m.top - m.bottom - titleH
   const square = height == null
-  const side = Math.max(minSide, Math.min(avail, maxSide, fitInner ?? Infinity))
+  const side = Math.max(minSide, Math.min(avail, useFullscreenHeight() === null ? maxSide : Infinity, fitInner ?? Infinity))
   const iw = square ? side : Math.max(yBands ? Math.min(120, minSide) : minSide, avail)
   const ih0 = square ? side : Math.max(80, fitInner ?? height!)
 

@@ -16,7 +16,7 @@ import { cohortColor } from './common'
 import { AxisChoices } from '@/components/AxisChoices'
 import { ChartAside } from '@/lib/singleView'
 import { FixedSetNote } from '@/lib/markedRows'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 
 /**
  * The analog lab: does the committed spectral-analog ranking agree with
@@ -57,7 +57,7 @@ export function AnalogLab({ bySpace, cutoff }: { bySpace: Record<string, AnalogL
   const cols = width > 760 ? 2 : 1
   const panelW = Math.floor((width - (cols - 1) * 12) / cols)
   // in a tile or the one-chart view the squares fit the height (side by side, or one above the other)
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const fitSide = fit === null ? null : (cols === 2 ? fit : fit / 2) - MARGIN.top - MARGIN.bottom
   const S = Math.max(220, Math.min(fitSide ?? 440, panelW - MARGIN.left - MARGIN.right))
 
@@ -104,7 +104,7 @@ export function AnalogLab({ bySpace, cutoff }: { bySpace: Record<string, AnalogL
 
   return (
     <ChartFrame
-      id="analog-lab"
+      id="analog-lab" onFit={onFit}
       title="Analog lab — does the committed spectral-analog ranking survive other metrics?"
       subtitle={`Left: PCA of normalised spectra, pool subsample with the committed top-${cutoff} analogs in colour and every Addis filter as a star. Right: committed rank against the chosen metric's rank; Spearman ρ says how far the two selections would agree.`}
       provenance="calibration_explorer /api/analog_lab · Analogs tab"

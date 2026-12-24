@@ -3,6 +3,9 @@ import { Combobox } from '@/components/Combobox'
 import { DateBrush } from '@/components/DateBrush'
 import { SitePicker, siteFullName } from '@/components/SitePicker'
 import { StepButton } from '@/components/StepButton'
+import { ComparisonPicker, SamplingNote, SamplingPicker } from './NetworkSampling'
+import type { Comparison } from '@/lib/siteCards'
+import type { SamplingChoice } from '@/lib/availability'
 import type { SubsetActions, SubsetState } from '@/components/SubsetBar'
 import { useSidePanelOpen, useSidePanelView } from '@/hooks/useSidePanel'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
@@ -10,7 +13,12 @@ import { ROWS, SCOPES, SCOPE_LABEL, type Layout, type Scope } from '@/lib/dashbo
 import type { FilterRow, MetaFile } from '@/lib/types'
 
 /** what the Dashboard's header needs from App's Filters panel: the same state and actions */
-export interface DashFilters { state: SubsetState; actions: SubsetActions; brushRows: FilterRow[] }
+export interface DashFilters {
+  state: SubsetState; actions: SubsetActions; brushRows: FilterRow[]; sampling: SamplingChoice | null
+  setHipsCutText: (text: string) => void
+  compare: Comparison; setComparison: (value: Comparison) => void
+  measuredBC?: ReadonlyMap<string, number>
+}
 
 export interface SheetActions {
   names: string[]
@@ -32,7 +40,7 @@ const NARROW = 820
  * dates, the full Filters panel behind one button (with the count), the sheet, then Grid /
  * Focus and Edit. On a narrow screen everything but the scope and sheet folds into ⋯.
  */
-export function DashHeader({ meta, filters, scope, onScope, onPickSite, layout, onLayout, edit, onEdit, onAdd, rowsUsed, sheets, display, onPresent }: {
+export function DashHeader({ meta, filters, scope, onScope, onPickSite, layout, onLayout, edit, onEdit, onAdd, rowsUsed, sheets, display, onPresent, onTV }: {
   meta: MetaFile
   filters: DashFilters | null
   scope: Scope
@@ -50,12 +58,13 @@ export function DashHeader({ meta, filters, scope, onScope, onPickSite, layout, 
   display?: ReactNode
   /** present the sheets full screen (absent on a phone) */
   onPresent?: () => void
+  onTV: () => void
 }) {
   const [, setFiltersOpen] = useSidePanelOpen()
   const [, setPanelView] = useSidePanelView()
   const narrow = useMediaQuery(`(max-width: ${NARROW}px)`)
   if (!filters) return null
-  const { state: s, actions: a } = filters
+  const { state: s, actions: a, sampling } = filters
   const spartan = s.siteItems.filter((x) => x.group !== 'IMPROVE')
   const picked = s.siteItems.filter((x) => x.selected)
   const allSeasons = s.activeSeasons.size === s.seasons.length
@@ -84,7 +93,13 @@ export function DashHeader({ meta, filters, scope, onScope, onPickSite, layout, 
           allSelected={!!s.allSitesSelected} onClear={s.network === 'focus' ? undefined : a.onClearSites} onFocus={a.onFocusSites}
           chipsOnly={s.network === 'focus'} limitNote={s.siteLimitNote} />
       </HeaderPopover>
-      : <span className="dash-head-note" title="Every site in the network; All filters switches to IMPROVE">{picked.length} sites</span>
+      : sampling?.newest ? <HeaderPopover label={`${sampling.value} · ${picked.length} sites${filters.compare === 'Available' ? '' : ' · ' + filters.compare}`} active={sampling.value !== 'All' || filters.compare !== 'Available'}
+          title="Choose SPARTAN sites by their last sample date">
+          <SamplingPicker sampling={sampling} />
+          <SamplingNote sampling={sampling} />
+          <ComparisonPicker filters={filters} />
+          <div className="sampling-note">Matched keeps filters with PM₂.₅ mass, FTIR EC and HIPS BC together. Linearised only further limits these to filters with corrected HIPS BC.</div>
+        </HeaderPopover> : <span className="dash-head-note">{picked.length} sites</span>
   const seasons = s.seasons.length > 0 && <HeaderPopover label={allSeasons || !s.seasonsOn ? 'Seasons' : `${s.activeSeasons.size}/${s.seasons.length} seasons`}
     active={!allSeasons && !!s.seasonsOn} title="Seasons under the calendar in force (All filters changes the calendar)">
     {/* grouped by the site whose calendar each season is (one group under shared bins), as in the Filters panel */}
@@ -110,7 +125,19 @@ export function DashHeader({ meta, filters, scope, onScope, onPickSite, layout, 
     title={`${s.shown} of ${s.total} filters in view. Every filter: network, calendar, exclusions, PMF source, hand edits, units, fits`}>
     Filters <span className="dash-count">{s.shown.toLocaleString()}</span>{others ? <span className="dash-badge">{others}</span> : null}
   </button>
+  // Dashboard hides the side tabs, so Plot needs its own entry beside Filters.
+  const plot = <button type="button" className={`btn${s.hipsView ? ' on' : ''}`} data-close
+    onClick={() => { setPanelView('plot'); setFiltersOpen(true) }}
+    title="Plot options including HIPS model, optical depth threshold, MAC and fits">
+    Plot{s.hipsView && (s.hipsView.scope === 'past' ? ` · τ ≥ ${s.hipsView.cut?.toFixed(2)}` : ' · HIPS')}
+  </button>
   const sheetMenu = <SheetMenu sheets={sheets} />
+  const tv = <button type="button" className="btn dash-tv-start" onClick={onTV} aria-label="TV mode"
+    title="TV mode · Play site cards in this window. Move the pointer to enter full screen or quit.">
+    <svg viewBox="0 0 20 18" width="16" height="15" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <rect x="1.5" y="2" width="17" height="11" rx="2" /><path d="M10 13v3m-5 0h10" />
+    </svg>TV
+  </button>
   const layoutSeg = <span className="seg" role="radiogroup" aria-label="Layout">
     <button type="button" role="radio" aria-checked={layout === 'grid'} className={layout === 'grid' ? 'active' : ''} onClick={() => onLayout('grid')}
       title="Grid: every tile at its own size, fitted to the window">▦</button>
@@ -130,14 +157,14 @@ export function DashHeader({ meta, filters, scope, onScope, onPickSite, layout, 
       {scopeMenu}{sheetMenu}
       <span className="dash-head-right">
         <HeaderPopover label="⋯" title="Sites, seasons, dates, filters and layout" align="right">
-          <div className="dash-more">{sitePicker}{seasons}{dates}{allFilters}{layoutSeg}<button type="button" className="btn" onClick={onAdd}>+ Add chart</button>{display}</div>
+          <div className="dash-more">{sitePicker}{seasons}{dates}{allFilters}{plot}{layoutSeg}{tv}<button type="button" className="btn" onClick={onAdd}>+ Add chart</button>{display}</div>
         </HeaderPopover>
       </span>
     </div>
   )
   return (
     <div className="dash-head" role="toolbar" aria-label="Dashboard options">
-      {scopeSeg}{sitePicker}{seasons}{dates}{allFilters}
+      {scopeSeg}{sitePicker}{seasons}{dates}{allFilters}{plot}
       <span className="dash-sep" />
       {sheetMenu}
       <span className="dash-head-right">
@@ -145,7 +172,8 @@ export function DashHeader({ meta, filters, scope, onScope, onPickSite, layout, 
         {edit && <button type="button" className="btn" onClick={onAdd}>+ Add</button>}
         {layoutSeg}
         {onPresent && !edit && <button type="button" className="btn" onClick={onPresent}
-          title="Present: the sheets full screen with no controls; → and ← step through them, Esc ends">▶ Present</button>}
+          title="Present full screen. Step through sheets with → and ←. Esc ends.">▶ Present</button>}
+        {!edit && tv}
         <button type="button" className={`btn${edit ? ' on' : ''}`} aria-pressed={edit} onClick={() => onEdit(!edit)}
           title={edit ? 'Done arranging' : 'Arrange: drag a tile by its bar, resize from its corner, add and remove tiles'}>{edit ? 'Done' : 'Edit'}</button>
         {display && <HeaderPopover label="Aa" title="Display: readable text, explanations" align="right"><div className="dash-more">{display}</div></HeaderPopover>}

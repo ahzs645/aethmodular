@@ -10,7 +10,7 @@ import { fmt } from '@/lib/stats'
 import { boxStats, meanSe } from '@/lib/stats'
 import { INK, MARGIN, FONT, withUnit } from '@/lib/theme'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { useSearchParam } from '@/lib/url'
 import { GroupingPicker, useGroupings } from '@/components/GroupingDialog'
 import { applyGrouping } from '@/lib/groupings'
@@ -32,7 +32,7 @@ export function Barplot({ rows, meta, field }: { rows: FilterRow[]; meta: MetaFi
   const wrapRef = useRef<HTMLDivElement>(null)
   const { width } = useDimensions(wrapRef)
   const tip = useTooltip(wrapRef)
-  const fitted = useFitHeight()
+  const [fitted, onFit] = useFrameHeight()
 
   const [stat, setStat] = useSearchParam<(typeof STATS)[number]>('barplot.stat', 'Median', STATS)
   const [splitParam, setSplit] = useSearchParam<Split>('barplot.split', 'Season', SPLITS)
@@ -101,7 +101,7 @@ export function Barplot({ rows, meta, field }: { rows: FilterRow[]; meta: MetaFi
 
   return (
     <ChartFrame
-      id="barplot"
+      id="barplot" onFit={onFit}
       title={`Barplot — ${split === 'Season' ? 'site by season' : split === 'Grouping' && groupingDef ? `site by ${groupingDef.name}` : 'one bar per site'}, with the spread shown`}
       subtitle={`${stat} per site${split === 'Season' ? ' per selected season (each site on its own calendar unless shared Ethiopian bins are chosen)' : split === 'Grouping' && groupingDef ? ` per band of ${groupingDef.name}` : ''}, whiskered to ${stat === 'Mean' ? 'the 95 % confidence interval of the mean' : 'the interquartile range'}. A bar alone would imply a precision these n≈10–90 groups don't have, so the spread travels with it.`}
       provenance="stands in for 70 bar/barh figures · comparisons.summary_bars · react-graph-gallery.com/barplot"

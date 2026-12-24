@@ -14,7 +14,7 @@ import { useColourScheme } from '@/lib/colourSchemes'
 import { categoricalScale, overlayColour, hasNamedColours } from '@/lib/palettes'
 import type { FilterRow, MetaFile, SeasonMeta } from '@/lib/types'
 import { seasonsForSite } from '@/siteSeasons'
-import { useChartLabel, useFitHeight } from '@/lib/chartFit'
+import { useChartLabel, useFitHeight, useFrameHeight } from '@/lib/chartFit'
 import { fitInCircle, fitInRect, fitsWidth } from '@/lib/fitLabel'
 import { pct as pctOf } from '@/lib/format'
 import { YAxis, YGrid } from '@/components/Axes'
@@ -231,7 +231,7 @@ export function CompositionTreemap({ rows: allRows, meta, initialGrouping = 'per
   const lg = useLegend()
   const fam = useLegend()
 
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const siteCount = new Set(rows.map(r => r.site)).size
   const cols = Math.max(1, Math.min(siteCount, width >= 600 ? 2 : 1))
   const panelW = Math.max(200, Math.floor((width - 24 * (cols - 1)) / cols))
@@ -412,7 +412,7 @@ export function CompositionTreemap({ rows: allRows, meta, initialGrouping = 'per
 
   return (
     <ChartFrame
-      id={id}
+      id={id} onFit={onFit}
       title={title}
       subtitle={subtitle ?? (reconOn ? RECON_SUBTITLE : "Available species grouped by measurement family (carbon, ions, crustal elements, trace metals). Crustal elements and trace metals are element masses, without SPARTAN's oxide factors. Concentration stacks the selected mean or median in µg/m³. Composition (%) divides each positive, visible species statistic by the sum of those statistics; it is not a percentage of measured PM2.5 or an average of individual-filter percentages. Coverage can differ by species. Missing values are omitted, never filled with zero. Negative or zero aggregate species values have no positive slice. Hiding a species or family changes the percentage denominator. PM2.5 mass is a separate measurement: the difference is not a measured residual or full mass closure.")}
       provenance={provenance ?? (reconOn ? "SPARTAN public FilterBased ReconstrPM25 and ChemSpecPM25 (potassium), joined by filter ID (spartan_composition.json, gallery/data/export_spartan_composition.py) · SPARTAN's October 2026 network composition figure" : "1 stackplot + 2 pie calls in the estate · react-graph-gallery.com/barplot (stacked) · /treemap · /circular-packing · /donut")}

@@ -20,7 +20,7 @@ import { useTooltip } from '@/hooks/useTooltip'
 import { useColourScheme } from '@/lib/colourSchemes'
 import { fmt, signed } from '@/lib/format'
 import { curveGraph } from '@/lib/hipsEquations'
-import { CEILING_RANGE, CENTRAL_CEILING } from '@/lib/hipsLinearise'
+import { CEILING_RANGE, CENTRAL_CEILING, saturate } from '@/lib/hipsLinearise'
 import {
   clumpedDeposit, compositeModel, curveClearShare, curveVariance, factorOf, fitModel, IMPROVE_HOLES, inverse, patternVariance,
   screenDeposit, twoZone, WHITE_ALPHA, type HipsModel, type ModelFit,
@@ -187,7 +187,7 @@ function Claims({ data, w, drain, ceil }: Props) {
 
 // ------------------------------------------------------------------ 2. a picture of the deposits
 const PLACES = 180
-function Picture({ ceil, models }: Props) {
+export function Picture({ ceil, models }: { ceil: Ceil; models?: Models }) {
   const [xText, setX] = useSearchParam<string>('wp.x', '1.4')
   const x = Math.min(4, Math.max(0.05, Number(xText) || 1.4))
   const ref = useRef<HTMLDivElement>(null)
@@ -195,20 +195,20 @@ function Picture({ ceil, models }: Props) {
   const rows = useMemo(() => {
     const clumps = clumpedDeposit(ceil.ceiling, PLACES)
     return [
-      { key: 'even', name: 'Even deposit (what reported Fabs assumes)', z: Array<number>(PLACES).fill(1), read: x, color: COLORS.none },
-      { key: 'screen', name: `Screen pattern (Warren, α = ${WHITE_ALPHA})`, z: screenDeposit(WHITE_ALPHA, IMPROVE_HOLES, PLACES, 9), read: twoZone(x, WHITE_ALPHA), color: COLORS.alpha10 },
-      { key: 'clumps', name: `Clumped deposit (exactly our curve, τ∞ ${fmt(ceil.ceiling, 2)})`, z: clumps, read: x / (1 + x / ceil.ceiling), color: COLORS.curve },
-      ...(models.key === 'custom' ? [{ key: 'own', name: models.model.label, z: screenDeposit(models.alpha, models.h, PLACES, 9), read: models.model.response(x), color: COLORS.custom }] : []),
+      { key: 'even', name: models ? 'Even deposit (what reported Fabs assumes)' : 'Even deposit (simulation)', z: Array<number>(PLACES).fill(1), read: x, color: COLORS.none },
+      ...(models ? [{ key: 'screen', name: `Screen pattern (Warren, α = ${WHITE_ALPHA})`, z: screenDeposit(WHITE_ALPHA, IMPROVE_HOLES, PLACES, 9), read: twoZone(x, WHITE_ALPHA), color: COLORS.alpha10 }] : []),
+      { key: 'clumps', name: models ? `Clumped deposit (exactly our curve, τ∞ ${fmt(ceil.ceiling, 2)})` : 'Uneven deposit (simulation)', z: clumps, read: saturate(x, ceil.ceiling), color: COLORS.curve },
+      ...(models?.key === 'custom' ? [{ key: 'own', name: models.model.label, z: screenDeposit(models.alpha, models.h, PLACES, 9), read: models.model.response(x), color: COLORS.custom }] : []),
     ]
   }, [x, ceil.ceiling, models])
   const left = 4, right = width < 360 ? 126 : 170, rowH = 104, barTop = 22, barMax = 70
   const W = Math.max(270, width || 700), iw = W - left - right
   const zMax = 3.2
   return (
-    <ChartFrame id="wp-picture" title="Why a dark filter reads low — the same soot spread unevenly lets light through the thin places, so HIPS sees less of it"
-      subtitle="Three filters in cross-section, all holding the same absorbing material. Bars hang down by the local thickness. HIPS measures the light that gets through, averaged over the filter, and reports −ln of it; where the deposit is thick, extra soot stops almost no extra light, and where it is thin, light passes. Drag the amount."
+    <ChartFrame id="wp-picture" title="How an uneven deposit could lower the optical reading"
+      subtitle="Each cross-section represents the same amount of absorbing material. The bars show local thickness. Thick patches already block most light, so extra material there makes little difference. Thin patches still transmit light."
       provenance={<>Schematic from the models: {PAPER}; the clumped deposit is a Poisson number (mean τ∞) of exponentially thick clumps per place, whose average transmittance is exactly the saturating curve.</>}
-      controls={<span className="control" title="True absorption depth: what HIPS would report if the deposit were even">True optical depth <ScrubField label="True optical depth" value={x} min={0.05} max={4} step={0.05} width={84} format={(v) => fmt(v, 2)} onChange={(v) => setX(String(+v.toFixed(2)))} /></span>}>
+      controls={<span className="control" title="True absorption depth: what HIPS would report if the deposit were even">Uniform optical depth <ScrubField label="Uniform optical depth" value={x} min={0.05} max={4} step={0.05} width={84} format={(v) => fmt(v, 2)} onChange={(v) => setX(String(+v.toFixed(2)))} /></span>}>
       <div ref={ref}>
         <svg width={W} height={rows.length * rowH + 4} fontFamily={FONT.family}>
           {rows.map((r, k) => <g key={r.key} transform={`translate(${left},${k * rowH})`}>
@@ -217,7 +217,7 @@ function Picture({ ceil, models }: Props) {
             {r.z.map((z, i) => <rect key={i} x={(i * iw) / PLACES} width={iw / PLACES + 0.3} y={barTop} height={Math.max(0, (Math.min(z, zMax) / zMax) * barMax)} fill={r.color}
               fillOpacity={0.15 + 0.85 * (1 - Math.exp(-x * z))} />)}
             <g transform={`translate(${iw + 16},${barTop + 4})`}>
-              <text y={12} fontSize={11} fill={INK.muted}>HIPS reports</text>
+              <text y={12} fontSize={11} fill={INK.muted}>Modelled τ</text>
               <text y={34} fontSize={20} fontWeight={700} fill={INK.text} fontFamily={FONT.mono}>{fmt(r.read, 2)}</text>
               <text y={52} fontSize={11.5} fill={r.key === 'even' ? INK.muted : r.color}>{r.key === 'even' ? `all of ${fmt(x, 2)}` : `${fmt(100 * (1 - r.read / x), 0)} % low (× ${fmt(x / r.read, 2)})`}</text>
             </g>
@@ -225,8 +225,7 @@ function Picture({ ceil, models }: Props) {
         </svg>
       </div>
       <Key items={[{ label: 'Colour depth: share of the light stopped there', color: INK.muted, kind: 'square' }]} />
-      <Note explain>Nothing about a single particle changes: the loss is geometry. It is also why the loss depends on the filter's darkness and not on its site, which is why
-        the correction goes by τ. The clumps are a picture of how uneven the deposit would have to be to make our curve; they are not a claim that soot sits in clumps.</Note>
+      <Note explain>The uneven pattern illustrates one possible explanation. The optical readings alone cannot identify the actual deposit pattern.</Note>
     </ChartFrame>
   )
 }

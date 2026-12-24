@@ -164,6 +164,7 @@ export interface SubsetState {
  */
 export interface HipsViewState {
   scope: HipsScope; linearised: number; asMeasured: number; dropped: number
+  inScopeIds: ReadonlySet<string>
   /** the model that linearises (our ceiling, or White's screen, which has an answer for every filter) */
   model?: HipsModelKey
   /** under the `past` scope, the optical depth filters are linearised from */
@@ -837,6 +838,15 @@ function useSettled(value: number, commit: (v: number) => void, ms = 150): [numb
   return [draft ?? value, change]
 }
 
+/** The dashboard shortcut and Plot both update the gallery-wide cut, never a tile key. */
+export function HipsCutField({ cut, setCut }: { cut: number; setCut: (text: string) => void }) {
+  const [value, change] = useSettled(cut, v => setCut(Math.abs(v - DEFAULT_PAST_TAU) < 1e-9 ? '' : String(+v.toFixed(2))))
+  return <span className="control" title="Drag or type an optical depth. The full correction starts at this value.">
+    τ ≥ <ScrubField label="Linearise from τ" value={value} min={0.1} max={2} step={0.01} width={78}
+      format={v => v.toFixed(2)} onChange={change} />
+  </span>
+}
+
 /**
  * HIPS as measured or linearised (lib/viewFields, lib/hipsLinearise), and the curve it is read back through: our ceiling
  * τ∞ (live, 1 to 4, with the IMPROVE fits as quick picks) or White et al. (2025)'s screen of contrast α (1 to 30). On its
@@ -887,8 +897,7 @@ export function HipsControl({ ceiling, onHips, scope = 'all', onScope }: {
       <Select label="Apply to" value={scope} options={HIPS_SCOPES.map((x) => x.key)}
         onChange={(k) => onScope(k as HipsScope)} optionLabel={(k) => HIPS_SCOPES.find((x) => x.key === k)?.label ?? k}
         title={`Which sites are linearised. All sites: every filter by its own factor, which is close to 1 on a light filter. Where expected: only the sites whose median filter is expected to under-read by more than ${EXPECTED_FROM * 100} %. Where seen: only the sites whose own filters also show the bend (expected and seen in the 11 Nov screen; SPARTAN only). The other sites keep HIPS as measured. Filters past a τ: every site, but only the filters at or past an optical depth; lighter filters keep HIPS as measured, which puts a step in the response at the cut. The same under either model.`} />
-      {scope === 'past' && <span className="control">From τ <ScrubField label="Linearise from τ" value={cut} min={0.1} max={2} step={0.01} width={84}
-        format={(v) => v.toFixed(2)} onChange={(v) => setCut(Math.abs(v - DEFAULT_PAST_TAU) < 1e-9 ? '' : String(+v.toFixed(2)))} /></span>}
+      {scope === 'past' && <HipsCutField cut={cut} setCut={setCut} />}
     </span>}
   </>)
 }

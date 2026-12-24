@@ -1,11 +1,15 @@
-import { Children, Fragment, isValidElement, useRef, useState, type ReactElement, type ReactNode } from 'react'
+import { Children, Fragment, isValidElement, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { ExpandIcon } from '@/components/Icons'
+import { CloseFullscreen } from '@/components/ChartFrame'
+import { Dialog } from '@/components/Dialog'
+import { ExportButton } from '@/components/ExportDialog'
 import { ExpandedSpectrumFrame } from '@/components/SpectrumViewport'
-import { SpectrumModal } from '@/components/FilterSpectrumPlot'
 import { PanelGroupControls, PanelGroupProvider, PanelSlot, usePanelGroupValue, type ShareAxes } from '@/components/PanelGroup'
 import { chemNode } from '@/lib/format'
 import { useDimensions } from '@/hooks/useGalleryData'
-import { ChartFit, TileLegend, useFitHeight } from '@/lib/chartFit'
+import { ChartFit, FullscreenFit, TileLegend, useFitHeight } from '@/lib/chartFit'
+import { lockPageScroll } from '@/lib/overlayScroll'
+import { useExportRender } from '@/lib/exportRender'
 import { panelLetter, panelRow, panelWrap, pickedPanels, type PanelSize } from '@/lib/facets'
 import type { PanelAxes, PanelDim } from '@/lib/axes'
 import type { FitGrouping } from '@/lib/siteRegression'
@@ -20,7 +24,7 @@ import type { FitGrouping } from '@/lib/siteRegression'
  * title row, or in the panel's corner when it has none). Titles are `.facet-title`, so the
  * whole-panel export keeps them; the ⤢ button is skipped.
  *
- * In a Dashboard tile or the one-chart view (lib/chartFit), each panel is handed its share of
+ * In a Dashboard tile, the one-chart view or fullscreen (lib/chartFit), each panel is handed its share of
  * the fitted height (all of it side by side, a split when stacked) as `height`, and charts inside
  * that read useFitHeight() see it too. Elsewhere `height` is null: draw at your own height.
  *
@@ -38,7 +42,7 @@ import type { FitGrouping } from '@/lib/siteRegression'
  */
 export interface PanelRender {
   width: number
-  /** the panel's share of a fitted height (a tile, the one-chart view); null: the chart's own */
+  /** the panel's share of a fitted height (tile, one-chart view, fullscreen); null: the chart's own */
   height: number | null
   /** drawn in the ⤢ dialog */
   expanded: boolean
@@ -156,38 +160,57 @@ export function Panels({ panels, gap = 24, letters = true, minHeight = 140, alig
             </PanelSlot>
           </PanelCell>
         ))}
-        {shown && <ExpandedPanel name={panelLabel(shown)} letter={letters ? panelLetter(at) : undefined} onClose={() => setOpen(null)} maxWidth={shown.max && shown.max * 1.5}>
-          {width => <PanelSlot panelKey={shown.key} site={shown.site}>
-            <ChartFit height={null}>{shown.render({ width, height: null, expanded: true, index: at })}</ChartFit>
-          </PanelSlot>}
-        </ExpandedPanel>}
+        {shown && <ExpandedPanel name={panelLabel(shown) ?? label} letter={letters ? panelLetter(at) : undefined} note={shown.note}
+          legend={legend} fit={shown.fit} onClose={() => setOpen(null)} render={(width, height) =>
+            <PanelSlot panelKey={shown.key} site={shown.site}>
+              {shown.render({ width, height, expanded: true, index: at })}
+            </PanelSlot>} />}
       </div>
       {legend}
     </PanelGroupProvider>
   )
 }
 
-const panelLabel = (p: { label?: string; title?: ReactNode }) => p.label ?? (typeof p.title === 'string' ? p.title : undefined)
+const panelLabel = (p: { label?: ReactNode; title?: ReactNode }) =>
+  typeof p.label === 'string' ? p.label : typeof p.title === 'string' ? p.title : undefined
 
-/** the ⤢ dialog of a panel or facet */
-export function ExpandedPanel({ name, letter, onClose, children, maxWidth }: {
-  name?: string; letter?: string; onClose: () => void; children: (width: number) => ReactNode; maxWidth?: number
+type ExpandedRender = (width: number, height: number | null) => ReactNode
+
+/** The same frame layout as chart focus. Measure inside the portal, independent of the
+ * original tile's width or legend column. A plot, readout and table keep their block flow. */
+export function ExpandedPanel({ name, letter, note, legend, fit = true, onClose, render }: {
+  name?: string; letter?: string; note?: ReactNode; legend?: ReactNode; fit?: boolean; onClose: () => void; render: ExpandedRender
 }) {
-  return <SpectrumModal id={letter && name ? name : ''} title={letter ? 'Panel ' + letter : name || 'Panel'} onClose={onClose}>
-    <TileLegend mode="bottom" reserve={0}>
-      <ExpandedBody maxWidth={maxWidth}>{children}</ExpandedBody>
-    </TileLegend>
-  </SpectrumModal>
+  const ref = useRef<HTMLDivElement>(null)
+  const exporting = useExportRender()?.panel === ref.current
+  const title = [letter && `Panel ${letter}`, name].filter(Boolean).join(' · ') || 'Panel'
+  useEffect(lockPageScroll, [])
+  return <Dialog boxRef={ref} className="panel fullscreen expanded-panel" label={title} onClose={onClose} initialFocus=".close-fullscreen">
+    <header className="frame-head">
+      <div><h2>{title}</h2>{note && <span className="panel-note">{chemNode(note) as ReactNode}</span>}</div>
+      <div className="frame-actions">
+        {fit && <ExportButton panelRef={ref} title={title} />}
+        <CloseFullscreen onClose={onClose} />
+      </div>
+    </header>
+    <div className="frame-body controls-top"><div className="frame-chart">
+      <ChartFit height={null}>
+        <TileLegend mode="bottom" reserve={0}>
+          <FullscreenFit frame={ref} active={fit && !exporting}>
+            <ExpandedContent render={render} />
+            {legend}
+          </FullscreenFit>
+        </TileLegend>
+      </ChartFit>
+    </div></div>
+  </Dialog>
 }
 
-// Measure inside the dialog. Its padding, scrollbar and optional width cap are outside the plot.
-// Keep multiple plots, legends and notes on separate rows as they are in the original panel.
-function ExpandedBody({ children, maxWidth }: { children: (width: number) => ReactNode; maxWidth?: number }) {
+function ExpandedContent({ render }: { render: ExpandedRender }) {
   const ref = useRef<HTMLDivElement>(null)
   const { width } = useDimensions(ref)
-  return <div ref={ref} style={{ maxWidth, marginInline: 'auto', minWidth: 0 }}>
-    <ExpandedSpectrumFrame>{children(Math.floor(width))}</ExpandedSpectrumFrame>
-  </div>
+  const height = useFitHeight()
+  return <div ref={ref} style={{ minWidth: 0 }}><ExpandedSpectrumFrame>{render(Math.floor(width), height)}</ExpandedSpectrumFrame></div>
 }
 
 /**
@@ -255,6 +278,7 @@ export function PanelGrid({ children, min = 340, gap = 18, letters = false, labe
 } & PanelGroupProps) {
   const kids = panelChildren(children)
   const keys = kids.map((k, i) => (k.key != null ? String(k.key) : String(i)))
+  const name = (i: number) => panelLabel(kids[i].props)
   const { value: group, joined } = usePanelGroupValue({ share, grouping, mode })
   const [open, setOpen] = useState<string | null>(null)
   const drawn = pickedPanels(keys, show, order, pick)
@@ -265,14 +289,13 @@ export function PanelGrid({ children, min = 340, gap = 18, letters = false, labe
       <div className="panel-grid" role="group" aria-label={label}
         style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}px, 100%), 1fr))`, gap, alignItems: 'center' }}>
         {drawn.map((i, pos) => (
-          <PanelCell key={keys[i]} letter={letters ? panelLetter(pos) : undefined} onExpand={expandable ? () => setOpen(keys[i]) : undefined}>
+          <PanelCell key={keys[i]} label={name(i)} letter={letters ? panelLetter(pos) : undefined} onExpand={expandable ? () => setOpen(keys[i]) : undefined}>
             <PanelSlot panelKey={keys[i]}>{kids[i]}</PanelSlot>
           </PanelCell>
         ))}
-        {at >= 0 && <ExpandedPanel letter={letters ? panelLetter(at) : undefined} onClose={() => setOpen(null)}>
-          {/* a child sizes itself to its box: in the dialog that box is the dialog's width */}
-          {() => <PanelSlot panelKey={keys[drawn[at]]}><ChartFit height={null}>{kids[drawn[at]]}</ChartFit></PanelSlot>}
-        </ExpandedPanel>}
+        {at >= 0 && <ExpandedPanel name={name(drawn[at]) ?? label} letter={letters || !name(drawn[at]) ? panelLetter(at) : undefined}
+          legend={legend} onClose={() => setOpen(null)} render={() =>
+            <PanelSlot panelKey={keys[drawn[at]]}>{kids[drawn[at]]}</PanelSlot>} />}
       </div>
       {legend}
     </PanelGroupProvider>

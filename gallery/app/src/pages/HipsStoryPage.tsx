@@ -1,19 +1,22 @@
 import { SectionTitle } from '@/components/SectionTitle'
-import { textWidth } from '@/lib/fitLabel'
 import { useMemo, type ReactNode } from 'react'
 import { AxisChoices, type AxisOption } from '@/components/AxisChoices'
 import { ChartFrame, ExplainOnly, Note, ReadingNote } from '@/components/ChartFrame'
-import { Select } from '@/components/Controls'
+import { Select, Segmented } from '@/components/Controls'
 import { ExportState, LoadState } from '@/components/ExportState'
 import { type MeetingBundle } from '@/components/Figure'
 import { Key } from '@/components/Key'
 import { PageToc } from '@/components/PageToc'
 import { ScatterPlot, type ScatterPoint, type ScatterScales } from '@/components/ScatterPlot'
 import { ScrubField } from '@/components/ScrubField'
+import { HipsGuide } from '@/pages/HipsGuide'
+import { GUIDE_ORDER, flagCounts, type GuideStep } from '@/lib/hipsGuide'
+import { useExclusionSplit } from '@/lib/markedRows'
+import { labelGutter, textWidth } from '@/lib/fitLabel'
 import { useExport } from '@/lib/data'
 import type { FilterRecord } from '@/lib/highlight'
 import { fmt } from '@/lib/format'
-import { CENTRAL_CEILING, correction, EXPECTED_FROM, HIPS_SITE_READINGS, HIPS_STATUSES, IMPROVE_CEILINGS, SEEN_READING, SHAPE_ONLY_FROM, siteExposure, siteReading, STATUS_USE, statusMeaning, statusOf, underRead, USE_UP_TO, type HipsStatus } from '@/lib/hipsLinearise'
+import { filterInScope, CENTRAL_CEILING, correction, EXPECTED_FROM, HIPS_SITE_READINGS, HIPS_STATUSES, IMPROVE_CEILINGS, SEEN_READING, SHAPE_ONLY_FROM, siteExposure, siteReading, STATUS_USE, statusMeaning, statusOf, underRead, USE_UP_TO, type HipsStatus } from '@/lib/hipsLinearise'
 import { HIPS_RULES, MIN_TEST, networkFilters, ruleFactors, ruleLabel, RULE_KEYS, scoreRule, siteOutcomes, stepAt, type HipsRule, type NetFilter } from '@/lib/hipsRules'
 import { useMac } from '@/lib/mac'
 import { SidebarControls } from '@/lib/pageSidebar'
@@ -56,7 +59,7 @@ function jitter(id: string): number {
  */
 function filterRecord(f: NetFilter, chart: string, extra: FilterRecord['fields'] = []): FilterRecord {
   return { id: f.id, site: siteReading(f.code)?.site ?? f.code, date: f.date, source: `Linearising HIPS · ${chart}`, fields: [
-    ...extra, ['HIPS Fabs (Mm⁻¹)', f.fabs], ['Sampled volume (m³)', f.volume], ['HIPS optical depth τ', f.tau],
+    ...extra, [f.inferred ? 'Estimated Fabs from BC (Mm⁻¹)' : 'HIPS Fabs (Mm⁻¹)', f.fabs], ['Sampled volume (m³)', f.volume], ['HIPS optical depth τ', f.tau],
     ['Expected under-read', pct(underRead(f.tau))], ['FTIR EC (µg/m³)', f.ec], ['PM2.5 (µg/m³)', f.pm],
   ] }
 }
@@ -64,7 +67,8 @@ function filterRecord(f: NetFilter, chart: string, extra: FilterRecord['fields']
 /** the site picked by a click on one of its site dots (URL `hn.site`): its filters stand out on every filter chart */
 function useFocus(codes: readonly string[]) {
   const options = useMemo(() => ['', ...[...codes].sort((a, b) => short(a).localeCompare(short(b)))], [codes])
-  const [site, setSite] = useSearchParam<string>('hn.site', '', codes.length ? options : [])
+  const [selected, setSite] = useSearchParam<string>('hn.site', '')
+  const site = options.includes(selected) ? selected : ''
   const control = <Select label="Site in focus" value={site} options={options} onChange={setSite} optionLabel={(c) => (c ? short(c) : 'none')}
     title="A site whose filters are drawn in full on the filter charts, the rest faded. Clicking a site's dot on a site chart picks it too; click it again to clear." />
   return { site: site || null, toggle: (code: string) => setSite(code === site ? '' : code), clear: () => setSite(''), control }
@@ -91,10 +95,13 @@ const SITE_TIP = 'click to put its filters in focus on the filter charts'
 const ring = (site: string | null, code: string) => (site === code ? { stroke: INK.text, strokeWidth: 2 } : {})
 
 /** the counted SPARTAN filters, and the statuses' colours as the 11 Nov procedure page draws them */
-function useNetwork() {
+function useNetwork(guided: boolean, direct: boolean, exploring: boolean) {
   const { data: spartan, error } = useExport<SpartanReference>('spartan_reference.json')
   const { data: bundle } = useExport<MeetingBundle>(`meetings/${PROCEDURE}.json`)
-  const filters = useMemo(() => networkFilters(spartan?.rows ?? []), [spartan])
+  const all = useMemo(() => networkFilters(spartan?.rows ?? []), [spartan])
+  const { counted } = useExclusionSplit(all, f => f.id)
+  const base = guided && exploring ? counted : all
+  const filters = useMemo(() => guided && direct ? base.filter(f => !f.inferred) : base, [base, guided, direct])
   const exposure = useMemo(() => siteExposure(filters), [filters])
   const statusColor = useMemo(() => (s: HipsStatus) => bundle?.colors?.[s] ?? RESEARCH_SERIES[HIPS_STATUSES.indexOf(s) + 2], [bundle])
   return { filters, exposure, statusColor, error, loaded: !!spartan }
@@ -128,8 +135,13 @@ const ruleText = (r: Rule) => (r.rule === 'cut' ? `filters past a ${pct(r.cut)} 
 export function HipsStoryPage() {
   const { data, error } = useLineariseExport()
   const ceil = useCeiling(data)
-  const net = useNetwork()
+  const [step, setStep] = useSearchParam<GuideStep | 'off'>('hn.guide', 'off', ['off', ...GUIDE_ORDER])
+  const [source, setSource] = useSearchParam<'direct' | 'screen'>('hn.source', 'direct', ['direct', 'screen'])
+  const net = useNetwork(step !== 'off', source === 'direct', !!data?.following)
   const rule = useRule()
+  // The wider closure table fills missing volumes with the site median. Use only
+  // measured volumes for the guided mass plot and for both paired fits.
+  const matched = useMemo(() => data && ({ ...data, filters: data.filters.filter(f => f.volume_known && f.ftir != null) }), [data])
   const codes = useMemo(() => [...net.exposure.keys()], [net.exposure])
   const focus = useFocus(codes)
   if (error || !data) return (
@@ -138,8 +150,21 @@ export function HipsStoryPage() {
     </ChartFrame>
   )
   if (!net.loaded) return <ExportState title="Linearising HIPS across SPARTAN" what="the public SPARTAN table" error={net.error} command="uv run aeth gallery rebuild" />
+  const switcher = <Segmented options={['guide', 'all'] as const} value={step === 'off' ? 'all' : 'guide'}
+    optionLabel={v => v === 'guide' ? 'Guided walkthrough' : 'Full analysis'}
+    onChange={v => setStep(v === 'guide' ? 'improve' : 'off')} />
+  if (step !== 'off' && matched) return <HipsGuide step={step} setStep={setStep} switcher={switcher} data={matched} ceil={ceil}
+    network={cut => <>
+      <div className="hips-guide-options">
+        <Segmented label="Data" options={['direct', 'screen'] as const} value={source} onChange={setSource}
+          optionLabel={v => v === 'direct' ? 'Direct HIPS' : 'Include BC estimates'} />
+        {focus.control}
+      </div>
+      <SiteStrips net={net} ceil={ceil} focus={focus} guideCut={cut} />
+    </>} />
   return (
     <PageToc>
+      <div className="hips-guide-options">{switcher} <span>Follow one comparison at a time, from the IMPROVE curve to a filter flag.</span></div>
       <CeilingOptions ceil={ceil} />
       <SidebarControls title="How it is applied" charts={['hn-curve', 'hn-strips', 'hn-readings', 'hn-response', 'hn-levels', 'hn-check', 'hn-rules']}><div role="group" aria-label="How the linearisation is applied" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>{rule.control}{focus.control}</div></SidebarControls>
 
@@ -224,9 +249,11 @@ const STRIP_MARKS = [
 ]
 
 /** Each site's filters by how dark they are: the site's median decides "expected", and the spread around it is what a site rule cannot see. */
-function SiteStrips({ net, ceil, focus }: { net: Network; ceil: Ceil; focus: Focus }) {
+function SiteStrips({ net, ceil, focus, guideCut }: { net: Network; ceil: Ceil; focus: Focus; guideCut?: number }) {
   const { filters, exposure, statusColor } = net
-  const [xKey, setX] = useSearchParam<StripX>('hn.strips.x', 'tau', STRIP_X)
+  const [chosenX, setX] = useSearchParam<StripX>('hn.strips.x', 'tau', STRIP_X)
+  const xKey = guideCut == null ? chosenX : 'tau'
+  const flags = useMemo(() => guideCut == null ? null : flagCounts(filters, guideCut), [filters, guideCut])
   const c = ceil.ceiling
   /** the chosen measure of a filter (or a site's median filter) from its optical depth, on the axis's own scale */
   const axis = useMemo(() => {
@@ -241,6 +268,14 @@ function SiteStrips({ net, ceil, focus }: { net: Network; ceil: Ceil; focus: Foc
   const sites = useMemo(() => [...exposure.values()].sort((a, b) => b.underRead - a.underRead), [exposure])
   const row = useMemo(() => new Map(sites.map((s, i) => [s.code, i])), [sites])
   const points = useMemo<ScatterPoint[]>(() => withFocus(filters.map((f) => {
+    if (guideCut != null) {
+      const flagged = filterInScope(f.tau, 'past', guideCut)
+      const origin = f.inferred ? 'Estimated from public BC × 10' : 'Direct HIPS Fabs'
+      return { id: f.id, key: f.id, site: f.code, x: f.tau, y: row.get(f.code)! + 0.5 + jitter(f.id),
+        color: flagged ? RESEARCH_SERIES[3] : LINEAR, r: 2.3,
+        tip: [`${f.id} · ${short(f.code)} · ${f.date}`, `τ ${fmt(f.tau, 3)} · ${flagged ? 'flagged' : 'below cut'}`, origin],
+        rec: filterRecord(f, 'SPARTAN filter flags', [['Source', origin], ['Flagged', flagged ? 'Yes' : 'No']]) }
+    }
     const u = underRead(f.tau), status = statusOf(u), k = correction(f.tau, c), sp = spreadOf(f.tau)
     const factorText = Number.isFinite(k) ? `× ${fmt(k, 2)} at τ∞ ${fmt(c, 2)}` : `past the ceiling ${fmt(c, 2)}`
     const spreadText = Number.isFinite(sp) ? `known to ±${fmt(100 * sp, 0)} %` : 'not bounded by the ceiling interval'
@@ -248,12 +283,12 @@ function SiteStrips({ net, ceil, focus }: { net: Network; ceil: Ceil; focus: Foc
       tip: [`${f.id} · ${short(f.code)} · ${f.date}`, `τ ${fmt(f.tau, 2)} → expected under-read ${pct(u)}`, `factor ${factorText}, ${spreadText}`, `${status}: use for ${STATUS_USE[status]}`],
       rec: filterRecord(f, 'how dark each site\'s filters are', [['Status', status], ['Use for', STATUS_USE[status]], ['Correction factor', Number.isFinite(k) ? fmt(k, 3) : 'past the ceiling'],
         ['Correction known to', Number.isFinite(sp) ? `±${fmt(100 * sp, 1)} %` : 'not bounded'], ['Site median filter under-reads', pct(exposure.get(f.code)?.underRead ?? NaN)]]) }
-  }), focus.site), [filters, row, statusColor, exposure, focus.site, axis, c])
-  const bands = useMemo(() => sites.map((s) => ({ key: s.code, label: `${short(s.code)} · ${axis.text(axis.of(s.medianTau))}`,
-    color: focus.site === s.code ? INK.accent : s.expected ? INK.text : INK.muted })), [sites, focus.site, axis])
-  const marks = STRIP_MARKS.map((m) => ({ ...m, at: axis.of(m.share * CENTRAL_CEILING) }))
+  }), focus.site), [filters, row, statusColor, exposure, focus.site, axis, c, guideCut])
+  const bands = useMemo(() => sites.map((s) => ({ key: s.code, label: flags ? `${short(s.code)}  ${fmt(s.medianTau, 2)}  ${flags.bySite.get(s.code) ?? 0}/${s.n}` : `${short(s.code)} · ${axis.text(axis.of(s.medianTau))}`,
+    color: focus.site === s.code ? INK.accent : flags || s.expected ? INK.text : INK.muted })), [sites, focus.site, axis, flags])
+  const marks = guideCut != null ? [{ at: guideCut, label: `τ ${fmt(guideCut, 2)}`, hint: 'Flag at or above this optical depth' }] : STRIP_MARKS.map((m) => ({ ...m, at: axis.of(m.share * CENTRAL_CEILING) }))
   /** a second scale along the top: the expected under-read, wherever the bottom axis is something else */
-  const top = xKey === 'under' ? [] : [0, 10, 20, 30, 40, 50, 60, 70].map((u) => ({ u, at: axis.of((u / 100) * CENTRAL_CEILING) }))
+  const top = flags || xKey === 'under' ? [] : [0, 10, 20, 30, 40, 50, 60, 70].map((u) => ({ u, at: axis.of((u / 100) * CENTRAL_CEILING) }))
   const children = ({ x, y }: ScatterScales) => {
     const [d0, d1] = x.domain()
     return <g>
@@ -273,6 +308,9 @@ function SiteStrips({ net, ceil, focus }: { net: Network; ceil: Ceil; focus: Foc
       })}
     </g>
   }
+  const gutter = useMemo(() => labelGutter(bands.map(b => b.label), { size: 11, pad: 14 }), [bands])
+  const inferred = filters.filter(f => f.inferred).length
+  const flagTitle = flags && `${flags.total.toLocaleString()} of ${filters.length.toLocaleString()} filters reach τ ${fmt(guideCut, 2)} at ${flags.bySite.size} of ${sites.length} sites`
   const expected = new Set(sites.filter((s) => s.expected).map((s) => s.code))
   const darkAtLight = filters.filter((f) => !expected.has(f.code) && underRead(f.tau) > USE_UP_TO).length
   const lightAtDark = filters.filter((f) => expected.has(f.code) && underRead(f.tau) <= EXPECTED_FROM).length
@@ -285,14 +323,19 @@ function SiteStrips({ net, ceil, focus }: { net: Network; ceil: Ceil; focus: Foc
     spread: `How well each filter's correction is known: half the range of its factor between the two ends of the ceiling's 90 % interval (${fmt(CEIL_LO, 2)} and ${fmt(CEIL_HI, 2)}), as a share of its factor at the central ceiling. This is what the statuses measure. A filter darker than ${fmt(CEIL_LO, 2)} is not bounded and sits on the right edge. ${lines}`,
   }[xKey]
   return (
-    <ChartFrame id="hn-strips" title="How dark each site's filters are — a site is read by its median filter, and its filters spread well to either side of it"
-      subtitle={subtitle} provenance={SOURCE}>
-      <AxisChoices options={STRIP_AXES} x={[xKey, (v) => setX(v as StripX)]} noun="measures">
+    <ChartFrame id="hn-strips" title={flagTitle ?? "How dark each site's filters are — a site is read by its median filter, and its filters spread well to either side of it"}
+      subtitle={flags ? undefined : subtitle} provenance={flags ? 'SPARTAN reference table after network exclusions. The flag includes the cutoff.' : SOURCE}
+      evidence={flags && <>Each row shows the site, median τ and flagged count / total. The black bar marks the median. {inferred
+        ? `${inferred} readings use public BC × 10 as estimated Fabs and may include indirect estimates.`
+        : 'Only direct HIPS measurements enter this screen.'}</>}>
+      {flags && <Key items={[{ label: 'Below cutoff', color: LINEAR, kind: 'dot' }, { label: 'Flag for review', color: RESEARCH_SERIES[3], kind: 'dot' }]} />}
+      {filters.length ? <AxisChoices options={STRIP_AXES} x={[xKey, (v) => setX(v as StripX)]} noun="measures">
         <ScatterPlot points={points} yBands={bands} bandLabelSize={11} xDomain={axis.domain} nice={false} outside="pin" height={sites.length * 19}
-          margin={{ top: top.length ? 48 : 30, right: 24, bottom: 46, left: 150 }} xLabel={STRIP_AXES.find((o) => o.key === xKey)!.label} xFormat={axis.tick} pick="x"
-          refX={marks.map((m) => m.at)} density="dense" note={false}>{children}</ScatterPlot>
-      </AxisChoices>
+    margin={{ top: top.length ? 48 : 30, right: 24, bottom: 46, left: gutter }} xLabel={STRIP_AXES.find((o) => o.key === xKey)!.label} xFormat={axis.tick} pick={flags ? undefined : 'x'}
+    refX={marks.map((m) => m.at)} density="dense" note={false}>{children}</ScatterPlot>
+      </AxisChoices> : <p>No filters in this selection.</p>}
       <FocusNote focus={focus} filters={filters} />
+      {!flags && <>
       <Key items={[...HIPS_STATUSES.map((s) => ({ label: s, color: statusColor(s), kind: 'dot' as const, hint: statusMeaning(s) })),
         { label: 'the site\'s median filter', color: INK.text, kind: 'bar' as const, hint: 'Half the site\'s filters are lighter than this and half darker. The site is "expected" when it is past the 10 % mark.' }]} />
       <Readouts items={[
@@ -302,6 +345,7 @@ function SiteStrips({ net, ceil, focus }: { net: Network; ceil: Ceil; focus: Foc
       ]} />
       <Note explain>A status says how well a filter's correction is known, not how large it is: the IMPROVE ceilings (1.71 to 2.70) agree on a light filter's factor and part fast on a dark one. Choose the axis by clicking its title. Optical depth is the measurement and needs no ceiling; the under-read and the factor read it through the curve; the uncertainty is what the statuses are set on.</Note>
       <Note explain>This is why the correction is made per filter: a site's median says how much of its record is affected, but not which of its filters. A rule that works by site treats the dark filters of a light site as clean, and one factor per site treats every filter of a row as if it sat on the bar.</Note>
+      </>}
     </ChartFrame>
   )
 }

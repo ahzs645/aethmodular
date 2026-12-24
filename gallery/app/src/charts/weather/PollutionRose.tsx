@@ -7,7 +7,7 @@ import { Legend } from '@/components/Legend'
 import { ScrubField } from '@/components/ScrubField'
 import { useTooltip } from '@/hooks/useTooltip'
 import { useDimensions } from '@/hooks/useGalleryData'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { useChartOptions } from '@/lib/chartOptions'
 import { useColourScheme } from '@/lib/colourSchemes'
 import { fmt } from '@/lib/stats'
@@ -47,7 +47,7 @@ export function PollutionRose({ rows, meta, field, source, site, splits = SPLITS
   const wrapRef = useRef<HTMLDivElement>(null)
   const tip = useTooltip(wrapRef)
   const { width } = useDimensions(wrapRef)
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const [own, setOwn] = useSearchParam<string>(`${id}.field`, field)
   const f = pickField ? own : field
   const [pParam, setP] = useSearchParam<string>(`${id}.p`, '75')
@@ -99,7 +99,7 @@ export function PollutionRose({ rows, meta, field, source, site, splits = SPLITS
   const sectorName = (s: number) => wind?.sectors[s] ?? ''
 
   return (
-    <ChartFrame id={id} title={title}
+    <ChartFrame id={id} onFit={onFit} title={title}
       subtitle={`${f} by the direction of each hour of wind inside the filters' sampling windows (${nSectors} sectors): ${freq
         ? `each wedge is the share of hours from that sector, stacked by the concentration of the filter those hours belong to; the middle is calm (${wind?.calm ?? '< 0.5 m/s'}).`
         : `each wedge is the ${statName} over the hours from that sector, every hour carrying its filter's concentration (sectors with fewer than ${MIN_FILTERS} filters are left out); the middle is the calm hours'.`} ${source === 'station' ? 'Airport station winds.' : 'ERA5 10 m winds.'} Every panel shares one radial scale.`}

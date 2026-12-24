@@ -11,8 +11,8 @@ import { useFitHeight } from '@/lib/chartFit'
 import { downloadBlob, downloadCsv } from '@/lib/export'
 import { useFixedPmf, useProjectedRows } from '@/lib/fixedPmfSession'
 import { baseFilterId, useHighlightActions } from '@/lib/highlight'
-import {  type IdentifiedRun, type Projection } from '@/lib/fixedPmf'
-import { budgets, losses, overlap, predict, ranks, screens, starts, trainingSet,
+import { weightingId, withinLimit, type IdentifiedRun, type Projection } from '@/lib/fixedPmf'
+import { overlap, predict, screens, trainingSet,
   type Comparison, type Settings, type Pair, type SiteModel } from '@/lib/sitePmf'
 import { useSearchParam } from '@/lib/url'
 import { fmt, pct } from '@/lib/format'
@@ -21,6 +21,8 @@ import { INK } from '@/lib/theme'
 import { RESEARCH_SERIES } from '@/lib/palettes'
 import type { FilterRow, MetaFile } from '@/lib/types'
 import { spectrumLines } from '@/lib/spectra'
+import { usePmfSites } from '@/lib/pmfSites'
+import { describeFit, RefitPanel, TileSettings, useFitSettings } from './PmfArea'
 
 const displays = ['Reconstruction', 'Residuals', 'Local profiles'] as const
 const measures = ['Within limit', 'Median residual'] as const
@@ -51,7 +53,7 @@ function lines(run: IdentifiedRun, model: SiteModel, current: Matched | undefine
 
 function describe(items: Matched[], limit: number) {
   const a = items.map(s => s.pair.addis), b = items.map(s => s.pair.local)
-  const count = (x: number[]) => x.filter(v => v <= limit + 1e-12).length
+  const count = (x: number[]) => x.filter(v => withinLimit(v, limit)).length
   return { n: items.length, reference: count(a), local: count(b), a: median(a), b: median(b),
     better: items.filter(s => s.pair.local < s.pair.addis).length }
 }
@@ -59,7 +61,8 @@ function describe(items: Matched[], limit: number) {
 function Results({ result, run, rows, onPlot }: Props & { result: Comparison; run: IdentifiedRun }) {
   const { model, pairs } = result
   const { options: o } = model
-  const { mode, weight, limit, setComparison } = useFixedPmf()
+  const { mode, modes, limit, setComparison } = useFixedPmf()
+  const { name } = usePmfSites()
   const { pinnedId, setPinned } = useHighlightActions()
   const eligible = useProjectedRows(rows)
   const [display, setDisplay] = useSearchParam<typeof displays[number]>('localpmf.display', displays[0], displays)
@@ -85,21 +88,21 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
   const rates = measure === 'Within limit'
   const bars = groups.map(g => {
     const a = rates ? g.reference / g.n : g.a, b = rates ? g.local / g.n : g.b
-    return { key: g.code, label: g.items[0].row.site, bars: [
+    return { key: g.code, label: name(g.code), bars: [
       { key: 'Addis', value: a, color: INK.accent }, { key: o.site, value: b, color: INK.warn }],
       valueLabel: pct(a, 1) + ' / ' + pct(b, 1),
-      tip: [g.items[0].row.site + ' · ' + g.n + ' pairs', 'Addis · ' + pct(a, 2), o.site + ' · ' + pct(b, 2),
+      tip: [name(g.code) + ' · ' + g.n + ' pairs', 'Addis · ' + pct(a, 2), o.site + ' · ' + pct(b, 2),
         'Lower residual with ' + o.site + ' on ' + g.better + ' filters', 'Pin the first paired filter'] }
   })
   const trial = model.trials[model.best]
   const localGroup = groups.find(g => g.code === o.site)
   const filename = o.site + '-' + model.digest.slice(0, 12)
-  const weighting = mode ? run.alternative : weight
+  const weighting = mode ? run.alternative : modes[0]
   const save = () => downloadBlob(new Blob([JSON.stringify(model)], { type: 'application/json' }), filename + '.json')
   const csv = () => downloadCsv(['site', 'test_filters', 'addis_within', 'local_within', 'addis_median', 'local_median', 'lower_local',
     'residual_limit', 'weighting', 'training_site', 'through_year', 'factors', 'loss', 'screen', 'training_errors', 'starts', 'sweeps',
     'plateau', 'addis_model', 'site_model'], groups.map(g => [g.code, g.n, g.reference, g.local, g.a, g.b, g.better, limit,
-    weighting, o.site, o.year, o.rank, o.loss, o.screen, o.blanks, o.starts, trial.steps, String(trial.plateau), run.version, model.digest]), filename)
+    weightingId(run, mode), o.site, o.year, o.rank, o.loss, o.screen, o.blanks, o.starts, trial.steps, String(trial.plateau), run.version, model.digest]), filename)
   const step = (delta: number) => {
     const i = matched.findIndex(s => s.row.id === current?.row.id)
     setPinned(matched[(i + delta + matched.length) % matched.length].row.id)
@@ -107,7 +110,7 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
   return <>
     <div className="connected-readout">
       <strong>{o.site} · {model.digest.slice(0, 12)}</strong>
-      <span>{o.rank} factors · {o.loss} · {o.blanks === 'Local' ? '13 Pretoria blanks' : 'Addis errors'}</span>
+      <span>{describeFit({ ...o, budget: o.budget ?? '600' })} · {o.blanks === 'Local' ? '13 Pretoria blanks' : 'Addis errors'}</span>
       <span>{model.used.length} trained through {o.year} · {model.screened} screened out</span>
       <span>{trial.steps} sweeps · {trial.plateau ? 'Objective plateau' : 'Iteration limit reached'}</span>
       <span>{fmt(result.elapsed / 1000, 2)} s in worker</span>
@@ -162,15 +165,14 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
 }
 
 export function SitePmf(props: Props) {
-  const { run, codes, revision, comparison, setComparison, modes, weight, setWeight } = useFixedPmf()
+  const { run, codes, revision, comparison, setComparison } = useFixedPmf()
+  const { label } = usePmfSites()
   const [openSaved] = useSearchParam<'0' | '1'>('localpmf.saved', '0', ['0', '1'])
   const [site, setSite] = useSearchParam<string>('localpmf.site', 'ZAPR')
   const [year, setYear] = useSearchParam<string>('localpmf.year', '2023')
-  const [rank, setRank] = useSearchParam<typeof ranks[number]>('localpmf.rank', '5', ranks)
-  const [loss, setLoss] = useSearchParam<typeof losses[number]>('localpmf.loss', 'Quadratic', losses)
+  const { fit, restore, controls } = useFitSettings('localpmf', { rank: '5', loss: 'Quadratic', starts: '3', budget: '600' })
+  const { rank, loss, budget, starts: count } = fit
   const [screen, setScreen] = useSearchParam<typeof screens[number]>('localpmf.screen', screens[0], screens)
-  const [budget, setBudget] = useSearchParam<typeof budgets[number]>('localpmf.budget', '600', budgets)
-  const [count, setCount] = useSearchParam<typeof starts[number]>('localpmf.starts', '3', starts)
   const [pool, setPool] = useSearchParam<'Reference' | 'Local'>('localpmf.pool', 'Local', ['Reference', 'Local'])
   const choices = codes.filter(c => c !== 'ETAD')
   const available = choices.includes(site)
@@ -209,8 +211,8 @@ export function SitePmf(props: Props) {
       const o = result.model.options
       setComparison(result)
       if (file) {
-        setSite(o.site); setYear(o.year); setRank(o.rank); setLoss(o.loss); setScreen(o.screen)
-        setPool(o.blanks); setBudget(o.budget ?? '600'); setCount(o.starts)
+        setSite(o.site); setYear(o.year); setScreen(o.screen); setPool(o.blanks)
+        restore({ ...o, budget: o.budget ?? '600' })
       }
     }
     worker.onerror = () => { if (active.current === worker) { stop(); setError('Could not run the local fit.') } }
@@ -231,39 +233,37 @@ export function SitePmf(props: Props) {
     return () => cancelAnimationFrame(frame)
   }, [openSaved, comparison])
   const changed = comparison && (Object.keys(settings) as (keyof Settings)[]).some(k => comparison.model.options[k] !== settings[k])
-  const label = (v: string) => v === 'ZAPR' ? 'Pretoria · ZAPR' : props.meta.sites.find(s => s.code === v)?.name ?? v
   const disabled = !train || train.rows.length < 2 * Number(rank) || !run?.version
   return <ChartFrame id="sitepmf" title="Compare site profiles with Addis"
     subtitle="Fit local spectral shapes from signed scans in the private file. The gallery selection controls testing only. A close fit does not identify a local source."
     controls={run && <>
+      <TileSettings />
+      {run.siteModel && <button className="btn" disabled={!!message} onClick={showSaved}>Use saved fit</button>}
+      {props.onAll && <button className="btn" onClick={props.onAll}>Test all sites</button>}
+      {message && <button className="btn" onClick={stop}>Cancel fit</button>}
+      <RefitPanel>
       {!!choices.length && <Select label="Train at" options={choices} value={available ? site : ''} optionLabel={label} onChange={changeSite} />}
       {!!years.length && <Select label="Train through" value={years.includes(year) ? year : ''} options={years} onChange={setYear} />}
-      <Segmented label="Factors" options={ranks} value={rank} onChange={setRank} />
-      <Segmented label="Loss" options={losses} value={loss} onChange={setLoss} />
+      {controls}
       <Segmented label="Organic signal" options={screens} value={screen} onChange={setScreen} />
       {local && <Segmented label="Training errors" options={['Local', 'Reference'] as const} value={pool} onChange={setPool}
         optionLabel={v => v === 'Local' ? '13 Pretoria blanks' : 'Addis'} />}
-      <Segmented label="Starts" options={starts} value={count} onChange={setCount} />
-      <Segmented label="Max sweeps" options={budgets} value={budget} onChange={setBudget} />
-      {message ? <button className="btn" onClick={stop}>Cancel fit</button> :
-        <button className="btn primary" disabled={disabled} onClick={() => launch()}>Fit site profiles</button>}
-      {run.siteModel && <button className="btn" disabled={!!message} onClick={showSaved}>Use saved fit</button>}
+      <button className="btn primary" disabled={disabled || !!message} onClick={() => launch()}>Fit site profiles</button>
       <input type="file" aria-label="Private site model" hidden ref={input} accept=".json" onChange={e => {
         const file = e.target.files?.[0]
         if (file) launch(file)
         e.target.value = ''
       }} />
       <button className="btn" disabled={!!message} onClick={() => input.current?.click()}>Open model</button>
-      {props.onAll && <button className="btn" onClick={props.onAll}>Test all sites</button>}
-      <Segmented label="Score both with" options={modes} value={weight} onChange={setWeight} optionLabel={v => v === 'Reference' ? v : run.alternative} />
+      </RefitPanel>
     </>}>
-    {!run ? <Empty>Open a private PMF bundle in Fixed profiles first.</Empty> : <>
+    {!run ? <Empty>Open a private .pmf file to compare its sites.</Empty> : <>
       <p className="chart-note">
         {(!comparison || changed) && (train ? train.rows.length + ' training filters through ' + year + ' · ' + train.screened + ' below the signal screen. ' : 'Select a training site and year. ')}
         {disabled && train && 'Choose a longer period or fewer factors. '}
         {!local && 'Training uses Addis blank errors. '}
         {site === 'ZAPR' && <>Exploratory Pretoria fit. The available cohort differs from the <a href="https://escholarship.org/uc/item/0nm8n2xr" target="_blank" rel="noopener noreferrer">published study</a>. </>}
-        {changed && <strong>Settings changed. Fit again to replace the results shown below.</strong>}
+        {changed && <strong>Pending settings.</strong>} {changed && 'Fit site profiles under Refit to replace the results below.'}
       </p>
       {message && <p role="status">{message}</p>}
       {error && <p role="alert">{error}</p>}

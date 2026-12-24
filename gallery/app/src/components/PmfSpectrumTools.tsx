@@ -15,9 +15,13 @@ const choices: Record<string, Range> = { ...windows, '4000–2500': [4000, 2500]
 const bounds = (range: Range) => range.join('–') + ' cm⁻¹'
 const windowName = (key: string) => (/^\d/.test(key) ? '' : key + ' · ') + bounds(choices[key])
 
+/** The profile dialog of the network view keeps its own window: it shows other libraries than Fixed profiles does.
+ * The charts on the Fixed profiles page share theirs. */
+const displayKey = (id: string) => id === 'networkpmf' ? 'networkpmf' : 'fixed'
+
 export function usePmfDisplay(id: string, expanded: boolean) {
-  const [window, change] = useSearchParam<string>('fixed.window', 'Full spectrum', Object.keys(choices))
-  const [zoom, setZoom] = useSearchParam<string>('fixed.zoom', '')
+  const [window, change] = useSearchParam<string>(displayKey(id) + '.window', 'Full spectrum', Object.keys(choices))
+  const [zoom, setZoom] = useSearchParam<string>(displayKey(id) + '.zoom', '')
   const [height, setHeight] = useSearchParam<string>(id + (expanded ? '.expandedHeight' : '.plotHeight'), '')
   const [hi, lo] = zoom.split(',').map(Number)
   const base = choices[window]

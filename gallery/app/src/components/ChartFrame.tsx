@@ -14,6 +14,7 @@ import { useFloatingMenu } from '@/hooks/useFloatingMenu'
 import { AsideSlotCtx, TILE_CORNER_WIDTH, TILE_FIT_MODES, TileStatsCtx, type TileFitMode, ChartAside, SingleViewNav, SingleViewStats, StatsInPlotCtx, useSingleView } from '@/lib/singleView'
 import type { ControlsSide, StatsPlace } from '@/lib/chartDisplay'
 import { useExportRender } from '@/lib/exportRender'
+import { FullscreenFit } from '@/lib/chartFit'
 import { FrameSlotProvider, useFrameSlot } from '@/lib/frameControls'
 import { EmbedDrawnContext, useEmbedDraw } from '@/lib/embedChart'
 import { copyText, currentView, isEmbedChart, viewUrl } from '@/lib/views'
@@ -70,6 +71,7 @@ export function ChartFrame({
   evidence,
   studyDetails,
   statsPlace,
+  onFit,
   equations,
   controlsSide,
   pageOnly = false,
@@ -77,6 +79,8 @@ export function ChartFrame({
 }: {
   /** "Short name — longer clause": only the short name shows unless explaining */
   title: string
+  /** For a chart that sizes itself above this frame (lib/chartFit useFrameHeight). */
+  onFit?: (height: number | null) => void
   /** what the chart shows, in a sentence: always drawn under the title, which names only the topic */
   finding?: string
   /** A short, non-interactive value beside the title. Tiles keep it with their options. */
@@ -207,7 +211,7 @@ export function ChartFrame({
       {info && hasInfo && <div className="compact-explanation"><strong>{short}</strong>{about}{subtitle && <p className="subtitle">{subtitle}</p>}{provenance && <p className="provenance">{provenance}</p>}</div>}
       {references}
       <div className={`frame-body controls-${side}`}>
-        {side !== 'top' && allControls && <div className="frame-controls">{allControls}</div>}
+        {side !== 'top' && allControls && <div className="frame-controls" data-tv="hide">{allControls}</div>}
         {/* the same elements in every fit mode, so switching does not remount the chart; the column is empty unless beside */}
         <div className={`tile-chart-row${fitMode === 'beside' ? ' fit-beside' : ''}`}>
           <div className="frame-chart"><AsideSlotCtx.Provider value={tileNotes}><TileStatsCtx.Provider value={tileStats}>{plot}</TileStatsCtx.Provider></AsideSlotCtx.Provider></div>
@@ -258,14 +262,14 @@ export function ChartFrame({
           explain={hasInfo && EXPLAIN_AVAILABLE ? { on: info, toggle: () => setSingleChartDisplay(chartKey, { explain: !info }) } : null}
           onExport={exportable ? () => setExportAsk((n) => n + 1) : null} />
         {focused
-          ? <button type="button" className="btn quiet" title="Back to the page (Esc)" onClick={() => setFocused(false)}>Close ✕</button>
+          ? <CloseFullscreen onClose={() => setFocused(false)} />
           : <button type="button" className="btn quiet" title="Focus: this chart alone, centred, with its options" aria-label="Focus on this chart" onClick={() => setFocused(true)}><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg></button>}
       </div>
     </header>
   )
   return (<HoverCardContext.Provider value={card}><FrameSlotProvider value={hoist.value}>
     {focused && <div className="focus-scrim" onClick={() => setFocused(false)} />}
-    <section className={`panel${focused ? ' focused' : ''}`} ref={ref} id={anchor} {...(pageOnly ? {} : { 'data-frame': '', 'data-frame-title': short, 'data-frame-key': focusKey })} {...cardAttrs} {...displayAttrs}>{/* data-frame: a chart the single-chart view steps through (lib/singleView) */}
+    <section className={`panel${focused ? ' focused fullscreen' : ''}`} ref={ref} id={anchor} {...(pageOnly ? {} : { 'data-frame': '', 'data-frame-title': short, 'data-frame-key': focusKey })} {...cardAttrs} {...displayAttrs}>{/* data-frame: a chart the single-chart view steps through (lib/singleView) */}
       {!headInColumn && head}
       {references}
       {/* the fit statistics in single-chart view: at the head of an options column, else above the options row */}
@@ -274,13 +278,21 @@ export function ChartFrame({
           own wrapper under a chart that is not remounted, and its size observer would keep the old width */}
       <div className={`frame-body controls-${controls ? side : 'top'}`}>
         {/* a phone folds three or more settings behind this button (styles.css); wider screens never show it */}
-        {controls && <button type="button" className="btn frame-options-btn" data-export="skip" aria-expanded={optionsOpen} onClick={() => setOptionsOpen((v) => !v)}>
+        {controls && <button type="button" className="btn frame-options-btn" data-tv="hide" data-export="skip" aria-expanded={optionsOpen} onClick={() => setOptionsOpen((v) => !v)}>
           Chart options <span aria-hidden className={optionsOpen ? 'menu-chevron up' : 'menu-chevron'} /></button>}
-        {controls && <div className="frame-controls" data-folded={optionsOpen ? undefined : ''}>{headInColumn && head}{inView && side !== 'top' && <SingleViewStats />}{controls}</div>}
-        <div className="frame-chart"><AsideSlotCtx.Provider value={asideSlot}><StatsInPlotCtx.Provider value={stats === 'plot'}><EmbedDrawnContext.Provider value={draw}>{draw && plot}</EmbedDrawnContext.Provider></StatsInPlotCtx.Provider></AsideSlotCtx.Provider></div>
+        {controls && <div className="frame-controls" data-tv="hide" data-folded={optionsOpen ? undefined : ''}>{headInColumn && head}{inView && side !== 'top' && <SingleViewStats />}{controls}</div>}
+        <div className="frame-chart">
+          <FullscreenFit frame={ref} active={focused && !tileExporting} onFit={onFit}>
+            <AsideSlotCtx.Provider value={asideSlot}><StatsInPlotCtx.Provider value={stats === 'plot'}><EmbedDrawnContext.Provider value={draw}>{draw && plot}</EmbedDrawnContext.Provider></StatsInPlotCtx.Provider></AsideSlotCtx.Provider>
+          </FullscreenFit>
+        </div>
       </div>
     </section>
   </FrameSlotProvider></HoverCardContext.Provider>)
+}
+
+export function CloseFullscreen({ onClose }: { onClose: () => void }) {
+  return <button type="button" className="btn quiet close-fullscreen" title="Close fullscreen (Esc)" onClick={onClose}>Close ✕</button>
 }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48)
@@ -340,8 +352,9 @@ function useFocus(key: string): [boolean, (on: boolean) => void] {
     if (!on) return
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[aria-expanded="true"]')) set(false) }
     const unlock = lockPageScroll()
+    document.documentElement.dataset.chartFocus = '1'
     window.addEventListener('keydown', esc)
-    return () => { unlock(); window.removeEventListener('keydown', esc) }
+    return () => { unlock(); delete document.documentElement.dataset.chartFocus; window.removeEventListener('keydown', esc) }
   }, [on])  // eslint-disable-line react-hooks/exhaustive-deps
   return [on, set]
 }
@@ -518,7 +531,7 @@ function TileMenu({ name, extras, guide, tip, onNoteBox, onStatsBox, controls, e
     setOpen(true)
   }
   return (
-    <div ref={root} className={`tile-head${open ? ' open' : ''}`}>
+    <div ref={root} data-tv="hide" className={`tile-head${open ? ' open' : ''}`}>
       {extras.editBar}
       <TileCorner kind="notes" onBox={onNoteBox} />
       <TileCorner kind="info" onBox={onStatsBox}>{tip || extras.info ? <>{tip}{extras.info}</> : null}</TileCorner>
@@ -537,7 +550,7 @@ function TileMenu({ name, extras, guide, tip, onNoteBox, onStatsBox, controls, e
             title="ⓘ: behind the button in the corner · Beside: a column next to the plot · In plot: the box above the axes" />
         </span>}
         {guide}
-        {controls && <div className="frame-controls">{controls}</div>}
+        {controls && <div className="frame-controls" data-tv="hide">{controls}</div>}
       </div>}
     </div>
   )
@@ -595,7 +608,7 @@ export function InfoTip({ children, label = 'Notes on this chart' }: { children:
   const { notes } = usePrefs()
   if (!notes) return null
   return (
-    <span className="info-tip" tabIndex={0} aria-label={label} aria-describedby={tip.place ? tip.id : undefined}
+    <span className="info-tip" data-tv="hide" tabIndex={0} aria-label={label} aria-describedby={tip.place ? tip.id : undefined}
       onMouseEnter={e => tip.show(e.currentTarget)} onMouseLeave={tip.closeSoon}
       onFocus={e => tip.show(e.currentTarget)} onBlur={tip.closeSoon}
       onClick={e => tip.show(e.currentTarget)} onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); tip.close() } }}>
@@ -684,7 +697,7 @@ function TileCorner({ kind, onBox, children }: { kind: 'notes' | 'info'; onBox: 
   useEffect(() => cancelClose, [])
   const label = kind === 'notes' ? `${count} note${count === 1 ? '' : 's'} on this chart` : 'Fit statistics and notes on this chart'
   return <>
-    {count > 0 && <button ref={trigger} type="button" className={`tile-corner-btn ${kind}`} data-export="skip" aria-label={label} aria-expanded={open}
+    {count > 0 && <button ref={trigger} type="button" className={`tile-corner-btn ${kind}`} data-tv="hide" data-export="skip" aria-label={label} aria-expanded={open}
       aria-describedby={open ? id : undefined}
       onMouseEnter={show} onMouseLeave={closeSoon} onFocus={show} onBlur={closeSoon}
       onClick={() => (open ? close() : show())} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }}>
@@ -696,7 +709,7 @@ function TileCorner({ kind, onBox, children }: { kind: 'notes' | 'info'; onBox: 
         </svg>
         : <span aria-hidden="true">i</span>}
     </button>}
-    <div ref={box} id={id} role="tooltip" data-export="skip" className={`info-tip-body floating tile-corner ${kind}${open ? ' open' : ''}`}
+    <div ref={box} id={id} role="tooltip" data-tv="hide" data-export="skip" className={`info-tip-body floating tile-corner ${kind}${open ? ' open' : ''}`}
       style={open && place ? place : { position: 'fixed', left: 0, top: 0, width: TILE_CORNER_WIDTH, visibility: 'hidden', pointerEvents: 'none' }}
       onMouseEnter={cancelClose} onMouseLeave={closeSoon}>
       <div ref={setSlot} className="tile-corner-slot" />

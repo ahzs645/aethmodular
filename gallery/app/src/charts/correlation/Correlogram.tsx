@@ -22,7 +22,7 @@ import { INK, FONT, prettyUnit } from '@/lib/theme'
 import { HeatCell } from '@/components/HeatCell'
 import { useCorrelationColours } from '@/lib/colourSchemes'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFitHeight, useFrameHeight } from '@/lib/chartFit'
 import { wrapCategory } from '@/components/CategoryAxis'
 import { Crossplot, type CrossPoint } from '@/components/Crossplot'
 import { MENU_ACTION } from '@/lib/filterEdits'
@@ -177,7 +177,7 @@ export function Correlogram({ rows, meta }: { rows: FilterRow[]; meta: MetaFile 
   const colName = (f: string) => clipText(chemText(f), Math.min(nameRoom, 200) - 12, { size: 10.5 })
   // the names lean right, so the last column's reaches past the matrix
   const rightPad = Math.max(30, Math.round(Math.min(nameRoom, 200) * Math.cos((52 * Math.PI) / 180)))
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   // a readable size on the page; fitted (a tile, the single-chart view) as large as the room allows
   const size = fit === null ? Math.min(Math.max(320, width - leftPad - rightPad - 10), 660)
     : Math.max(120, Math.min(width - leftPad - rightPad - 10, fit - topPad - 20))
@@ -190,7 +190,7 @@ export function Correlogram({ rows, meta }: { rows: FilterRow[]; meta: MetaFile 
 
   return (
     <ChartFrame
-      id="correlogram"
+      id="correlogram" onFit={onFit}
       title="Correlogram — how the chemistry co-varies"
       subtitle="Pearson r between species at one site; the colour scale below runs from negative to positive r (click the scale for other colours). The in-house and ChemSpec EC feeds both report FTIR EC, so the duplicate ChemSpec carbon fields are omitted. 'Scatter matrix' shows the clouds behind a few cells, with each species' histogram on the diagonal."
       provenance="stands in for 14 correlogram + heatmap figures · react-graph-gallery.com/correlogram"

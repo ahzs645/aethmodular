@@ -3,6 +3,7 @@ import { Segmented } from '@/components/ChartFrame'
 import { INK, FONT, BASELINE_COLOR } from '@/lib/theme'
 import { useAddisStatus, useFilterSpectrum, traceVersionLabel, type AddisStatus, type FilterSpectrumData, type SpectrumMethod } from '@/lib/filterSpectrum'
 import { SpectrumModal, SpectrumPlot } from '@/components/FilterSpectrumPlot'
+import { LinkedSpectra } from '@/components/SpectrumZoom'
 import { NativeFilterMeasurements } from '@/components/NativeFilterMeasurements'
 import { usePilotRecord } from '@/lib/pilotFilters'
 
@@ -65,18 +66,20 @@ function CorrectedFilterSpectrum({ id, embedded = false }: { id: string; embedde
       <div className="frame-controls" style={{ marginBottom: 4, flexWrap: 'wrap' }}>
         <Segmented value={view} options={VIEWS} onChange={setView} />
       </div>
-      <SpectrumPlot key={id} spec={spec} shown={shown}
-        actions={<button type="button" className="btn quiet" aria-haspopup="dialog" onClick={() => setExpanded(true)}>Expand</button>} />
-      <SpectrumLegend shown={shown} />
-      <SpectrumNote spec={spec} methods={methods} shown={shown} />
-      {expanded && <SpectrumModal id={id} onClose={() => setExpanded(false)}>
-        <div className="frame-controls" style={{ marginBottom: 8, flexWrap: 'wrap' }}>
-          <Segmented value={view} options={VIEWS} onChange={setView} />
-        </div>
-        <SpectrumPlot key={id} spec={spec} shown={shown} expanded />
+      <LinkedSpectra key={id}>
+        <SpectrumPlot spec={spec} shown={shown}
+          actions={<button type="button" className="btn quiet" aria-haspopup="dialog" onClick={() => setExpanded(true)}>Expand</button>} />
         <SpectrumLegend shown={shown} />
         <SpectrumNote spec={spec} methods={methods} shown={shown} />
-      </SpectrumModal>}
+        {expanded && <SpectrumModal id={id} onClose={() => setExpanded(false)}>
+          <div className="frame-controls" style={{ marginBottom: 8, flexWrap: 'wrap' }}>
+            <Segmented value={view} options={VIEWS} onChange={setView} />
+          </div>
+          <SpectrumPlot spec={spec} shown={shown} expanded />
+          <SpectrumLegend shown={shown} />
+          <SpectrumNote spec={spec} methods={methods} shown={shown} />
+        </SpectrumModal>}
+      </LinkedSpectra>
     </Wrap>
   )
 }

@@ -1,9 +1,13 @@
-import { SpectrumViewport, SpectrumShading, useSpectralSelection } from '@/components/SpectrumViewport'
 import { useId, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty, Note, Segmented } from '@/components/ChartFrame'
 import { Legend, useLegend } from '@/components/Legend'
 import { XAxis, YAxis } from '@/components/Axes'
+import { spectrumHeight, SpectrumSelection, SpectrumTools, useSpectrumZoom } from '@/components/SpectrumZoom'
+import { SpectrumViewport, SpectrumShading, useSpectralSelection } from '@/components/SpectrumViewport'
+import { SpectralRegions } from '@/components/SpectralRegions'
+import { selectionBands } from '@/lib/spectra'
+import { useFrameHeight } from '@/lib/chartFit'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
 import { useSearchParam } from '@/lib/url'
@@ -30,14 +34,17 @@ export function SpectraTraces({ meta, traces, target, topFilters, compare, mask,
   const tip = useTooltip(ref)
   const [hoverTrace, setHoverTrace] = useState<number | null>(null)
   const addisStatus = useAddisStatusBySample()
-  const [regions, setRegions] = useSearchParam<'gaps' | 'shaded'>(regionParam, 'gaps', ['gaps', 'shaded'])
+  const display = useSearchParam<'gaps' | 'shaded'>(regionParam, 'gaps', ['gaps', 'shaded'])
   const [bg, setBg] = useSearchParam<'most similar' | 'selected group'>('sbg', 'most similar', ['most similar', 'selected group'])
-  const height = 420
-  const innerW = Math.max(narrow ? 120 : 260, width - MARGIN.left - MARGIN.right)
+  const [fit, onFit] = useFrameHeight()
+  const height = fit === null ? 420 : Math.min(fit, spectrumHeight(width))
+  const innerW = Math.max(narrow ? 120 : 0, width - MARGIN.left - MARGIN.right)
   const innerH = height - MARGIN.top - MARGIN.bottom
   // a mask this export lacks keeps every channel rather than failing
-  const keep = meta.masks.find((m) => m.key === mask)?.bins ?? meta.bin_wn.map(() => true)
-  const ignoresAny = keep.some((k) => !k)
+  const selected = meta.masks.find(m => m.key === mask)
+  const keep = selected?.bins ?? meta.bin_wn.map(() => true)
+  const marks = useMemo(() => selectionBands(selected), [selected])
+  const range = useSearchParam<string>(regionParam + '.range', 'full')
   const wn = meta.bin_wn
   const visible = useMemo(() => wn.map(v => !bands.hidden(v)), [wn, bands])
   const clip = useId()
@@ -74,36 +81,30 @@ export function SpectraTraces({ meta, traces, target, topFilters, compare, mask,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawn, lg.hidden, BACK, target])
 
-  const x = d3.scaleLinear().domain([wn[0], wn[wn.length - 1]]).range([0, innerW])
+  const zoom = useSpectrumZoom(wn[0], wn[wn.length - 1], { marks, display, group: 'Ignored channels', range })
+  const x = d3.scaleLinear().domain([zoom.high, zoom.low]).range([0, innerW])
+  const scored = wn.some((v, i) => keep[i] && visible[i] && v <= zoom.high && v >= zoom.low)
+  const hidden = (i: number) => !visible[i] || (zoom.gaps && zoom.settings.builtins && !keep[i]) || zoom.customGap(wn[i])
   const y = useMemo(() => {
     let lo = Infinity, hi = -Infinity
     for (const t of [...(vis?.tgt ?? []), ...(vis?.back ?? [])]) {
       for (let i = 0; i < t.v.length; i++) {
-        // scale to the scored channels in both modes; shaded curves are clipped
-        if (!keep[i] || !visible[i]) continue
+        // When inspecting just one ignored band, scale to its actual values.
+        if (!visible[i] || (!keep[i] && scored) || wn[i] > zoom.high || wn[i] < zoom.low) continue
         if (t.v[i] < lo) lo = t.v[i]
         if (t.v[i] > hi) hi = t.v[i]
       }
     }
     return d3.scaleLinear().domain(Number.isFinite(lo) ? [lo, hi] : [0, 1]).range([innerH, 0]).nice()
-  }, [vis, keep, visible, innerH])
-  const line = d3.line<number>().defined((_, i) => visible[i] && (regions === 'shaded' || keep[i])).x((_, i) => x(wn[i])).y((v) => y(v))
-  const ignored = useMemo(() => {
-    const runs: [number, number][] = []
-    let start = -1
-    keep.forEach((k, i) => {
-      if (!k && start < 0) start = i
-      if ((k || i === keep.length - 1) && start >= 0) { runs.push([start, k ? i - 1 : i]); start = -1 }
-    })
-    return runs
-  }, [keep])
+  }, [vis, keep, visible, scored, innerH, wn, zoom.high, zoom.low])
+  const line = d3.line<number>().defined((_, i) => !hidden(i)).x((_, i) => x(wn[i])).y((v) => y(v))
 
   /** The trace under the pointer: nearest in y at the pointer's wavenumber, within 6 px. */
   const nearest = (mx: number, my: number): number | null => {
     if (!vis) return null
     const step = wn[1] - wn[0]
     const i = Math.max(0, Math.min(wn.length - 1, Math.round((x.invert(mx) - wn[0]) / step)))
-    if (!visible[i] || (regions === 'gaps' && !keep[i])) return null
+    if (hidden(i)) return null
     let best: number | null = null
     let dist = 6
     for (const t of [...vis.back, ...vis.tgt]) {
@@ -138,24 +139,22 @@ export function SpectraTraces({ meta, traces, target, topFilters, compare, mask,
   const tLabel = `${targetName} (${drawn?.tgt.length ?? 0})`
   return (
     <ChartFrame
-      id={id} source={source}
+      id={id} source={source} onFit={onFit}
       title="Spectra — target filters against their closest matches"
-      subtitle={`Every ${targetName} filter in colour, drawn over ${useGroup ? `every ${groupLabel(meta, compare!)} filter in dark grey` : `its ${topFilters.length} most similar filters from other sites in grey`}. ${method} baseline-corrected absorbance. Gaps or shading mark the channels the selection mask leaves out of the score. The y-axis spans the scored channels only.`}
+      subtitle={`Every ${targetName} filter in colour, drawn over ${useGroup ? `every ${groupLabel(meta, compare!)} filter in dark grey` : `its ${topFilters.length} most similar filters from other sites in grey`}. ${method} baseline-corrected absorbance. Built-in bands mark the channels omitted from the similarity score. Custom regions only change the display. The y-axis follows the scored channels unless you zoom inside an ignored band.`}
       provenance={provenance ?? 'export_similarity.py · traces_{method}.bin (8-channel means) and top_{method}_{mask}.bin'}
       controls={<>
         {/* the page's controls shape the most-similar set; a grey selected group does not use them */}
         {!useGroup && controls}
         {compare != null && <Segmented label="Grey" value={bg} options={['most similar', 'selected group'] as const} onChange={setBg} />}
-        {ignoresAny && <Segmented label="Ignored channels" value={regions} options={['gaps', 'shaded'] as const} onChange={setRegions} />}
       </>}
     >
       <div ref={ref} className="chart-wrap">
-        {!drawn ? <Empty>Loading spectra…</Empty> : (
-          <SpectrumViewport scroll={scroll} range={[wn[0], wn[wn.length - 1]]}><svg width={width} height={height}>
+        {!drawn ? <Empty>Loading spectra…</Empty> : <>
+          <SpectrumTools zoom={zoom} id={id ?? 'spectra'} />
+          <SpectrumViewport scroll={scroll} range={[zoom.high, zoom.low]}><svg width={width} height={height}>
             <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
-              {regions === 'shaded' && ignored.map(([a, b]) => (
-                <rect key={a} x={x(wn[a])} width={Math.max(0, x(wn[b]) - x(wn[a]))} y={0} height={innerH} fill={themed('#efeeea', '#2a2a27')} />
-              ))}
+              <SpectralRegions x={x} height={innerH} regions={zoom.marks} gaps={zoom.gaps} />
               <SpectrumShading bands={bands} x={x} height={innerH} />
               <YAxis scale={y} x={0} label="Baseline-corrected absorbance" gridWidth={innerW} tickCount={6} />
               <XAxis scale={x} y={innerH} label="Wavenumber (cm⁻¹)" tickCount={innerW < 400 ? 4 : 8} />
@@ -166,12 +165,12 @@ export function SpectraTraces({ meta, traces, target, topFilters, compare, mask,
               {drawn.pin && <path d={line(Array.from(drawn.pin.v)) ?? ''} fill="none" {...TRACE.pinned} />}
               {drawn.hover && <path d={line(Array.from(drawn.hover.v)) ?? ''} fill="none" {...TRACE.hovered} />}
               </g>
-              <rect x={0} y={0} width={innerW} height={innerH} fill="transparent" style={{ cursor: hoverTrace != null ? 'pointer' : 'crosshair' }}
-                onMouseMove={onMove} onMouseLeave={() => { setHoverTrace(null); tip.hide() }}
+              <SpectrumSelection width={innerW} height={innerH} zoom={zoom} clickable={hoverTrace != null}
+                onMove={onMove} onLeave={() => { setHoverTrace(null); tip.hide() }}
                 onClick={() => { if (hoverTrace != null) onPin(pinned === hoverTrace ? null : hoverTrace) }} />
             </g>
           </svg></SpectrumViewport>
-        )}
+        </>}
         <Legend {...lg.props} items={[
           { label: BACK, color: useGroup ? groupGrey() : TOP_GREY, shape: 'line', detail: `n = ${drawn?.back.length ?? 0}` },
           ...[...d3.rollup(drawn?.tgt ?? [], (v) => v.length, (t) => tKey(t.f))]

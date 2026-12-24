@@ -13,12 +13,11 @@ from pathlib import Path
 import sys
 
 import numpy as np
-from scipy.optimize import nnls
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parents[2]))
+sys.path[:0] = [str(HERE), str(HERE.parents[2]), str(HERE.parents[4])]
 from pmf_rust import native  # noqa: E402
+from src.pmf.published import calibrate  # noqa: E402
 
 pmf = importlib.import_module('14_every_blank_set')
 
@@ -62,8 +61,7 @@ def build(search, audit, archive, inventory):
         turn = (0., *pmf.PUSH).index(push)
         x = G[turn][:, order[turn]]
         profiles = H[turn][:, order[turn]].T
-        k = nnls(x, data.K.sum(axis=1) * data.V)[0]
-        fitted = x * k / data.V[:, None]
+        fitted, k = calibrate(x, data.K.sum(axis=1), data.V)
         misfit = np.linalg.norm(fitted - data.K) / np.linalg.norm(data.K)
         if (not info[1] or int(info[0]) != int(row['full_winning_steps'])
                 or abs(misfit - float(row['misfit'])) > 1e-7

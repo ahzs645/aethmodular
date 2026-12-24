@@ -39,6 +39,7 @@ const SitePmf = lazyView(() => import('@/charts/pmf/SitePmf').then(m => m.SitePm
 const FixedTransfer = lazyView(() => import('@/charts/pmf/FixedTransfer').then(m => m.FixedTransfer))
 const FixedCoverage = lazyView(() => import('@/charts/pmf/FixedCoverage').then(m => m.FixedCoverage))
 const SourceStack = lazyView(() => import('@/charts/pmf/SourceStack').then(m => m.SourceStack))
+const VibesComparison = lazyView(() => import('@/pages/experimental/VibesComparison').then(m => m.default))
 
 /** What App hands every tile: the Filters panel's rows and meta, and what a few charts need besides. */
 export interface DashboardData {
@@ -63,6 +64,7 @@ export interface DashboardData {
   defaults: { x: string; y: string; field: string }
   /** open one site on its own (the One site scope); a map bubble or a site card calls it */
   openSite?: (code: string) => void
+  compareSites?: (codes: string[]) => void
   /** a date's PMF source, for the wind roses' split by source */
   pmfLabelOfDate?: (d: string | null | undefined) => string | null
   /** the calibration explorer's runs, for the calibration tiles (absent: those tiles are not offered) */
@@ -83,6 +85,8 @@ export interface DashboardChart {
   fields: 'pair' | 'single' | 'trio' | 'none'
   /** a new tile's columns (of 12) and rows (of 12, the window's height) */
   size: [number, number]
+  /** the smallest a new tile may open at; a chart that cannot be read small opens below a full sheet instead */
+  min?: [number, number]
   /** offered only when this holds (PMF charts need the PMF solution) */
   available?: (d: DashboardData) => boolean
   dependencies?: readonly string[]
@@ -96,8 +100,8 @@ const dailyFiles = (data: DashboardData) => [...new Set(data.rows.filter(r => ty
 
 const CHARTS: DashboardChart[] = [
   { kind: 'note', label: 'Research note', group: 'Summary', blurb: 'a hypothesis, cohort explanation, source citation or caveat', fields: 'none', size: [4, 4], details: false, render: () => <NoteTile /> },
-  { kind: 'sitecards', label: 'Site cards', group: 'Summary', blurb: 'one card per site: three numbers, bars and sparklines; click to open the site', fields: 'trio', size: [12, 6],
-    render: (d, f) => <SiteCards rows={d.rows} meta={d.meta} fields={f} onOpenSite={d.openSite} /> },
+  { kind: 'sitecards', label: 'Site cards', group: 'Summary', blurb: 'Browse sites in timed groups or all together. Compare medians, monthly trends, spread and coverage.', fields: 'trio', size: [12, 6],
+    render: (d, f) => <SiteCards rows={d.rows} measured={d.measured} meta={d.meta} fields={f} onOpenSite={d.openSite} onCompare={d.snapshot ? undefined : d.compareSites} /> },
   { kind: 'sitesummary', label: 'Site summary', group: 'Summary', blurb: 'where, when, and which measurements exist (and on how many filters)', fields: 'none', size: [3, 2],
     render: (d) => <SiteSummary rows={d.rows} meta={d.meta} /> },
   { kind: 'stat', label: 'Headline number', group: 'Summary', blurb: 'median, spread and monthly sparkline of one field', fields: 'single', size: [3, 2],
@@ -147,7 +151,7 @@ const CHARTS: DashboardChart[] = [
   { kind: 'fgroups', label: 'Functional groups', group: 'Composition', blurb: 'FTIR organic functional groups, stacked', fields: 'none', size: [4, 5],
     render: (d) => <FunctionalGroups rows={d.rows} meta={d.meta} /> },
   { kind: 'map', resources: () => ['world.geojson', 'spartan_map.json', 'improve_map.json', 'aeronet/sites_summary.json'], label: 'Site map', group: 'Map', blurb: 'one field per site on the map', fields: 'single', size: [6, 5],
-    render: (d, [f]) => <SiteBubbleMap rows={d.rows} meta={d.meta} field={f} onSite={d.openSite} /> },
+    render: (d, [f]) => <SiteBubbleMap rows={d.rows} meta={d.meta} field={f} ecField={d.eff('EC (FTIR)')} onSite={d.openSite} /> },
   { kind: 'spartancomposition', resources: () => ['spartan_composition.json', 'world.geojson'], details: false, label: 'SPARTAN composition map', group: 'Map', blurb: "a donut of SPARTAN's PM2.5 reconstruction per site", fields: 'none', size: [10, 7],
     render: () => <SpartanCompositionMap /> },
   { kind: 'sankey', label: 'Method flow', group: 'Flow', blurb: 'site → EC method → HIPS / season', fields: 'none', size: [6, 5],
@@ -172,22 +176,24 @@ const CHARTS: DashboardChart[] = [
   { kind: 'wxsummary', label: 'Weather by site', group: 'Weather', blurb: 'per site: which weather goes with the measurement; click to open a site', fields: 'single', size: [8, 6],
     render: (d, [f]) => <WeatherSummaryTile rows={d.rows} meta={d.meta} field={f} onOpenSite={d.openSite} /> },
 
+  { kind: 'vibes-comparison', label: 'VIBES side by side', group: 'VIBES baseline', blurb: 'Compare the Addis pair or select any SPARTAN scan to inspect the original and refitted corrections.', fields: 'none', size: [12, 9],
+    resources: () => ['experimental/vibes_comparison.json'], details: false, render: () => <VibesComparison /> },
   { kind: 'calcross', label: 'Calibration crossplot', group: 'Calibration', blurb: 'one run: predicted FTIR EC against the reference, per filter', fields: 'none', size: [6, 7],
     dependencies: ['calibration_runs.json'], details: false, render: (d) => d.calibration && <RunCrossplotTile cal={d.calibration} /> },
   { kind: 'calcv', label: 'Cross-validation curve', group: 'Calibration', blurb: 'one run: error against the number of PLS components', fields: 'none', size: [6, 5],
     dependencies: ['calibration_runs.json'], details: false, render: (d) => d.calibration && <CVCurveTile cal={d.calibration} /> },
 
-  { kind: 'fixedprofiles', details: false, label: 'Fixed PMF profiles', group: 'PMF sources', blurb: 'local spectra, fitted mixture and residuals', fields: 'none', size: [9, 7],
+  { kind: 'fixedprofiles', details: false, label: 'Fixed PMF profiles', group: 'PMF sources', blurb: 'local spectra, fitted mixture and residuals', fields: 'none', size: [9, 7], min: [9, 7],
     available: d => !d.snapshot, render: d => <FixedProfiles rows={d.rows} meta={d.meta} /> },
-  { kind: 'fixedtransfer', details: false, label: 'PMF profile transfer', group: 'PMF sources', blurb: 'site fit rates, blank sensitivity and interactive residual limits', fields: 'none', size: [10, 7],
+  { kind: 'fixedtransfer', details: false, label: 'PMF profile transfer', group: 'PMF sources', blurb: 'site fit rates, blank sensitivity and interactive residual limits', fields: 'none', size: [10, 7], min: [10, 7],
     available: d => !d.snapshot, render: d => <FixedTransfer rows={d.rows} meta={d.meta} /> },
-  { kind: 'addisreplay', details: false, label: 'Published PMF vs Recreated PMF', group: 'PMF sources', blurb: 'compare the archive and full-grid fits across Addis filters', fields: 'none', size: [12, 11],
+  { kind: 'addisreplay', details: false, label: 'Published PMF vs Recreated PMF', group: 'PMF sources', blurb: 'compare the archive and full-grid fits across Addis filters', fields: 'none', size: [12, 11], min: [12, 11],
     available: d => !d.snapshot, render: () => <AddisReplay /> },
-  { kind: 'networkpmf', details: false, label: 'Network PMF transfer', group: 'PMF sources', blurb: 'compare site libraries on the same held-out filters', fields: 'none', size: [12, 11],
+  { kind: 'networkpmf', details: false, label: 'Network PMF transfer', group: 'PMF sources', blurb: 'compare site libraries on the same held-out filters', fields: 'none', size: [12, 11], min: [12, 11],
     available: d => !d.snapshot, render: d => <NetworkPmf meta={d.meta} /> },
-  { kind: 'sitepmf', details: false, label: 'Compare site profiles with Addis', group: 'PMF sources', blurb: 'fit local profiles and test later filters in this browser', fields: 'none', size: [11, 9],
+  { kind: 'sitepmf', details: false, label: 'Compare site profiles with Addis', group: 'PMF sources', blurb: 'fit local profiles and test later filters in this browser', fields: 'none', size: [11, 9], min: [11, 9],
     available: d => !d.snapshot, render: d => <SitePmf rows={d.rows} meta={d.meta} /> },
-  { kind: 'fixedcoverage', details: false, label: 'Fixed PMF coverage', group: 'PMF sources', blurb: 'reconstruction quality by site and year', fields: 'none', size: [6, 5],
+  { kind: 'fixedcoverage', details: false, label: 'Fixed PMF coverage', group: 'PMF sources', blurb: 'reconstruction quality by site and year', fields: 'none', size: [6, 5], min: [6, 5],
     available: d => !d.snapshot, render: d => <FixedCoverage rows={d.rows} /> },
   { kind: 'sourcestack', details: false, label: 'PMF sources over time', group: 'PMF sources', blurb: 'factor contributions, Addis 2023', fields: 'none', size: [8, 5],
     available: (d) => !!d.pmf, render: (d) => d.pmf && <SourceStack pmf={d.pmf} rows={d.pmfRows} fieldRows={d.rows} meta={d.meta} /> },

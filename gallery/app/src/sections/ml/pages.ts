@@ -2,17 +2,18 @@
  * The Machine learning tab's sub-pages, in menu order. Each is its own file under ./pages and takes
  * SectionPageProps; its data is public/data/ml/<key>.json, written by gallery/data/ml_pages/<module>.py.
  */
+import { lazyView } from '@/components/LazyView'
 import type { ComponentType } from 'react'
 import type { SectionPage, SectionPageProps } from '../types'
-import { Components } from './pages/Components'
-import { Protocols } from './pages/Protocols'
-import { JuneVariants } from './pages/JuneVariants'
-import { Residual } from './pages/Residual'
-import { Targets } from './pages/Targets'
-import { ModelForm } from './pages/ModelForm'
-import { Ksweep } from './pages/Ksweep'
-import { Decision } from './pages/Decision'
-import { Charcoal } from './pages/Charcoal'
+const Components = lazyView(() => import('./pages/Components').then(m => m.Components))
+const Protocols = lazyView(() => import('./pages/Protocols').then(m => m.Protocols))
+const JuneVariants = lazyView(() => import('./pages/JuneVariants').then(m => m.JuneVariants))
+const Residual = lazyView(() => import('./pages/Residual').then(m => m.Residual))
+const Targets = lazyView(() => import('./pages/Targets').then(m => m.Targets))
+const ModelForm = lazyView(() => import('./pages/ModelForm').then(m => m.ModelForm))
+const Ksweep = lazyView(() => import('./pages/Ksweep').then(m => m.Ksweep))
+const Decision = lazyView(() => import('./pages/Decision').then(m => m.Decision))
+const Charcoal = lazyView(() => import('./pages/Charcoal').then(m => m.Charcoal))
 
 export const ML_PAGES: (SectionPage & { Page: ComponentType<SectionPageProps> })[] = [
   { key: 'components', label: 'Components and CV', title: 'ftir_11, ftir_20, ftir_23, ftir_32: PLS factors under site-grouped and interleaved cross-validation (the June 2026 set: June 2026 variants)', Page: Components },

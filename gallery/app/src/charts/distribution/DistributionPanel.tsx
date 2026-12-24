@@ -11,7 +11,7 @@ import { boxStats, kde, fmt } from '@/lib/stats'
 import { jitter } from '@/lib/stats'
 import { INK, MARGIN, withUnit } from '@/lib/theme'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { useChartGrouping } from '@/components/GroupingDialog'
 
 import { MeasurementControl } from '@/components/AxisFieldPopover'
@@ -41,7 +41,7 @@ export function DistributionPanel({ rows, meta, field }: { rows: FilterRow[]; me
   const tip = useTooltip(wrapRef)
   // the brush selection only: the hovered filter is drawn by the points' ScatterLayer, so a hover does not re-render the chart
   const hl = useHighlightActions()
-  const height = useFitHeight() ?? 440
+  const [height, onFit] = useFrameHeight(440)
 
   // Group: the reader's grouping (components/GroupingDialog), its bands in order, on the filters that carry the field
   const measured = useMemo(() => rows.filter((r) => typeof r[field] === 'number' && Number.isFinite(r[field] as number)), [rows, field])
@@ -139,7 +139,7 @@ export function DistributionPanel({ rows, meta, field }: { rows: FilterRow[]; me
 
   return (
     <ChartFrame
-      id="distribution"
+      id="distribution" onFit={onFit}
       title="Boxplot · Violin · Beeswarm — one distribution, four encodings"
       subtitle="The same grouped values drawn four ways. The notebooks commit to a boxplot at write time; here the encoding is a control, which is what makes the shape of a small group (Delhi, n≈97) legible rather than hidden behind a five-number summary. 'Box + points' is the gallery's boxplot-with-jitter: the summary and every filter it summarises."
       provenance="stands in for 50 boxplot + 3 violin figures · plotting/distributions.py · react-graph-gallery.com/boxplot · /boxplot-jitter"

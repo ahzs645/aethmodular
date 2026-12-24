@@ -139,4 +139,4 @@ and routine usage should use `aeth` so paths and workflow names remain stable.
 
 ## Reproducible FTIR PMF workflow
 
-Use `aeth pmf --help` or `python -m aethmodular_cli.pmf --help`. See [PMF workflow](docs/pmf-implemented-workflow.md), [data contracts](docs/pmf-data-contract.md), and [execution gates](docs/pmf-future-batch-engine-readiness.md). Independent Huber, pinned ESAT and native EPA ME-2 are identified separately; numerical execution is not calibrated source-mass validation.
+Use `aeth pmf --help` or `python -m aethmodular_cli.pmf --help`. Score a new laboratory batch with `aeth pmf batch`. See the [PMF workflow](docs/pmf-workflow.md), [gallery guide](docs/pmf-gallery-guide.md), [study record](docs/pmf-study-2026-12-24.md) and [history](docs/pmf-history.md). Independent Huber, pinned ESAT and native EPA ME-2 are identified separately; numerical execution is not calibrated source-mass validation.

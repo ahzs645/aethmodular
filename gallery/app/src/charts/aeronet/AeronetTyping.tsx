@@ -83,7 +83,7 @@ export function AeronetTyping({ rows, meta }: { rows: FilterRow[]; meta: MetaFil
           <Panels label="Aerosol typing" panels={[
             { key: 'plane', title: cazorla ? 'Ångström matrix, 440–675 nm' : 'AAE against extinction AE, 440–870 nm', min: 320, basis: 594, max: 594, grow: 0, render: ({ width, height, expanded }) => {
               // square: as wide as the panel allows, and in a tile no taller than its share
-              const side = Math.max(240, Math.min(expanded ? 760 : 520, width - M.left - M.right, height === null ? Infinity : height - M.top - M.bottom))
+              const side = Math.max(240, Math.min(width - M.left - M.right, height === null ? 520 : height - M.top - M.bottom))
               const x = d3.scaleLinear().domain(xDom).range([0, side]).nice()
               const y = d3.scaleLinear().domain(yDom).range([side, 0]).nice()
               const display = sourceScales(x, y, swapped)

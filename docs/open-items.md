@@ -62,18 +62,19 @@ another dominant source on 40 of the 102 filters. Three things still rest on the
 
 | Who | Question | Why it matters |
 |---|---|---|
-| Naveed Anwar | Which 12 field blanks, which FPEAK, and was robust mode on in the published Addis PMF? | The three settings decide the split between wood and charcoal. Many combinations come close, so refitting cannot tell which was used ([results](../research/ftir_hips_chem/workflows/pmf_exploratory/README.md), [how to test every set](pmf-every-blank-set-guide.md)) |
+| Naveed Anwar | Which 12 field blanks, which FPEAK, and was robust mode on in the published Addis PMF? | The three settings decide the split between wood and charcoal. Many combinations come close, so refitting cannot tell which was used ([results](../research/ftir_hips_chem/workflows/pmf_exploratory/README.md), [what every set gives](pmf-study-2026-12-24.md#the-closest-fit-does-not-identify-the-settings)) |
 | Naveed Anwar | Was the Addis paper resubmitted? | Decides how it is cited |
 | FTIR team | What was done to instrument 151 between 24 October and 24 November 2025? Can about ten earlier filters be measured again? | Would settle [the FTIR EC step](ftir-ec-step-2026-12-23.md) |
 | Ann, FTIR team | Can 10 to 15 SPARTAN filters get thermal EC? | The only direct test of FTIR EC at Addis |
 | SPARTAN | Is the public FTIR EC detection limit divided by the volume twice? It is 0.06 µg/m³; the laboratory file has 0.41 µg/m³, or 3 µg per filter | 0.41 over a 7 m³ sample is 0.06, so it looks like a unit slip. Do not quote the public value until answered |
 | Ann | Is 3.53 cm² agreed as the deposit area in the HIPS paper? | Used throughout, cited to the SPARTAN procedures |
 
-### Finish refitting every set of 12 field blanks for the published PMF (24 Dec 2026)
+### Refitting every set of 12 field blanks for the published PMF (done, 24 Dec 2026)
 
-Partial refits are available. Resume the private checkpoints with native Rust on CPU or PyTorch on a GPU.
-Follow [the guide](pmf-every-blank-set-guide.md), verify 50,388 complete sets across all three methods,
-and check the close candidates on the full grid before updating the PMF scripts' README.
+All 50,388 sets are refitted under all three losses, and every close candidate is checked on all channels. The answer is
+that refitting cannot name the settings: wood runs from 5 to 42 % of organic matter and charcoal from 24 to 48 % over the
+sets, while their sum stays between 53 and 66 % (5th to 95th percentile, wide Huber, no rotation). See the
+[study record](pmf-study-2026-12-24.md). Only the authors can settle it (first row above).
 
 ### Decide four season-calendar questions the climate check raised (11 Nov 2026)
 
@@ -344,15 +345,15 @@ they close, no PMF output counts as a qualified source result:
 
 1. **Native EPA on the private data: closed for ETAD (3 Dec 2026), ETBI still open.** The official EPA PMF 5.0
    runtime (installer hash as CI) ran on the AQRC Windows machine against ETAD prepared from the 19 Oct native
-   export: 246 eligible filters of 296, 1,591 channels on the native grid (the archived 1,771-channel grid file was
-   not found, so this is a different grid from the November record). `native-robust`, k = 5, seeds 1/10/100: all
+   export: 246 eligible filters of 296, 1,591 channels on the native grid (see
+   [channel counts](pmf-workflow.md#channel-counts) for why the November record has 1,771). `native-robust`, k = 5, seeds 1/10/100: all
    three converged in the native log (1,876 / 1,240 / 1,558 steps) and passed, Q_main 4.02608–4.02611 × 10⁶,
    Q_true 1.66279–1.66318 × 10⁷, recomputed from the returned factors within the rounding bound. The Python Huber
    reference on the same input reaches Q_true 1.664 × 10⁷ (capped at 3,000 iterations). The smoke test passed all
    12 public/synthetic cases on that host. The first attempt failed only in parsing: ME-2 prints report fields 8–9
    as `****` when they overflow (about 78,500 scaled residuals above 4, 20 % of the matrix), so the driver now
    records those two fields as overflowed and the pin moved to blob `4dcafa9e…` (see
-   [the workflow doc](pmf-implemented-workflow.md#4-run-the-actual-epa-me-2-engine)). Results (private) are in
+   [the workflow doc](pmf-workflow.md#run-the-actual-epa-me-2-engine)). Results (private) are in
    `ETAD-native-gate1-20261203-111259.zip` on Drive beside the network exports. That 20 % of large residuals feeds
    gate 3. Compared with the published factors on 23 December 2026: charcoal plus wood agrees, the split between them
    does not (`published_checks/11_epa_native_run.py`).
@@ -362,8 +363,7 @@ they close, no PMF output counts as a qualified source result:
    source-specific mass calibration all need review. This overlaps with
    [the negative-input item below](#fix-the-python-pmfs-negative-inputs-before-naming-sources).
 
-Details are in [`pmf-integration-2026-11-05.md`](pmf-integration-2026-11-05.md) and
-[`pmf-future-batch-engine-readiness.md`](pmf-future-batch-engine-readiness.md).
+Details are in the [PMF history](pmf-history.md#release-gates).
 
 ### Strict gallery deploy gate is on (decided, 8 Nov 2026)
 

@@ -2,8 +2,8 @@
 
 Two sets of scripts from a review of source apportionment at Addis Ababa. They are options, for comparison only.
 **The default PMF is still the published one**: five factors from the FTIR spectra of 102 filters of 2023, with its
-factor order, names and `K_F` contributions. `aeth pmf published-build` and `published-score` apply it to new filters
-(see [the PMF workflow](../../../../docs/pmf-implemented-workflow.md)). These exploratory fits stay separate from the gallery. The blank-set notebook runs check 14.
+factor order, names and `K_F` contributions. `aeth pmf batch` applies it to new filters
+(see [the PMF workflow](../../../../docs/pmf-workflow.md)). These exploratory fits stay separate from the gallery. The blank-set notebook runs check 14.
 
 | Folder | Question | Inputs |
 |---|---|---|
@@ -87,7 +87,7 @@ that folder. `AETHMODULAR_PMF_WORKERS` sets the number of processes (default 2).
 | `11_epa_native_run.py RUN_DIR MODEL_NPZ` | Compares the official EPA PMF 5.0 run of 3 December 2026 with the published factors | seconds |
 | `12_reproduce_102.py` | Refits only the published 2023 filters, to full convergence, with every candidate set of 12 blanks and both losses | 15 min on 4 cores |
 | `13_blanks_loss_rotation.py quick`, then `refit` | Ranks every set of 12 blanks, then refits under both losses and small rotations (a stand-in for FPEAK) | 1 min, then hours |
-| `14_every_blank_set.py` | Refits up to 50,388 sets with Rust on the CPU or either CUDA or PyTorch on the GPU. See [the guide](../../../../docs/pmf-every-blank-set-guide.md) | time the first parts on the target hardware |
+| `14_every_blank_set.py` | Refits up to 50,388 sets with Rust on the CPU or either CUDA or PyTorch on the GPU. See [the guide](../../../../docs/pmf-workflow.md#refit-every-set-of-12-field-blanks) | time the first parts on the target hardware |
 
 ### Results
 
@@ -144,21 +144,19 @@ that folder. `AETHMODULAR_PMF_WORKERS` sets the number of processes (default 2).
   wood, where the published solution has 36 and 25 %. So the split does not depend on the program. The run used all 246 filters
   and other blank errors than the paper, so it does not test the published solution on its own data; `12` does.
 
-### Partial refits with workflow 14 (24 December 2026)
+### Every set of 12 blanks, workflow 14 (finished 24 December 2026)
 
-The search uses every fourth wavenumber and compares starts and rotations with a misfit cutoff of 0.15.
-On the first **504 shuffled sets** shared by all methods, 6 matched under quadratic loss, 32 under wide Huber,
-and 0 under narrow Huber. All six quadratic matches were also wide-Huber matches. Of the 32 distinct candidates,
-19 remained close under at least one of the tested methods when the 38 qualifying pairs were refitted on the full grid.
+All 50,388 sets were refitted under all three losses, and all 4,382 close candidates rechecked on the full grid. 3,376
+candidates from 3,071 sets (6.09 %) stay close to the archive. Over all sets, not only the close ones, wood runs from 5 to
+42 % of organic matter and charcoal from 24 to 48 %, while their sum stays between 53 and 66 %. The
+[study record](../../../../docs/pmf-study-2026-12-24.md) has the tables and what they do not show. Earlier partial counts
+from 504 and 2,520 sets are superseded.
 
-In an expanded **2,520-set quadratic run**, no unrotated start matched. Allowing rotations yielded 32 close sets
-(1.27%). Of those, 22 remained close on all 1,591 wavenumbers. All 22 included blank 0023. This association is
-exploratory. These runs overlap and their counts must not be added. Exhaustive three-method refitting remains in progress.
+The [Rust solver](../../pmf_rust/README.md), the [CUDA engine](../../pmf_cuda/README.md) and the Torch path were each checked
+against `src/pmf/solver.py` or each other. `14_every_blank_set.py` keeps its own copy of the helpers that the other scripts take from
+`src/pmf/published.py`, so that saved results of long runs can always be resumed.
 
-The [Rust solver](../../pmf_rust/README.md) and the original Torch path both agreed with `src/pmf/solver.py` on
-the first shuffled set for all three objectives, iteration counts and a rotation. Those comparisons ran on CPU.
-The [specialized CUDA engine](../../pmf_cuda/README.md) matched the Rust scores and convergence flags for
-the second shuffled part on an A100, including all 46 full-grid rechecks. These data overlap the expanded run.
+`window_study.mjs` makes the time-window calendars and scores for `aeth pmf study` with the gallery's own code.
 
 Neither the paper nor the dissertation says which 12 field blanks it used, or which FPEAK it chose. The dissertation adds that
 570 solutions were compared: 4 to 13 factors, FPEAK from −1.8 to 1.8, and seeds 1, 10 and 100. The two blank sets here are

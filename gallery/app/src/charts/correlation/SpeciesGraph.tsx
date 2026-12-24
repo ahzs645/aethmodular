@@ -18,7 +18,7 @@ import { RATIO_GROUP } from '@/lib/viewFields'
 import type { FilterRow, MetaFile } from '@/lib/types'
 import { ExcludedNote } from '@/lib/markedRows'
 import { textWidth } from '@/lib/fitLabel'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 
 const VIEWS = ['Network', 'Tree'] as const
 const THRESHOLDS = ['0.5', '0.6', '0.7', '0.8', '0.9']
@@ -78,7 +78,7 @@ export function SpeciesGraph({ rows, meta }: { rows: FilterRow[]; meta: MetaFile
   const narrow = w < 560
   const short = (f: string) => (narrow && f.length > 18 ? `${f.slice(0, 17)}…` : f)
   // in a tile or the one-chart view the network fills the height it is given
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const netH = fit !== null ? Math.max(300, fit) : narrow ? 520 : NETWORK_HEIGHT
   const nw = narrow ? Math.max(w, 600) : w
   const k = Math.min(1, Math.max(0.45, nw / 700))
@@ -331,7 +331,7 @@ export function SpeciesGraph({ rows, meta }: { rows: FilterRow[]; meta: MetaFile
 
   return (
     <ChartFrame
-      id="species-graph"
+      id="species-graph" onFit={onFit}
       title="Species network — which measurements move together"
       subtitle="Each dot is a measurement. A line joins two that rise and fall together from filter to filter (|r| at or above the threshold; thicker is stronger). Dots of one colour form a group: species whose correlations with each other average at least the threshold, listed under the plot. Grey dots have a partner or two but belong to no group. 'Tree' shows the same grouping as a dendrogram. Hover a dot or a group to pick it out."
       provenance="react-graph-gallery.com/network-chart · /dendrogram · groups: average-linkage clustering on 1 − |r|"

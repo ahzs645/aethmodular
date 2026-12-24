@@ -177,4 +177,4 @@ Local validation record: `../output/tables/vibes_colab_validation/VALIDATION.jso
 Choose `cuda` for the [A100 backend](../pmf_cuda/README.md), PyTorch for other GPUs or Rust on CPU.
 The notebook keeps the private input and resumable checkpoints in Drive and can
 recheck every close candidate on the full spectral grid. For local runs and restart instructions see
-[the guide](../../../docs/pmf-every-blank-set-guide.md).
+[the guide](../../../docs/pmf-workflow.md#refit-every-set-of-12-field-blanks).

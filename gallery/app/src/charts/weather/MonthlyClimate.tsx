@@ -95,7 +95,7 @@ export function MonthlyClimate({ meta, sites, id = 'weather-climate', title = 'M
             // stacked: the month letters only under the bottom panel, the season strip under every one
             const letters = !stacked || i === last || cell.expanded
             const mb = letters ? M.bottom : BOTTOM_STRIP_ONLY
-            const h = cell.expanded ? 300 : (cell.height ?? (stacked ? 118 : H - TITLE_IN_SVG)) - (M.bottom - mb)
+            const h = (cell.height ?? (stacked ? 118 : H - TITLE_IN_SVG)) - (M.bottom - mb)
             if (!c.months) return <div style={{ width: pw, height: h }} className="u">{data[c.site.code] === null ? 'no daily weather' : 'loading…'}</div>
             return <ClimatePanel site={c.site.name} months={c.months} meta={meta} width={pw} height={h} bottom={mb} letters={letters} tip={tip} />
           }} />

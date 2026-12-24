@@ -32,7 +32,8 @@ const member = new Map(families.families.flatMap(f => f.records.map(id => [id, f
 const records = new Map()
 const notes = id => [curation.overrides[id]?.note, families.record_notes[id]].filter(Boolean).map(plain)
 function add(id, source, title, more = {}) {
-  const available = fs.existsSync(path.join(ROOT, source))
+  // Ignored local run outputs cannot supply evidence to the checked-in catalog.
+  const available = (tracked.has(source) || !!more.notebook) && fs.existsSync(path.join(ROOT, source))
   records.set(id, { id, title, family: member.get(id) ?? 'recent', source, sourceAvailable: available,
     sourceDate: dates.get(source) ?? null, tracked: tracked.has(source), evidence: available ? 'documented' : 'missing',
     summary: '', caveats: notes(id), charts: [], ...more })
@@ -127,6 +128,7 @@ const chartGroups = [
     'meeting', 'optical-checks-20261211', 'Testing HIPS, site chemistry and PMF tracers'],
   [['season_composition_20261103'], 'protocol', 'season', 'Season or composition?'],
   [['vibes_newton_refit_20261103'], 'vibes', 'vibes-newton', 'VIBES solved to convergence'],
+  [['vibes_newton_refit_20261103'], 'vibes', 'vibes-comparison', 'VIBES side by side'],
   [['vibes_newton_refit_20261103', 'vibes_rank_tau_ec_20261116'], 'meeting', 'vibes-settings-20261116', 'Which VIBES setting: solver, rank and tau'],
   [['transfer_diagnosis_20261102'], 'vibes', 'continuum', 'Continuum and the baseline'],
   [['ann_followup_20261009'], 'meeting', 'ann-20261009', '9 October meeting'],
@@ -138,6 +140,7 @@ const experimentalFiles = { attribution: 'attribution', analogs: 'analogs', sele
 // shared data loader checks these on the active host when a record is selected.
 for (const r of records.values()) for (const chart of r.charts) {
   const files = chart.tab === 'baseline' ? ['baseline_paired_r70.json']
+    : chart.tab === 'vibes' && chart.page === 'vibes-comparison' ? ['experimental/vibes_comparison.json', 'experimental/vibes_background.json']
     : ['protocol', 'vibes', 'hips-loading'].includes(chart.tab) && experimentalFiles[chart.page] ? [`experimental/${experimentalFiles[chart.page]}.json`]
       : chart.tab === 'ml' && chart.page ? [`ml/${chart.page}.json`] : []
   if (files.length) chart.primaryExports = files

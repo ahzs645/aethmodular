@@ -16,7 +16,7 @@ from importlib import import_module
 
 from checks_common import *
 
-from src.pmf.solver import fit, profile_match
+from src.pmf.solver import fit
 
 m = import_module("12_reproduce_102")
 X, F, GF0, K, V, OM = m.X, m.F, m.GF0, m.K, m.V, m.OM
@@ -42,8 +42,7 @@ def quick(rows_):
 
 
 def score(G, H, f):
-    _, c, cosine, _ = profile_match(f, H)
-    M = G[:, c] * nnls(G[:, c], OM * V)[0] / V[:, None]
+    _, _, cosine, M = match_and_calibrate(f, G, H, OM, V)
     r = [np.corrcoef(K[:, i], M[:, i])[0, 1] if M[:, i].any() else 0 for i in range(5)]
     share = 100 * M.sum(0) / M.sum()
     names = ("sea", "wood", "char", "marine", "fossil")

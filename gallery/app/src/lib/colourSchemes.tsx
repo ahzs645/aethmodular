@@ -1,3 +1,4 @@
+import { robustDomain } from '@/lib/axes'
 import * as d3 from 'd3'
 import { isDark, paintPair, registerPrintColours, registerPrintResolver } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
@@ -25,12 +26,15 @@ export type SchemeKind = PaletteKind
 const RAMPS = ['diverging', 'sequential'] as const
 /**
  * The palettes a chart's picker lists: every general one, and a fixed set (one with named colours:
- * SPARTAN composition, FTIR functional groups, PMF paper) only on a chart that opens on it. On any
+ * SPARTAN composition, FTIR functional groups, PMF sources and PMF paper) only on a chart that opens on it or on its family. On any
  * other chart's categories a fixed set matches no label and would only repeat Gallery. The
  * reader's own palettes come last.
  */
 export const paletteChoices = (kind: SchemeKind, chartDefault: string) =>
-  allPalettes(kind).filter((p) => !p.named || p.name === chartDefault).map((p) => p.name)
+{
+  const all = allPalettes(kind), family = all.find((p) => p.name === chartDefault)?.family
+  return all.filter((p) => !p.named || p.name === chartDefault || (!!family && p.family === family)).map((p) => p.name)
+}
 // a categorical colour with a dark twin (Okabe–Ito's black) shows the twin on the dark page, as
 // every themed mark does; charts keep drawing the light colour, so exports print it
 for (const p of PALETTES.categorical) for (const [l, d] of Object.entries(p.dark ?? {})) paintPair(l, d)
@@ -132,6 +136,17 @@ export function useColourScheme(chartId: string, kind: SchemeKind, fallback = 'G
   const scheme: SchemeChoice = { kind, names, value: name, reverse, onChange: (n, r) => { setName(n); setRev(kind === 'categorical' && hasNamedColours(n) ? '0' : r ? '1' : '0') } }
   const picker = <ColourSchemePicker {...scheme} />
   return { name, reverse, stops, scheme, picker }
+}
+
+/**
+ * Sequential ramp over the 2–98 % bulk of a third variable, so one outlier does not wash the rest to the first colour.
+ * The palette's two palest stops are left out (whichever end they are at): a near-white point vanishes on the plot.
+ */
+export function valueScale(values: number[], stops: string[]) {
+  const [lo, hi] = robustDomain(values, 0.02, 0.98).domain
+  const paleFirst = d3.lab(stops[0]).l > d3.lab(stops[stops.length - 1]).l
+  const ramp = paleFirst ? stops.slice(2) : stops.slice(0, -2)
+  return d3.scaleSequential(d3.interpolateRgbBasis(ramp)).domain([lo, hi === lo ? lo + 1 : hi]).clamp(true)
 }
 
 /**

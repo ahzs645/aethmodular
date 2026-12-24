@@ -32,7 +32,7 @@ const COLOURS = ['One colour', 'By dominant source'] as const
  * dominant_source_threshold_analysis c12: how dominant the dominant PMF factor is, by either rule. The threshold
  * analyses (Aethalometer › Sources, ThresholdSweep) cut at 30–70 %; this is how many days each cut leaves on either
  * side. Bars can be split by which source dominates, so a cut that removes "dominated" days says whose days those are.
- * The split opens on the PMF paper's source colours, as the source stack (SourceStack) does, and has the same picker.
+ * The split opens on the gallery's PMF source colours, as the source stack (SourceStack) does, and has the same picker.
  */
 export function DominanceHistogram({ pmf, rows: inView }: { pmf: PmfFile; rows: PmfRow[] }) {
   // each PMF day is a filter: Filters → excluded (lib/markedRows useCountedFilter) takes it out of the bins and counts
@@ -41,8 +41,8 @@ export function DominanceHistogram({ pmf, rows: inView }: { pmf: PmfFile; rows: 
   const nMarked = useExclusionSplit(inView, (r) => r.id).marked.length
   const [colour, setColour] = useSearchParam<(typeof COLOURS)[number]>('pmfdom.colour', 'One colour', COLOURS)
   const labels = useMemo(() => [...pmf.sources].sort((a, b) => PAPER_ORDER.indexOf(a.label) - PAPER_ORDER.indexOf(b.label)), [pmf.sources])
-  // the source colours: the PMF paper's by default, as the source stack; the reader can switch (pmfdom.palette)
-  const colours = useColourScheme('pmfdom', 'categorical', 'PMF paper')
+  // the source colours: one per factor on every PMF view, as the source stack; the reader can switch (pmfdom.palette)
+  const colours = useColourScheme('pmfdom', 'categorical', 'PMF sources')
   const sourceColour = useMemo(() => categoricalScale(colours.name, labels.map((s) => s.label), colours.reverse), [colours.name, colours.reverse, labels])
   // a palette of fixed, published colours is drawn opaque, so the bars show those colours exactly
   const solid = hasNamedColours(colours.name)

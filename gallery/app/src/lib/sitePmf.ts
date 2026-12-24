@@ -1,6 +1,7 @@
 /** Exploratory local spectral fits. No mass scale or source names are inferred from shapes. */
 import { coefficients, type IdentifiedRun, type Projection } from './fixedPmf.ts'
 import { baseFilterId } from './filterId.ts'
+import { sha256 } from './sha256.ts'
 import { quantile } from './stats.ts'
 
 export const ranks = ['2', '5', '7'] as const
@@ -134,8 +135,7 @@ async function digest(model: SiteModel) {
   // UI controls and scripts can construct identical settings in different key orders.
   const { site, year, screen, rank, starts, blanks, budget, loss } = model.options
   const options = { site, year, screen, rank, starts, blanks, budget, loss }
-  const bytes = new TextEncoder().encode(JSON.stringify({ ...model, options, digest: '' }))
-  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), b => b.toString(16).padStart(2, '0')).join('')
+  return sha256([JSON.stringify({ ...model, options, digest: '' })])
 }
 
 export type FitTask = { x: Float64Array[]; se: Float64Array; rank: number; huber: boolean; seed: number; cap: number }

@@ -479,6 +479,18 @@ STEPS: tuple[Step, ...] = (
          "gallery/app/public/data/experimental/vibes_background.json",
          (repo("research/ftir_hips_chem/output/tables/network_baselines_20261019/vibes_bundle/background_model.npz"),),
          note="also writes the mean and components to vibes_background.bin"),
+    Step("vibes-comparison", "export", ("gallery/data/export_vibes_comparison.py",),
+         "SPARTAN scan library and exact archived pyvibes inputs for comparison at fixed and refitted noise scales",
+         "gallery/app/public/data/experimental/vibes_comparison.json",
+         (repo("gallery/app/public/data/spartan_network/index.json"),
+          *(repo(f"research/ftir_hips_chem/output/tables/network_baselines_{run}/{f}")
+            for run in ("20261019", "20261203") for f in (
+                "vibes_bundle/cases.csv", "vibes_bundle/background_model.npz", "vibes_bundle/X_model_grid.npy",
+                "vibes_baselines_model_grid.npy", "vibes_fit_diagnostics.csv")),
+          repo("research/ftir_hips_chem/output/tables/network_baselines_v2_20261103/vibes_fit_diagnostics.csv"),
+          repo("research/ftir_hips_chem/output/tables/vibes_fullrange/interpretation_20261002/benchmark/pls_full_pool_uncapped_full.npz")),
+         ("spartan-network", "vibes-background"),
+         note="also writes float32 blocks under experimental/vibes_comparison/ and completes missing PM2.5 Newton predictions on the same 87-blank model for EC ranking"),
     Step("vibes-validation", "export", ("gallery/data/export_vibes_validation.py",),
          "Independent VIBES blank/continuum controls, checked physical-filter identities, recovery curves and measured runtime",
          "gallery/app/public/data/baseline_validation.json",
@@ -512,13 +524,18 @@ STEPS: tuple[Step, ...] = (
                                    "tests/test_continuum_source_refresh.py",
                                    "tests/test_closeout_source_acceptance.py", "tests/test_source_qc.py", "tests/test_source_scores_control.py",
                                    "tests/test_closeout_figure_audit.py",
-                                   "--deselect", "tests/test_aeth_quality_export.py::test_bins_line_up_with_the_daily_export"),
+                                   "--deselect", "tests/test_aeth_quality_export.py::test_bins_line_up_with_the_daily_export",
+                                   "--deselect", "tests/test_gallery_research_spectral.py::test_raw_site_similarity_from_the_drive"),
          "The pipeline's source and synthetic-data pytest checks", "-", tz=True),
     Step("python-data-tests", "check", ("-m", "pytest", "-q", "tests/test_aeth_quality_export.py::test_bins_line_up_with_the_daily_export"),
          "Reconcile exported sampling bins with the saved daily instrument records", "-",
          tuple(repo(f"research/ftir_hips_chem/processed_sites/df_{name}_9am_resampled.pkl")
                for name in ("Beijing", "Delhi", "JPL", "Addis_Ababa", "Jacros")),
          note="minimum profile: research; all five recorded instrument inputs are required", check_profile="research"),
+    Step("python-drive-tests", "check", ("-m", "pytest", "-q", "tests/test_gallery_research_spectral.py::test_raw_site_similarity_from_the_drive"),
+         "Rebuild ftir_52's raw site similarity from the Davis Data spectra", "-",
+         (drive("DAVIS/ETAD FTIR/ETAD_metadata.csv"), drive("DAVIS/SPARTAN FTIR pulls/INDH/INDH_filters.csv")),
+         note="minimum profile: research; reads Google Drive, minutes when its files are not cached", check_profile="research"),
     Step("public-build", "check", ("gallery/data/rebuild.py", "check-public"),
          "Compile public visibility and check the publication archive", "-", (NODE,), ("typecheck",),
          note="source profile checks compiled visibility only; public/research also check packed data"),
@@ -680,7 +697,7 @@ def check_public(source_only: bool = False) -> int:
     problems = [f"section {k} has no data-path literals to check" for k, m in {**markers, **shown}.items() if not m]
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(tmp) / "site"
-        env = {**os.environ, "VITE_PUBLIC_BUILD": "1"}
+        env = {**os.environ, "VITE_PUBLIC_BUILD": "1", **({"GALLERY_BUNDLE_ONLY": "1"} if source_only else {})}
         r = subprocess.run(["npx", "vite", "build", "--outDir", str(out), "--emptyOutDir"], cwd=APP, env=env, capture_output=True, text=True)
         if r.returncode:
             print(r.stdout[-2000:], r.stderr[-2000:])

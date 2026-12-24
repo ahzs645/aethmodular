@@ -14,6 +14,18 @@ type Replay = {
 const vector = (a: number[], n: number) => Array.isArray(a) && a.length === n && a.every(v => Number.isFinite(v) && v >= 0)
 export const totalMass = (a: number[]) => a.reduce((x, y) => x + y, 0)
 const dominant = (a: number[]) => totalMass(a) > 0 ? a.indexOf(Math.max(...a)) : -1
+/** The leading factor and how far it is ahead of the second, as a share of the filter's modelled organic matter. */
+export function leading(a: number[]) {
+  const index = dominant(a)
+  if (index < 0) return null
+  const second = a.reduce((best, v, i) => i !== index && (best < 0 || v > a[best]) ? i : best, -1)
+  return { index, second, margin: (a[index] - a[second]) / totalMass(a) }
+}
+export const groups = ['All Addis', 'Additional', 'Archive matches'] as const
+export type Group = typeof groups[number]
+/** The changed-leader switch works on top of the group. */
+export const inGroup = (r: { archived: unknown; changed: boolean }, group: Group, changed: boolean) =>
+  (group === groups[0] || (group === groups[1]) === !r.archived) && (!changed || r.changed)
 export const changedDominant = (a: number[], b: number[]) => dominant(a) >= 0 && dominant(b) >= 0 && dominant(a) !== dominant(b)
 
 export function readReplay(run: IdentifiedRun): Replay {
@@ -65,3 +77,4 @@ export function addisProjections(run: IdentifiedRun, data: Replay, winner: Winne
       changed: changedDominant(s.fits[mode].mass, projected), reference: s.fits[mode].mass, residual: s.fits[mode].residual!, projected, replayError: r.residual }]
   }).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
 }
+export type AddisRow = ReturnType<typeof addisProjections>[number]

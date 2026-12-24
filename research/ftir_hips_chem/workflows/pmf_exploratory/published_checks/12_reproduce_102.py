@@ -13,7 +13,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 from checks_common import *
 
-from src.pmf.solver import fit, objective_from_residual, profile_match
+from src.pmf.solver import fit, objective_from_residual
 
 SEEDS = (1, 10, 100, 2, 3, 4)
 FIRST = (15, 23, 31, 39, 47, 55, 63)       # filter number of the first of 12 field blanks, one every 8 filters
@@ -43,9 +43,7 @@ def one(job):
     if U is None:
         return None
     f = fit(X, U, 5, seed, loss=loss, max_iter=10000, tol=1e-7)
-    _, column, cosine, _ = profile_match(F, f["H"])
-    G, H = f["G"][:, column], f["H"][column]
-    M = G * nnls(G, OM * V)[0] / V[:, None]
+    G, H, cosine, M = match_and_calibrate(F, f["G"], f["H"], OM, V)
     r = [np.corrcoef(GF0[:, i], G[:, i])[0, 1] for i in range(5)]
     mixed = np.linalg.lstsq(H.T, F.T, rcond=None)[0].T @ H
     q0 = objective_from_residual((X - rows(F.T, X) @ F) / U, loss, 4.0)

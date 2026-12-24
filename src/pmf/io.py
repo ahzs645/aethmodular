@@ -102,6 +102,15 @@ def fresh_directory(path):
     return path
 
 
+def private_destination(path):
+    """Resolve an output path and refuse one inside any checkout of this public repository."""
+    path = Path(path).expanduser().resolve()
+    for folder in (path, *path.parents):
+        if (folder / 'src/pmf/published.py').is_file():
+            raise ValueError('Choose a private destination outside the repository')
+    return path
+
+
 @dataclass
 class Dataset:
     X: np.ndarray

@@ -13,7 +13,7 @@ import { axesForUnits, pairDomain, type AxesOpts } from '@/lib/axes'
 import { fmt } from '@/lib/stats'
 import { INK, MARGIN, FONT, withUnit, MONTHS } from '@/lib/theme'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { useChartGrouping } from '@/components/GroupingDialog'
 import { useSearchParam } from '@/lib/url'
 import { Combobox } from '@/components/Combobox'
@@ -109,7 +109,7 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
   const clipId = useId()
   const MAX_SQUARE = 560
   const availW = Math.max(120, width - MARGIN.left - MARGIN.right)
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const innerW = Math.min(availW, fit === null ? MAX_SQUARE : Math.max(100, fit - MARGIN.top - MARGIN.bottom))
   const innerH = innerW
   const height = innerH + MARGIN.top + MARGIN.bottom
@@ -134,7 +134,7 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
 
   return (
     <ChartFrame
-      id="connected"
+      id="connected" onFit={onFit}
       title="Connected scatter — the pair's path through the year"
       subtitle="Each point is the median of both measurements for a calendar month (pooling the selected years), or for a year. Straight segments join the available steps in time order. Inspect one path with the month/year controls, or compare all paths on shared axes. Steps with fewer than 4 paired filters are skipped."
       provenance="31 figures classified as connected scatter, none built until now · react-graph-gallery.com/connected-scatter-plot"

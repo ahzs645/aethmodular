@@ -29,7 +29,7 @@ export function ScrubField({ width = 96, style, className, unit, fill, ...props 
     const text = field?.getAttribute('aria-valuetext')
     if (field && text && !text.endsWith(unit)) field.setAttribute('aria-valuetext', `${text} ${unit}`)
   })
-  return <span ref={host} style={{ display: 'contents' }}>
+  return <span ref={host} data-tv="hide" style={{ display: 'contents' }}>
     <ScrubNumberField {...props} unit={shown} className={`scrub-field${ownFill ? ' scrub-own-fill' : ''} ${className ?? ''}`}
       style={{ ['--gt-scrub-w' as string]: `${width}px`, ...(ownFill ? { ['--scrub-fill' as string]: ownFill } : {}), ...style } as CSSProperties} />
   </span>

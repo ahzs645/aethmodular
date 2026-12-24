@@ -85,10 +85,10 @@ export const BANK_COLOR: Record<string, string> = {
  * window (600–3600 cm⁻¹ without CO₂ and PTFE).
  */
 export const SPECTRAL_REGION = {
-  co2: { lo: 1800, hi: 2500, fill: INK_LIGHT.shade, label: 'CO₂ 1800–2500 cm⁻¹' },
-  aboveCH: { lo: 3600, hi: 4000, fill: INK_LIGHT.shade, label: '>3600 cm⁻¹' },
-  ptfe: { lo: 1050, hi: 1250, fill: INK_LIGHT.shadeWarm, label: 'PTFE C–F 1050–1250 cm⁻¹' },
-  belowOct1: { lo: 500, hi: 600, fill: INK_LIGHT.shadeWarm, label: '<600 cm⁻¹' },
+  co2: { lo: 1800, hi: 2500, fill: INK_LIGHT.shade, label: 'CO₂ 1800–2500 cm⁻¹', short: 'CO₂' },
+  aboveCH: { lo: 3600, hi: 4000, fill: INK_LIGHT.shade, label: '>3600 cm⁻¹', short: '>3600' },
+  ptfe: { lo: 1050, hi: 1250, fill: INK_LIGHT.shadeWarm, label: 'PTFE C–F 1050–1250 cm⁻¹', short: 'PTFE C–F' },
+  belowOct1: { lo: 500, hi: 600, fill: INK_LIGHT.shadeWarm, label: '<600 cm⁻¹', short: '<600' },
 }
 setInkTheme(initialTheme())
 Object.entries(BASELINE_DARK).forEach(([k, dark]) => paintPair(BASELINE_COLOR[k], dark))

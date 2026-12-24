@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { dashParams, tileKeyPrefix, type DashState, type Sheet } from '@/lib/dashboard'
 import { loadJson } from '@/lib/data'
-import { currentView, applyView, savedViews, saveViews } from '@/lib/views'
+import { currentView, applyView, copyText, savedViews, saveViews, viewUrl } from '@/lib/views'
+import { shareableView } from '@/lib/sections'
 import { parseCohort, selectCohort } from '@/lib/dashboardCohort'
 import { snapshotDigest, readSnapshot, type DashboardSnapshot } from '@/lib/dashboardSnapshot'
 import { downloadBlob, slug } from '@/lib/export'
@@ -19,6 +20,16 @@ export function SheetTools({ dash, sheet, data, onSnapshot, replaying = false }:
     for (const [key, value] of Object.entries(dashParams(dash))) { if (value === null) delete view.h[key]; else view.h[key] = value }
     view.h.tab = 'dashboard'
     return view
+  }
+  const copyTV = () => {
+    const view = definition()
+    view.q['dashboard.tv'] = '1'
+    delete view.q.dedit
+    delete view.q.dmax
+    copyText(shareableView(view).then(v => viewUrl(v))).then(() => {
+      const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)
+      setNotice(local ? 'TV link copied. This local preview opens on this computer only.' : 'TV link copied. Move the pointer to enter full screen or quit.')
+    }, () => setNotice('Could not copy the link. Open TV mode and copy the address from the browser.'))
   }
   const capture = async () => {
     setBusy(true); setNotice('')
@@ -52,7 +63,9 @@ export function SheetTools({ dash, sheet, data, onSnapshot, replaying = false }:
   return <section className="dashboard-sheet-tools" aria-label="Dashboard snapshots and checkpoints"><h3>Save this sheet</h3>
     {replaying && <p>Return to current data before saving another snapshot.</p>}
     <p>A view checkpoint reopens against available data. A snapshot also retains the displayed filter rows and their methods. Weather, maps and calibration include their auxiliary exports when available. Snapshot replay keeps saved populations separate from live data.</p>
-    <div className="dashboard-data-actions"><button type="button" className="btn" disabled={busy || replaying} onClick={capture}>{busy ? 'Preparing…' : 'Download snapshot'}</button>
+    <div className="dashboard-data-actions">
+      <button type="button" className="btn" disabled={replaying} onClick={copyTV}>Copy TV link</button>
+      <button type="button" className="btn" disabled={busy || replaying} onClick={capture}>{busy ? 'Preparing…' : 'Download snapshot'}</button>
       <button type="button" className="btn" disabled={busy} onClick={() => input.current?.click()}>Open snapshot</button>
       <input ref={input} type="file" accept=".json,application/json" aria-label="Open dashboard snapshot file" hidden onChange={async e => {
         const f = e.target.files?.[0]; if (!f) return

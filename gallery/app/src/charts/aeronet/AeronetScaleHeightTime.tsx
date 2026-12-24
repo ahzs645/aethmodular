@@ -18,7 +18,7 @@ import { AAOD675, HIPS_LOT_PERIODS, lotPeriodOf, scaleHeight, surfaceFabs } from
 import type { FilterRow, MetaFile } from '@/lib/types'
 import { toMarks, useMarkReason, useMarkedRows } from '@/lib/markedRows'
 import { seasonColor, siteColor } from '@/lib/siteColours'
-import { fitInner, useFitHeight } from '@/lib/chartFit'
+import { fitInner, useFrameHeight } from '@/lib/chartFit'
 
 const BY = ['Lot period', 'Year', 'Season'] as const
 type By = (typeof BY)[number]
@@ -35,7 +35,7 @@ const M = { top: 10, right: 18, bottom: 40, left: 62 }
 export function AeronetScaleHeightTime({ rows, meta }: { rows: FilterRow[]; meta: MetaFile }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const { width } = useDimensions(wrapRef)
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const tip = useTooltip(wrapRef)
   // the brush only: the dots read the hover themselves (components/ScatterLayer)
   const hl = useHighlightActions()
@@ -102,7 +102,7 @@ export function AeronetScaleHeightTime({ rows, meta }: { rows: FilterRow[]; meta
   const yTicks = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000].filter((v) => v >= y.domain()[0] && v <= y.domain()[1])
 
   return (
-    <ChartFrame id="aeronet-scale-height-time" title={`Absorption scale height through time — by ${by.toLowerCase()}`}
+    <ChartFrame id="aeronet-scale-height-time" onFit={onFit} title={`Absorption scale height through time — by ${by.toLowerCase()}`}
       subtitle={`H = AAOD 675 (window-mean inversion) ÷ surface Fabs (HIPS at 633 nm; public BC × 10 where HIPS Fabs is absent), one dot per filter, log axis; lines are each ${by === 'Site' || by === 'Season' ? `${by.toLowerCase()}'s median per calendar year` : `${by.toLowerCase()}'s median`} (3 filters or more). ${hasLots ? 'Lot periods are the sampling-date ranges in research/ftir_ec_phase3/SPARTAN_LOT_INVENTORY_2026-08-23.md (to the month; the gallery has no per-filter lot). ' : one ? 'No HIPS lot periods are documented for this site, so the colours are years or seasons. ' : ''}A step at a lot change and not at a season change points at the measurement, not the air.`}
       provenance="research/ftir_ec_phase3/AERONET_SPARTAN_2026-08-22.md (scale height); research/ftir_ec_phase3/SPARTAN_LOT_INVENTORY_2026-08-23.md (HIPS lots)"
       controls={one ? <><Segmented label="Colour" value={by as By} options={options} onChange={setBy} optionLabel={(o) => o} />{by === 'Year' && yearColours.picker}</> : undefined}>

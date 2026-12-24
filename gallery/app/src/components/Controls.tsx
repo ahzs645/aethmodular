@@ -66,7 +66,7 @@ export function Segmented<T extends string>({
   const chars = options.reduce((n, o) => n + text(o).length, 0)
   const long = chars > 28 || (options.length >= 4 && chars > 20)
   return (
-    <span className="control" title={title}>
+    <span className="control" data-tv="hide" title={title}>
       {label}
       <span className={`seg${long ? ' long' : ''}`} role="radiogroup" aria-label={label || title}>
         {options.map((o) => (
@@ -91,7 +91,7 @@ export function Toggle({
   title?: string
 }) {
   return (
-    <label className="toggle" title={title}>
+    <label className="toggle" data-tv="hide" title={title}>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>

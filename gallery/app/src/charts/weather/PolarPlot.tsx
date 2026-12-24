@@ -6,7 +6,7 @@ import { FieldSelect, prettyUnit } from '@/components/FieldSelect'
 import { ScrubField } from '@/components/ScrubField'
 import { useTooltip } from '@/hooks/useTooltip'
 import { useDimensions } from '@/hooks/useGalleryData'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { useChartOptions } from '@/lib/chartOptions'
 import { useColourScheme } from '@/lib/colourSchemes'
 import { fmt } from '@/lib/stats'
@@ -44,7 +44,7 @@ export function PolarPlot({ rows, meta, field, source, site, splits = SPLITS, pi
   const wrapRef = useRef<HTMLDivElement>(null)
   const tip = useTooltip(wrapRef)
   const { width } = useDimensions(wrapRef)
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const [own, setOwn] = useSearchParam<string>(`${id}.field`, field)
   const f = pickField ? own : field
   const [minParam, setMin] = useSearchParam<string>(`${id}.minh`, '10')
@@ -91,7 +91,7 @@ export function PolarPlot({ rows, meta, field, source, site, splits = SPLITS, pi
   const speedText = (k: number) => (k === nSpeed - 1 ? `≥ ${edges[k]} m/s` : `${edges[k]}–${upper(k)} m/s`)
 
   return (
-    <ChartFrame id={id} title={title}
+    <ChartFrame id={id} onFit={onFit} title={title}
       subtitle={`${f} as colour over the direction (angle, ${nSectors} sectors) and speed (radius) of each hour of wind inside the filters' sampling windows; each cell is the mean over its hours, every hour carrying its filter's concentration${smooth ? ', smoothed over the neighbouring cells' : ''}. Cells with fewer than ${minHours} h or ${MIN_FILTERS} filters are blank; the centre disc is the calm hours (${wind?.calm ?? '< 0.5 m/s'}). ${source === 'station' ? 'Airport station winds.' : 'ERA5 10 m winds.'}`}
       provenance="openair polarPlot · meteorology_source_interaction §2"
       controls={o.controls()}>

@@ -1,13 +1,18 @@
 /** Register through the shared Dashboard, only when Instruments is compiled. */
+import { lazyView } from '@/components/LazyView'
 import type { ComponentType } from 'react'
 import { registerDashboardChart } from '@/components/dashboard/registry'
 import type { MetaFile } from '@/lib/types'
-import { AddisStudyTimeline } from './Timeline'
-import { AddisStudySeasons } from './Seasonal'
-import { AddisStudyDiurnal } from './Diurnal'
-import { AddisStudyEvents } from './Events'
-import { AddisStudyBenchmarks, AddisStudyReadiness } from './Context'
-import { AddisStudyHistoricalFits, AddisStudyLoadingSensitivity, AddisStudyOpticalSensitivity, AddisStudySourceMaterials } from './Methods'
+const AddisStudyTimeline = lazyView(() => import('./Timeline').then(m => m.AddisStudyTimeline))
+const AddisStudySeasons = lazyView(() => import('./Seasonal').then(m => m.AddisStudySeasons))
+const AddisStudyDiurnal = lazyView(() => import('./Diurnal').then(m => m.AddisStudyDiurnal))
+const AddisStudyEvents = lazyView(() => import('./Events').then(m => m.AddisStudyEvents))
+const AddisStudyBenchmarks = lazyView(() => import('./Context').then(m => m.AddisStudyBenchmarks))
+const AddisStudyReadiness = lazyView(() => import('./Context').then(m => m.AddisStudyReadiness))
+const AddisStudyHistoricalFits = lazyView(() => import('./Methods').then(m => m.AddisStudyHistoricalFits))
+const AddisStudyLoadingSensitivity = lazyView(() => import('./Methods').then(m => m.AddisStudyLoadingSensitivity))
+const AddisStudyOpticalSensitivity = lazyView(() => import('./Methods').then(m => m.AddisStudyOpticalSensitivity))
+const AddisStudySourceMaterials = lazyView(() => import('./Methods').then(m => m.AddisStudySourceMaterials))
 import { STUDY_PATH } from './data'
 
 const charts: { kind: string; label: string; blurb: string; Chart: ComponentType<{ meta: MetaFile }>; size: [number, number] }[] = [

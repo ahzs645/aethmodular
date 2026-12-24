@@ -88,6 +88,15 @@ SOURCE_READS = ("csv", "tracked csv", "executed notebook output", "executed note
                 "recomputed from the Davis Data raw spectra (ftir_52 §7's method), checked against its printed site count and median pair r")
 
 
+RAW_SITE_MEDIANS = exporter.raw_site_medians
+
+
+@pytest.fixture(autouse=True)
+def without_the_drive(monkeypatch):
+    """These checks need only the repository. The one Drive table has its own test at the end."""
+    monkeypatch.setattr(exporter, "raw_site_medians", lambda: None)
+
+
 @pytest.mark.parametrize("build", exporter.PAGES, ids=lambda b: b.__name__)
 def test_every_page_builds_from_the_committed_notebooks(build):
     page = build()
@@ -112,3 +121,14 @@ def test_headline_numbers_match_what_the_notebooks_print():
     assert len(exporter.committee().tables["five_site"]) == 15
     sites = exporter.network_map().tables["nearest_sites"]
     assert sites[(sites.target == "Addis (ETAD)") & (sites["rank"] == 1)]["site"].tolist()[0] == "NOGA1"
+
+
+def test_raw_site_similarity_from_the_drive(monkeypatch):
+    """raw_site_tables raises unless it reproduces the site count and median pair r that ftir_52 printed."""
+    medians = RAW_SITE_MEDIANS()
+    if medians is None:
+        pytest.skip("the Davis Data spectra are not reachable")
+    monkeypatch.setattr(exporter, "raw_site_medians", lambda: medians)
+    page = exporter.network_map()
+    assert len(page.tables["raw_sites"]) and len(page.tables["raw_pairs"])
+    assert not [m for m in page.missing if m["table"].startswith("raw_sites")]

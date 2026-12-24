@@ -5,6 +5,14 @@ const url = (process.env.GALLERY_URL ?? '/') + '#tab=hips-loading&xp=hips-paper'
 const chapter = (page: Page, id: string) => page.locator('#hp-' + id)
 const zoomButton = (page: Page) => chapter(page,'air').getByRole('button',{name:'5× zoom',exact:true})
 const radio = (page: Page, id: string, name: string) => chapter(page,id).getByRole('radio',{name,exact:true}).click()
+/** Hover a mark's centre again until its tooltip names it: the layout can still be settling after a click or a scroll. */
+const hoverUntil = (page: Page, mark: Locator, text: string) => expect(async () => {
+  await mark.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}))
+  const b = (await mark.boundingBox())!
+  await page.mouse.move(b.x+b.width/2-40,b.y+b.height/2)  // leave first: a second move to the same place is no move
+  await page.mouse.move(b.x+b.width/2,b.y+b.height/2)
+  await expect(page.locator('.tooltip')).toContainText(text,{timeout:500})
+}).toPass({timeout:10000})
 async function select(page: Page, id: string, name: string) {
   await chapter(page,id).getByRole('combobox').click()
   await page.getByRole('option').filter({hasText:name}).click()
@@ -53,10 +61,7 @@ test('trial hovers identify the displayed point and all nine unit views render o
   await page.goto((process.env.GALLERY_URL ?? '/') + '?paper.reading=2.50#tab=hips-loading&xp=hips-paper')
   await expect(chapter(page,'rules')).toContainText('No finite positive inverse')
   const point = chapter(page,'trial').locator('svg circle[r="5"]').first()
-  await point.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}))
-  const bounds = (await point.boundingBox())!
-  await page.mouse.move(bounds.x+bounds.width/2,bounds.y+bounds.height/2)
-  await expect(page.locator('.tooltip')).toContainText('124 of 233')
+  await hoverUntil(page,point,'124 of 233')
   await page.setViewportSize({width:390,height:844})
   const modal = page.getByRole('dialog',{name:'Chart equations'})
   for(const id of ['air','bend','soot','flag','time','check','rules','test','trial']) {
@@ -207,10 +212,7 @@ test('flame-soot dots, matched-slope estimates, chapter links and unit flow agre
   await expect(lab.locator('.hp-apparatus')).toContainText('24.435 µg/cm²')
   const dots = lab.locator('svg circle[r="5"]')
   await expect(dots).toHaveCount(12)
-  await dots.first().evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}))
-  const b = (await dots.first().boundingBox())!
-  await page.mouse.move(b.x+b.width/2,b.y+b.height/2)
-  await expect(page.locator('.tooltip')).toContainText('0911-15')
+  await hoverUntil(page,dots.first(),'0911-15')
   await expect(page.locator('.tooltip')).toContainText('PTFE τ 0.208')
   await page.mouse.down()
   await page.mouse.up()
@@ -502,9 +504,7 @@ test('every observed median wins over the model line at its position',async ({pa
     await air.locator('.hp-observed').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
     await expect(dots).toHaveCount(12)
     for (const dot of await dots.all()) {
-      const r = (await dot.boundingBox())!
-      await page.mouse.move(r.x+r.width/2,r.y+r.height/2)
-      await expect(page.locator('.tooltip')).toContainText(screen+' · ')
+      await hoverUntil(page,dot,screen+' · ')
       await expect(page.locator('.tooltip')).toContainText('Middle 50 %')
     }
   }

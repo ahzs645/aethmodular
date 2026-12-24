@@ -6,7 +6,7 @@ import type { FilterRow } from './types'
 import { createContext, useContext, useMemo, useState } from 'react'
 import { useSearchParam } from './url'
 import { useLoaded } from './data'
-import { fixedFields, maxPackBytes, qualityLimit, qualityRules as rules, type IdentifiedRun } from './fixedPmf'
+import { fixedFields, followWeights, maxPackBytes, qualityLimit, qualityRules as rules, type IdentifiedRun } from './fixedPmf'
 
 /** An optional local dev server can offer a bundle. Static builds only accept a file pick. */
 declare const __LOCAL_PMF__: boolean
@@ -46,6 +46,8 @@ export function useFixedSession() {
   const [expected, setExpected] = useSearchParam<string>('fixed.version', '')
   const [weight, setWeight] = useSearchParam<typeof modes[number]>('fixed.weights', modes[0], modes)
   const [rule, setRule] = useSearchParam<typeof rules[number]>('fixed.limit', rules[0], rules)
+  // the limit to go back to when Follow weights is turned off
+  const [kept, setKept] = useSearchParam<string>('fixed.unlinked', '')
   const [custom, setCustom] = useSearchParam<string>('fixed.percent', '10')
   // Settle an empty load on unload so no previous scan buffer is retained by the hook.
   const { data: run, loading, error } = useLoaded(String(source.revision), async () =>
@@ -63,13 +65,24 @@ export function useFixedSession() {
     return { ...data, fields: [...data.fields, ...paired],
       field_units: { ...data.field_units, [paired[0]]: 'share', [paired[1]]: 'share' } }
   }, [run, mode, limit, comparison])
+  const follow = (on: boolean) => {
+    const next = followWeights(on, rule, kept, mode)
+    setRule(next.rule)
+    setKept(next.kept)
+  }
+  const reset = () => { setWeight(modes[0]); setRule(rules[0]); setCustom('10'); setKept('') }
   const codes = useMemo(() => run ? [...new Set([...run.byId.keys()].map(id => id.slice(0, 4)))].sort() : [], [run])
-  return { run, extra, codes, mode, modes, weight, setWeight, rule, rules, setRule, limit, percent, setCustom, loading, error,
+  return { run, extra, codes, mode, modes, weight, setWeight, rule, rules, setRule, limit, percent, setCustom, follow, reset, loading, error,
     temporalRun, setTemporalRun, experiment, setExperiment, comparison, setComparison, revision: source.revision, expected, setExpected, index: source.index,
     bundles: source.files.map((f, i) => (i + 1) + ' · ' + (f === 'local' ? 'Local bundle' : f.name)),
     choose: (index: number) => { setTemporalRun(null); setExperiment(null); setComparison(null); setSource(prev => ({ ...prev, index, revision: prev.revision + 1 })) },
     load: (next: File, add = false) => { setTemporalRun(null); setExperiment(null); setComparison(null); setSource(prev => ({
       files: add ? [...prev.files, next] : [next], index: add ? prev.files.length : 0, revision: prev.revision + 1 })) },
+    // one file at a time stays loaded, so unloading the active one opens its neighbour
+    unload: () => { setTemporalRun(null); setExperiment(null); setComparison(null); setSource(prev => {
+      const files = prev.files.filter((_, i) => i !== prev.index)
+      return { files, index: Math.max(0, Math.min(prev.index, files.length - 1)), revision: prev.revision + 1 }
+    }) },
     close: () => { setTemporalRun(null); setExperiment(null); setComparison(null); setSource(prev => ({ files: [], index: 0, revision: prev.revision + 1 })) } }
 }
 

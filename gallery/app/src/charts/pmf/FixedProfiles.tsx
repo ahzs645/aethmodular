@@ -1,9 +1,8 @@
-import { useMemo, useRef } from 'react'
+import { useMemo } from 'react'
 import { ChartFrame, Empty, Segmented, Select, Toggle } from '@/components/ChartFrame'
 import { LoadState } from '@/components/ExportState'
 import { Combobox } from '@/components/Combobox'
 import { ChartGuide } from '@/components/ChartGuide'
-import { ReviewLimit } from './ReviewLimit'
 import { Panels } from '@/components/Panels'
 import { FacetGrid } from '@/components/FacetGrid'
 import { BarRows } from '@/components/BarRows'
@@ -16,35 +15,22 @@ import { useHighlightActions, baseFilterId } from '@/lib/highlight'
 import { useFixedPmf, useProjectedRows } from '@/lib/fixedPmfSession'
 import { massFields, patterns, profileArea, residualField, shareFields, totalField, within, type IdentifiedRun, type Projection } from '@/lib/fixedPmf'
 import { ProfileLibrary } from './ProfileLibrary'
+import { TileSettings } from './PmfArea'
 import { spectrumLines } from '@/lib/spectra'
 import { fmt, pct } from '@/lib/format'
 import { INK } from '@/lib/theme'
-import { PAPER_COLORS } from '@/lib/pmfPaper'
+import { pmfColor } from '@/lib/pmfPaper'
+import { usePmfSites } from '@/lib/pmfSites'
 import type { FilterRow, MetaFile } from '@/lib/types'
 
 const views = ['Profiles', 'Reconstruction', 'Weights'] as const
+const colors = patterns.map(label => pmfColor(label))
 const scales = ['Peak = 1', 'Area = 1', 'In this sample', '‰ of profile'] as const
 const layouts = ['Overlay', 'Separate'] as const
 const units = ['Share', 'µg/m³'] as const
 const measures = [totalField, residualField, ...shareFields, ...massFields]
 
-export function FilePick({ advanced }: { advanced?: boolean }) {
-  const { run, load, close, bundles, choose, index } = useFixedPmf()
-  const ref = useRef<HTMLInputElement>(null)
-  return <>
-    {bundles.length > 1 && <Select label="Active bundle" options={bundles} value={bundles[index]}
-      onChange={v => choose(bundles.indexOf(v))} />}
-    <input ref={ref} type="file" accept=".pmf" hidden aria-label="Private PMF bundle" onChange={e => {
-      const file = e.target.files?.[0]
-      if (file) load(file, advanced && !!run)
-      e.target.value = ''
-    }} />
-    <button className="btn" onClick={() => ref.current?.click()}>{run ? advanced ? 'Add bundle' : 'Replace file' : 'Open PMF file'}</button>
-    {!!bundles.length && <button className="btn quiet" onClick={close}>{bundles.length > 1 ? 'Unload all' : 'Unload'}</button>}
-  </>
-}
-
-function traces(run: IdentifiedRun, sample: Projection, mode: number, scale: string, colors: string[]) {
+function traces(run: IdentifiedRun, sample: Projection, mode: number, scale: string) {
   const { start, n, x, fits } = sample
   const wn = Array.from(run.grid.subarray(start, start + n))
   const terms = fits.map(f => run.profiles.map((h, j) => Array.from(h.subarray(start, start + n), v => v * f.coef[j])))
@@ -66,12 +52,12 @@ function traces(run: IdentifiedRun, sample: Projection, mode: number, scale: str
   }
 }
 
-function Spectrum({ run, sample, colors, view, layout, scale, focus, height, width }: {
-  run: IdentifiedRun; sample: Projection; colors: string[]; view: string; layout: string; scale: string
+function Spectrum({ run, sample, view, layout, scale, focus, height, width }: {
+  run: IdentifiedRun; sample: Projection; view: string; layout: string; scale: string
   focus: string; height: number; width: number
 }) {
   const { mode } = useFixedPmf()
-  const t = useMemo(() => traces(run, sample, mode, scale, colors), [run, sample, mode, scale, colors])
+  const t = useMemo(() => traces(run, sample, mode, scale), [run, sample, mode, scale])
   const common = { hover: 'readout' as const, includeZero: true, readoutFormat: (v: number) => fmt(v, 6) }
   const label = scale === 'In this sample' ? 'Absorbance' : scale === 'Peak = 1' ? 'Relative to peak' : scale === 'Area = 1' ? 'Area-normalized intensity' : '‰ per channel'
   const shapes = t.profiles.filter(r => focus === 'All' || r.id === focus)
@@ -97,16 +83,15 @@ function Spectrum({ run, sample, colors, view, layout, scale, focus, height, wid
 interface Props {
   rows: FilterRow[]
   meta: MetaFile
-  sites?: MetaFile['sites']
   loading?: boolean
-  advanced?: boolean
   onSites?: (codes: string[]) => void
   onChart?: (tab: 'evolution' | 'correlation', field: string) => void
 }
 
-export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advanced, onSites, onChart }: Props) {
+export function FixedProfiles({ rows, meta, loading, onSites, onChart }: Props) {
   const session = useFixedPmf()
-  const { run, codes, mode, limit, modes, weight, setWeight, setRule, setCustom } = session
+  const { run, codes, mode, limit, modes } = session
+  const { label: siteLabel, name: siteName } = usePmfSites()
   const height = useFitHeight()
   const { setRaw, setShade } = useSpectralSelection('fixedprofiles')
   const [mixture, setMixture] = useSearchParam<'on' | 'off'>('fixed.mixture', 'on', ['on', 'off'])
@@ -118,7 +103,7 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
   const reset = () => {
     setRaw(''); setShade('on'); setMixture('on'); setHeight(''); resetExpandedHeight(''); resetProfiles(''); resetWeights(''); resetScan('')
     setView('Profiles'); setScale('Peak = 1'); setLayout('Overlay'); setWindow('Full spectrum')
-    setWeight('Reference'); setRule('Reference'); setCustom('10'); setFocus('All'); setUnit('Share'); setField(totalField)
+    session.reset(); setFocus('All'); setUnit('Share'); setField(totalField)
   }
   const { pinnedId, setPinned, openSample } = useHighlightActions()
   const [view, setView] = useSearchParam<typeof views[number]>('fixed.view', 'Profiles', views)
@@ -127,18 +112,16 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
   const [unit, setUnit] = useSearchParam<typeof units[number]>('fixed.unit', 'Share', units)
   const [focus, setFocus] = useSearchParam<string>('fixed.focus', 'All', ['All', ...patterns])
   const [field, setField] = useSearchParam<string>('fixed.plot', totalField, measures)
-  const colors = useMemo(() => patterns.map(label => meta.pmf_sources?.find(s => s.name === label)?.color ?? PAPER_COLORS[label]), [meta.pmf_sources])
   const filtered = useProjectedRows(rows)
   const options = useMemo(() => filtered.map(({ row, sample }) => ({
-    key: row.id, label: sample.id, detail: row.date, group: row.site,
-  })), [filtered])
+    key: row.id, label: sample.id, detail: row.date, group: siteName(row.code),
+  })), [filtered, siteName])
   const idx = filtered.findIndex(({ row }) => row.id === baseFilterId(pinnedId ?? ''))
   const current = filtered[Math.max(0, idx)]
   const sample = current?.sample
   const fit = sample?.fits[mode]
   const count = filtered.filter(r => within(r.sample.fits[mode], limit)).length
   const picked = meta.sites.map(s => s.code)
-  const names = new Map(sites.map(x => [x.code, x.name]))
   const allPicked = codes.length === picked.length && codes.every(code => picked.includes(code))
   const site = picked.length === 1 && codes.includes(picked[0]) ? picked[0] : allPicked ? '*' : ''
   const step = (by: number) => setPinned(filtered[(Math.max(0, idx) + by + filtered.length) % filtered.length].row.id)
@@ -155,13 +138,11 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
     subtitle="Fit five nonnegative amplitudes to each prepared spectrum. Only the blank weighting changes the fit. Window, mask and scale change the drawing. The limit changes the review flag."
     provenance="Five recovered Addis profiles, projected locally using blank standard errors. Shares are of modelled organic matter. Outside Addis they describe resemblance to the reference patterns."
     controls={<>
-      {advanced && run && <button className="btn" onClick={() =>
-        document.querySelector('[data-chart-key="sitepmf"]')?.scrollIntoView({ block: 'center' })}>Compare site profiles</button>}
-      {advanced && <ProfileLibrary onSites={onSites} />}
-      {!run && <FilePick advanced={advanced} />}
+      {onChart && <ProfileLibrary onSites={onSites} />}
+      <TileSettings />
       {run && <>
         {onSites && <Select label="PMF site" value={site} options={site ? ['*', ...codes] : ['', '*', ...codes]}
-          optionLabel={s => s === '*' ? 'All sites in file' : !s ? 'Samples selection' : names.has(s) ? s + ' · ' + names.get(s) : s}
+          optionLabel={s => s === '*' ? 'All sites in file' : !s ? 'Samples selection' : siteLabel(s)}
           onChange={v => { if (v) onSites(v === '*' ? codes : [v]) }} />}
         {!!options.length && <>
           <Combobox label="Filter" search value={current.row.id} options={options} onChange={setPinned} />
@@ -172,39 +153,29 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
         <Segmented label="View" value={view} options={views} onChange={setView} />
         {view === 'Profiles' && <>
           <Segmented label="Scale" value={scale} options={scales} onChange={setScale}
-            optionLabel={s => s === 'Area = 1' ? 'Normalized area' : advanced && s === 'In this sample' ? 'Fitted amplitude' : s} />
+            optionLabel={s => s === 'Area = 1' ? 'Normalized area' : s === 'In this sample' ? 'Fitted amplitude' : s} />
           <Segmented label="Layout" value={layout} options={layouts} onChange={setLayout} />
           <Select label="Pattern" value={focus} options={['All', ...patterns]} onChange={v => { setFocus(v); resetProfiles('') }} />
         </>}
         <Toggle label="Fitted mixture" checked={mixture === 'on'} onChange={on => setMixture(on ? 'on' : 'off')} />
         {mixture === 'on' && <Segmented label="Organic matter" value={unit} options={units} onChange={setUnit} />}
-        {advanced && <button className="btn" onClick={reset}>Reset settings</button>}
-        <Segmented label="Blank weights" value={weight} options={modes} onChange={setWeight}
-          optionLabel={v => v === 'Alternative' ? run.alternative : v} />
-        <ReviewLimit />
-        <FilePick advanced={advanced} />
+        {onChart && <button className="btn" onClick={reset}>Reset settings</button>}
       </>}
     </>}>
     {session.error || session.loading || loading ? <LoadState what="PMF and gallery samples" error={session.error} />
     : !run ? <Empty>Open a private .pmf bundle to score prepared filters in this browser. The file stays on this device.</Empty>
     : !sample || !fit ? <Empty>No eligible spectra match the current Samples selection. Choose a PMF site or widen the date and season filters.</Empty>
     : <>
-      {advanced && <div className="connected-readout">
-        <strong>Addis · {run.version.slice(0, 10) || 'Five profiles'}</strong>
-        <span>Changes fit · {mode ? run.alternative : 'Reference'} weights</span>
-        <span>Flags only · residual ≤ {pct(limit, 2)}</span>
-        <span>Display only · scale, layout, units and window</span>
-      </div>}
-      <p className="chart-note"><strong>{sample.id}</strong> · {current.row.site} · {current.row.date}
+      <p className="chart-note"><strong>{sample.id}</strong> · {siteName(current.row.code)} · {current.row.date}
         {current.row.date !== sample.date && <> · Scan date {sample.date} differs from the gallery date. Matched by filter ID.</>}
         {' · '}{sample.ref ? 'Addis reference' : current.row.code === 'ETAD' ? 'Additional Addis filter' : 'Addis patterns only. Local sources unverified.'}
         {' · '}Residual {pct(fit.residual, 2)} · <strong>{within(fit, limit) ? 'Within limit' : 'Review fit'}</strong> ({pct(limit, 2)})
         {' · '}{count} of {filtered.length} eligible filters within limit
-        {idx < 0 && pinnedId && <> · The pinned filter is outside this selection. Showing the first match.</>}
+        {idx < 0 && pinnedId && <> · The pinned filter is outside this selection. Showing {sample.id}.</>}
       </p>
       <Panels letters={false} show={mixture === 'on' ? undefined : ['spectra']} panels={[
         { key: 'spectra', title: view, min: 335, basis: 640, render: p => <>
-          <Spectrum run={run} sample={sample} colors={colors} view={view} layout={layout} scale={scale}
+          <Spectrum run={run} sample={sample} view={view} layout={layout} scale={scale}
             focus={focus} width={p.width} height={p.expanded ? Math.max(275, Math.min(580, globalThis.innerHeight - 260)) : Math.max(185, (p.height ?? height ?? 380) - 46)} /> </> },
         { key: 'mixture', title: 'Fitted mixture', note: fmt(fit.total, 3) + ' µg/m³', min: 280, basis: 360, max: 460, render: p =>
           share && !fit.total ? <Empty>Zero fitted mass. Shares are undefined.</Empty> : <>
@@ -212,7 +183,7 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
               domain={[0, share ? 1 : Math.max(.001, ...sample.fits.flatMap(f => f.mass)) * 1.02]}
               axis={{ label: share ? 'Share of modelled OM' : 'Modelled OM (µg/m³)', ticks: 4 }}
               onRow={r => { resetProfiles(''); setFocus(focus === r.key ? 'All' : r.key); setView('Profiles') }} />
-            {view === 'Weights' && <p className="chart-note">Residuals · Reference {pct(sample.fits[0].residual, 2)} · Alternative {pct(sample.fits[1].residual, 2)}</p>}
+            {view === 'Weights' && <p className="chart-note">Residuals · Reference {pct(sample.fits[0].residual, 2)} · {run.alternative} {pct(sample.fits[1].residual, 2)}</p>}
           </> },
       ]} />
       {onChart && <div className="frame-controls">
@@ -222,7 +193,7 @@ export function FixedProfiles({ rows, meta, sites = meta.sites, loading, advance
       </div>}
       <ChartGuide trigger="How the settings work" heading="Fitting and reviewing a filter">
         <p>Blank weights change the estimated mixture, fitted amplitudes and residual. Peak and area views keep the same shapes. The short marks in the bars show the other weighting.</p>
-        <p>Each pattern keeps its shape. Fitted amplitude scales it to this sample. Normalized area integrates each shape over its two fitted windows before zooming. Residuals are measured minus fitted absorbance. The model excludes the CO₂ gap. The plotted window and spectral masks affect display only.</p>
+        <p>Each pattern keeps its shape. Fitted amplitude scales it to this sample. Normalized area integrates each shape over its two fitted windows before zooming. Residuals are measured minus fitted absorbance. The model excludes the CO₂ gap. The plotted window, scale, units and spectral masks affect display only.</p>
         <p>A review limit is the 95th percentile of the reference filters’ residuals under the named weighting. Leave it fixed to compare fits at one cutoff. The original blank set is unconfirmed. “Follow weights” follows the chosen weighting. A custom limit changes only the flag. Other charts can use the Fixed PMF fields, including the flag (1 within limit, 0 above). The archived 2023 series stays separate.</p>
         {run.weights.map((w, i) => <p key={i}>{i ? run.alternative : modes[i]} · {pct(w.limit, 2)} limit · {w.blanks.join(', ')}</p>)}
       </ChartGuide>

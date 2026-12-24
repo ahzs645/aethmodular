@@ -1,4 +1,5 @@
-import { useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createCursor, CursorLine } from '@/components/ChartCursor'
 import * as d3 from 'd3'
 import { XAxis, YAxis } from '@/components/Axes'
 import type { AxisRole } from '@/components/AxisFieldPopover'
@@ -73,6 +74,9 @@ export interface PanelScope<S> {
   clip: string
   /** the stack's tooltip, for a ScatterLayer or a mark's own hover */
   tip: ReturnType<typeof useTooltip>
+  /** the shared cursor and readout at this pointer, for a panel (`pointer: false`) with its own layer over the plot */
+  point: (e: React.MouseEvent<SVGRectElement>) => void
+  clear: () => void
 }
 
 export interface StackPanel<S> extends StackSize {
@@ -96,7 +100,7 @@ export interface StackMarker { at: number | Date; label?: string; color?: string
 
 type Margin = { top?: number; right?: number; bottom?: number; left?: number | ((heights: readonly number[]) => number) }
 
-export function StackedPanels<X extends StackX>({ x: xSpec, panels, margin = {}, minInnerWidth = 164, gap = 14, panelHeight = 92, minPanelHeight = 40,
+export function StackedPanels<X extends StackX>({ x: xSpec, panels, margin = {}, minInnerWidth = 164, gap = 14, panelHeight = 92, minPanelHeight = 40, maxFitHeight,
   xAxis = {}, seasons, seasonHover, xMarkers = [], readout, onLeave, overlay, ariaLabel, className }: {
   x: X
   /** the scales come from `x` (NoInfer: the panels' render props do not widen it) */
@@ -108,6 +112,8 @@ export function StackedPanels<X extends StackX>({ x: xSpec, panels, margin = {},
   panelHeight?: number
   minInnerWidth?: number
   minPanelHeight?: number
+  /** Width-dependent limit for stacks that should stay wide in a tall frame. */
+  maxFitHeight?: (width: number) => number
   /** the shared x axis at the bottom; false: none */
   xAxis?: { tickCount?: number; format?: (v: any) => string; label?: string; pick?: AxisRole } | false
   /** season shading behind every panel (a time x only) */
@@ -129,7 +135,8 @@ export function StackedPanels<X extends StackX>({ x: xSpec, panels, margin = {},
   const tip = useTooltip(ref)
   const uid = useId().replace(/:/g, '')
   const [cursor] = useState(createCursor)
-  const fit = useFitHeight()
+  const available = useFitHeight()
+  const fit = available !== null && maxFitHeight ? Math.min(available, maxFitHeight(width)) : available
   const top = margin.top ?? 8, bottom = margin.bottom ?? (xAxis && xAxis.label ? 46 : 30), right = margin.right ?? 20
   const geo = stackGeometry(panels, { fit, base: panelHeight, gap, top, bottom, min: minPanelHeight })
   const left = typeof margin.left === 'function' ? margin.left(geo.heights) : margin.left ?? 68
@@ -150,9 +157,10 @@ export function StackedPanels<X extends StackX>({ x: xSpec, panels, margin = {},
   const px = (v: number | Date) => (x as d3.ScaleLinear<number, number>)(v as number)
   const inView = (v: number | Date) => { const p = px(v); return Number.isFinite(p) && p >= 0 && p <= innerW }
 
+  const clear = () => { cursor.set(null); tip.hide() }
   const move = (e: React.MouseEvent<SVGRectElement>) => {
     const r = readout?.(d3.pointer(e)[0], x)
-    if (!r) { cursor.set(null); tip.hide(); return }
+    if (!r) { clear(); return }
     cursor.set(r.at)
     tip.show(e, r.tip)
   }
@@ -160,12 +168,12 @@ export function StackedPanels<X extends StackX>({ x: xSpec, panels, margin = {},
   return (
     <div ref={ref} style={{ position: 'relative' }}>
       <svg width={innerW + left + right} height={geo.total} fontFamily={FONT.family} className={className} role={ariaLabel ? 'img' : undefined} aria-label={ariaLabel}
-        onMouseLeave={() => { cursor.set(null); tip.hide(); onLeave?.() }}>
+        onMouseLeave={() => { clear(); onLeave?.() }}>
         <defs>{panels.map((p, i) => <clipPath key={p.key} id={`${uid}-${i}`}><rect width={innerW} height={geo.heights[i]} /></clipPath>)}</defs>
         <g transform={`translate(${left},0)`}>
           {panels.map((p, i) => {
             const h = geo.heights[i]
-            const s: PanelScope<StackScaleOf<X>> = { key: p.key, index: i, x, y: ys[i], width: innerW, height: h, clip: `url(#${uid}-${i})`, tip }
+            const s: PanelScope<StackScaleOf<X>> = { key: p.key, index: i, x, y: ys[i], width: innerW, height: h, clip: `url(#${uid}-${i})`, tip, point: move, clear }
             return (
               <g key={p.key} transform={`translate(0,${geo.tops[i]})`} data-stack-panel={p.key}>
                 {bands.length > 0 && <SeasonBands bands={bands} height={h} hover={seasonHover} />}
@@ -204,19 +212,3 @@ function buildX(spec: StackX, w: number): StackXScaleAny {
   return spec.nice ? s.nice() : s
 }
 type StackXScaleAny = d3.ScaleTime<number, number> | d3.ScaleLinear<number, number> | d3.ScalePoint<string>
-
-/** the cursor's x, read by the line alone */
-function createCursor() {
-  let at: number | null = null
-  const ls = new Set<() => void>()
-  return {
-    get: () => at,
-    set: (v: number | null) => { if (v === at) return; at = v; for (const l of ls) l() },
-    subscribe: (l: () => void) => { ls.add(l); return () => { ls.delete(l) } },
-  }
-}
-
-function CursorLine({ store, y1, y2 }: { store: ReturnType<typeof createCursor>; y1: number; y2: number }) {
-  const at = useSyncExternalStore(store.subscribe, store.get, store.get)
-  return at === null ? null : <line x1={at} x2={at} y1={y1} y2={y2} stroke={INK.text} strokeOpacity={0.35} strokeDasharray="3 3" pointerEvents="none" data-export="skip" />
-}

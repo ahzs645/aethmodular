@@ -5,7 +5,7 @@ The same dependency-free Rust source builds a native library and a WebAssembly m
 signed observations and one positive uncertainty per wavenumber, shared by the filters.
 The published analysis and the gallery keep their existing defaults.
 
-For batch runs, use the [guide](../../../docs/pmf-every-blank-set-guide.md). Python generates the starts, computes
+For batch runs, use the [guide](../../../docs/pmf-workflow.md#refit-every-set-of-12-field-blanks). Python generates the starts, computes
 standard errors, distributes independent sets across threads, matches factor profiles and scores the mass contributions.
 NumPy, SciPy, pandas, Matplotlib and threadpoolctl come with the repository environment. PyTorch is optional for Rust.
 

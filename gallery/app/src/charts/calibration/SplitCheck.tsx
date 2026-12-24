@@ -17,7 +17,7 @@ import { useMac } from '@/lib/mac'
 import { ChartAside } from '@/lib/singleView'
 import { ExcludedNote, useCountedFilter, useExclMode, useExclusionSplit } from '@/lib/markedRows'
 import { useEstimator } from '@/lib/regressionPrefs'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 
 const SPLIT_LABEL: Record<string, string> = { all: 'all filters', early: 'early half', late: 'late half', odd: 'odd half', even: 'even half' }
 const SPLIT_COLOR: Record<string, string> = { get all() { return INK.text }, early: '#E67E22', late: '#3498DB', odd: '#27AE60', even: '#8e44ad' }
@@ -39,7 +39,7 @@ export function SplitCheck({ run, runs }: { run: CalibRun; runs: CalibRunsFile }
   const wrapRef = useRef<HTMLDivElement>(null)
   const { width } = useDimensions(wrapRef)
   const tip = useTooltip(wrapRef)
-  const height = useFitHeight() ?? 300
+  const [height, onFit] = useFrameHeight(300)
 
   const gallery = useMac()
   const isFabs = run.ref_kind === 'fabs'
@@ -80,7 +80,7 @@ export function SplitCheck({ run, runs }: { run: CalibRun; runs: CalibRunsFile }
 
   return (
     <ChartFrame
-      id="split-check"
+      id="split-check" onFit={onFit}
       title={`Blind-half check — does the readout move between halves at ${target?.site ?? run.target}?`}
       subtitle={`One fitted model, scored on the early and late halves of the test set and on the odd and even (interleaved) halves, all with the same n (each half takes half of the fixed test set and half of the rest, in date order). The axes follow the points: the distance between them is the finding. Dotted lines mark slope 1 and intercept 0 when they are in range.${isFabs ? ` Against HIPS Fabs ÷ ${gallery.label} (Plot → units).` : ''} Rebuilt here from each filter's prediction, so the halves follow Filters → excluded; with every filter counted they are the explorer's saved split check.`}
       provenance="calibration_explorer /api/run eval (per-filter predictions) · split_check rebuilt in the browser (charts/calibration/runFit) · Target readout tab"

@@ -599,6 +599,15 @@
           ]
         },
         {
+          "tab": "vibes",
+          "page": "vibes-comparison",
+          "label": "VIBES side by side",
+          "primaryExports": [
+            "experimental/vibes_comparison.json",
+            "experimental/vibes_background.json"
+          ]
+        },
+        {
           "tab": "meeting",
           "page": "vibes-settings-20261116",
           "label": "Which VIBES setting: solver, rank and tau"

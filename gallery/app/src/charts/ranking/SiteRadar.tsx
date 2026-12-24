@@ -9,7 +9,7 @@ import { fmt } from '@/lib/stats'
 import { pct } from '@/lib/format'
 import { INK, FONT } from '@/lib/theme'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { ExcludedNote } from '@/lib/markedRows'
 import { textWidth } from '@/lib/fitLabel'
 
@@ -72,7 +72,7 @@ export function SiteRadar({ rows, meta }: { rows: FilterRow[]; meta: MetaFile })
   }, [rows, meta.sites, species, norm])
 
   const shown = sites.filter((s) => !hidden.has(s.name))
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   // Measure the actual labels, and keep at least a 60 px radius even in a short tile.
   // The shared chart-wrap scrolls if a very narrow host cannot hold the labels.
   const labelPad = useMemo(() => 16 + Math.ceil(Math.max(0, ...species.map((f) => textWidth(f, 11)))), [species])
@@ -98,7 +98,7 @@ export function SiteRadar({ rows, meta }: { rows: FilterRow[]; meta: MetaFile })
 
   return (
     <ChartFrame
-      id="radar"
+      id="radar" onFit={onFit}
       title="Radar — each site's chemical fingerprint"
       subtitle="One polygon per site: the site median of every species in the chosen family, normalised per axis. '÷ max site median' puts the highest site at the rim on every axis; '÷ pooled median' draws the ring at 1 where a site matches the estate as a whole, so anything outside the ring is enriched."
       provenance="not in the estate · react-graph-gallery.com/radar-chart"

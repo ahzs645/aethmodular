@@ -2,6 +2,7 @@ import type { DashState, Sheet } from './dashboard.ts'
 import type { FilterRow, MetaFile, PmfFile, PmfRow } from './types.ts'
 import type { CalibrationData } from '../components/dashboard/extraTiles.tsx'
 import type { ViewState } from './views.ts'
+import { sha256 } from './sha256.ts'
 
 export interface SnapshotTile {
   id: string; kind: string; fields: string[]; rows: FilterRow[]; meta: MetaFile
@@ -14,11 +15,7 @@ export interface DashboardSnapshot {
 }
 export interface SnapshotEnvelope { snapshot: DashboardSnapshot; sha256: string }
 
-export async function snapshotDigest(value: unknown) {
-  const bytes = new TextEncoder().encode(JSON.stringify(value))
-  const hash = await crypto.subtle.digest('SHA-256', bytes)
-  return [...new Uint8Array(hash)].map(v => v.toString(16).padStart(2, '0')).join('')
-}
+export const snapshotDigest = (value: unknown) => sha256([JSON.stringify(value)])
 
 /** Validate before restoring any URL or data. A digest detects accidental edits, not authorship. */
 export async function readSnapshot(text: string): Promise<DashboardSnapshot> {

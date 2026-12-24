@@ -412,7 +412,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Aethmodular repository commands.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
-    subparsers.add_parser("pmf", help="Prepare, fit, project and report FTIR PMF datasets.")
+    subparsers.add_parser("pmf", help="Score new FTIR batches with the published PMF; prepare, fit and report.")
 
     doctor = subparsers.add_parser("doctor", help="Check the local environment and data root.")
     doctor.add_argument("--json", action="store_true", help="Emit machine-readable results.")

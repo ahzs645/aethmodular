@@ -19,9 +19,31 @@ export function recentCutoff(asOf: string, years: number): string {
   if (date.getUTCMonth() !== month) date.setUTCDate(0)
   return date.toISOString().slice(0, 10)
 }
+const dated = (s: string | null | undefined): s is string =>
+  !!s && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s
 export function samplingStatus(last: string | null | undefined, cutoff: string, asOf: string) {
-  return !last || !/^\d{4}-\d{2}-\d{2}$/.test(last) || !Number.isFinite(Date.parse(last)) ? 'No samples' : last > asOf ? 'After reference date' : last >= cutoff ? 'Recent samples' : 'No recent samples'
+  return !dated(last) ? 'No samples' : last > asOf ? 'After reference date' : last >= cutoff ? 'Recent samples' : 'No recent samples'
 }
+
+export const SAMPLING_GROUPS = ['All', 'Recent', 'Earlier'] as const
+export type SamplingGroup = typeof SAMPLING_GROUPS[number]
+
+/** Classify the inventory once, before applying the reader's date, season and exclusion filters.
+ * The latest sample in the release anchors the two-year window, so a saved release never ages out. */
+export function samplingInventory(sites: readonly { code: string; date_max: string }[]) {
+  const newest = sites.reduce((last, s) => s.date_max > last && dated(s.date_max) ? s.date_max : last, '')
+  const cutoff = recentCutoff(newest, 2)
+  const groups = { All: new Set<string>(), Recent: new Set<string>(), Earlier: new Set<string>(), Undated: new Set<string>() }
+  for (const site of sites) {
+    groups.All.add(site.code)
+    const status = samplingStatus(site.date_max, cutoff, newest)
+    groups[status === 'Recent samples' ? 'Recent' : status === 'No recent samples' ? 'Earlier' : 'Undated'].add(site.code)
+  }
+  return { newest, cutoff, groups }
+}
+
+export type SamplingChoice = ReturnType<typeof samplingInventory> & { value: SamplingGroup; set: (group: SamplingGroup) => void }
+
 export function monthlyAvailability(records: DatedRecord[], field?: string) {
   // Repeated analyses of the same physical filter must not inflate sampling counts.
   const dated = [...new Map(records.filter(r => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && Number.isFinite(Date.parse(r.date))).map(r => [r.id, r])).values()].sort((a, b) => a.date.localeCompare(b.date))

@@ -8,6 +8,8 @@ export const minus = (text: string): string => text.replace(/^-(?=[\d.])/, '−'
 
 export const fmt = (v: unknown, digits = 3): string => minus(kit.fmt(v, digits))
 export const fixed = (v: unknown, digits = 2): string => fmt(v, digits)
+/** Scientific notation, one decimal by default. */
+export const sci = (v: unknown, digits = 1): string => { const n = v == null || v === '' ? NaN : Number(v); return Number.isFinite(n) ? n.toExponential(digits) : '—' }
 export const f2 = (v: unknown): string => fmt(v, 2)
 export const f3 = (v: unknown): string => fmt(v, 3)
 export const coef = (v: unknown): string => fmt(v, 3)

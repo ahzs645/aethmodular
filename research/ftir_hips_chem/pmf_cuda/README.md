@@ -3,7 +3,7 @@
 Workflow 14 tests all 50,388 choices of 12 blanks from 19. The CUDA backend fits the 101 filters
 on 398 wavenumbers and rechecks every qualifying set and method pair on all 1,591 wavenumbers.
 The second stage cannot estimate the match rate among pairs excluded by the first stage.
-See the [analysis guide](../../../docs/pmf-every-blank-set-guide.md) for interpretation, the CPU
+See the [analysis guide](../../../docs/pmf-workflow.md#refit-every-set-of-12-field-blanks) for interpretation, the CPU
 and browser options, and the checkpoint format.
 
 ## Real-input benchmark

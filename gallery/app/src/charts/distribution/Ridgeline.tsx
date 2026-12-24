@@ -8,7 +8,7 @@ import { useDimensions } from '@/hooks/useGalleryData'
 import { kde } from '@/lib/stats'
 import { INK, FONT, withUnit } from '@/lib/theme'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { useColourScheme } from '@/lib/colourSchemes'
 import { ExcludedNote } from '@/lib/markedRows'
 import { seasonColor, siteColor } from '@/lib/siteColours'
@@ -78,7 +78,7 @@ export function Ridgeline({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
   const measured = useMemo(() => labelGutter(groups.map((g) => g.name), { size: 11.5, pad: 26, min: 77, max: 210 }), [groups])
   const labelPad = width ? Math.min(measured, Math.max(90, Math.round(width * 0.55))) : measured
 
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   // how far a row's peak may rise into the row above: the ridgeline's defining
   // trick, but at 1.7 rows it reads as a collision, so it is a control
   const overlap = OVERLAP_FACTOR[overlapMode]
@@ -101,7 +101,7 @@ export function Ridgeline({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
 
   return (
     <ChartFrame
-      id="ridgeline"
+      id="ridgeline" onFit={onFit}
       title="Ridgeline — distribution shift across groups"
       subtitle="One density per group, stacked, each scaled to the same peak height. Reading down the stack shows whether a season or a year moves the whole distribution or only its tail — a question the estate's separate histogram panels make you hold in your head. Use the site chips above to restrict it to one site."
       provenance="no matplotlib equivalent in the repo — a gallery chart the notebooks don't have · react-graph-gallery.com/ridgeline-plot"

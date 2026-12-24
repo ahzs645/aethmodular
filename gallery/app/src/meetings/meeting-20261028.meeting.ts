@@ -5,6 +5,14 @@ import type { FigureVariant } from '@/components/Figure'
 const LOG_AXIS: FigureVariant = { key: 'axis', label: 'x axis', default: 'log', choices: [
   { value: 'log', label: 'Log', patch: { xScale: 'log' } }, { value: 'linear', label: 'Linear', patch: { xScale: 'linear' } },
 ] }
+const VIP_VIEW: FigureVariant = {
+  key: 'measure', label: 'Show', default: 'vip',
+  title: 'Python calculated VIP for each fitted calibration. The browser can also show the share of total VIP² at each channel.',
+  choices: [
+    { value: 'vip', label: 'VIP' },
+    { value: 'share', label: 'VIP² share', patch: { vipShare: true, yLabel: 'VIP² per channel (%)' } },
+  ],
+}
 
 export default {
   id: 'meeting-20261028',
@@ -174,13 +182,13 @@ export default {
           where: { model: ['raw, SPARTAN-like (k 18)', 'baseline-corrected, all IMPROVE (k 8)'] },
           title: 'What two calibrations read as EC (VIP)', finding: 'Raw SPARTAN-like calibration vs the all-IMPROVE baseline-corrected one',
           subtitle: 'Variable importance in projection; 1 is the average. The baseline-corrected calibration only sees 1425–4000 cm⁻¹.',
-          yLabel: 'VIP', window: [4000, 500], hover: 'readout', regions: ['ptfe'], zeroLine: false,
+          yLabel: 'VIP', variants: [VIP_VIEW], window: [4000, 500], hover: 'readout', regions: ['ptfe'], zeroLine: false,
         },
         {
           kind: 'spectrum', id: 'm1028-vip-seasons', table: 'vip', wn: 'wn', y: 'vip', series: 'model',
           where: { model: ['Dry look-alikes', 'Belg look-alikes', 'Kiremt look-alikes', '500 lowest OC/EC'] },
           title: 'What the season-specific calibrations read as EC (VIP)', finding: 'VIP of the season-specific analog calibrations and the low-OC/EC one',
-          yLabel: 'VIP', window: [4000, 1425], hover: 'readout', zeroLine: false,
+          yLabel: 'VIP', variants: [VIP_VIEW], window: [4000, 1425], hover: 'readout', zeroLine: false,
         },
         {
           kind: 'heatmap', id: 'm1028-vip-regions', table: 'vip_regions', row: 'region', column: 'model', value: 'share', ramp: 'sequential', format: 'pct',

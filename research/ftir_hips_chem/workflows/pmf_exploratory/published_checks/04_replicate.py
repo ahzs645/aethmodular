@@ -8,7 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 from checks_common import *
 
-from src.pmf.solver import fit, profile_match
+from src.pmf.solver import fit
 
 # label: blank set, loss, standard error (or standard deviation) of the blanks
 MODELS = {
@@ -29,10 +29,9 @@ def one(job):
     ok, X, K, V = t["ok"], t["X"], t["KF"], t["V"]
     u = np.tile(blank_error(t["blanks"][blanks], standard_error), (len(X), 1))
     f = fit(X, u, 5, seed, loss=loss, max_iter=1500, tol=1e-6)
-    _, column, cosine, _ = profile_match(F, f["H"])
-    G = f["G"][:, column]
+    G, _, cosine, M = match_and_calibrate(F, f["G"], f["H"], t["OM"], V, ok)
+    M = M[ok]
     r = np.array([np.corrcoef(t["GF"][ok, i], G[ok, i])[0, 1] for i in range(5)])
-    M = (G * nnls(G[ok], (t["OM"] * V)[ok])[0] / V[:, None])[ok]
     same = (K[ok].argmax(1) == M.argmax(1)).mean()
     return label, seed, f["metrics"]["objective"], f["metrics"]["converged"], cosine, r, M.sum(0) / M.sum(), same
 

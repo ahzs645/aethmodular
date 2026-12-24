@@ -14,7 +14,7 @@ import type { FilterRow, MetaFile, SeasonMeta } from '@/lib/types'
 import { useChartOptions } from '@/lib/chartOptions'
 import { calendarLabel, mixedCalendars, seasonsForSite } from '@/siteSeasons'
 import { MeasurementControl } from '@/components/AxisFieldPopover'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { ExcludedNote } from '@/lib/markedRows'
 
 const STATS = ['Median', 'Mean'] as const
@@ -114,7 +114,7 @@ export function SeasonalClock({ rows, meta, field }: { rows: FilterRow[]; meta: 
   const siteHover = lg.hover
   const seasonHover = lg.backgroundHover
 
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const perSite = layout === 'Per site'
   const mixed = mixedCalendars(meta)
   const emphasizeFebruary = meta.season_convention !== 'local'
@@ -134,7 +134,7 @@ export function SeasonalClock({ rows, meta, field }: { rows: FilterRow[]; meta: 
 
   return (
     <ChartFrame
-      id="seasonal-clock"
+      id="seasonal-clock" onFit={onFit}
       title="Seasonal clock — the year as a circle"
       subtitle={`Monthly statistic of the measurement, laid around a circle so December and January sit next to each other. ${perSite ? `Each site has its own clock; shaded sectors use ${calendarLabel(meta)}. All clocks share one value scale.` : mixed ? 'Season shading follows each site within its month sector or ring; use Per site to see a separate clock for each calendar.' : `Shaded sectors use ${calendarLabel(meta)}.`}`}
       provenance="react-graph-gallery.com/circular-barplot · not in the estate"

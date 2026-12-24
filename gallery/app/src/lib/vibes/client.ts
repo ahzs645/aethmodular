@@ -50,14 +50,14 @@ function start(background: VibesBackground): Worker {
 
 /**
  * The baseline of one spectrum on the background's grid, at this rank (the first `rank` components) and tau.
- * The worker fits the noise level to convergence.
+ * Supply a saved sigma to isolate the baseline step. Otherwise the worker fits the noise level.
  */
-export async function fitVibes(y: Float64Array, rank: number, tau: number): Promise<TimedFit> {
+export async function fitVibes(y: Float64Array, rank: number, tau: number, sigma?: number): Promise<TimedFit> {
   const background = await loadVibesBackground()
   worker ??= start(background)
   const id = next++
   return new Promise<TimedFit>((resolve, reject) => {
     waiting.set(id, { resolve, reject })
-    worker!.postMessage({ type: 'fit', id, y, rank, tau })
+    worker!.postMessage({ type: 'fit', id, y, rank, tau, sigma })
   })
 }

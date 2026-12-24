@@ -5,7 +5,7 @@ import { XAxis } from '@/components/Axes'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
 import { useChartOptions } from '@/lib/chartOptions'
-import { useFitHeight } from '@/lib/chartFit'
+import { useFrameHeight } from '@/lib/chartFit'
 import { fmt } from '@/lib/format'
 import { boxStats } from '@/lib/stats'
 import { labelGutter } from '@/lib/fitLabel'
@@ -25,7 +25,7 @@ export function SiteRank({ rows, meta, field, onOpenSite }: { rows: FilterRow[];
   const wrapRef = useRef<HTMLDivElement>(null)
   const { width } = useDimensions(wrapRef)
   const tip = useTooltip(wrapRef)
-  const fit = useFitHeight()
+  const [fit, onFit] = useFrameHeight()
   const o = useChartOptions('siterank', [
     { key: 'order', label: 'Order', choices: ['Highest first', 'Lowest first', 'Name'], default: 'Highest first' },
     { key: 'scale', label: 'Scale', choices: ['Linear', 'Log'], default: 'Linear' },
@@ -57,7 +57,7 @@ export function SiteRank({ rows, meta, field, onOpenSite }: { rows: FilterRow[];
   const font = Math.min(12, Math.max(9, rowH * 0.62))
 
   return (
-    <ChartFrame id="siterank" title={`Sites ranked — median and interquartile range of ${field} per site`} controls={o.controls()}>
+    <ChartFrame id="siterank" onFit={onFit} title={`Sites ranked — median and interquartile range of ${field} per site`} controls={o.controls()}>
       <div ref={wrapRef} className="chart-wrap">
         {sorted.length === 0 ? <Empty>No site has {MIN_N} or more values of {field} in this subset.</Empty> : (
           <svg width={width} height={innerH + margin.top + margin.bottom}>
