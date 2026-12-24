@@ -264,3 +264,6 @@ gallery/app/public/data/research/hips_drain_disc/
 # Dashboard browser-test screenshots (gallery/app/tests/dashboard.spec.ts): regenerated on every run, never tracked
 deliverables/dashboard_superset/screenshots/
 deliverables/dashboard_superset/*-snapshot.json
+
+# Laboratory spectra used by the blank-set PMF workflow
+pmf_blank_sets_input.npz

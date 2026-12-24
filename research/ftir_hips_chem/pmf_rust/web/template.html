@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; connect-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; img-src data:"
+    />
+    <title>Addis PMF · Blank set explorer</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f4f6f5;
+        color: #142e34;
+        font:
+          15px/1.52 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1080px;
+        padding: 32px 26px 54px;
+        margin: auto;
+      }
+      header,
+      .flex,
+      .actions,
+      .legend {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        border-bottom: 1px solid #bacdc8;
+        padding-bottom: 18px;
+      }
+      header b,
+      .kicker,
+      th,
+      small {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+      header b,
+      .kicker {
+        color: #116560;
+      }
+      header span {
+        font-size: 13px;
+        color: #416260;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(29px, 4vw, 40px);
+        letter-spacing: -0.04em;
+        line-height: 1.2;
+        margin: 24px 0 8px;
+      }
+      h2 {
+        font-size: 19px;
+        letter-spacing: -0.02em;
+      }
+      p {
+        color: #486066;
+        margin: 5px 0 16px;
+      }
+      section {
+        background: white;
+        border: 1px solid #d4dfdb;
+        border-radius: 14px;
+        padding: 22px;
+        margin-top: 18px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      label {
+        display: block;
+        font-weight: 650;
+        font-size: 13px;
+      }
+      button,
+      select,
+      .file {
+        border-radius: 7px;
+        padding: 10px 13px;
+        border: 1px solid #bbcfc9;
+        cursor: pointer;
+        background: white;
+        color: #163b40;
+        font: 600 14px system-ui;
+      }
+      select {
+        width: 100%;
+        margin-top: 6px;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button:not(:disabled):hover,
+      .file:hover {
+        border-color: #0c665e;
+        background: #e0f0eb;
+      }
+      button.primary,
+      .file {
+        background: #08645f;
+        color: white;
+        border-color: #08645f;
+      }
+      .file:hover,
+      button.primary:not(:disabled):hover {
+        background: #104d49;
+      }
+      #blanks {
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        gap: 6px;
+        margin: 15px 0;
+      }
+      #blanks button {
+        padding: 8px 2px;
+        background: #fafcfc;
+        font-family: ui-monospace, monospace;
+        font-size: 14px;
+      }
+      #blanks button[aria-pressed="true"] {
+        background: #d4ede7;
+        color: #064e48;
+        border-color: #388e80;
+        box-shadow: inset 0 -3px 0 #167267;
+      }
+      #blanks button:hover {
+        border-color: #072f32;
+      }
+      #n,
+      #status,
+      #fileinfo {
+        color: #17685f;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .actions {
+        justify-content: flex-start;
+        margin-top: 16px;
+      }
+      .bar {
+        height: 9px;
+        border-radius: 4px;
+        background: #edf0ef;
+        position: relative;
+      }
+      .fill {
+        height: 100%;
+        background: #11736c;
+        border-radius: 4px;
+      }
+      .tick {
+        position: absolute;
+        top: -5px;
+        height: 19px;
+        width: 3px;
+        background: #be5725;
+      }
+      .compare {
+        display: grid;
+        grid-template-columns: 135px 1fr 60px 60px;
+        gap: 12px;
+        align-items: center;
+        margin: 15px 0;
+      }
+      .compare span:nth-last-child(-n + 2),
+      td,
+      th {
+        text-align: right;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        white-space: nowrap;
+        font-size: 13px;
+      }
+      td,
+      th {
+        border-bottom: 1px solid #deebe6;
+        padding: 8px 6px;
+      }
+      th {
+        font-size: 10px;
+        color: #59716e;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      .scroll {
+        overflow: auto;
+      }
+      tr.best {
+        background: #dfefe9;
+      }
+      #summary {
+        font-size: 23px;
+        font-weight: 700;
+        margin: 8px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 650;
+      }
+      small {
+        display: block;
+        color: #526964;
+      }
+      footer {
+        font-size: 13px;
+        color: #496763;
+        margin-top: 20px;
+      }
+      #preview {
+        margin-top: 12px;
+      }
+      @media (max-width: 710px) {
+        main {
+          padding: 18px 13px;
+        }
+        section {
+          padding: 15px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+          gap: 9px;
+        }
+        #blanks {
+          grid-template-columns: repeat(5, 1fr);
+        }
+        .compare {
+          grid-template-columns: 95px 1fr 50px 50px;
+          gap: 6px;
+          font-size: 12px;
+        }
+        .compare small {
+          font-size: 9px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header><b>ADDIS ABABA　/　FTIR · 2023</b><span>Offline · Rust + WebAssembly</span></header>
+      <h1>Which blanks reproduce the published split?</h1>
+      <p>
+        Refit five sources for 101 filters. Each run tries three starting points and five successive
+        rotations per start.
+      </p>
+      <section>
+        <div class="flex">
+          <h2>1　Open the private input</h2>
+          <label class="file" for="input" tabindex="0">Choose .npz file</label>
+          <input id="input" type="file" accept=".npz" hidden />
+        </div>
+        <p id="fileinfo" aria-live="polite">
+          Select pmf_blank_sets_input.npz. Your file stays in this browser tab.
+        </p>
+        <div class="flex">
+          <h2>2　Choose twelve field blanks</h2>
+          <span id="n"></span>
+        </div>
+        <div id="blanks"></div>
+        <div class="flex">
+          <div style="display: flex; gap: 7px; flex-wrap: wrap">
+            <button id="example">Example 40725</button><button id="first">Pilot set 1</button
+            ><button id="window">First 12 scans</button>
+          </div>
+          <button id="clear">Clear</button>
+        </div>
+        <p id="preview">
+          Example 40725 was selected for agreement with the paper. Pilot set 1 follows the randomized
+          order.
+        </p>
+        <div class="grid">
+          <label
+            >Fitting method<select id="method">
+              <option value="standard">Standard</option>
+              <option value="robust_wide">Robust · wide limit</option>
+              <option value="robust">Robust · narrow limit</option>
+              <option value="all">All three methods</option>
+            </select></label
+          >
+          <label
+            >Wavenumbers<select id="step">
+              <option value="4">398 · Every fourth</option>
+              <option value="1">1,591 · Full grid</option>
+            </select></label
+          >
+        </div>
+        <div class="actions">
+          <button class="primary" disabled id="go">Run PMF</button><button id="stop" hidden>Stop</button
+          ><span id="status" role="status">Waiting for the input file.</span>
+        </div>
+      </section>
+      <section id="results" hidden>
+        <div class="flex">
+          <h2 id="resultTitle">Your fit</h2>
+          <button id="save" hidden>Save scores as CSV</button>
+        </div>
+        <div id="summary"></div>
+        <p id="desc"></p>
+        <div id="chart"></div>
+        <p id="compare"></p>
+        <details id="all" hidden>
+          <summary>Scores for every start and rotation</summary>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Seed</th>
+                  <th>Push</th>
+                  <th>Steps</th>
+                  <th>Converged</th>
+                  <th>Q rise</th>
+                  <th>Misfit</th>
+                  <th>Wood</th>
+                  <th>Charcoal</th>
+                </tr>
+              </thead>
+              <tbody id="body"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+      <footer>
+        <strong>How to read this</strong>　Misfit measures relative distance to the archived
+        contributions across filters and sources. Below 0.15 counts as close. The comparison chooses the
+        closest result to the publication. The lowest objective can select a different solution.
+        Convergence refers to the initial fit. Each push continues from the previous rotation and
+        approximates rotation sensitivity. Its value has no direct FPEAK interpretation. This comparison
+        cannot identify the original blanks.
+      </footer>
+    </main>
+    <script id="worker" type="text/plain">
+      __WORKER__
+    </script>
+    <script>
+      const bundle = __BUNDLE__;
+      const $ = (id) => document.getElementById(id);
+      const bytes = (str) => Uint8Array.from(atob(str), (x) => x.charCodeAt(0));
+      const wasm = bytes(bundle.wasm);
+      const sourceURL = URL.createObjectURL(
+        new Blob([$("worker").textContent], { type: "text/javascript" }),
+      );
+      const methods = { standard: "Standard", robust_wide: "Robust · wide", robust: "Robust · narrow" };
+      const names = [
+        "Sea salt mixed",
+        "Wood burning",
+        "Charcoal",
+        "Polluted marine",
+        "Fossil fuel",
+        "Wood + charcoal",
+      ];
+      let selected = new Set(bundle.example),
+        fileData,
+        active = [],
+        running = false,
+        scores = [],
+        serial = 0;
+      function showChart(a) {
+        const b = fileData.published;
+        $("chart").innerHTML =
+          '<div class="compare"><small>OM share</small><span></span><small style="color:#08645f;text-align:right">Fit</small><small style="color:#ae461d;text-align:right">Paper</small></div>' +
+          names
+            .map((name, i) => {
+              const value = i === 5 ? a[1] + a[2] : a[i],
+                ref = i === 5 ? b[1] + b[2] : b[i];
+              return (
+                '<div class="compare"><span>' +
+                name +
+                '</span><div class="bar"><div class="fill" style="width:' +
+                value +
+                '%"></div><div class="tick" style="left:' +
+                ref +
+                '%"></div></div><span>' +
+                value.toFixed(1) +
+                "%</span><span>" +
+                ref.toFixed(1) +
+                "%</span></div>"
+              );
+            })
+            .join("");
+      }
+      function update() {
+        $("blanks").innerHTML = "";
+        bundle.ids.forEach((id, i) => {
+          const b = document.createElement("button");
+          b.textContent = id;
+          b.setAttribute("aria-pressed", selected.has(i));
+          b.disabled = running;
+          b.onclick = () => {
+            selected.has(i) ? selected.delete(i) : selected.add(i);
+            update();
+          };
+          $("blanks").appendChild(b);
+        });
+        $("n").textContent = selected.size + " / 12 selected";
+        $("go").disabled = !fileData || selected.size !== 12 || running;
+        $("stop").hidden = !running;
+        for (const id of ["step", "method", "example", "first", "window", "clear", "input"])
+          $(id).disabled = running;
+        if (!running)
+          $("status").textContent = !fileData
+            ? "Waiting for the input file."
+            : selected.size === 12
+              ? "Ready to fit."
+              : "Choose exactly 12 blanks.";
+      }
+      for (const [id, values] of Object.entries({
+        example: bundle.example,
+        first: bundle.first,
+        window: Array.from({ length: 12 }, (_, i) => i),
+        clear: [],
+      })) {
+        $(id).onclick = () => {
+          selected = new Set(values);
+          update();
+        };
+      }
+      document.querySelector(".file").onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          $("input").click();
+        }
+      };
+      $("input").onchange = async () => {
+        fileData = null;
+        update();
+        const f = $("input").files[0];
+        if (!f) return;
+        try {
+          if (f.size !== bundle.size) throw Error("Choose the original NPZ used to build this page.");
+          const buf = await f.arrayBuffer();
+          const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", buf)), (v) =>
+            v.toString(16).padStart(2, "0"),
+          ).join("");
+          if (hash !== bundle.hash) throw Error("This file differs from the validated input.");
+          const data = {};
+          // Offsets and sizes refer only to the validated, byte-identical NPZ.
+          for (const [key, { start, length, header, compressed }] of Object.entries(bundle.fields)) {
+            let stream = new Blob([buf.slice(start, start + length)]).stream();
+            if (compressed) stream = stream.pipeThrough(new DecompressionStream("deflate-raw"));
+            data[key] = new Float64Array(await new Response(stream).arrayBuffer(), header);
+          }
+          // Contribution scoring indexes K by filter, then source.
+          if (bundle.fields.K.columnMajor) {
+            const K = data.K;
+            data.K = Float64Array.from(K, (_, i) => K[(i % 5) * 101 + Math.floor(i / 5)]);
+          }
+          const total = data.K.reduce((a, b) => a + b, 0);
+          data.published = Array.from(
+            { length: 5 },
+            (_, k) => (100 * data.K.reduce((v, x, i) => v + (i % 5 === k ? x : 0), 0)) / total,
+          );
+          if (!data.published.every(Number.isFinite)) throw Error("Invalid archived mass total.");
+          fileData = data;
+          $("fileinfo").textContent = "Input verified · 101 filters, 19 blanks and 1,591 wavenumbers";
+          update();
+        } catch (e) {
+          $("fileinfo").textContent = e.message + " Use current Chrome or Edge.";
+        }
+      };
+      function render(rows, m, ids, seconds) {
+        scores = rows;
+        $("results").hidden = false;
+        const winner = rows.reduce((a, b) => (a.misfit <= b.misfit ? a : b));
+        const base = rows
+          .filter((r) => r.method === winner.method && r.push === 0)
+          .reduce((a, b) => (a.base_q <= b.base_q ? a : b));
+        $("resultTitle").textContent = "Your run · " + m.toLocaleString("en-US") + " wavenumbers";
+        $("summary").textContent =
+          winner.misfit.toFixed(4) +
+          " misfit · " +
+          (winner.misfit < 0.15 ? "close match" : "above cutoff");
+        $("desc").textContent =
+          methods[winner.method] +
+          " · seed " +
+          winner.seed +
+          " · push " +
+          winner.push +
+          " · " +
+          seconds.toFixed(1) +
+          " s. Blanks " +
+          ids +
+          ".";
+        const capped = rows.filter((r) => !r.converged && r.push === 0).length;
+        $("compare").textContent =
+          "The lowest objective for this method selected seed " +
+          base.seed +
+          " before rotation, with misfit " +
+          base.misfit.toFixed(4) +
+          ". " +
+          (capped
+            ? capped + " starts reached the iteration cap. Interpret their scores cautiously."
+            : "All starts converged.");
+        showChart(winner.shares);
+        $("save").hidden = $("all").hidden = false;
+        $("body").innerHTML = rows
+          .map(
+            (r) =>
+              '<tr class="' +
+              (r === winner ? "best" : "") +
+              '">' +
+              [
+                methods[r.method],
+                r.seed,
+                r.push,
+                r.iterations,
+                r.converged ? "Yes" : "No",
+                r.rise.toFixed(3) + "%",
+                r.misfit.toFixed(4),
+                r.shares[1].toFixed(1) + "%",
+                r.shares[2].toFixed(1) + "%",
+              ]
+                .map((v) => "<td>" + v + "</td>")
+                .join("") +
+              "</tr>",
+          )
+          .join("");
+        $("save").onclick = () => {
+          const text = [
+            "blanks,wavenumbers,method,seed,push,iterations,converged,objective_before_rotation,rise_pct,misfit,lowest_r,lowest_cosine,sea_pct,wood_pct,charcoal_pct,marine_pct,fossil_pct",
+            ...rows.map((r) =>
+              [
+                ids,
+                m,
+                r.method,
+                r.seed,
+                r.push,
+                r.iterations,
+                r.converged,
+                r.base_q,
+                r.rise,
+                r.misfit,
+                r.min_r,
+                r.min_cos,
+                ...r.shares,
+              ].join(","),
+            ),
+          ].join("\n");
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+          a.download = "pmf_" + m + "_scores.csv";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        };
+      }
+      function finish(msg) {
+        serial++;
+        active.forEach((w) => w.terminate());
+        active = [];
+        running = false;
+        update();
+        $("status").textContent = msg;
+      }
+      $("stop").onclick = () => finish("Stopped. The previous result is still shown.");
+      $("go").onclick = async () => {
+        const id = ++serial,
+          start = performance.now();
+        const step = +$("step").value,
+          m = Math.ceil(1591 / step),
+          indices = [...selected].sort((a, b) => a - b);
+        const ids = indices.map((i) => bundle.ids[i]).join(" ");
+        const methodsToRun = $("method").value === "all" ? Object.keys(methods) : [$("method").value];
+        running = true;
+        update();
+        try {
+          const subset = (key, n) =>
+            Float64Array.from(
+              { length: n * m },
+              (_, i) =>
+                fileData[key][
+                  bundle.fields[key].columnMajor
+                    ? (i % m) * step * n + Math.floor(i / m)
+                    : Math.floor(i / m) * 1591 + (i % m) * step
+                ],
+            );
+          const X = subset("X", 101),
+            F = subset("F", 5),
+            B = subset("blank", 19);
+          const U = Float64Array.from({ length: m }, (_, j) => {
+            const mean = indices.reduce((s, i) => s + B[i * m + j], 0) / 12;
+            return (
+              Math.sqrt(indices.reduce((s, i) => s + (B[i * m + j] - mean) ** 2, 0) / 11) / Math.sqrt(12)
+            );
+          });
+          const rows = [];
+          for (const method of methodsToRun) {
+            if (id !== serial) return;
+            const group = await Promise.all(
+              [1, 10, 100].map(
+                (seed) =>
+                  new Promise((resolve, reject) => {
+                    const w = new Worker(sourceURL);
+                    active.push(w);
+                    w.onerror = (e) =>
+                      reject(Error(e.message || "The browser could not start a local worker."));
+                    w.onmessage = ({ data }) => {
+                      w.terminate();
+                      if (data.error) reject(Error(data.error));
+                      else resolve(data.rows);
+                    };
+                    const init = new Float64Array(bytes(bundle.starts[m + "_" + seed]).buffer);
+                    w.postMessage({ wasm, seed, method, init, X, F, K: fileData.K, V: fileData.V, U });
+                    $("status").textContent =
+                      "Fitting " + methods[method] + " · three independent starts…";
+                  }),
+              ),
+            );
+            rows.push(...group.flat());
+          }
+          if (id !== serial) return;
+          render(rows, m, ids, (performance.now() - start) / 1000);
+          finish(rows.length + " scored fits complete.");
+        } catch (e) {
+          if (id === serial) finish("Run stopped. " + e.message);
+        }
+      };
+      update();
+    </script>
+  </body>
+</html>

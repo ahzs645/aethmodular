@@ -3,11 +3,14 @@
     python 14_every_blank_set.py bundle INPUT.npz           write the input (needs the private spectra, see checks_common.py)
     python 14_every_blank_set.py check  INPUT.npz           one set against src/pmf/solver.py; run this first (about 2 min)
     python 14_every_blank_set.py run    INPUT.npz OUT_DIR   every set; stop at any time, the same command goes on from there
+    python 14_every_blank_set.py status INPUT.npz OUT_DIR   validate saved parts and show comparable coverage across methods
     python 14_every_blank_set.py report INPUT.npz OUT_DIR   tables and figures from whatever has been run so far
-    python 14_every_blank_set.py confirm INPUT.npz OUT_DIR  the 50 closest sets again, on every wavenumber instead of every fourth
+    python 14_every_blank_set.py confirm INPUT.npz OUT_DIR  refit the 50 closest set and method pairs on every wavenumber
+    python 14_every_blank_set.py confirm INPUT.npz OUT_DIR --all-close  refit every pair below the cutoff, with checkpoints
 
-Only `bundle` needs the rest of this folder. The others need numpy, scipy, pandas, matplotlib and torch, and use a GPU if there is
-one. `13` does the same for 320 sets on ordinary processors; here thousands of fits run side by side. Each set gets three starts
+Use --engine rust --jobs 4 for native CPU fitting after building research/ftir_hips_chem/pmf_rust.
+The default torch engine uses a GPU when available. Both share the same starts, scoring, checkpoints and reports.
+`13` does a similar test with 320 sets. Here each set gets three starts
 (seeds 1, 10, 100) and, from each, five rotations. Sets run in a random order, so a part of the run is a fair sample of all.
 
 Settings: `standard` is the quadratic loss, `robust` the Huber loss at 4 standard errors (the limit of EPA PMF's robust mode) and
@@ -17,7 +20,9 @@ A close match shows settings that could have been used, not those that were.
 
 import argparse
 import itertools
-import time
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from pathlib import Path
 
 import numpy as np
@@ -179,7 +184,12 @@ def score(data, G, H):
     each = cosine[:, torch.arange(5, device=H.device), orders]
     best = each.sum(2).argmax(1)
     column, lowest = orders[best].cpu().numpy(), each[torch.arange(len(best), device=H.device), best].amin(1).cpu().numpy()
-    G, K, V, mass = G.cpu().numpy(), data.K, data.V, data.K.sum(1) * data.V
+    return score_aligned(data, G.cpu().numpy(), column, lowest)
+
+
+def score_aligned(data, G, column, lowest):
+    """Common mass calibration and comparison with archived source contributions."""
+    K, V, mass = data.K, data.V, data.K.sum(1) * data.V
     lines = np.zeros((len(G), len(SCORES)), np.float32)
     for i, (g, c) in enumerate(zip(G, column)):
         M = g[:, c] * nnls(g[:, c], mass)[0] / V[:, None]
@@ -213,23 +223,48 @@ def solve(data, chosen, setting, push=PUSH):
                 scores=shape(np.stack(scores, 1)))  # fmt: skip
 
 
-def run(data, out, settings, most):
-    parts = [data.order[i : i + PART] for i in range(0, len(data.order), PART)][:most]
-    print(f"{len(data.sets)} sets, {len(data.X)} filters, {data.X.shape[1]} wavenumbers, on {device()}", flush=True)
-    for setting in settings:
-        (out / setting).mkdir(parents=True, exist_ok=True)
-        todo = [k for k in range(len(parts)) if not (out / setting / f"{k:03d}.npz").exists()]
-        print(f"{setting}: {len(parts) - len(todo)} of {len(parts)} parts were already done", flush=True)
-        began = time.time()
-        for i, k in enumerate(todo, 1):
-            result = solve(data, parts[k], setting)
-            new = out / setting / f"{k:03d}.tmp"
-            with open(new, "wb") as f:
-                np.savez_compressed(f, **result)
-            new.rename(new.with_suffix(".npz"))
-            each = (time.time() - began) / i
-            print(f"{setting} part {k + 1}/{len(parts)}: {each / 60:.1f} min a part, about {each * (len(todo) - i) / 3600:.1f} h left "
-                  f"for this setting; converged {result['converged'].mean():.0%}, closest misfit {result['scores'][..., 0].min():.3f}", flush=True)  # fmt: skip
+def rust_solver(stack, jobs):
+    """Return the same result arrays as solve(), without importing torch."""
+    from threadpoolctl import threadpool_limits
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+    from pmf_rust import native
+
+    lib = native.library()
+    stack.enter_context(threadpool_limits(1))
+    pool = stack.enter_context(ThreadPoolExecutor(max_workers=jobs))
+
+    def batch(data, chosen, setting):
+        x = np.ascontiguousarray(data.X, dtype=np.float64)
+        error = np.ascontiguousarray(data.error(chosen), dtype=np.float64)
+        starts = [start(x, error, seed) for seed in SEEDS]
+
+        def fit_one(i):
+            info, scores = [], []
+            for g, h in starts:
+                G, H, metrics = native.fit(lib, x, error[i], g[i], h[i], LIMIT[setting])
+                info.append(metrics)
+                scores.append(score_aligned(data, G, *native.align(data.F, H)))
+            return info, scores
+
+        info, scores = zip(*pool.map(fit_one, range(len(chosen))))
+        m = np.asarray(info)
+        return dict(sets=np.asarray(chosen), objective=m[:, :, 2], iterations=m[:, :, 0].astype(int),
+                    converged=m[:, :, 1].astype(bool), rise=(100 * (m[:, :, 2:] / m[:, :, 2:3] - 1)).astype(np.float32),
+                    scores=np.asarray(scores))  # fmt: skip
+
+    return batch
+
+
+def run(data, out, settings, most, *, solver=solve, first=1, chunk=PART):
+    import blank_runs
+
+    parts = blank_runs.blocks(data.order, PART)
+    stop = len(parts) if most is None else most
+    if not 1 <= first <= stop <= len(parts) or chunk < 1:
+        raise ValueError(f"Choose 1 <= first part <= parts <= {len(parts)} and a positive checkpoint interval")
+    print(f"{len(data.sets)} sets, {len(data.X)} filters, {data.X.shape[1]} wavenumbers", flush=True)
+    blank_runs.run(data, out, settings, parts, first, stop, solver, chunk)
 
 
 def read(data, out, setting):
@@ -237,7 +272,10 @@ def read(data, out, setting):
     files = sorted((out / setting).glob("*.npz"))
     if not files:
         return None
-    parts = [dict(np.load(f)) for f in files]
+    parts = []
+    for path in files:
+        with np.load(path, allow_pickle=False) as f:
+            parts.append(dict(f))
     z = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
     n, seeds, turns = z["rise"].shape
 
@@ -275,11 +313,14 @@ def report(data, out):
     text = ["# Every set of 12 field blanks", "", f"{len(data.X)} filters. Shares are % of organic matter. A close match has a misfit under {CLOSE}: the relative distance",
             "to the published contributions. It shows settings that could have been used, not those that were.", ""]  # fmt: skip
     counts, shares, rows_, held, closest = [], [], [], {}, []
+    best = {}
     for setting, t in tables.items():
         n = t.set.nunique()
         lowest = t[(t.push == 0) & (t.above_lowest == 0)].drop_duplicates("set")
         turned, still = (q.groupby("set").misfit.min() for q in (t, t[t.push == 0]))
+        best[setting] = turned
         counts.append({"setting": setting, "sets run": n, "of": len(data.sets), "converged %": 100 * t.converged.mean(),
+                       "capped starts": int((~t.converged & (t.push == 0)).sum()),
                        "close, best start, no rotation %": 100 * (lowest.misfit < CLOSE).mean(),
                        "close, any start, no rotation %": 100 * (still < CLOSE).mean(),
                        "close, any start or rotation %": 100 * (turned < CLOSE).mean(), "sets that match closely": int((turned < CLOSE).sum()),
@@ -301,6 +342,14 @@ def report(data, out):
     closest.insert(1, "blanks", [data.name(i) for i in closest.set])
     counts, shares = pd.DataFrame(counts), pd.DataFrame(shares)
     held = pd.DataFrame(held, index=[i[5:9] for i in data.ids])
+    shared = pd.DataFrame(best, columns=list(LIMIT)).dropna()
+    close = (shared < CLOSE).any(axis=1)
+    text += [
+        f"All three methods have complete results for **{len(shared):,} of {len(data.sets):,}** sets.",
+        f"Of these, **{close.sum():,}** distinct sets match with at least one start or rotation.",
+        "The table below uses each method's own coverage. Capped starts are included.",
+        "",
+    ]
     text += ["## How many sets reach the published result", "", markdown(counts), "", "## The split over all sets", "",
              "The start with the lowest objective, without rotation: 5th percentile, median and 95th percentile.", "", markdown(shares, 1), ""]  # fmt: skip
     if len(held.columns):
@@ -311,7 +360,7 @@ def report(data, out):
         text += ["## Twelve blanks in a row", "", "The most natural choices: 12 scanned blanks without a gap. The closest fit of each.", "",
                  markdown(pd.DataFrame(rows_).sort_values("misfit")), ""]  # fmt: skip
     top = closest.head(20)[["blanks", "setting", "seed", "push", "rise", "above_lowest", "misfit", "lowest_r", *(f"share_{s}" for s in SOURCES)]]
-    text += ["## The 20 closest sets", "", markdown(top.assign(push=[f"{p:g}" for p in top.push]))]
+    text += ["## The 20 closest set and method pairs", "", markdown(top.assign(push=[f"{p:g}" for p in top.push]))]
     (out / "report.md").write_text("\n".join(text) + "\n")
     closest.to_csv(out / "closest_50.csv", index=False)
     counts.to_csv(out / "counts.csv", index=False)
@@ -354,17 +403,16 @@ def figures(out, shares, held, published, blanks):
         fig.savefig(out / "2_blanks_in_close_sets.png", dpi=200, bbox_inches="tight", facecolor="white")
 
 
-def check(data):
+def check(data, solver=solve):
     """The batch fit and its rotation must end where src/pmf/solver.py, used as in 13, ends."""
-    import sys
-
     sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
     from src.pmf.solver import fit as one
 
-    chosen, push = data.order[:1], PUSH[1]
+    # Rust scores all chained rotations. Its first one is the only one starting from the base fit.
+    chosen, push = data.order[:1], PUSH[0] if solver is not solve else PUSH[1]
     U = np.tile(data.error(chosen), (len(data.X), 1))
     for setting, limit in LIMIT.items():
-        ours = solve(data, chosen, setting, push=(push,))
+        ours = solver(data, chosen, setting, push=(push,)) if solver is solve else solver(data, chosen, setting)
         options = dict(loss="huber" if limit else "quadratic", delta=limit or 4.0)
         z = one(data.X, U, 5, SEEDS[0], max_iter=10000, tol=1e-7, **options)
         q, steps = z["metrics"]["objective"], z["metrics"]["iterations"]
@@ -376,38 +424,97 @@ def check(data):
         gap, rise = abs(ours["objective"][0, 0] / q - 1), 100 * (z["metrics"]["objective"] / q - 1)
         print(f"{setting:12} objective differs by {gap:.0e}; steps {ours['iterations'][0, 0]} and {steps}; "
               f"rise after rotation {ours['rise'][0, 0, 1]:.4f} and {rise:.4f} %", flush=True)  # fmt: skip
-        if gap > 1e-6 or abs(ours["rise"][0, 0, 1] - rise) > 1e-3:
+        if (not np.isfinite(gap + rise + ours["rise"][0, 0, 1]) or gap > 1e-6
+                or abs(ours["rise"][0, 0, 1] - rise) > 1e-3 or ours["iterations"][0, 0] != steps):
             raise SystemExit("The batch fit and the repository's fit disagree: do not use this run")
     print("The batch fit agrees with the repository's fit.")
 
 
-def confirm(path, out):
+def confirmation_rows(data, setting, z, original):
+    """A new grid changes the random initialization. Compare the best of all starts at each resolution."""
+    for i, index in enumerate(z["sets"]):
+        misfit = z["scores"][i, :, :, 0]
+        seed, turn = np.unravel_index(misfit.argmin(), misfit.shape)
+        yield dict(set=index, blanks=data.name(index), setting=setting, misfit_every_fourth=original[i],
+                   seed=SEEDS[seed], push=(0.0, *PUSH)[turn], converged=z["converged"][i, seed]) | dict(
+                       zip(SCORES, z["scores"][i, seed, turn].astype(float)))
+
+
+def confirm_close(data, out, solver, chunk):
+    """Recheck each qualifying pair once. Stable part numbers let new parts be added later."""
+    import blank_runs
+
+    parts = blank_runs.blocks(data.order, PART)
+    cache = out / "full_grid"
+    lines = []
+    for setting in LIMIT:
+        selected, original = [], []
+        for k, ids in enumerate(parts):
+            path = out / setting / f"{k:03d}.npz"
+            if path.exists():
+                z = blank_runs.read_part(path, ids)
+                best = z["scores"][..., 0].min(axis=(1, 2))
+                mask = best < CLOSE
+                selected.append(ids[mask])
+                original.append(best[mask])
+            else:
+                selected.append(ids[:0])
+                original.append([])
+        blank_runs.run(data, cache, [setting], selected, 1, len(parts), solver, chunk)
+        for k, ids in enumerate(selected):
+            if len(ids):
+                z = blank_runs.read_part(cache / setting / f"{k:03d}.npz", ids)
+                lines.extend(confirmation_rows(data, setting, z, original[k]))
+    if not lines:
+        print("No completed part has a qualifying pair yet.")
+        return
+    table = pd.DataFrame(lines).sort_values("misfit")
+    table.to_csv(out / "all_close_all_wavenumbers.csv", index=False)
+    hits = table[table.misfit < CLOSE]
+    print(f"{len(hits):,} of {len(table):,} screened pairs still close, covering "
+          f"{hits.set.nunique():,} of {table.set.nunique():,} distinct candidate sets.")
+
+
+def confirm(path, out, solver=solve):
     if not (out / "closest_50.csv").exists():
         raise SystemExit("Run `report` first")
     data, top = Data(path, step=1), pd.read_csv(out / "closest_50.csv")
+    if any(p.stat().st_mtime_ns > (out / "closest_50.csv").stat().st_mtime_ns
+           for setting in LIMIT for p in (out / setting).glob("*.npz")):
+        raise SystemExit("More parts have finished. Run report again before confirming.")
     lines = []
     for setting, group in top.groupby("setting"):
         chosen = group.set.to_numpy()
-        z = solve(data, chosen, setting)
-        # A seed gives other random numbers on another number of wavenumbers, so the closest of all starts is compared.
-        for i, row in enumerate(group.itertuples()):
-            seed, turn = np.unravel_index(z["scores"][i, :, :, 0].argmin(), z["scores"].shape[1:3])
-            lines.append(dict(blanks=row.blanks, setting=setting, misfit_every_fourth=row.misfit, seed=SEEDS[seed], push=(0.0, *PUSH)[turn])
-                         | dict(zip(SCORES, z["scores"][i, seed, turn].astype(float))))  # fmt: skip
+        z = solver(data, chosen, setting)
+        lines.extend(confirmation_rows(data, setting, z, group.misfit.to_numpy()))
     table = pd.DataFrame(lines).sort_values("misfit")
     table.to_csv(out / "closest_50_all_wavenumbers.csv", index=False)
     print(table.round(3).to_string(index=False))
 
 
-if __name__ == "__main__":
+def main():
+    import blank_runs
+
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stage", choices=("bundle", "check", "run", "report", "confirm"))
+    parser.add_argument("stage", choices=("bundle", "check", "run", "status", "report", "confirm"))
     parser.add_argument("input", type=Path)
     parser.add_argument("out", type=Path, nargs="?")
     parser.add_argument("--settings", nargs="+", choices=list(LIMIT), default=list(LIMIT))
     parser.add_argument("--parts", type=int, help=f"stop after this many parts of {PART} sets for each setting")
+    parser.add_argument("--engine", choices=("torch", "rust"), default="torch")
+    parser.add_argument("--jobs", type=int, default=1, help="independent CPU fits for --engine rust")
+    parser.add_argument("--first-part", type=int, default=1, help="first part, numbered from 1, for disjoint jobs")
+    parser.add_argument("--save-every", type=int, help="save this many sets at a time (Rust 24, Torch 504)")
+    parser.add_argument("--all-close", action="store_true", help="confirm every pair under the cutoff with resume support")
+    parser.add_argument("--adopt-legacy", action="store_true", help="associate existing unlabelled files with this verified input")
     a = parser.parse_args()
-    if a.stage in ("run", "report", "confirm") and a.out is None:
+    if a.all_close and a.stage != "confirm":
+        parser.error("--all-close applies only to confirm")
+    if a.save_every is not None and a.save_every < 1:
+        parser.error("Use a positive checkpoint interval")
+    if a.jobs < 1 or len(set(a.settings)) != len(a.settings):
+        parser.error("Use positive jobs and distinct settings")
+    if a.stage in ("run", "status", "report", "confirm") and a.out is None:
         parser.error(f"{a.stage} needs OUT_DIR")
     if a.stage == "bundle":
         from importlib import import_module
@@ -419,11 +526,42 @@ if __name__ == "__main__":
         m = import_module("13_blanks_loss_rotation")
         np.savez_compressed(a.input, X=m.X, F=m.F, K=m.K, V=m.V, blank=m.BLANK, ids=np.array(m.IDS))
         print(f"{a.input}: {len(m.X)} filters, {len(m.IDS)} blanks, {m.X.shape[1]} wavenumbers")
-    elif a.stage == "check":
-        check(Data(a.input))
-    elif a.stage == "run":
-        run(Data(a.input), a.out, a.settings, a.parts)
-    elif a.stage == "report":
-        report(Data(a.input), a.out)
-    else:
-        confirm(a.input, a.out)
+        return
+    data = Data(a.input)
+    parts = blank_runs.blocks(data.order, PART)
+    if a.stage != "check":
+        protocol = dict(version=1, seeds=list(SEEDS), push=list(PUSH), limits=LIMIT, part=PART, step=4)
+        if a.stage == "run":
+            root = Path(__file__).resolve().parents[5]
+            if a.out.resolve().is_relative_to(root):
+                parser.error("Keep result folders outside the repository")
+            if not 1 <= a.first_part <= (len(parts) if a.parts is None else a.parts) <= len(parts):
+                parser.error(f"Choose 1 <= first part <= parts <= {len(parts)}")
+        if a.adopt_legacy or a.stage in ("report", "confirm"):
+            blank_runs.collect(a.out, LIMIT, parts)
+        if a.stage == "run" or a.adopt_legacy or (a.out / "run.json").exists():
+            blank_runs.bind(a.out, a.input, protocol, a.adopt_legacy)
+        elif a.stage != "status":
+            raise SystemExit("Verify legacy results and run status with --adopt-legacy first.")
+    if a.stage == "status":
+        blank_runs.status(a.out, a.settings, parts)
+        return
+    if a.stage == "report":
+        report(data, a.out)
+        return
+    with ExitStack() as stack:
+        solver = rust_solver(stack, a.jobs) if a.engine == "rust" else solve
+        print(f"Engine: {a.engine} ({str(a.jobs) + ' CPU workers' if a.engine == 'rust' else device()})", flush=True)
+        if a.stage == "check":
+            check(data, solver)
+        elif a.stage == "run":
+            chunk = a.save_every or (24 if a.engine == "rust" else PART)
+            run(data, a.out, a.settings, a.parts, solver=solver, first=a.first_part, chunk=chunk)
+        elif a.all_close:
+            confirm_close(Data(a.input, step=1), a.out, solver, a.save_every or 8)
+        else:
+            confirm(a.input, a.out, solver)
+
+
+if __name__ == "__main__":
+    main()

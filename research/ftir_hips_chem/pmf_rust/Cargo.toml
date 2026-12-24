@@ -1,0 +1,15 @@
+[package]
+name = "pmf5"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.87"
+description = "Five-source PMF with column uncertainty, Huber reweighting and successive rotations"
+[lib]
+crate-type = ["rlib","cdylib"]
+[features]
+dense = []
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

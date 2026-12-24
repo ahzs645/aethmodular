@@ -69,10 +69,11 @@ another dominant source on 40 of the 102 filters. Three things still rest on the
 | SPARTAN | Is the public FTIR EC detection limit divided by the volume twice? It is 0.06 µg/m³; the laboratory file has 0.41 µg/m³, or 3 µg per filter | 0.41 over a 7 m³ sample is 0.06, so it looks like a unit slip. Do not quote the public value until answered |
 | Ann | Is 3.53 cm² agreed as the deposit area in the HIPS paper? | Used throughout, cited to the SPARTAN procedures |
 
-### Run every set of 12 field blanks for the published PMF (23 Dec 2026)
+### Finish refitting every set of 12 field blanks for the published PMF (24 Dec 2026)
 
-The script and the Colab notebook are ready and checked; the run needs a GPU and the private input file. Follow
-[the guide](pmf-every-blank-set-guide.md), then add the result to the PMF scripts' README.
+Partial refits are available. Resume the private checkpoints with native Rust on CPU or PyTorch on a GPU.
+Follow [the guide](pmf-every-blank-set-guide.md), verify 50,388 complete sets across all three methods,
+and check the close candidates on the full grid before updating the PMF scripts' README.
 
 ### Decide four season-calendar questions the climate check raised (11 Nov 2026)
 
