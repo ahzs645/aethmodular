@@ -288,9 +288,9 @@ export function AddisReplay() {
     {focused && <Crossplots rows={subset} method={method} pair={pair} setPair={setPair} source={source} setSource={setSource} />}
     {(walk || view === 'Changed filters') && <div className="frame-controls">
       {walk ? <FilterPick /> : <GroupPick />}
-      <button className="btn" onClick={exportRows} disabled={!subset.length}>Export private comparison</button>
+      <button className="btn" onClick={exportRows} disabled={!subset.length}>Export comparison</button>
     </div>}
-    {focused && <div className="frame-controls"><button className="btn" onClick={exportRows} disabled={!subset.length}>Export private comparison</button></div>}
+    {focused && <div className="frame-controls"><button className="btn" onClick={exportRows} disabled={!subset.length}>Export comparison</button></div>}
     {view === 'Changed filters' && <ChangedFilters all={rows} rows={subset} />}
     {(!focused || !archiveOnly) && <div className="frame-controls">
       {walk && <span className="frame-readout">{rows.length} eligible Addis filters · {matched.length} in the archive · {data.additional.length} additional · {rows.filter(r => r.changed).length} change leading factor</span>}

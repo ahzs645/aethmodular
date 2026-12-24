@@ -1,8 +1,15 @@
 # PMF charts in the gallery
 
-How to use **Charts → PMF sources** with a private study file, and the protocols behind the network and time-window
+How to use **Charts → PMF sources**, with or without a private study file, and the protocols behind the network and time-window
 views. Commands that make the files are in the [workflow](pmf-workflow.md). Results are in the
 [study record](pmf-study-2026-12-24.md).
+
+## Without a file
+
+The Addis views need no file. They rebuild the recovered shapes, the scores of all 245 filters and the three closest
+refits from the scans and amounts the gallery already publishes. How that works, and how closely it matches the private
+study, is in the [gallery README](../gallery/README.md#without-a-file-the-public-addis-scans). The network heatmap,
+time windows and other sites need a study file.
 
 ## Open a file
 

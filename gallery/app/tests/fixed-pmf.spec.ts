@@ -231,7 +231,7 @@ test('calendar validation runs custom windows in workers and retains the individ
   await panel.getByRole('radio', { name: 'Single split' }).click()
   await expect(panel).toContainText('1 of 2 libraries')
   await page.getByRole('radio', { name: 'Published PMF vs Recreated PMF' }).click()
-  await expect(page.locator('[data-chart-key="addisreplay"]').first()).toContainText('saved Addis search replay')
+  await expect(page.locator('[data-chart-key="addisreplay"]').first()).toContainText('This file has no saved Addis replay')
 })
 
 test('expanded PMF spectra fit the dialog, stack their legend and edit the same visible regions', async ({ page }) => {
