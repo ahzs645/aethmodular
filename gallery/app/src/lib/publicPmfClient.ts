@@ -27,6 +27,14 @@ function work<T>(message: Message, signal: AbortSignal, onShare?: (share: number
   })
 }
 
+/** One dropped request among 290 should not cost the page. A failed load leaves the cache, so asking again is a new try. */
+const loadScan = async (file: string) => {
+  try { return await loadBinary(file) } catch {
+    await new Promise(resolve => setTimeout(resolve, 500))
+    return loadBinary(file)
+  }
+}
+
 const loadPublished = () => loadJson<{ rows: PublishedRow[] }>('pmf.json').then(d => d.rows)
 
 /** Read every public Addis scan and score it with the published shapes. */
@@ -42,7 +50,7 @@ export async function loadPublicRun(update: (message: string) => void, signal: A
   await Promise.all(Array.from({ length: 12 }, async () => {
     while (next < files.length && !signal.aborted) {
       const i = next++, { file, trace, ...scan } = files[i]
-      scans[i] = { ...scan, y: decodeTrace(await loadBinary(file), trace) }
+      scans[i] = { ...scan, y: decodeTrace(await loadScan(file), trace) }
       if (++done % 10 === 0) update('Reading the public Addis scans · ' + done + ' of ' + files.length)
     }
   }))
