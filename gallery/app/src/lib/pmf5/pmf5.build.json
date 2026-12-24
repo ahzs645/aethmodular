@@ -1,0 +1,8 @@
+{
+ "source": "research/ftir_hips_chem/pmf_rust",
+ "source_sha256": "b5946e3318f393b02d5a7d7dd79897403bc301c5724e87f249a03d9df9b8e013",
+ "wasm_sha256": "7a53288c9be31becf70c6233959e59272c689f6c7c851e1782fc31cb77acaa19",
+ "bytes": 41032,
+ "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+ "flags": "-C target-feature=+simd128"
+}

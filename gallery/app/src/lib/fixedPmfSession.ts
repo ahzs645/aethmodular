@@ -3,12 +3,13 @@ import type { Experiment } from './networkPmf'
 import { baseFilterId } from './filterId'
 import type { Comparison } from './sitePmf'
 import type { FilterRow } from './types'
-import { createContext, useContext, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParam } from './url'
-import { useLoaded } from './data'
+import { errorText, useLoaded } from './data'
+import { isPublic, loadPublicRun, refitPublic } from './publicPmfClient'
 import { fixedFields, followWeights, maxPackBytes, qualityLimit, qualityRules as rules, type IdentifiedRun } from './fixedPmf'
 
-/** An optional local dev server can offer a bundle. Static builds only accept a file pick. */
+/** An optional local dev server can offer a bundle. Static builds start from the public scans or take a file pick. */
 declare const __LOCAL_PMF__: boolean
 
 async function score(file: File | null): Promise<IdentifiedRun> {
@@ -34,7 +35,8 @@ async function score(file: File | null): Promise<IdentifiedRun> {
 }
 
 const modes = ['Reference', 'Alternative'] as const
-type Source = File | 'local'
+type Source = File | 'local' | 'public'
+const sourceName = (f: Source) => f === 'local' ? 'Local bundle' : f === 'public' ? 'Public Addis scans' : f.name
 export function useFixedSession() {
   const [source, setSource] = useState<{ files: Source[]; index: number; revision: number }>({
     files: import.meta.env.DEV && __LOCAL_PMF__ ? ['local'] : [], index: 0, revision: 0,
@@ -49,9 +51,30 @@ export function useFixedSession() {
   // the limit to go back to when Follow weights is turned off
   const [kept, setKept] = useSearchParam<string>('fixed.unlinked', '')
   const [custom, setCustom] = useSearchParam<string>('fixed.percent', '10')
+  const [progress, setProgress] = useState('')
+  const reading = useRef<AbortController | null>(null)
   // Settle an empty load on unload so no previous scan buffer is retained by the hook.
-  const { data: run, loading, error } = useLoaded(String(source.revision), async () =>
-    file ? score(file === 'local' ? null : file) : null)
+  const { data: scored, loading, error } = useLoaded(String(source.revision), async () => {
+    reading.current?.abort()
+    setProgress('')
+    if (!file) return null
+    if (file !== 'public') return score(file === 'local' ? null : file)
+    const work = reading.current = new AbortController()
+    return loadPublicRun(message => { if (!work.signal.aborted) setProgress(message) }, work.signal)
+  })
+  // The refits take a few seconds on every core, so they wait for a view that shows them.
+  const [refitWanted, setRefitWanted] = useState(false)
+  const [refit, setRefit] = useState<{ run: IdentifiedRun; replay?: string; error?: string } | null>(null)
+  useEffect(() => {
+    if (!refitWanted || !isPublic(scored)) return
+    const abort = new AbortController()
+    refitPublic(scored, abort.signal).then(replay => setRefit({ run: scored, replay }),
+      e => { if (!abort.signal.aborted) setRefit({ run: scored, error: errorText(e) }) })
+    return () => abort.abort()
+  }, [scored, refitWanted])
+  const settled = refit?.run === scored ? refit : null
+  const run = useMemo(() => scored && settled?.replay ? { ...scored, replay: settled.replay } : scored, [scored, settled])
+  const askRefit = useCallback(() => setRefitWanted(true), [])
   const mode = modes.indexOf(weight)
   const percent = Math.min(100, Math.max(0, Number(custom) || 0))
   const limit = run ? qualityLimit(run.weights, mode, rule, percent) : 0
@@ -72,18 +95,27 @@ export function useFixedSession() {
   }
   const reset = () => { setWeight(modes[0]); setRule(rules[0]); setCustom('10'); setKept('') }
   const codes = useMemo(() => run ? [...new Set([...run.byId.keys()].map(id => id.slice(0, 4)))].sort() : [], [run])
-  return { run, extra, codes, mode, modes, weight, setWeight, rule, rules, setRule, limit, percent, setCustom, follow, reset, loading, error,
+  const [declined, setDeclined] = useState(false)
+  const usePublic = useCallback(() => {
+    setDeclined(false); setTemporalRun(null); setExperiment(null); setComparison(null)
+    setSource(prev => ({ files: ['public'], index: 0, revision: prev.revision + 1 }))
+  }, [])
+  /** Start from the public scans when a view needs spectra, unless a file is open or the reader unloaded them. */
+  const ensure = useCallback(() => { if (!source.files.length && !declined) usePublic() }, [source.files.length, declined, usePublic])
+  const open = file === 'public'
+  return { ensure, usePublic, askRefit, isPublic: open, progress, refitting: open && refitWanted && !!scored && !settled, refitError: settled?.error ?? '',
+    run, extra, codes, mode, modes, weight, setWeight, rule, rules, setRule, limit, percent, setCustom, follow, reset, loading, error,
     temporalRun, setTemporalRun, experiment, setExperiment, comparison, setComparison, revision: source.revision, expected, setExpected, index: source.index,
-    bundles: source.files.map((f, i) => (i + 1) + ' · ' + (f === 'local' ? 'Local bundle' : f.name)),
+    bundles: source.files.map((f, i) => (i + 1) + ' · ' + sourceName(f)),
     choose: (index: number) => { setTemporalRun(null); setExperiment(null); setComparison(null); setSource(prev => ({ ...prev, index, revision: prev.revision + 1 })) },
     load: (next: File, add = false) => { setTemporalRun(null); setExperiment(null); setComparison(null); setSource(prev => ({
       files: add ? [...prev.files, next] : [next], index: add ? prev.files.length : 0, revision: prev.revision + 1 })) },
     // one file at a time stays loaded, so unloading the active one opens its neighbour
-    unload: () => { setTemporalRun(null); setExperiment(null); setComparison(null); setSource(prev => {
+    unload: () => { setDeclined(true); setTemporalRun(null); setExperiment(null); setComparison(null); setSource(prev => {
       const files = prev.files.filter((_, i) => i !== prev.index)
       return { files, index: Math.max(0, Math.min(prev.index, files.length - 1)), revision: prev.revision + 1 }
     }) },
-    close: () => { setTemporalRun(null); setExperiment(null); setComparison(null); setSource(prev => ({ files: [], index: 0, revision: prev.revision + 1 })) } }
+    close: () => { setDeclined(true); setTemporalRun(null); setExperiment(null); setComparison(null); setSource(prev => ({ files: [], index: 0, revision: prev.revision + 1 })) } }
 }
 
 export const FixedPmfContext = createContext<ReturnType<typeof useFixedSession> | null>(null)

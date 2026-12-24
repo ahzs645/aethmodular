@@ -165,7 +165,7 @@ function Results({ result, run, rows, onPlot }: Props & { result: Comparison; ru
 }
 
 export function SitePmf(props: Props) {
-  const { run, codes, revision, comparison, setComparison } = useFixedPmf()
+  const { run, codes, revision, comparison, setComparison, isPublic } = useFixedPmf()
   const { label } = usePmfSites()
   const [openSaved] = useSearchParam<'0' | '1'>('localpmf.saved', '0', ['0', '1'])
   const [site, setSite] = useSearchParam<string>('localpmf.site', 'ZAPR')
@@ -236,7 +236,7 @@ export function SitePmf(props: Props) {
   const disabled = !train || train.rows.length < 2 * Number(rank) || !run?.version
   return <ChartFrame id="sitepmf" title="Compare site profiles with Addis"
     subtitle="Fit local spectral shapes from signed scans in the private file. The gallery selection controls testing only. A close fit does not identify a local source."
-    controls={run && <>
+    controls={run && !isPublic && <>
       <TileSettings />
       {run.siteModel && <button className="btn" disabled={!!message} onClick={showSaved}>Use saved fit</button>}
       {props.onAll && <button className="btn" onClick={props.onAll}>Test all sites</button>}
@@ -257,7 +257,7 @@ export function SitePmf(props: Props) {
       <button className="btn" disabled={!!message} onClick={() => input.current?.click()}>Open model</button>
       </RefitPanel>
     </>}>
-    {!run ? <Empty>Open a private .pmf file to compare its sites.</Empty> : <>
+    {!run || isPublic ? <Empty>{isPublic ? 'The public scans loaded here are from Addis Ababa only. ' : ''}Open a private .pmf file to compare its sites.</Empty> : <>
       <p className="chart-note">
         {(!comparison || changed) && (train ? train.rows.length + ' training filters through ' + year + ' · ' + train.screened + ' below the signal screen. ' : 'Select a training site and year. ')}
         {disabled && train && 'Choose a longer period or fewer factors. '}

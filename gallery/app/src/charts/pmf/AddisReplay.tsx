@@ -1,5 +1,5 @@
 import { ChartGuide } from '@/components/ChartGuide'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { BarRows } from '@/components/BarRows'
 import { ChartFrame, Empty, Segmented, Select, Toggle } from '@/components/ChartFrame'
 import { Crossplot, type CrossPoint } from '@/components/Crossplot'
@@ -164,7 +164,8 @@ function Crossplots({ rows, method, pair, setPair, source, setSource }: {
 
 export function AddisReplay() {
   const height = useFitHeight()
-  const { run, loading, error, mode, limit } = useFixedPmf()
+  const { run, loading, error, mode, limit, progress, refitting, refitError, askRefit, isPublic } = useFixedPmf()
+  useEffect(askRefit, [askRefit])
   const { pinnedId, setPinned } = useHighlightActions()
   const [view, setView] = useSearchParam<typeof views[number]>('replay.view', views[0], views)
   const [pair, setPair] = useSearchParam<Pair>('replay.pair', pairs[0], pairs)
@@ -188,7 +189,10 @@ export function AddisReplay() {
   const viewPick = <Segmented label="Presentation" options={views} value={view} onChange={setView} />
   if (view === 'Blank sets') return <ChartFrame id="addisreplay" title={title} controls={<>{viewPick}<TileSettings weights={false} /></>}><BlankSplit /></ChartFrame>
   if (!run || !data?.rows) return <ChartFrame id="addisreplay" title={title} controls={<>{viewPick}<TileSettings /></>}>
-    <Empty>{error || data?.error || (loading ? 'Loading the private study…' : 'Open the private PMF bundle with the saved Addis search replay.')}</Empty>
+    <Empty>{error || refitError || data?.error || (loading ? progress || 'Loading the study…'
+      : refitting ? 'Refitting the three closest solutions in this browser. This takes a few seconds…'
+      : run && !isPublic ? 'This file has no saved Addis replay. Unload it and choose Use public Addis scans to compute one here.'
+      : 'Choose Use public Addis scans, or open a PMF file with a saved Addis replay.')}</Empty>
   </ChartFrame>
   const { winner, rows, replay } = data
   const inventory = replay.inventory
@@ -219,7 +223,7 @@ export function AddisReplay() {
   const exportRows = () => downloadCsv(['filter','sample_date','method','set','scoring_weights','reference_error','replay_error',
     ...['archive','joint','recovered','replay_fixed'].flatMap(s => patterns.map(name => s + '_' + name + '_ugm3'))],
   subset.map(r => [r.id, r.date, method, winner.index, weightingId(run, mode), r.residual, r.replayError,
-    ...[r.archived, r.joint, r.reference, r.projected].flatMap(a => a ?? patterns.map(() => null))]), 'Addis-private-replay')
+    ...[r.archived, r.joint, r.reference, r.projected].flatMap(a => a ?? patterns.map(() => null))]), 'Addis-replay')
   return <ChartFrame id="addisreplay" title={title}
     subtitle="How closely can we reproduce the five archived organic matter contributions, and what happens when we apply those profiles to more filters?"
     controls={<>
@@ -248,6 +252,7 @@ export function AddisReplay() {
         <p>One archived scan was flat. For the remaining 101 filters, the recovered library uses Naveed’s spectral amplitudes and the measured spectra to solve for five nonnegative shapes. Published contributions and sample volumes set the conversion to µg/m³.</p>
         <p>For the recreated PMF we estimated profiles and amplitudes together on the A100. We tried every choice of 12 of 19 blanks under three losses on 398 channels, using seeds 1, 10 and 100 and an unrotated fit plus five rotation settings.</p>
         <p>We rechecked the 4,382 combinations below 15% misfit on all 1,591 channels. Across methods, 3,071 distinct sets passed. Rust reproduced the three selected fits to saved precision.</p>
+        <p>Without a private file, this page computes all of it in your browser. It fits the baselines on the public raw scans, solves for the shapes from the published amounts, then runs the same Rust solver on the three selected blank sets. The step counts and misfits match the study.</p>
         <p>Misfit divides the norm of all 505 contribution differences by the published norm. Both reconstructions use the published results. Neither independently validates source identities.</p>
       </ChartGuide>
     </div>

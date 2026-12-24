@@ -51,6 +51,11 @@ The browser verifies the local file, decompresses arrays and sends them to short
 Each worker owns its own WebAssembly instance and releases its buffers when terminated.
 The page's content security policy disables network connections.
 
+## Use in the gallery
+
+`python "$crate/build_gallery.py"` builds the same module and installs it in `gallery/app/src/lib/pmf5` with a record of
+its source. The gallery uses it to refit the three closest solutions from its public Addis scans, with no private input.
+
 ## Numerical contract
 
 - Keep observations signed. Divide by the column error, enforce non-negative factors, normalize each profile and

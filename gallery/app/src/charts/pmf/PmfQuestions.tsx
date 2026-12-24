@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { ChartFrame } from '@/components/ChartFrame'
 import { addisProjections, compareMass, readReplay } from '@/lib/addisReplay'
 import { useLoaded } from '@/lib/data'
@@ -22,9 +22,10 @@ type Row = { key: string; question: string; answer: ReactNode; detail: ReactNode
 /** Opens a view with its settings in place; null puts a setting back to its default. */
 const show = (view: PmfView, query: Record<string, string | null> = {}) => patchHash({}, { 'pmf.view': view, ...query })
 
-/** The six questions people bring to the PMF study, each answered from the open file, with the view that shows it. */
+/** The six questions people bring to the PMF study, each answered from the scans or file in use, with the view that shows it. */
 export function PmfQuestions({ onFilter }: { onFilter: (id: string) => void }) {
-  const { run, loading, error, mode, limit, revision } = useFixedPmf()
+  const { run, loading, error, mode, limit, revision, progress, refitting, refitError, askRefit, isPublic } = useFixedPmf()
+  useEffect(askRefit, [askRefit])
   const { pinnedId } = useHighlightActions()
   const { name } = usePmfSites()
   const [gap] = useAllowedGap()
@@ -57,8 +58,10 @@ export function PmfQuestions({ onFilter }: { onFilter: (id: string) => void }) {
   const filter = pinned ? { id: baseFilterId(pinnedId!), fit: pinned.fits[mode], date: pinned.date, why: 'The pinned filter' }
     : latest && run ? { id: latest.id, fit: run.byId.get(latest.id)!.fits[mode], date: latest.date, why: 'The latest Addis filter' } : null
   const laterOk = replay && run ? replay.later.filter(r => within(run.byId.get(r.id)!.fits[mode], limit)).length : 0
-  const wait = loading ? 'Loading the study…' : !run ? 'Needs the study file' : null
-  const absent = 'This file has no saved result for it'
+  const wait = loading ? progress || 'Loading the study…' : !run ? 'Needs the Addis scans' : null
+  const absent = refitting ? 'Refitting in this browser…' : refitError || 'This file has no saved result for it'
+  // The public scans used here are from Addis, so the questions about other sites still need a study file.
+  const others = !run || isPublic ? 'Needs the study file' : wait
   const changedLater = replay?.later.filter(r => r.changed).length ?? 0, changedAll = replay?.rows.filter(r => r.changed).length ?? 0
   const same = splitRows.find(r => r.key === 'shapes')!, all = splitRows.find(r => r.key === 'all')!
 
@@ -83,20 +86,21 @@ export function PmfQuestions({ onFilter }: { onFilter: (id: string) => void }) {
       action: 'Check the filter', // the pin is set last: opening the view re-reads the address, which still has the old one
       go: () => { show('fixed', { 'fixed.view': 'Reconstruction' }); if (filter) onFilter(filter.id) } },
     { key: 'library', question: 'Which site library should I use?', ready: !!transfers,
-      answer: transfers ? 'Usually the site’s own' : wait ?? (network.status || network.failure || (run?.networkModel ? 'Scoring the bundled libraries…' : absent)),
+      answer: transfers ? 'Usually the site’s own' : others ?? (network.status || network.failure || (run?.networkModel ? 'Scoring the bundled libraries…' : absent)),
       detail: transfers ? 'Another site’s library had the higher error in ' + transfers.worse + ' of ' + transfers.n + ' transfers.' : 'Tests every site’s library on every other site’s later filters.',
       action: 'Compare site libraries', go: () => show('network', { 'networkpmf.mode': null, 'networkpmf.metric': 'Gap to local' }) },
     { key: 'pool', question: 'Is pooling worth a trial?', ready: !!candidates,
       answer: candidates ? candidates.length ? 'For ' + candidates.length + ' of ' + pairs!.length + ' nearby pairs' : 'Not for any nearby pair yet'
-        : wait ?? studies.error ?? (studies.loading || (run?.temporal?.length && network.loading) ? 'Checking the saved windows…' : absent),
+        : others ?? studies.error ?? (studies.loading || (run?.temporal?.length && network.loading) ? 'Checking the saved windows…' : absent),
       detail: candidates?.length ? candidates.map(p => name(quarterly!.sites[p.a]) + ' and ' + name(quarterly!.sites[p.b]) + ' (' + p.support + ' of ' + p.windows + ' windows)').join(', ') + '.'
         : 'Checks nearby pairs over repeated time windows.',
       action: 'See the pair', go: () => show('network', { 'networkpmf.mode': 'Repeated', 'networkpmf.metric': 'Gap to local',
         ...(candidates?.[0] ? { 'networkpmf.source': quarterly!.sites[candidates[0].a], 'networkpmf.target': quarterly!.sites[candidates[0].b] } : {}) }) },
   ]
   return <ChartFrame id="pmfquestions" title="What the PMF study says" exportable={false}
-    subtitle="Current answers from the open study file, each with the view that shows it.">
-    {!run && !loading && <p className="chart-note">{error ? error + ' ' : ''}Choose <strong>Open PMF file</strong> above and pick a private .pmf study to answer the other five. The file stays on this device.</p>}
+    subtitle="Current answers, each with the view that shows it.">
+    {!run && !loading && <p className="chart-note">{error ? error + ' ' : ''}Choose <strong>Use public Addis scans</strong> above to answer the Addis questions in this browser, or <strong>Open PMF file</strong> to answer all six from a private study.</p>}
+    {isPublic && run && <p className="chart-note">The Addis answers are computed in this browser from the public scans. <strong>Open PMF file</strong> adds the two about other sites.</p>}
     <ul className="pmf-questions">{rows.map(r => <li key={r.key} data-question={r.key}>
       <h3>{r.question}</h3>
       <div><strong data-ready={r.ready}>{r.answer}</strong><p>{r.detail}</p></div>

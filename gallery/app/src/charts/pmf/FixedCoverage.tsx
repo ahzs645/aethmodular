@@ -58,7 +58,7 @@ export function FixedCoverage({ rows, onInspect }: { rows: FilterRow[]; onInspec
     controls={<>{onInspect && <Segmented label="Map" value={map} options={['By year', 'By band'] as const} onChange={setMap} />}
       <Segmented label="Filters" value={group} options={['All eligible', 'Outside reference'] as const} onChange={setGroup} />
       <TileSettings /></>}>
-    {!sites.length ? <Empty>{run ? 'No eligible spectra in this selection.' : 'Open a private .pmf file to score its filters.'}</Empty> : <>
+    {!sites.length ? <Empty>{run ? 'No eligible spectra in this selection.' : 'Choose Use public Addis scans, or open a private .pmf file to score its filters.'}</Empty> : <>
       {byBand ? <p className="chart-note">{weight} weights · Median share of each scan’s squared error in the band. Bands differ in width and cover part of the spectrum. Gray cells have no usable errors. Select a cell to inspect a typical reconstruction.</p>
         : <p className="chart-note">{weight} weights · {pct(limit, 2)} residual limit · Select a cell to pin the filter nearest its median residual. Gray cells have no observations.</p>}
       <HeatMatrix rows={sites} columns={columns} keyboard center color={color} maxLabelWidth={185}

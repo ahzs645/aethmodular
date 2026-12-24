@@ -1,4 +1,4 @@
-import { createContext, useContext, useRef } from 'react'
+import { createContext, useContext, useEffect, useRef } from 'react'
 import { ChartGuide } from '@/components/ChartGuide'
 import { MoreControls, Segmented, Select, Toggle } from '@/components/Controls'
 import { ScrubField } from '@/components/ScrubField'
@@ -28,18 +28,20 @@ export function PmfTerms() {
   </ChartGuide>
 }
 
-/** Open, add, switch and unload private files. One is loaded at a time. */
+/** Use the public scans, or open, add, switch and unload private files. One source is loaded at a time. */
 export function FileControl() {
-  const { run, load, unload, close, bundles, choose, index } = useFixedPmf()
+  const { run, load, unload, close, bundles, choose, index, isPublic, usePublic } = useFixedPmf()
   const ref = useRef<HTMLInputElement>(null)
   return <>
     {bundles.length > 1 && <Select label="Active file" options={bundles} value={bundles[index]} onChange={v => choose(bundles.indexOf(v))} />}
     <input ref={ref} type="file" accept=".pmf" hidden aria-label="Private PMF bundle" onChange={e => {
       const file = e.target.files?.[0]
-      if (file) load(file, !!run)
+      if (file) load(file, !!run && !isPublic)
       e.target.value = ''
     }} />
-    <button className="btn" onClick={() => ref.current?.click()}>{run ? 'Add file' : 'Open PMF file'}</button>
+    {isPublic && <span className="frame-readout" title="Computed in this browser from the scans and amounts this gallery publishes">Public Addis scans</span>}
+    {!bundles.length && <button className="btn" onClick={usePublic}>Use public Addis scans</button>}
+    <button className="btn" onClick={() => ref.current?.click()}>{run && !isPublic ? 'Add file' : 'Open PMF file'}</button>
     {!!bundles.length && <button className="btn quiet" onClick={unload}>Unload</button>}
     {bundles.length > 1 && <button className="btn quiet" onClick={close}>Unload all</button>}
   </>
@@ -69,7 +71,8 @@ export function TileSettings({ weights = true }: { weights?: boolean }) {
 }
 
 export function PmfBar({ view, onView }: { view: PmfView; onView: (v: PmfView) => void }) {
-  const { run } = useFixedPmf()
+  const { run, ensure } = useFixedPmf()
+  useEffect(() => { if (view !== 'archive') ensure() }, [view, ensure])
   return <div className="pmf-bar">
     <div className="frame-controls">
       <Segmented label="PMF" value={view} options={views} onChange={onView} optionLabel={v => viewNames[v]} />

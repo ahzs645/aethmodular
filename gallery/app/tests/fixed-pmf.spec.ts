@@ -346,9 +346,28 @@ test('old links open the merged views, and the tab opens on its questions', asyn
   await page.getByRole('menuitem', { name: 'PMF sources' }).or(page.getByRole('navigation', { name: 'Pages' }).getByText('PMF sources', { exact: true })).first().click()
   const questions = page.locator('[data-chart-key="pmfquestions"]')
   await expect(questions.locator('[data-question]')).toHaveCount(6)
-  // without a study the split is still answered, from the numbers in the gallery
+  // with no file open, the Addis questions are answered from the public scans and the two about other sites are not
   await expect(questions.locator('[data-question=split]')).toContainText('No, though the sum moves less')
-  await expect(questions.locator('[data-question=paper]')).toContainText('Needs the study file')
+  await expect(questions.locator('[data-question=paper]')).toContainText('Closely, within 9.9 % misfit', { timeout: 45_000 })
+  await expect(questions.locator('[data-question=library]')).toContainText('Needs the study file')
   await questions.getByRole('button', { name: 'See the split' }).click()
   await expect(page.locator('[data-chart-key="addisreplay"]')).toContainText('50,388')
+})
+
+test('the public scans rebuild the Addis comparison without a file, and stay unloaded once unloaded', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto('/?pmf.view=replication&replay.view=Crossplots#tab=pmf&net=focus')
+  const panel = page.locator('[data-chart-key="addisreplay"]'), bar = barOf(page)
+  await expect(panel).toContainText('Refitting the three closest solutions', { timeout: 30_000 })
+  await expect(panel).toContainText('101 paired filters', { timeout: 45_000 })
+  await expect(panel).toContainText('Deming y = 0.969x + 0.067')
+  await panel.getByRole('radio', { name: 'Changed filters' }).click()
+  await expect(panel).toContainText('ETAD-')
+  await bar.getByRole('button', { name: 'Unload' }).click()
+  await expect(panel).toContainText('Choose Use public Addis scans')
+  await expect(bar.getByText('Public Addis scans', { exact: true })).toHaveCount(0)
+  await bar.getByRole('button', { name: 'Use public Addis scans' }).click()
+  await expect(bar.getByText('Public Addis scans', { exact: true })).toBeVisible({ timeout: 30_000 })
+  expect(errors).toEqual([])
 })

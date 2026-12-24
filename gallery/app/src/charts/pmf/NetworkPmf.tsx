@@ -155,7 +155,7 @@ function Matrix({ experiment, meta, height, onRepeated }: { onRepeated: () => vo
 
 export function NetworkPmf({ meta }: { meta: MetaFile }) {
   const height = useFitHeight()
-  const { loading, error } = useFixedPmf()
+  const { loading, error, isPublic } = useFixedPmf()
   const [validation, setValidation] = useSearchParam<'Single' | 'Repeated'>('networkpmf.mode', 'Single', ['Single', 'Repeated'])
   const repeated = validation === 'Repeated'
   const { run, experiment, excluded, status, failure, start, cancel, ...flags } = useNetworkRun(!repeated)
@@ -169,7 +169,7 @@ export function NetworkPmf({ meta }: { meta: MetaFile }) {
     restore(result.model.options)
     setHoldout(result.model.options.holdout)
   }
-  const ready = run && excluded
+  const ready = run && excluded && !isPublic
   return <ChartFrame id="networkpmf" title="How well do site profiles transfer?"
     subtitle="Rows learn from earlier filters. Each column tests all libraries on the same later filters. This experiment uses the full private file, independently of the Samples selection."
     controls={<>
@@ -193,7 +193,7 @@ export function NetworkPmf({ meta }: { meta: MetaFile }) {
       </>}
     </>}>
     {error || loading || flags.error || flags.loading ? <LoadState what="PMF bundle and particle sizes" error={error || flags.error} />
-      : !ready ? <Empty>Open a private .pmf file. Spectra and models stay in this browser.</Empty>
+      : !ready ? <Empty>{isPublic ? 'The public scans loaded here are from Addis Ababa only. ' : ''}Open a private .pmf file to compare sites. Spectra and models stay in this browser.</Empty>
       : repeated ? <TemporalPanel meta={meta} key={run.version} requested={requested} fitControls={controls} excluded={excluded} height={height} restore={restore} /> : <>
         {status && <p role="status" className="chart-note">{status} · Stay on this page until complete.</p>}
         {failure && <p role="alert" className="chart-note">{failure}</p>}

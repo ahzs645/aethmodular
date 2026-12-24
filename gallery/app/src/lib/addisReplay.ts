@@ -3,11 +3,11 @@ import { projection } from './sitePmf.ts'
 import { pearson } from './stats.ts'
 
 export const methods = ['Wide Huber', 'Standard', 'Narrow Huber'] as const
-type Winner = {
+export type Winner = {
   method: string; index: number; seed: number; push: number; steps: number; misfit: number; cosine: number
   blanks: string[]; confirmed: number; candidates: number; k: number[]; profiles: number[][]; joint: number[][]
 }
-type Replay = {
+export type Replay = {
   inventory?: { eligible: number; excluded: number; blank: number; held: number }
   schema: string; ids: string[]; archived: number[][]; volume: number[]; fits: Winner[]
 }

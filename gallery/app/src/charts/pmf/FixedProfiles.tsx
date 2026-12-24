@@ -163,7 +163,7 @@ export function FixedProfiles({ rows, meta, loading, onSites, onChart }: Props) 
       </>}
     </>}>
     {session.error || session.loading || loading ? <LoadState what="PMF and gallery samples" error={session.error} />
-    : !run ? <Empty>Open a private .pmf bundle to score prepared filters in this browser. The file stays on this device.</Empty>
+    : !run ? <Empty>Choose Use public Addis scans, or open a private .pmf file. Scoring happens in this browser.</Empty>
     : !sample || !fit ? <Empty>No eligible spectra match the current Samples selection. Choose a PMF site or widen the date and season filters.</Empty>
     : <>
       <p className="chart-note"><strong>{sample.id}</strong> · {siteName(current.row.code)} · {current.row.date}

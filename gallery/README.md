@@ -1173,8 +1173,9 @@ For the study results, validation limits and a map of the implementation, read t
 ### The PMF page
 
 **Charts → PMF sources** opens on six questions. Each row gives the current
-answer, computed from the open study file, and a button that opens the view
-showing it. Without a file only the wood and charcoal split is answered. A link
+answer and a button that opens the view showing it. With no file open, the four
+Addis questions are answered from the public scans. The two about other sites
+need a study file. A link
 to `#tab=pmf` with no view still opens the published **Addis archive**.
 
 The bar above the views holds what every view shares: the private file, **Blank
@@ -1182,10 +1183,28 @@ weights** and the **Review limit**. A Dashboard tile draws its own copy.
 **What do the names mean?** defines Published, Recreated, Recovered and Fixed.
 Anything that trains new shapes is under **Refit** on each chart.
 
+### Without a file: the public Addis scans
+
+Every view except the archive starts from the scans this gallery already
+publishes. The browser reads about 290 Addis scans, puts them on one grid, fits
+the AIRSpec 6/4 baselines, solves for the five shapes from the published amounts
+and scores all 245 filters. **Published PMF vs Recreated PMF** and **Questions**
+then run the three closest refits with the Rust solver as WebAssembly. That
+takes about ten seconds and uses three workers.
+
+- Steps, misfits and leading factors match the private study. Amounts for single
+  filters differ by up to 0.06 µg/m³, because the published amounts are rounded.
+- The code is `app/src/lib/publicPmf.ts`. Its test checks the study's step
+  counts and misfits. The baselines stored with the network spectra are not used:
+  they were fitted on each scan's own grid, and that difference is enough to
+  send a refit to another minimum.
+- `python research/ftir_hips_chem/pmf_rust/build_gallery.py` rebuilds the solver.
+- **Unload** stops using the scans. **Use public Addis scans** brings them back.
+
 ### Fixed profiles in the browser
 
-Choose **Open PMF file** in the bar, pick a private `.pmf` file and open
-**Fixed profiles**. Use **PMF site** for one site or the full file, or use
+To score other sites, choose **Open PMF file** in the bar, pick a private `.pmf`
+file and open **Fixed profiles**. Use **PMF site** for one site or the full file, or use
 **Samples** for a subset of sites, seasons and dates. The filter picker shows
 eligible scans matched to those gallery rows by physical ID. A date discrepancy
 is flagged at the sample. Site-year cells pin a filter near the median residual.

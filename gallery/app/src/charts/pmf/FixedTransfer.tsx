@@ -102,7 +102,7 @@ export function FixedTransfer({ rows, meta, onAll, onInspect }: Props) {
       <TileSettings />
       <button className="btn" disabled={!audit.changed.length} onClick={nextChange}>Next changed filter</button>
     </>}>
-    {!run ? <Empty>Open a private .pmf file to score its filters.</Empty> : !count ?
+    {!run ? <Empty>Choose Use public Addis scans, or open a private .pmf file to score its filters.</Empty> : !count ?
       <Empty>No filters match. Choose All eligible or widen the Samples selection.</Empty> : <>
       <Readouts items={[
         { label: 'Within limit', value: pct(audit.rate, 1), sub: audit.count + ' of ' + count + ' · ' + source },
