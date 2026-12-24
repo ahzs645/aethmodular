@@ -22,6 +22,8 @@ export interface FixedRun {
   weights: Weight[]
   siteModel?: string
   networkModel?: string
+  temporal?: string[]
+  replay?: string
   pretoria?: { blanks: string[]; start: number; se: number[] }
   byId: Map<string, Projection>
 }
@@ -193,7 +195,10 @@ export function projectPack(buffer: ArrayBuffer): FixedRun {
   if (siteModel !== undefined && (typeof siteModel !== 'string' || siteModel.length > 4 * 1024 * 1024)) throw invalid()
   const networkModel = header.networkModel
   if (networkModel !== undefined && (typeof networkModel !== 'string' || networkModel.length > 12 * 1024 * 1024)) throw invalid()
-  return { grid, profiles, weights, errors, k, byId, pretoria, siteModel, networkModel }
+  const { temporal, replay } = header
+  if (temporal !== undefined && (!Array.isArray(temporal) || temporal.length > 8 || temporal.some(v => typeof v !== 'string'))) throw invalid()
+  if (replay !== undefined && (typeof replay !== 'string' || replay.length > 2 * 1024 * 1024)) throw invalid()
+  return { grid, profiles, weights, errors, k, byId, pretoria, siteModel, networkModel, temporal, replay }
 }
 
 export function fixedFields(run: FixedRun, mode: number, limit: number) {

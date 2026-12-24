@@ -1168,6 +1168,8 @@ evaluate a new model.
 every row on each column’s held-out filters. See the [network transfer protocol](../docs/pmf-network-transfer.md)
 for the split, browser settings, export format, checks and interpretation limits.
 
+**Addis replication** compares archive contributions, joint fits and fixed projections using linked crossplots and a timeline. **Network heatmap → Repeated** adds common calendar windows and regional checks. See the [walkthrough and validation protocol](../docs/pmf-temporal-validation.md).
+
 ### Archived Addis solution
 
 

@@ -508,6 +508,16 @@
    "file": "charts/partOfWhole/FunctionalGroups.tsx"
   },
   {
+   "title": "Reproducing Naveed’s Addis Ababa PMF",
+   "types": [
+    "Other figures"
+   ],
+   "id": "addisreplay",
+   "component": "AddisReplay",
+   "tab": "pmf",
+   "file": "charts/pmf/AddisReplay.tsx"
+  },
+  {
    "title": "How dominant is the dominant source — the dominant PMF factor's share of each day, by the K_F and GF rules",
    "types": [
     "Histogram"

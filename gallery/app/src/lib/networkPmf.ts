@@ -17,14 +17,14 @@ export type NetworkModel = {
   schema: 'aeth-network-pmf/1'; options: NetworkOptions; input: string; sites: string[]; libraries: Library[]; digest: string
 }
 type Scan = { id: string; date: string; x: Float64Array; norm: number }
-type Split = { site: string; train: Scan[]; test: Scan[] }
+export type Split = { site: string; train: Scan[]; test: Scan[] }
 export type Plan = { splits: Split[]; errors: Float64Array[]; start: number; end: number; omitted: string[] }
 export type Job = { source: Split; options: NetworkOptions; saved?: Library }
 export type TestSet = { errors: Float64Array[]; tests: Scan[][] }
 export type Result = { library: Library; scores: number[][][]; zeroCounts: number[][] }
 export type Experiment = { plan: Plan; model: NetworkModel; results: Result[] }
 
-function checkOptions(o: NetworkOptions) {
+export function checkOptions(o: NetworkOptions) {
   if (!o || !ranks.includes(o.rank) || !losses.includes(o.loss) || !starts.includes(o.starts) ||
       !budgets.includes(o.budget) || !holdouts.includes(o.holdout)) throw Error('Invalid network settings.')
 }
@@ -97,7 +97,7 @@ export function evaluate({ source, options, saved }: Job, { errors, tests }: Tes
   }
 }
 
-async function digest(parts: BlobPart[]) {
+export async function digest(parts: BlobPart[]) {
   const bytes = await crypto.subtle.digest('SHA-256', await new Blob(parts).arrayBuffer())
   return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
 }

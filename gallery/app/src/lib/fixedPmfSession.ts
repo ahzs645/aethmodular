@@ -1,3 +1,4 @@
+import type { Temporal } from './temporalPmf'
 import type { Experiment } from './networkPmf'
 import { baseFilterId } from './filterId'
 import type { Comparison } from './sitePmf'
@@ -39,6 +40,7 @@ export function useFixedSession() {
     files: import.meta.env.DEV && __LOCAL_PMF__ ? ['local'] : [], index: 0, revision: 0,
   })
   const file = source.files[source.index]
+  const [temporalRun, setTemporalRun] = useState<Temporal | null>(null)
   const [experiment, setExperiment] = useState<Experiment | null>(null)
   const [comparison, setComparison] = useState<Comparison | null>(null)
   const [expected, setExpected] = useSearchParam<string>('fixed.version', '')
@@ -63,12 +65,12 @@ export function useFixedSession() {
   }, [run, mode, limit, comparison])
   const codes = useMemo(() => run ? [...new Set([...run.byId.keys()].map(id => id.slice(0, 4)))].sort() : [], [run])
   return { run, extra, codes, mode, modes, weight, setWeight, rule, rules, setRule, limit, percent, setCustom, loading, error,
-    experiment, setExperiment, comparison, setComparison, revision: source.revision, expected, setExpected, index: source.index,
+    temporalRun, setTemporalRun, experiment, setExperiment, comparison, setComparison, revision: source.revision, expected, setExpected, index: source.index,
     bundles: source.files.map((f, i) => (i + 1) + ' · ' + (f === 'local' ? 'Local bundle' : f.name)),
-    choose: (index: number) => { setExperiment(null); setComparison(null); setSource(prev => ({ ...prev, index, revision: prev.revision + 1 })) },
-    load: (next: File, add = false) => { setExperiment(null); setComparison(null); setSource(prev => ({
+    choose: (index: number) => { setTemporalRun(null); setExperiment(null); setComparison(null); setSource(prev => ({ ...prev, index, revision: prev.revision + 1 })) },
+    load: (next: File, add = false) => { setTemporalRun(null); setExperiment(null); setComparison(null); setSource(prev => ({
       files: add ? [...prev.files, next] : [next], index: add ? prev.files.length : 0, revision: prev.revision + 1 })) },
-    close: () => { setExperiment(null); setComparison(null); setSource(prev => ({ files: [], index: 0, revision: prev.revision + 1 })) } }
+    close: () => { setTemporalRun(null); setExperiment(null); setComparison(null); setSource(prev => ({ files: [], index: 0, revision: prev.revision + 1 })) } }
 }
 
 export const FixedPmfContext = createContext<ReturnType<typeof useFixedSession> | null>(null)

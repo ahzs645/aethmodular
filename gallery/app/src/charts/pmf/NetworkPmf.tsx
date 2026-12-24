@@ -1,3 +1,4 @@
+import { TemporalPanel } from './TemporalPanel'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { scaleQuantize } from 'd3'
 import { ChartFrame, Empty, Segmented, Select } from '@/components/ChartFrame'
@@ -156,6 +157,8 @@ export function NetworkPmf({ meta }: { meta: MetaFile }) {
   const height = useFitHeight()
   const { run, loading, error, experiment, setExperiment } = useFixedPmf()
   const exclusions = useExport<NonPm25>(run ? 'non_pm25_filters.json' : null, f => !f?.ids ? 'Missing PM10 flags' : null)
+  const [validation, setValidation] = useSearchParam<'Single' | 'Repeated'>('networkpmf.validation', 'Single', ['Single', 'Repeated'])
+  const repeated = validation === 'Repeated'
   const [rank, setRank] = useSearchParam<typeof ranks[number]>('networkpmf.rank', defaults.rank, ranks)
   const [loss, setLoss] = useSearchParam<typeof losses[number]>('networkpmf.loss', defaults.loss, losses)
   const [holdout, setHoldout] = useSearchParam<typeof holdouts[number]>('networkpmf.holdout', defaults.holdout, holdouts)
@@ -191,22 +194,23 @@ export function NetworkPmf({ meta }: { meta: MetaFile }) {
   useEffect(() => {
     setFailure('')
     setStatus('')
-    if (run?.networkModel && exclusions.data && !experiment) void start(run.networkModel)
+    if (!repeated && run?.networkModel && exclusions.data && !experiment) void start(run.networkModel)
     return () => controller.current?.abort()
     // A new file can restore its own libraries. Editing controls must never launch a fit.
-  }, [run, exclusions.data])
+  }, [run, exclusions.data, repeated])
   const ready = run && exclusions.data
   return <ChartFrame id="networkpmf" title="How well do site profiles transfer?"
     subtitle="Rows learn from earlier filters. Each column tests all libraries on the same later filters. This experiment uses the full private file, independently of the Samples selection."
     controls={<>
+      <Segmented label="Validation" options={['Single', 'Repeated'] as const} value={validation} onChange={setValidation} />
       <FilePick />
       {ready && <>
         <Segmented label="Factors" options={ranks} value={rank} onChange={setRank} />
         <Segmented label="Training loss" options={losses} value={loss} onChange={setLoss} />
-        <Segmented label="Hold out latest" options={holdouts} value={holdout} onChange={setHoldout} optionLabel={v => v + '%'} />
+        {!repeated && <Segmented label="Hold out latest" options={holdouts} value={holdout} onChange={setHoldout} optionLabel={v => v + '%'} />}
         <Segmented label="Starts" options={starts} value={count} onChange={setCount} />
         <Segmented label="Sweep cap" options={budgets} value={budget} onChange={setBudget} />
-        {status ? <button className="btn" onClick={cancel}>Cancel</button> : <>
+        {!repeated && (status ? <button className="btn" onClick={cancel}>Cancel</button> : <>
           <button className="btn" onClick={() => start()}>Fit all sites</button>
           <input ref={input} type="file" accept=".json" hidden aria-label="Private network libraries" onChange={e => {
             const f = e.target.files?.[0]
@@ -215,11 +219,11 @@ export function NetworkPmf({ meta }: { meta: MetaFile }) {
           }} />
           <button className="btn" onClick={() => input.current?.click()}>Open libraries</button>
           {run.networkModel && <button className="btn" onClick={() => start(run.networkModel)}>Restore bundled fit</button>}
-        </>}
+        </>)}
       </>}
     </>}>
     {error || loading || exclusions.error || exclusions.loading ? <LoadState what="PMF bundle and particle sizes" error={error || exclusions.error} />
-      : !ready ? <Empty>Open a private .pmf file. Spectra and models stay in this browser.</Empty> : <>
+      : !ready ? <Empty>Open a private .pmf file. Spectra and models stay in this browser.</Empty> : repeated ? <TemporalPanel key={run.version} requested={requested} excluded={exclusions.data!.ids} height={height} /> : <>
         {status && <p role="status" className="chart-note">{status} · Stay on this page until complete.</p>}
         {failure && <p role="alert" className="chart-note">{failure}</p>}
         {experiment && !sameOptions(requested, experiment.model.options) && <p className="chart-note"><strong>Pending settings.</strong> Fit all sites to apply them. Results below retain the settings shown.</p>}

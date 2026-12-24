@@ -1,5 +1,6 @@
+import { asOptions, finishTemporal, schedule, testBlocks, type TimingSettings, type Pair } from './temporalPmf'
 import type { IdentifiedRun } from './fixedPmf'
-import { fingerprint, openNetwork, planNetwork, saveNetwork, type Experiment, type NetworkOptions, type Result } from './networkPmf'
+import { fingerprint, openNetwork, planNetwork, saveNetwork, type Experiment, type Job, type TestSet, type NetworkOptions, type Result, type Plan } from './networkPmf'
 
 /** Keep the test set once per worker. Only training spectra for the assigned site travel with a job. */
 export async function runNetwork(run: IdentifiedRun, nonPm25: Readonly<Record<string, string>>, requested: NetworkOptions,
@@ -13,34 +14,56 @@ export async function runNetwork(run: IdentifiedRun, nonPm25: Readonly<Record<st
   signal.throwIfAborted()
   const { splits, errors } = plan
   const tests = splits.map(s => s.test)
+  const results = await distribute(splits.length, signal, i => ({
+    job: { options, source: loaded ? { site: splits[i].site, train: [], test: [] } : splits[i], saved: loaded?.model.libraries[i] },
+  }), (done, size) => progress((loaded ? 'Scoring' : 'Fitting') + ' · ' + done + ' of ' + size + ' sites'), { errors, tests })
+  const model = loaded?.model ?? await saveNetwork(plan, options, input, results)
+  return { plan, model, results }
+}
+
+export async function runTemporal(plan: Plan, input: string, pairs: Pair[], options: TimingSettings,
+  signal: AbortSignal, progress: (message: string) => void) {
+  const calendar = schedule(plan, options, pairs)
+  const results = await distribute(calendar.tasks.length, signal, i => {
+    const task = calendar.tasks[i]
+    return { job: { source: task.source, options: asOptions(options) },
+      batch: { errors: plan.errors, tests: testBlocks(task, calendar) } }
+  }, (done, size) => progress('Validating · ' + done + ' of ' + size + ' fits'))
+  return finishTemporal(plan, options, input, calendar, results)
+}
+
+async function distribute(size: number, signal: AbortSignal, task: (index: number) => { job: Job; batch?: TestSet },
+  progress: (done: number, size: number) => void, shared?: TestSet) {
+  if (!size) throw Error('No period has enough earlier filters. Try more history, a later test or fewer factors.')
+  signal.throwIfAborted()
   const results: Result[] = []
   const pool = new Set<Worker>()
   let next = 0, done = 0
-  const report = () => progress((loaded ? 'Scoring' : 'Fitting') + ' · ' + done + ' of ' + splits.length + ' sites')
+  const report = () => progress(done, size)
   report()
   try {
     await new Promise<void>((resolve, reject) => {
       signal.addEventListener('abort', () => reject(signal.reason), { once: true })
-      const count = Math.max(1, Math.min(splits.length, 4, (navigator.hardwareConcurrency || 2) - 1))
+      const count = Math.max(1, Math.min(size, 4, (navigator.hardwareConcurrency || 2) - 1))
       for (let t = 0; t < count; t++) {
         const worker = new Worker(new URL('./networkPmf.worker.ts', import.meta.url), { type: 'module' })
         pool.add(worker)
         worker.onerror = () => reject(Error('The network worker failed.'))
         worker.onmessageerror = () => reject(Error('Could not read the network result.'))
-        worker.postMessage({ errors, tests })
+        if (shared) worker.postMessage(shared)
         const send = () => {
-          if (next >= splits.length) return
+          if (next >= size) return
           const i = next++
-          const source = splits[i]
+          const { job, batch } = task(i)
           worker.onmessage = ({ data }: MessageEvent<Result>) => {
             results[i] = data
             done++
             report()
-            if (done === splits.length) resolve()
+            if (done === size) resolve()
             else send()
           }
-          worker.postMessage({ options, source: loaded ? { site: source.site, train: [], test: [] } : source,
-            saved: loaded?.model.libraries[i] })
+          if (batch) worker.postMessage(batch)
+          worker.postMessage(job)
         }
         send()
       }
@@ -48,6 +71,5 @@ export async function runNetwork(run: IdentifiedRun, nonPm25: Readonly<Record<st
   } finally {
     pool.forEach(w => w.terminate())
   }
-  const model = loaded?.model ?? await saveNetwork(plan, options, input, results)
-  return { plan, model, results }
+  return results
 }

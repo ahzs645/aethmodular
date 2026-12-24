@@ -5,6 +5,8 @@ The Dashboard also offers **Network PMF transfer**. The network experiment uses
 the whole bundle regardless of the Samples drawer. A drawer selection can hide
 the pinned filter on another chart. Broaden its sites and dates to see the pin.
 
+For the **Repeated** calendar, pooled regional comparisons and sensitivity across window lengths, see [temporal validation](pmf-temporal-validation.md#repeated-time-windows).
+
 ## A reproducible first pass
 
 1. Start with five factors at every site, quadratic loss, three starts, a 6,000-sweep

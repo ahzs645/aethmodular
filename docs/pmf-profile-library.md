@@ -2,6 +2,8 @@
 
 Open **Charts → PMF sources → Advanced dashboard**. The mass-calibrated library contains the five recovered Addis Ababa organic matter profiles. The site comparison can also learn independent, numbered spectral factors. The browser fits new amplitudes for every eligible scan under both blank weightings and caches the results in memory. Changing the weights selects the other fit. A low residual alone cannot identify a local source.
 
+Use **Addis replication** for the [archive comparison, crossplots and replay settings](pmf-temporal-validation.md#presenting-the-addis-comparison).
+
 For independent libraries at every site, use **Network heatmap**. The
 [network transfer protocol](pmf-network-transfer.md) explains the split,
 model diagnostics, browser controls, research precedents and private exports.

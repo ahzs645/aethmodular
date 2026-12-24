@@ -135,6 +135,7 @@ const CompositionTreemap = lazyView(() => import('@/charts/partOfWhole/Compositi
 const FunctionalGroups = lazyView(() => import('@/charts/partOfWhole/FunctionalGroups').then(m => m.FunctionalGroups))
 const MethodSankey = lazyView(() => import('@/charts/flow/MethodSankey').then(m => m.MethodSankey))
 const FixedProfiles = lazyView(() => import('@/charts/pmf/FixedProfiles').then(m => m.FixedProfiles))
+const AddisReplay = lazyView(() => import('@/charts/pmf/AddisReplay').then(m => m.AddisReplay))
 const NetworkPmf = lazyView(() => import('@/charts/pmf/NetworkPmf').then(m => m.NetworkPmf))
 const SitePmf = lazyView(() => import('@/charts/pmf/SitePmf').then(m => m.SitePmf))
 const FixedTransfer = lazyView(() => import('@/charts/pmf/FixedTransfer').then(m => m.FixedTransfer))
@@ -447,11 +448,11 @@ export default function App() {
   const init = useMemo(() => { const p = readParams(); return withPreset(p, presetPage(tabFromParams(p), p.get('aep') ?? '', meetingFromParams(p))?.preset) }, [])
   const [tab, setTab] = useState<TabKey>(() => tabFromParams(init))
   const fixed = useFixedSession()
-  const [pmfView, setPmfView] = useSearchParam<'archive' | 'fixed' | 'advanced' | 'network'>('pmf.view', 'archive', ['archive', 'fixed', 'advanced', 'network'])
+  const [pmfView, setPmfView] = useSearchParam<'archive' | 'fixed' | 'advanced' | 'network' | 'replication'>('pmf.view', 'archive', ['archive', 'replication', 'fixed', 'advanced', 'network'])
   useEffect(() => {
     const show = (event: Event) => {
       const target = (event as CustomEvent<ChartTarget>).detail
-      if (target.tab === 'pmf' && target.id) setPmfView(target.id === 'networkpmf' ? 'network' : target.id === 'fixedtransfer' || target.id === 'sitepmf' ? 'advanced' : target.id === 'fixedprofiles' || target.id === 'fixedcoverage' ? 'fixed' : 'archive')
+      if (target.tab === 'pmf' && target.id) setPmfView(target.id === 'addisreplay' ? 'replication' : target.id === 'networkpmf' ? 'network' : target.id === 'fixedtransfer' || target.id === 'sitepmf' ? 'advanced' : target.id === 'fixedprofiles' || target.id === 'fixedcoverage' ? 'fixed' : 'archive')
     }
     window.addEventListener(SHOW_CHART_EVENT, show)
     return () => window.removeEventListener(SHOW_CHART_EVENT, show)
@@ -1866,11 +1867,12 @@ export default function App() {
         {tab === 'map' && <SpartanCompositionMap />}
         {tab === 'flow' && <MethodSankey rows={rows} meta={meta} />}
         {tab === 'pmf' && <div className="frame-controls">
-          <PmfMode label="PMF" value={pmfView} options={['archive', 'fixed', 'advanced', 'network'] as const} onChange={setPmfView}
-            optionLabel={v => v === 'network' ? 'Network heatmap' : v === 'archive' ? 'Addis archive' : v === 'advanced' ? 'Advanced dashboard' : 'Fixed profiles'} />
+          <PmfMode label="PMF" value={pmfView} options={['archive', 'replication', 'fixed', 'advanced', 'network'] as const} onChange={setPmfView}
+            optionLabel={v => v === 'replication' ? 'Addis replication' : v === 'network' ? 'Network heatmap' : v === 'archive' ? 'Addis archive' : v === 'advanced' ? 'Advanced dashboard' : 'Fixed profiles'} />
         </div>}
         {projecting && pmfView === 'network' && <NetworkPmf meta={meta} />}
-        {projecting && pmfView !== 'network' && <>
+        {projecting && pmfView === 'replication' && <AddisReplay />}
+        {projecting && pmfView !== 'network' && pmfView !== 'replication' && <>
           <FixedProfiles advanced={pmfView === 'advanced'} rows={rows} meta={meta} loading={netData.loading} sites={netView?.all}
             onSites={codes => { setNetwork('spartan'); setActiveSites(null); setSpartanSel(codes) }}
             onChart={(target, field) => {

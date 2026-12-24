@@ -184,3 +184,23 @@ test('network matrix holds dates out, switches display without training and rest
   await panel.getByRole('button', { name: 'Unload', exact: true }).click()
   await expect(panel).not.toContainText('comparisons')
 })
+
+test('calendar validation runs custom windows in workers and retains the individual libraries', async ({ page }) => {
+  await page.goto('/?pmf.view=network&networkpmf.rank=2&networkpmf.starts=1&networkpmf.budget=600&temporal.first=2023-04&temporal.last=2023-06#tab=pmf&net=focus')
+  const panel = page.locator('[data-chart-key="networkpmf"]').first()
+  await panel.locator('input[accept=".pmf"]').setInputFiles({ name: 'dated.pmf', mimeType: 'application/octet-stream',
+    buffer: Buffer.from(fixture({ id: 'ETAD-0155-1', training: true, dated: true, monthly: true })) })
+  await panel.getByRole('button', { name: 'Fit all sites' }).click()
+  await expect(panel).toContainText('1 of 2 libraries')
+  await panel.getByRole('radio', { name: 'Repeated' }).click()
+  await panel.getByRole('button', { name: 'Run time windows' }).click()
+  await expect(panel).toContainText('1 test window')
+  await panel.getByRole('radiogroup', { name: 'Test months' }).getByRole('radio', { name: '1', exact: true }).click()
+  await expect(panel).toContainText('Pending settings')
+  await panel.getByRole('button', { name: 'Run time windows' }).click()
+  await expect(panel).toContainText('3 test windows')
+  await panel.getByRole('radio', { name: 'Single', exact: true }).click()
+  await expect(panel).toContainText('1 of 2 libraries')
+  await page.getByRole('radio', { name: 'Addis replication' }).click()
+  await expect(page.locator('[data-chart-key="addisreplay"]').first()).toContainText('saved Addis search replay')
+})

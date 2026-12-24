@@ -1,4 +1,4 @@
-"""Pack private prepared spectra for local scoring in the gallery. No fitted scores are exported."""
+"""Pack private prepared spectra for local scoring in the gallery. Optional private study attachments carry audited results."""
 import argparse
 import json
 import os
@@ -21,7 +21,8 @@ def _model(folder):
         return dict(z), dict(blanks=meta['field_blanks'], limit=float(z['residual_limit']))
 
 
-def pack(prepared, model, alternative, output, *, pretoria=False, site_model=None, network_model=None):
+def pack(prepared, model, alternative, output, *, pretoria=False, site_model=None, network_model=None,
+         temporal=(), replay=None):
     """Each row carries the part of the model grid its instrument actually covers."""
     ref, info = _model(model)
     alt, other = _model(alternative)
@@ -78,6 +79,18 @@ def pack(prepared, model, alternative, output, *, pretoria=False, site_model=Non
         if len(text) > 12 * 1024 * 1024 or json.loads(text).get('schema') != 'aeth-network-pmf/1':
             raise ValueError('Expected a private gallery network model')
         local['networkModel'] = text
+    if temporal:
+        local['temporal'] = []
+        for path in temporal:
+            text = path.read_text(encoding='utf-8')
+            if json.loads(text).get('schema') != 'aeth-temporal/1':
+                raise ValueError('Expected a private temporal summary')
+            local['temporal'].append(text)
+    if replay:
+        text = replay.read_text(encoding='utf-8')
+        if json.loads(text).get('schema') != 'aeth-addis-replay/1':
+            raise ValueError('Expected a private Addis replay')
+        local['replay'] = text
     header = json.dumps(dict(**local, schema='aeth-fixed-pmf/1', channels=len(grid), samples=samples,
                              weights=[info, other], k=ref['mass_coefficients'].tolist()),
                         allow_nan=False, separators=(',', ':')).encode()
@@ -101,11 +114,14 @@ def main():
     p.add_argument('--pretoria', action='store_true', help='Include the exploratory 13-blank Pretoria error model')
     p.add_argument('--site-model', type=Path, help='Carry a saved private model for optional comparison')
     p.add_argument('--network-model', type=Path, help='Carry a private temporal transfer model')
+    p.add_argument('--temporal', type=Path, action='append', help='Carry a private temporal summary, repeat per window size')
+    p.add_argument('--replay', type=Path, help='Carry the audited 2023 search replay')
     a = p.parse_args()
     if Path(__file__).resolve().parents[2] in a.output.resolve().parents:
         p.error('Choose a private destination outside the repository')
     count = pack(a.prepared, a.model, a.alternative, a.output, pretoria=a.pretoria,
-                 site_model=a.site_model, network_model=a.network_model)
+                 site_model=a.site_model, network_model=a.network_model,
+                 temporal=a.temporal, replay=a.replay)
     print(f'Packed {count} eligible filters')
 
 
