@@ -47,3 +47,50 @@ export const baselineTests: { name: string; n: number; airspec: number; vibes: n
   { name: 'Silicon', n: 244, airspec: 0.81, vibes: 0.44, diff: [-0.50, -0.26] },
 ]
 export const verdict = ([lo, hi]: [number, number]) => lo > 0 ? 'VIBES better' : hi < 0 ? 'AIRSpec better' : 'No clear difference'
+
+/** The same half-split test at every site with at least 60 filters over 8 months, on AIRSpec 6/4. */
+export const siteRanks = [2, 3, 4, 5] as const
+/** which field blanks set the error at each wavenumber: the 19 from Addis, or the site's own (10 to 41) */
+export const siteErrors = ['Both', 'Addis blanks', 'Own blanks'] as const
+export type SiteError = typeof siteErrors[number]
+/** percent of 50 splits in which every factor repeats, for each of siteRanks */
+export type SiteCount = { site: string; n: number; months: number; addis: number[]; own: number[] }
+/** a number of factors holds when every factor repeats in at least this percent of the splits */
+export const holds = 80
+/** `Both` is the lower of the two, so a number holds only when it does under either choice */
+export const siteRow = (s: SiteCount, e: SiteError) => e === 'Addis blanks' ? s.addis : e === 'Own blanks' ? s.own : s.addis.map((v, i) => Math.min(v, s.own[i]))
+/** the largest number of factors that holds, or null */
+export const mostFactors = (counts: number[]) => siteRanks.filter((_, i) => counts[i] >= holds).pop() ?? null
+/** how many sites hold this number of factors */
+export const sitesHolding = (k: typeof siteRanks[number], e: SiteError = 'Both') => siteCounts.filter(s => siteRow(s, e)[siteRanks.indexOf(k)] >= holds).length
+// site rows: begin
+export const siteCounts: SiteCount[] = [
+  { site: 'ETAD', n: 245, months: 38, addis: [100, 90, 94, 2], own: [100, 94, 88, 6] },
+  { site: 'TWTA', n: 226, months: 32, addis: [100, 38, 28, 4], own: [100, 64, 46, 24] },
+  { site: 'CLST', n: 215, months: 19, addis: [100, 96, 92, 14], own: [100, 90, 24, 26] },
+  { site: 'ZAPR', n: 212, months: 40, addis: [100, 100, 86, 18], own: [100, 100, 50, 12] },
+  { site: 'ZAJB', n: 208, months: 33, addis: [100, 82, 26, 8], own: [100, 56, 26, 18] },
+  { site: 'INDH', n: 207, months: 24, addis: [92, 70, 24, 4], own: [62, 86, 54, 14] },
+  { site: 'CHTS', n: 184, months: 29, addis: [98, 34, 2, 4], own: [100, 12, 2, 0] },
+  { site: 'TWKA', n: 175, months: 26, addis: [100, 30, 44, 4], own: [100, 20, 60, 12] },
+  { site: 'USPA', n: 165, months: 18, addis: [100, 12, 14, 6], own: [100, 16, 14, 8] },
+  { site: 'ILNZ', n: 148, months: 25, addis: [84, 2, 88, 44], own: [56, 10, 60, 42] },
+  { site: 'ILHA', n: 145, months: 26, addis: [94, 22, 44, 14], own: [86, 24, 24, 10] },
+  { site: 'KRUL', n: 129, months: 42, addis: [100, 94, 14, 10], own: [100, 100, 4, 2] },
+  { site: 'CLTA', n: 126, months: 14, addis: [80, 26, 32, 14], own: [68, 28, 16, 0] },
+  { site: 'AUMN', n: 111, months: 37, addis: [52, 22, 38, 10], own: [98, 10, 20, 14] },
+  { site: 'INJA', n: 106, months: 12, addis: [92, 20, 60, 8], own: [100, 24, 62, 4] },
+  { site: 'PRFJ', n: 83, months: 32, addis: [100, 94, 44, 18], own: [100, 96, 40, 34] },
+  { site: 'AEAZ', n: 72, months: 25, addis: [82, 80, 98, 50], own: [66, 70, 96, 44] },
+  { site: 'USSL', n: 69, months: 9, addis: [100, 96, 14, 4], own: [100, 94, 28, 10] },
+  { site: 'USNO', n: 62, months: 24, addis: [100, 36, 26, 16], own: [100, 22, 28, 8] },
+]
+/** Addis cut to fewer random filters, redrawn for every split: what sample size alone does */
+export const smallerAddis: { n: number; counts: number[] }[] = [
+  { n: 245, counts: [100, 90, 94, 2] },
+  { n: 200, counts: [100, 90, 92, 12] },
+  { n: 150, counts: [100, 86, 96, 12] },
+  { n: 100, counts: [100, 64, 66, 12] },
+  { n: 60, counts: [100, 66, 44, 8] },
+]
+// site rows: end

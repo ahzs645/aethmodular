@@ -21,6 +21,7 @@ import { INK } from '@/lib/theme'
 import { RESEARCH_SERIES } from '@/lib/palettes'
 import type { FilterRow, MetaFile } from '@/lib/types'
 import { spectrumLines } from '@/lib/spectra'
+import { mostFactors, siteCounts, siteRow } from '@/lib/pmfCount'
 import { usePmfSites } from '@/lib/pmfSites'
 import { describeFit, NeedsSites, RefitPanel, TileSettings, useFitSettings } from './PmfArea'
 
@@ -233,6 +234,7 @@ export function SitePmf(props: Props) {
     return () => cancelAnimationFrame(frame)
   }, [openSaved, comparison])
   const changed = comparison && (Object.keys(settings) as (keyof Settings)[]).some(k => comparison.model.options[k] !== settings[k])
+  const tested = siteCounts.find(s => s.site === site), most = tested && mostFactors(siteRow(tested, 'Both'))
   const disabled = !train || train.rows.length < 2 * Number(rank) || !run?.version
   return <ChartFrame id="sitepmf" title="Compare site profiles with Addis"
     subtitle="Fit local spectral shapes from signed scans in the open scans or file. The gallery selection controls testing only. A close fit does not identify a local source."
@@ -261,6 +263,7 @@ export function SitePmf(props: Props) {
       <p className="chart-note">
         {(!comparison || changed) && (train ? train.rows.length + ' training filters through ' + year + ' · ' + train.screened + ' below the signal screen. ' : 'Select a training site and year. ')}
         {disabled && train && 'Choose a longer period or fewer factors. '}
+        {tested && (Number(rank) > (most ?? 0)) && 'In the half-split test ' + (most ? 'at most ' + most + ' factors held' : 'no number of factors held') + ' here, so read ' + rank + ' as a comparison, not as sources. '}
         {!local && 'Training uses Addis blank errors. '}
         {site === 'ZAPR' && <>Exploratory Pretoria fit. The available cohort differs from the <a href="https://escholarship.org/uc/item/0nm8n2xr" target="_blank" rel="noopener noreferrer">published study</a>. </>}
         {changed && <strong>Pending settings.</strong>} {changed && 'Fit site profiles under Refit to replace the results below.'}

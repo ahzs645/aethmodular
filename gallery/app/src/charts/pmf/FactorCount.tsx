@@ -10,20 +10,30 @@ import { baselineTests, errorModels, factorRows, repeats, verdict, type CountRow
 import { pmfColor } from '@/lib/pmfPaper'
 import { baselineColor, INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
+import { SiteFactorCount } from './SiteFactorCount'
 
+const parts = ['Addis', 'All sites', 'Baselines'] as const
 const nameOf = (r: CountRow, k: string) => r.factor !== 'sum' ? r.factor : k === '4' ? 'Wood + charcoal' : 'Wood + charcoal, added'
 const colorOf = (r: CountRow) => r.factor === 'sum' ? INK.fit : pmfColor(r.factor)
 const signed = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), 2)
 
-/** Which number of factors the Addis spectra support, factor by factor, and what the baseline changes. */
+/** How many factors hold: at Addis factor by factor, at every site, and what the baseline changes. */
 export function FactorCount() {
+  const [part, setPart] = useSearchParam<typeof parts[number]>('replay.count', parts[0], parts)
+  return <>
+    <div className="frame-controls"><Segmented label="Show" options={parts} value={part} onChange={setPart} /></div>
+    {part === 'Addis' ? <AddisCount /> : part === 'All sites' ? <SiteFactorCount /> : <Baselines />}
+  </>
+}
+
+function AddisCount() {
   const [errors, setErrors] = useSearchParam<typeof errorModels[number]>('replay.errors', errorModels[0], errorModels)
   const counts = repeats[errors], tables = factorRows[errors]
   const air = baselineColor('AIRSpec'), vib = baselineColor('VIBES', 70)
   const listed = useMemo(() => (['4', '5'] as const).flatMap(k => tables[k].map(r => ({ ...r, k, key: k + r.factor }))), [tables])
   return <>
     <div className="frame-controls">
-      <strong>Four factors come back from half the data. Five do not, mainly because the split between wood and charcoal changes.</strong>
+      <strong>At Addis, four factors come back from half the data. Five do not, mainly because the split between wood and charcoal changes.</strong>
       <Segmented label="Measurement error" options={errorModels} value={errors} onChange={setErrors}
         optionLabel={v => v === errorModels[0] ? 'Field blanks' : 'Blanks + 10 % of signal'} />
       <ChartGuide trigger="How this was tested" heading="Counting the factors">
@@ -34,7 +44,7 @@ export function FactorCount() {
         <p>Failing this test does not disprove five sources. In simulated data built from exactly five factors, all five came back in 62 % of splits. No factor here was checked against a direct marker of wood or charcoal.</p>
       </ChartGuide>
     </div>
-    <h3>Does every factor come back?</h3>
+    <h3>Does every factor come back at Addis?</h3>
     <BarRows rowHeight={34} barHeight={24} domain={[0, 100]} format={v => fmt(v, 0)} axis={{ ticks: 5, label: 'Random splits in which every factor comes back (%)' }}
       rows={Object.keys(counts.AIRSpec).map(k => ({ key: k, label: k + ' factors', valueLabel: counts.AIRSpec[k] + ' / ' + counts.VIBES[k],
         bars: [{ key: 'AIRSpec', value: counts.AIRSpec[k], color: air }, { key: 'VIBES', value: counts.VIBES[k], color: vib }],
@@ -56,11 +66,16 @@ export function FactorCount() {
       { key: 'range', label: '5th to 95th percentile', num: true, value: r => fmt(r.share.lo, 1) + ' to ' + fmt(r.share.hi, 1) },
     ]} />
     <p className="chart-note">AIRSpec 6/4 baseline. “Sea Salt Mixed” behaves like mineral dust.</p>
-    <h3>AIRSpec or VIBES?</h3>
+  </>
+}
+
+function Baselines() {
+  const air = baselineColor('AIRSpec'), vib = baselineColor('VIBES', 70)
+  return <>
     <div className="frame-controls">
-      <span className="frame-readout">Four factors fitted on each baseline, then used to predict other measurements of the same filters</span>
+      <strong>At Addis, VIBES factors follow PM2.5, ammonium, HIPS and sulfate more closely. AIRSpec factors follow silicon.</strong>
       <ChartGuide trigger="How to read this" heading="Two baselines, four factors each">
-        <p>The four amounts predict the ranks of each measurement, with whole months left out in turn. A higher R² means the factors follow that measurement more closely. It does not name a source.</p>
+        <p>We fitted four factors to the 245 Addis filters on each baseline. The four amounts predict the ranks of each measurement, with whole months left out in turn. A higher R² means the factors follow that measurement more closely. It does not name a source.</p>
         <p>The difference counts as clear when the 95 % interval of VIBES minus AIRSpec, over resampled months, excludes zero.</p>
         <p>VIBES gives different factors, not cleaner copies of the same ones, so the published names do not carry over. We keep AIRSpec 6/4 as the main baseline and VIBES as a second check. This comparison always uses field blank errors.</p>
       </ChartGuide>

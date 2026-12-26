@@ -25,7 +25,7 @@ filter pins, never spectra. Reload a tab that still holds an older file, after s
 |---|---|---|
 | How closely can the published Addis analysis be reproduced? | Published PMF vs Recreated PMF → Walkthrough, then Crossplots | Compare charcoal and wood separately, then their sum. The closest fit was selected against the archive |
 | Is the wood and charcoal split settled? | Published PMF vs Recreated PMF → Blank sets | The range over blank sets, and how much narrower the sum is |
-| How many factors can we trust? | Published PMF vs Recreated PMF → Factor count | How often every factor comes back from half the data, and how far each share moves |
+| How many factors can we trust? | Published PMF vs Recreated PMF → Factor count, then All sites | How often every factor comes back from half the data. Four hold with both choices of blanks only at Addis and Abu Dhabi. Check your site before reading factors as sources |
 | What do the profiles say about a new filter? | Fixed profiles → site and sample → Reconstruction | Residual, zero amplitudes, signal, masked channels, effect of the blank weights |
 | What changes on later Addis filters? | Published PMF vs Recreated PMF → Changed filters | Keep the same weights on both sides. Only the archive matches have published values |
 | Which site's shapes work at another site? | Network heatmap → Single → Gap to local | Row: library. Column: test filters. A positive gap favours the local library |

@@ -10,7 +10,7 @@ import { useHighlightActions } from '@/lib/highlight'
 import { summarize } from '@/lib/networkPmf'
 import { useNetworkRun } from '@/lib/networkSession'
 import { usePmfSites } from '@/lib/pmfSites'
-import { repeats } from '@/lib/pmfCount'
+import { repeats, siteCounts, sitesHolding } from '@/lib/pmfCount'
 import { published, splitRows } from '@/lib/pmfSplit'
 import { assessPair } from '@/lib/temporalPmf'
 import { readStudies } from '@/lib/temporalStudies'
@@ -65,7 +65,7 @@ export function PmfQuestions({ onFilter }: { onFilter: (id: string) => void }) {
   const others = !run || addisOnly ? 'Needs all sites' : wait
   const unfitted = (what: string) => isPublic ? what : absent
   const changedLater = replay?.later.filter(r => r.changed).length ?? 0, changedAll = replay?.rows.filter(r => r.changed).length ?? 0
-  const { 4: four, 5: five } = repeats.Blanks.AIRSpec
+  const { 4: four, 5: five } = repeats.Blanks.AIRSpec, atFour = sitesHolding(4), atFive = sitesHolding(5)
   const same = splitRows.find(r => r.key === 'shapes')!, all = splitRows.find(r => r.key === 'all')!
 
   const rows: Row[] = [
@@ -79,8 +79,8 @@ export function PmfQuestions({ onFilter }: { onFilter: (id: string) => void }) {
         fmt(all.wood.hi, 1) + ' % across all of them. The paper has ' + fmt(published.wood, 1) + ' %. The choice of baseline moves it too.',
       action: 'See the split', go: () => show('replication', { 'replay.view': 'Blank sets' }) },
     { key: 'count', question: 'How many factors can we trust?', ready: true,
-      answer: 'Four at Addis, not five',
-      detail: 'All four come back in ' + four + ' % of random half splits and all five in ' + five + ' %, mainly because the split between wood and charcoal changes. In a new fit, take the two as one amount from four factors.',
+      answer: 'Four at Addis, fewer at most sites',
+      detail: 'All four come back in ' + four + ' % of random half splits and all five in ' + five + ' %, mainly because the split between wood and charcoal changes. Of ' + siteCounts.length + ' sites tested, four hold at ' + atFour + ' and five at ' + (atFive || 'none') + '.',
       action: 'See the factor count', go: () => show('replication', { 'replay.view': 'Factor count' }) },
     { key: 'later', question: 'What changed on later filters?', ready: !!replay,
       answer: replay ? changedLater + ' of ' + replay.later.length + ' get a different leading factor' : wait ?? absent,
