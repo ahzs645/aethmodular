@@ -4,7 +4,7 @@ import { baseFilterId } from './filterId.ts'
 import { sha256 } from './sha256.ts'
 import { quantile } from './stats.ts'
 
-export const ranks = ['2', '5', '7'] as const
+export const ranks = ['2', '4', '5', '7'] as const
 export const losses = ['Quadratic', 'Huber'] as const
 export const screens = ['Upper 85%', 'All eligible'] as const
 export const budgets = ['600', '6000'] as const

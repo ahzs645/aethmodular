@@ -10,6 +10,7 @@ import { useHighlightActions } from '@/lib/highlight'
 import { summarize } from '@/lib/networkPmf'
 import { useNetworkRun } from '@/lib/networkSession'
 import { usePmfSites } from '@/lib/pmfSites'
+import { repeats } from '@/lib/pmfCount'
 import { published, splitRows } from '@/lib/pmfSplit'
 import { assessPair } from '@/lib/temporalPmf'
 import { readStudies } from '@/lib/temporalStudies'
@@ -22,7 +23,7 @@ type Row = { key: string; question: string; answer: ReactNode; detail: ReactNode
 /** Opens a view with its settings in place; null puts a setting back to its default. */
 const show = (view: PmfView, query: Record<string, string | null> = {}) => patchHash({}, { 'pmf.view': view, ...query })
 
-/** The six questions people bring to the PMF study, each answered from the scans or file in use, with the view that shows it. */
+/** The seven questions people bring to the PMF study, each answered from the scans or file in use, with the view that shows it. */
 export function PmfQuestions({ onFilter }: { onFilter: (id: string) => void }) {
   const { run, loading, error, mode, limit, revision, progress, refitting, refitError, askRefit, isPublic, addisOnly } = useFixedPmf()
   useEffect(askRefit, [askRefit])
@@ -64,6 +65,7 @@ export function PmfQuestions({ onFilter }: { onFilter: (id: string) => void }) {
   const others = !run || addisOnly ? 'Needs all sites' : wait
   const unfitted = (what: string) => isPublic ? what : absent
   const changedLater = replay?.later.filter(r => r.changed).length ?? 0, changedAll = replay?.rows.filter(r => r.changed).length ?? 0
+  const { 4: four, 5: five } = repeats.Blanks.AIRSpec
   const same = splitRows.find(r => r.key === 'shapes')!, all = splitRows.find(r => r.key === 'all')!
 
   const rows: Row[] = [
@@ -76,6 +78,10 @@ export function PmfQuestions({ onFilter }: { onFilter: (id: string) => void }) {
       detail: 'Wood is ' + fmt(same.wood.lo, 1) + ' to ' + fmt(same.wood.hi, 1) + ' % across blank sets that give the same five shapes, and ' + fmt(all.wood.lo, 1) + ' to ' +
         fmt(all.wood.hi, 1) + ' % across all of them. The paper has ' + fmt(published.wood, 1) + ' %. The choice of baseline moves it too.',
       action: 'See the split', go: () => show('replication', { 'replay.view': 'Blank sets' }) },
+    { key: 'count', question: 'How many factors can we trust?', ready: true,
+      answer: 'Four at Addis, not five',
+      detail: 'All four come back in ' + four + ' % of random half splits and all five in ' + five + ' %, mainly because the split between wood and charcoal changes. In a new fit, take the two as one amount from four factors.',
+      action: 'See the factor count', go: () => show('replication', { 'replay.view': 'Factor count' }) },
     { key: 'later', question: 'What changed on later filters?', ready: !!replay,
       answer: replay ? changedLater + ' of ' + replay.later.length + ' get a different leading factor' : wait ?? absent,
       detail: replay ? 'Our two libraries disagree on ' + changedAll + ' of all ' + replay.rows.length + ' Addis filters. ' + laterOk + ' of the ' + replay.later.length + ' later filters are within the review limit.'
@@ -100,7 +106,7 @@ export function PmfQuestions({ onFilter }: { onFilter: (id: string) => void }) {
   ]
   return <ChartFrame id="pmfquestions" title="What the PMF study says" exportable={false}
     subtitle="Current answers, each with the view that shows it.">
-    {!run && !loading && <p className="chart-note">{error ? error + ' ' : ''}Choose <strong>Use public Addis scans</strong> above to answer the Addis questions in this browser, or <strong>Open PMF file</strong> to answer all six from a private study.</p>}
+    {!run && !loading && <p className="chart-note">{error ? error + ' ' : ''}Choose <strong>Use public Addis scans</strong> above to answer the Addis questions in this browser, or <strong>Open PMF file</strong> to answer all seven from a private study.</p>}
     {isPublic && run && <p className="chart-note">The Addis answers are computed in this browser from the public scans. {addisOnly ? 'The two about other sites need every site’s scans, which Compare site libraries loads.' : 'The two about other sites need libraries, which their views fit here.'} A private study file brings both ready made.</p>}
     <ul className="pmf-questions">{rows.map(r => <li key={r.key} data-question={r.key}>
       <h3>{r.question}</h3>

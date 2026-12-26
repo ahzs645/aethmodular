@@ -1172,9 +1172,9 @@ For the study results, validation limits and a map of the implementation, read t
 
 ### The PMF page
 
-**Charts → PMF sources** opens on six questions. Each row gives the current
-answer and a button that opens the view showing it. With no file open, the four
-Addis questions are answered from the public scans. The two about other sites
+**Charts → PMF sources** opens on seven questions. Each row gives the current
+answer and a button that opens the view showing it. With no file open, the five
+Addis questions are answered from the public scans or from saved aggregates. The two about other sites
 need libraries, which their views fit here or a study file brings. A link
 to `#tab=pmf` with no view still opens the published **Addis archive**.
 
@@ -1280,11 +1280,12 @@ trading labels with another factor would cost less than 0.02 (`chainRule` in
 profiles automatically. Under **Refit**, **Save window profiles** keeps a custom
 run privately and **Open window profiles** reopens it with the same study.
 
-**Published PMF vs Recreated PMF** has four parts: the walkthrough, linked
+**Published PMF vs Recreated PMF** has five parts: the walkthrough, linked
 crossplots, the filters whose leading factor changes between the two libraries,
-and **Blank sets**, the wood and charcoal split over the choice of field blanks.
-The last needs no private file: its aggregates are in `app/src/lib/pmfSplit.ts`,
-one row each. See the [walkthrough and validation protocol](../docs/pmf-gallery-guide.md).
+**Blank sets**, the wood and charcoal split over the choice of field blanks, and
+**Factor count**, how many factors come back from half the data and what the
+VIBES baseline changes. The last two need no scans or file: their aggregates are
+in `app/src/lib/pmfSplit.ts` and `app/src/lib/pmfCount.ts`, one row each. See the [walkthrough and validation protocol](../docs/pmf-gallery-guide.md).
 
 ### Archived Addis solution
 

@@ -393,13 +393,34 @@ test('old links open the merged views, and the tab opens on its questions', asyn
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: /Charts/ }).click()
   await page.getByRole('menuitem', { name: 'PMF sources' }).or(page.getByRole('navigation', { name: 'Pages' }).getByText('PMF sources', { exact: true })).first().click()
   const questions = page.locator('[data-chart-key="pmfquestions"]')
-  await expect(questions.locator('[data-question]')).toHaveCount(6)
+  await expect(questions.locator('[data-question]')).toHaveCount(7)
   // with no file open, the Addis questions are answered from the public scans and the two about other sites are not
   await expect(questions.locator('[data-question=split]')).toContainText('No, though the sum moves less')
   await expect(questions.locator('[data-question=paper]')).toContainText('Closely, within 9.9 % misfit', { timeout: 45_000 })
   await expect(questions.locator('[data-question=library]')).toContainText('Needs all sites')
   await questions.getByRole('button', { name: 'See the split' }).click()
   await expect(page.locator('[data-chart-key="addisreplay"]')).toContainText('50,388')
+})
+
+test('the factor count needs no scans, follows the error setting, and four factors can be fitted at another site', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto('/?pmf.view=questions#tab=pmf&net=focus')
+  await page.getByRole('button', { name: 'See the factor count' }).click()
+  const panel = page.locator('[data-chart-key="addisreplay"]')
+  await expect(panel).toContainText('98 / 78')
+  await expect(panel).toContainText('Wood + charcoal, added')
+  await expect(panel.getByText('AIRSpec better')).toHaveCount(2)
+  await panel.getByRole('radio', { name: 'Blanks + 10 % of signal' }).click()
+  await expect(panel).toContainText('85 / 73')
+  await expect(page).toHaveURL(/replay\.errors=/)
+  await page.goto('/?pmf.view=network&networkpmf.rank=4#tab=pmf&net=focus')
+  const network = page.locator('[data-chart-key="networkpmf"]')
+  await network.getByRole('button', { name: 'Load all sites' }).click()
+  await network.getByRole('button', { name: 'Quick preview' }).click({ timeout: 30_000 })
+  await expect(network).toContainText('28 of 28 libraries', { timeout: 60_000 })
+  await expect(network).toContainText('4 factors')
+  expect(errors).toEqual([])
 })
 
 test('the public scans rebuild the Addis comparison without a file, and stay unloaded once unloaded', async ({ page }) => {

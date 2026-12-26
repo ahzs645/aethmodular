@@ -25,6 +25,7 @@ import { INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
 import { BlankSplit } from './BlankSplit'
 import { ChangedFilters } from './ChangedFilters'
+import { FactorCount } from './FactorCount'
 import { terms, TileSettings } from './PmfArea'
 
 const displays = ['OM share', 'Mean µg/m³'] as const
@@ -66,7 +67,7 @@ function Timeline({ rows }: { rows: AddisRow[] }) {
   </>
 }
 
-const views = ['Walkthrough', 'Crossplots', 'Changed filters', 'Blank sets'] as const
+const views = ['Walkthrough', 'Crossplots', 'Changed filters', 'Blank sets', 'Factor count'] as const
 const pairLabels = ['Published vs recreated', 'Published vs recovered', 'Published vs recreated, fixed', 'Recovered vs recreated, fixed', 'HIPS BC vs FTIR EC']
 const pairs = ['Archive vs joint', 'Archive vs recovered', 'Archive vs fixed', 'Recovered vs fixed', 'HIPS BC vs FTIR EC'] as const
 type Pair = typeof pairs[number]
@@ -187,7 +188,10 @@ export function AddisReplay() {
   }, [run, method, mode])
   const title = 'Published PMF vs Recreated PMF'
   const viewPick = <Segmented label="Presentation" options={views} value={view} onChange={setView} />
-  if (view === 'Blank sets') return <ChartFrame id="addisreplay" title={title} controls={<>{viewPick}<TileSettings weights={false} /></>}><BlankSplit /></ChartFrame>
+  // these two show saved aggregates, so they need no scans or file
+  if (view === 'Blank sets' || view === 'Factor count') return <ChartFrame id="addisreplay" title={title} controls={<>{viewPick}<TileSettings weights={false} /></>}>
+    {view === 'Blank sets' ? <BlankSplit /> : <FactorCount />}
+  </ChartFrame>
   if (!run || !data?.rows) return <ChartFrame id="addisreplay" title={title} controls={<>{viewPick}<TileSettings /></>}>
     <Empty>{error || refitError || data?.error || (loading ? progress || 'Loading the study…'
       : refitting ? 'Refitting the three closest solutions in this browser. This takes a few seconds…'
