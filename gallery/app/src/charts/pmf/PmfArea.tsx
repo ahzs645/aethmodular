@@ -11,10 +11,10 @@ import { useSearchParam } from '@/lib/url'
 /** true on the PMF page, whose bar draws the file, weights and limit once; a Dashboard tile draws its own */
 export const PmfAreaContext = createContext(false)
 
-export const views = ['questions', 'archive', 'replication', 'fixed', 'network'] as const
+export const views = ['questions', 'archive', 'replication', 'fixed', 'network', 'smoke'] as const
 export type PmfView = typeof views[number]
 const viewNames: Record<PmfView, string> = { questions: 'Questions', archive: 'Addis archive',
-  replication: 'Published PMF vs Recreated PMF', fixed: 'Fixed profiles', network: 'Network heatmap' }
+  replication: 'Published PMF vs Recreated PMF', fixed: 'Fixed profiles', network: 'Network heatmap', smoke: 'Wood smoke' }
 
 /** How the four sets of Addis amounts are named on every view (the definitions are in PmfTerms). */
 export const terms = { published: 'Published', recreated: 'Recreated', recovered: 'Recovered', fixed: 'Recreated, fixed' } as const
@@ -81,15 +81,18 @@ export function TileSettings({ weights = true }: { weights?: boolean }) {
   return useContext(PmfAreaContext) ? null : <>{weights && <WeightControls />}<FileControl /></>
 }
 
+/** The views that read their own published tables and need no PMF file. */
+const standalone: readonly PmfView[] = ['archive', 'smoke']
+
 export function PmfBar({ view, onView }: { view: PmfView; onView: (v: PmfView) => void }) {
   const { run, ensure } = useFixedPmf()
-  useEffect(() => { if (view !== 'archive') ensure() }, [view, ensure])
+  useEffect(() => { if (!standalone.includes(view)) ensure() }, [view, ensure])
   return <div className="pmf-bar">
     <div className="frame-controls">
       <Segmented label="PMF" value={view} options={views} onChange={onView} optionLabel={v => viewNames[v]} />
       <PmfTerms />
     </div>
-    {view !== 'archive' && <div className="frame-controls">
+    {!standalone.includes(view) && <div className="frame-controls">
       <FileControl />
       {run && <WeightControls />}
     </div>}

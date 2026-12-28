@@ -1287,6 +1287,15 @@ crossplots, the filters whose leading factor changes between the two libraries,
 every site with enough filters, and what the VIBES baseline changes. The last two need no scans or file: their aggregates are
 in `app/src/lib/pmfSplit.ts` and `app/src/lib/pmfCount.ts`, one row each. See the [walkthrough and validation protocol](../docs/pmf-gallery-guide.md).
 
+**Wood smoke** needs no PMF file for its first chart. That chart fits the narrow
+lignin peak of wood smoke (1515 cm⁻¹) and the broad hump most sites have there
+(1526 cm⁻¹) in the mean raw scan of each site and calendar month, less field
+blanks. `data/export_wood_smoke.py` reads the public scan packs and the chamber
+spectra of Yazdani et al. (2021, Zenodo 4882967) and writes
+`app/src/lib/woodSmoke.json`: means of at least four filters, with 5 to 95 %
+ranges. A cell is outlined when its whole range is above every laboratory coal
+smoke. Rerun it by hand after new scans are published.
+
 ### Archived Addis solution
 
 

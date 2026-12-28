@@ -631,6 +631,16 @@
    "file": "charts/pmf/SourceTracers.tsx"
   },
   {
+   "title": "Where does wood smoke show?",
+   "types": [
+    "Other figures"
+   ],
+   "id": "woodsmoke",
+   "component": "WoodSmoke",
+   "tab": "pmf",
+   "file": "charts/pmf/WoodSmoke.tsx"
+  },
+  {
    "title": "Barplot — …, with the spread shown",
    "types": [
     "Bar chart"
