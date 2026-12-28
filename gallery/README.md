@@ -1296,6 +1296,9 @@ spectra of Yazdani et al. (2021, Zenodo 4882967) and writes
 ranges. A cell is outlined when its whole range is above every laboratory coal
 smoke. Rerun it by hand after new scans are published.
 
+The second chart sets the 2015–16 levoglucosan and source estimates of Tefera et
+al. (2021) beside our factors by calendar month (`app/src/lib/addisMonths.ts`).
+
 ### Archived Addis solution
 
 

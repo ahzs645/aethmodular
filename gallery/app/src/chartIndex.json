@@ -508,6 +508,17 @@
    "file": "charts/partOfWhole/FunctionalGroups.tsx"
   },
   {
+   "title": "Do our Addis months match an earlier study?",
+   "types": [
+    "Heatmap",
+    "Table"
+   ],
+   "id": "addismonths",
+   "component": "AddisMonths",
+   "tab": "pmf",
+   "file": "charts/pmf/AddisMonths.tsx"
+  },
+  {
    "title": "Published PMF vs Recreated PMF",
    "types": [
     "Other figures"
