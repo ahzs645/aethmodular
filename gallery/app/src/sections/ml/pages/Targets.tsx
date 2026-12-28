@@ -120,7 +120,7 @@ export function Targets(_props: SectionPageProps) {
     <Figure kind="intervals" id="ml-targets-skill" data={skill} row="target" series="cohort" block="block" colors={COHORT_COLORS}
       panels={[{ value: 'heldout_R2', label: 'Held-out-site R²', reference: 0 }, { value: 'heldout_pct_RMSE', label: 'Held-out RMSE (% of the target mean)' }, { value: 'heldout_slope', label: 'Held-out slope', reference: 1 }]}
       aggregate={{ stat: 'median', interval: 'none' }} labelWidth={200}
-      title="Total carbon is the easiest thing FTIR predicts; EC under the transmittance convention collapses without composition selection (ftir_42, ftir_48)"
+      title="Total carbon is easiest on the lowest-OC/EC cohort, EC (TOR) on the full pool; EC under the transmittance convention collapses without composition selection (ftir_42, ftir_48)"
       subtitle="Same spectra, cohort, protocol and folds; only the target changes (µg/filter on held-out IMPROVE sites). On the Lowest-OC/EC cohort TC and OC beat the locked EC_TOR target; EC_TOT is harder, and on the full pool its model picks k = 2 and fails. Of the split terms, OP_TOT and Δ are learnable on the cohort, OP_TOR weakly, the ratio Δ/EC_TOR not at all; on the full pool Δ is unlearnable."
       provenance={provenance(data, ['target_definition_summary', 'split_target_summary'])} />
 

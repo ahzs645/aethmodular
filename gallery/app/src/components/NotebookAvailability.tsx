@@ -25,7 +25,7 @@ const siteLabel = (s: AvailabilitySite) => s.name === s.code ? s.code : `${s.cod
 
 export function NetworkAvailability({ data }: { data: NotebookAvailability }) {
   const { network } = data
-  const [productKey, setProduct] = useSearchParam<string>('availability.product', 'HIPS', network.products.map(p => p.key))
+  const [productKey, setProduct] = useSearchParam<string>('availability.product', 'ChemSpecPM25', network.products.map(p => p.key))
   const [query, setQuery] = useSearchParam<string>('availability.productSearch', '')
   const [presence, setPresence] = useSearchParam<string>('availability.presence', 'All sites', ['All sites', 'Public + HIPS', 'Public only', 'HIPS only', 'Lookup only'])
   const [year, setYear] = useSearchParam<string>('availability.productYear', 'All years')
@@ -132,7 +132,7 @@ export function StudyAvailability({ data }: { data: NotebookAvailability }) {
   const wrap = useRef<HTMLDivElement>(null), tip = useTooltip(wrap)
   const streams = [{ label: 'FTIR-EC', color: AVAIL_COLOR.ftir }, { label: 'HIPS Fabs', color: AVAIL_COLOR.hips }, { label: 'Aethalometer', color: AVAIL_COLOR.aeth }]
   return <>
-    <ChartFrame id="availability-study" title="Study sample-day overlap" subtitle="Recomputed from the dedicated availability notebook using the current unified filter input and all four canonical 9am aethalometer files. Each mark is an observed local sample-day. Empty periods are not bridged."
+    <ChartFrame id="availability-study" title="Study sample-day overlap" subtitle="Recomputed from the dedicated availability notebook using the study's own filter export (Addis to September 2024) and all four canonical 9am aethalometer files. The charts elsewhere add the public SPARTAN network filters, so they show more filters per site than this table. Each mark is an observed local sample-day. Empty periods are not bridged."
       about={<p>FTIR-EC and HIPS require finite concentrations. Aethalometer coverage requires finite IR BCc on the processed local <code>day_9am</code>. Availability includes flagged filters and values below fitting thresholds.</p>} controls={<>
       <Select label="Site" value={selection} options={['All four sites', ...data.study.map(s => s.code)]} optionLabel={c => data.study.find(s => s.code === c)?.name ?? c} onChange={setSelection} />
       <Select label="Aethalometer completeness" value={rule} options={['Any finite IR', 'At least 50%', 'At least 80%']} onChange={v => setRule(v as CompletenessRule)} />

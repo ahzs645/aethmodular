@@ -192,6 +192,8 @@ export function applyView(view: ViewState) {
 
 export const LINK_PROBLEM_EVENT = 'gallery:link-problem'
 export const clearLinkProblem = () => { linkProblem = null }
+/** a link that was read but cannot be followed here (App: a page this build does not have) */
+export const reportLinkProblem = (text: string) => { linkProblem = text; window.dispatchEvent(new Event(LINK_PROBLEM_EVENT)) }
 
 /** Before the first render: expand a `#v=<token>` link into the plain URL the app reads. */
 export async function restoreSharedView() {

@@ -107,8 +107,8 @@ export function MacChoice({ picked, rows: viewRows, meta }: SectionPageProps) {
 
     <Figure kind="table" id="mac-chemspec" data={rows(data, 'chemspec')}
       columns={[{ key: 'n base filters', format: 'int' }, { key: 'r (ChemSpec EC vs Fabs/10)', format: 'f3' }, { key: 'median ChemSpec EC / Fabs', format: 'f3' }, { key: 'implied MAC', label: 'Implied MAC (m²/g)', format: 'f2' }]}
-      title="SPARTAN's public ChemSpec EC at Addis is HIPS Fabs ÷ 10 — not a tie-breaker"
-      subtitle="Base-filter join of ChemSpec_EC_PM2.5 to HIPS Fabs at ETAD. It is the MAC 10 convention by construction."
+      title="SPARTAN's public ChemSpec carbon at Addis is our own two methods again — not a tie-breaker"
+      subtitle="Base-filter join of ChemSpec_EC_PM2.5 to HIPS Fabs at ETAD. The public EC is the FTIR EC (ftir_27), so this table is FTIR against HIPS once more; the public BC is the one that is Fabs ÷ 10. Both identities are drawn live under Protocol review → Adama TOR study."
       provenance={provenance(data, ['chemspec'])} />
 
     <Figure kind="table" id="mac-power" data={rows(data, 'power')}

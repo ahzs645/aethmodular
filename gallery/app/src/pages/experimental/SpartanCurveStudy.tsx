@@ -60,7 +60,7 @@ function Findings({ d }: { d: CurveData }) {
       <ChartFrame id="sc-findings" title="SPARTAN’s own HIPS curve — short answers" exportable={false}>
         <FindingsList note={<>{runLine(d)}. The question from the 24 Nov meeting: is the HIPS compression a loading effect (how much is on the filter) or the air (composition on dirty days)?</>}>
           <li><strong>At Addis the two can’t be told apart.</strong> Sampled volume is {d.addis.volume.p5} to {d.addis.volume.p95} m³ (CV {(100 * d.addis.volume.cv).toFixed(1)} %), so {(100 * (1 - d.addis.volume.share_of_tau_variance)).toFixed(1)} % of how dark a filter is comes from the air.</li>
-          <li><strong>Delhi changed its run length at the same flow</strong> ({d.delhi.flow_l_min} L/min everywhere): 24 h, then 12 h, then 6 h of sampling inside the same 9am to 9am days. In the same month, HIPS reads lower per unit of reference when more air goes through: b<sub>V</sub> {pm ? `${f2(pm.b_V)} ± ${f2(pm.se_V)}` : '?'} against PM₂.₅ mass, {ec ? `${f2(ec.b_V)} ± ${f2(ec.se_V)}` : '?'} against FTIR EC; the IMPROVE curve predicts {pm ? f2(pm.expected) : '?'}. A loading effect, at least as strong as IMPROVE’s.</li>
+          <li><strong>Delhi changed its run length at the same flow</strong> ({d.delhi.flow_l_min} L/min everywhere): 24 h, then 12 h, then 6 h of sampling inside the same 9am to 9am days. In the same month, HIPS reads lower per unit of reference when more air goes through: b<sub>V</sub> {pm ? `${f2(pm.b_V)} ± ${f2(pm.se_V)}` : '?'} against PM₂.₅ mass, {ec ? `${f2(ec.b_V)} ± ${f2(ec.se_V)}` : '?'} against FTIR EC; the IMPROVE curve predicts {pm ? f2(pm.expected) : '?'}. That is what a loading effect looks like, but it does not measure one: without the two 12 h filters of November 2025 the errors are too wide (<a href="#tab=hips-loading&xp=filter-checks">Delhi placebo check, 30 Nov</a>).</li>
           <li><strong>One reference moves when it shouldn’t.</strong> FTIR EC ÷ PM₂.₅ rises with volume (placebo b<sub>V</sub> {placebo ? `+${f2(placebo.b_V)} ± ${f2(placebo.se_V)}` : '?'}): either FTIR reads relatively high on heavier filters or PM₂.₅ mass is inflated on light ones. That is why the two estimates differ.</li>
           <li><strong>Against the self-calibrated aethalometer, Addis bends hard</strong> (log-log slope {tape ? f2(tape.loglog) : '?'}; 1 is linear), a ceiling near {tape ? f2(tape.tau_inf) : '?'}. That is a lower bound: errors in x steepen the apparent bend.</li>
           <li><strong>The Addis MAC is the ceiling.</strong> MAC for slope 1 is {fmt(macAt(d, 2.26), 1)} at τ∞ 2.26 and {fmt(macAt(d, 3.26), 1)} at 3.26: the 10 to 20 range is entirely which ceiling.</li>
@@ -77,7 +77,7 @@ function Tests() {
     ['IMPROVE against CSN, four cities', 'yes', 'yes, about 10×', 'no', 'our shape (τ∞ 2.29) with IMPROVE 10 % above CSN, or α 10 with no offset'],
     ['MA350 tape advances (aethalometer page)', 'yes', 'yes', 'aethalometer tape', 'the aethalometer’s own k, 0.0115 at Addis IR'],
     ['HIPS against the aethalometer, Addis', 'same days', 'yes', 'partly', 'τ∞ about 1.9, a lower bound; darkness = dirty air'],
-    ['Delhi run lengths', 'same months', 'yes, 2 to 4×', 'yes', 'a loading effect, b_V −0.28 to −0.44'],
+    ['Delhi run lengths', 'same months', 'yes, 2 to 4×', 'yes', 'consistent with a loading effect (b_V −0.28 to −0.44); two November filters carry the precision'],
     ['Paired SPARTAN filters (proposed)', 'yes', 'yes, set ratio', 'yes', 'SPARTAN’s own curve'],
   ]
   return (

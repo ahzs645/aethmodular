@@ -143,9 +143,9 @@ function Claims({ data, w, drain, ceil }: Props) {
   const raw = fitModel(data.filters, data.lambda, { invert: (t) => t }, data.mac)
   const curve = fitModel(data.filters, data.lambda, { invert: (t) => (t < ceil.ceiling ? t / (1 - t / ceil.ceiling) : NaN) }, data.mac)
   const rows: Claim[] = [
-    { claim: 'HIPS reads low on dark filters', status: 'Firm', chart: ['hl-bend', 'the bend'],
-      why: <>Published by White et al. (2025), who call reported Fabs “only a lower bound”. Every IMPROVE fit bends, inside their samples too.</>,
-      breaks: 'A linear HIPS response on uniform soot deposits at the same darkness' },
+    { claim: 'HIPS reads low on dark ambient filters', status: 'Firm', chart: ['hl-bend', 'the bend'],
+      why: <>Published by White et al. (2025), who call reported Fabs “only a lower bound”. Every IMPROVE fit bends, inside their samples too. Fresh flame soot does not (<a href="#tab=hips-loading&xp=hips-paper">12 pairs, straight to τ 2.56</a>), so the bend belongs to ambient deposits, not to the optics alone.</>,
+      breaks: 'A straight HIPS response on ambient deposits at the same darkness' },
     { claim: 'It bends against CSN too, with no TOR EC in the values and no FTIR', status: 'Firm', chart: ['wp-csn', 'Warren’s test'],
       why: <>The same air at about a tenth of the darkness: IMPROVE reads {csn ? `${fmt(1 / csn.sets[0].groups[csn.sets[0].groups.length - 2].x * csn.sets[0].groups[csn.sets[0].groups.length - 2].tau, 2)} of CSN at τ ${fmt(csn.sets[0].groups[csn.sets[0].groups.length - 2].tau, 1)}` : '…'}. Our curve fitted there gives τ∞ {fmt(pairs?.curve.p[1], 2)} ({fmt(pairs?.curve1.p[0], 2)} if the networks may not differ by a constant), beside 2.26 from TOR.</>,
       breaks: 'CSN reading high on dark days for another reason (inlet, deposit area)' },

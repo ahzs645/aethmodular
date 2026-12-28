@@ -16,15 +16,17 @@ import type { CalibRunsFile, YorkFit } from '@/lib/types'
 import { FixedSetNote } from '@/lib/markedRows'
 
 const VARIANTS = ['deployed', 'lot_lin', 'lot_quad'] as const
-const VARIANT_LABEL: Record<string, string> = { deployed: 'deployed blank line', lot_lin: 'lot blank, linear', lot_quad: 'lot blank, quadratic' }
+const VARIANT_LABEL: Record<string, string> = { deployed: 'deployed blank line', lot_lin: 'refitted per calibration line, linear', lot_quad: 'refitted per calibration line, quadratic' }
 const VARIANT_COLOR: Record<string, string> = { deployed: BLANK_LINE_COLOR.deployed, lot_lin: BLANK_LINE_COLOR.lot_lin, lot_quad: BLANK_LINE_COLOR.lot_quad }
 
 /**
  * HIPS instrument diagnostics: per-site weighted York (errors-in-variables)
  * fits of predicted EC against Fabs, under three blank-line conventions for
- * the HIPS transmittance. If a site's intercept moves with the blank line, the
- * offset is partly an instrument-processing artefact; if it does not, it is
- * in the aerosol. OFFSET_ADJUDICATION_2026-08-23 is the write-up to cite.
+ * the HIPS transmittance: the deployed line, and lines refitted to the blanks of each
+ * deployed calibration line (ftir_47: a lot is re-calibrated, so the lot is the wrong key).
+ * An intercept that does not move rules out the blank line as its cause, and nothing else:
+ * HIPS also bends on dark filters (docs/hips-ceiling-position-2026-12-03.md), which moves
+ * the Addis intercept to about zero. OFFSET_ADJUDICATION_2026-08-23 is the earlier write-up.
  *
  * The fits are against Fabs / MAC at the export's MAC (hips.york.mac). Rescaling x and its errors by
  * one factor rescales the York slope and its SE by the inverse and leaves the intercept, so the slope
@@ -59,7 +61,7 @@ export function HipsYork({ runs }: { runs: CalibRunsFile }) {
     <ChartFrame
       id="hips-york"
       title="HIPS diagnostics — does the offset move with the blank line?"
-      subtitle={`Weighted York fits of predicted EC against HIPS Fabs ÷ ${gallery.label} at every SPARTAN site under three blank-line conventions${showCI ? ", with approximate 95% normal intervals (±1.96 SE)" : ""}. Calibration: ${runs.hips.config ? runs.hips.config.replace('AIRSpec', 'Spline baseline').replace(/k=(\d+)/, '$1 PLS factors') : 'see explorer'}. A site whose intercept is the same under all three carries the offset in the aerosol, not in the transmittance processing.`}
+      subtitle={`Weighted York fits of predicted EC against HIPS Fabs ÷ ${gallery.label} at every SPARTAN site under three blank-line conventions${showCI ? ", with approximate 95% normal intervals (±1.96 SE)" : ""}. Calibration: ${runs.hips.config ? runs.hips.config.replace('AIRSpec', 'Spline baseline').replace(/k=(\d+)/, '$1 PLS factors') : 'see explorer'}. An intercept that is the same under all three does not come from the blank line. It can still come from HIPS itself: Fabs here is as measured, and HIPS reads low on dark filters (HIPS loading effect).`}
       provenance="calibration_explorer /api/hips_york · HIPS tab · OFFSET_ADJUDICATION_2026-08-23.md"
     >
       <div ref={wrapRef} className="chart-wrap">
@@ -89,7 +91,7 @@ export function HipsYork({ runs }: { runs: CalibRunsFile }) {
         <Legend items={VARIANTS.map((v) => ({ label: VARIANT_LABEL[v], color: VARIANT_COLOR[v] }))} {...lg.props} note={showCI ? "bars = approximate 95 % normal CI (±1.96 SE); missing SE has no bar" : "fit uncertainty hidden"} />
         {runs.hips.blanks && (
           <table className="placement" style={{ maxWidth: 720 }}>
-            <thead><tr><th>lot</th><th>deployed blank line (intercept, slope)</th><th>n blanks</th><th>rms lin / quad</th><th>R1 range</th><th>τ₀ mean ± sd</th></tr></thead>
+            <thead><tr><th>lot, one row per calibration line</th><th>deployed blank line (intercept, slope)</th><th>n blanks</th><th>rms lin / quad</th><th>R1 range</th><th>τ₀ mean ± sd</th></tr></thead>
             <tbody>
               {Object.entries(runs.hips.blanks).map(([id, L]) => (
                 <tr key={id}>

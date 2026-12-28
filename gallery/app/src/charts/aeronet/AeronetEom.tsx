@@ -59,7 +59,7 @@ export function AeronetEom({ rows, meta }: { rows: FilterRow[]; meta: MetaFile }
     points: steps.map((s) => ({ x: s.excluded, y: s.r[c.key]?.r ?? null, tip: [`${c.label} · Ex${s.excluded}`, `r = ${fmt(s.r[c.key]?.r ?? NaN, 3)}`, `${s.r[c.key]?.n ?? 0} filters`] })) })), [steps])
 
   return (
-    <ChartFrame id="aeronet-eom" title="Surface against column — the Eom et al. (2025) tests"
+    <ChartFrame id="aeronet-eom" title="Tests from Eom et al. (2025) — surface against column"
       subtitle={`(a, b) dAOD = AOD 440 − AOD 870 and dSSA = SSA 440 − SSA 870 (per retrieval, then the window mean) against ${bc} minus fine soil (Malm 1994: 2.20 Al + 2.49 Si + 1.63 Ca + 2.42 Fe + 1.94 Ti, elemental Ca where measured). (c) Pearson r between ${bc} and each column quantity after dropping the filters whose ${bc} / AOD 500 is below the 0th, 20th … 80th percentile of the filters in view (pooled over the sites picked).`}
       provenance="notebooks/analysis/surface_columnar_linkage.ipynb sections 1, 3 and 8 (Eom et al. 2025: BC/AOD exclusion, dAOD and dSSA vs BC − fine soil); the notebook used aethalometer BC for the exclusion and FTIR EC for BC − FS"
       controls={o.controls()}>

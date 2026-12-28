@@ -142,7 +142,7 @@ const missing = charts.filter(c => {
     'No run': 'empty',
   }
   const fixture = c.id === 'processing-daily' && c.title === 'Daily method agreement' ? 'daily' : fallbackByTitle[c.title]
-  const tab = c.id === 'siterank' ? 'dashboard' : c.tab
+  const tab = c.tab
   const prefix = c.title.replace(/^…\s*/, '').split(' — ')[0].split('…')[0].trim().slice(0, 48).toLowerCase()
   return !Object.entries(snapshot).some(([url, { panels }]) => {
     const hash = new URLSearchParams(url.split('#')[1])

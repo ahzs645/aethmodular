@@ -72,6 +72,7 @@ export function CeilingEvidenceStudy() {
   const { data, state } = useXp<EvidenceData>('hips_ceiling_evidence', 'Which ceiling, and one per site?')
   if (!data) return <>{state}</>
   return <>
+    <CurrentPosition d={data} />
     <Findings d={data} />
     <EstimateForest d={data} />
     <EstimateTable d={data} />
@@ -80,6 +81,20 @@ export function CeilingEvidenceStudy() {
     <FtirForest d={data} />
     <AicTable d={data} />
   </>
+}
+
+/**
+ * What was decided after this page's evidence was collected (docs/hips-ceiling-position-2026-12-03.md), always shown:
+ * the recommendation below is the 30 Nov note's and was not the one adopted.
+ */
+function CurrentPosition({ d }: { d: EvidenceData }) {
+  const rec = d.verdict.recommended
+  return <section className="panel" id="ce-position">
+    <p className="subtitle" style={{ margin: 0 }}><strong>Where this stands since 3 December:</strong> the gallery works at a ceiling of 2.26, IMPROVE’s
+      published value, and quotes 1.9 to 2.6 as the range. For Addis that is a MAC of 18 [14, 30] m²/g and an intercept of 0.0 [−0.8, +1.2] µg/m³. The evidence
+      on this page is from 30 November. It recommended {f2(rec.lo)} to {f2(rec.hi)}, which that range contains, and it left Beijing open; Beijing has since
+      been dropped as evidence. Whether the ceiling should depend on what is on the filter is still being decided.</p>
+  </section>
 }
 
 function Findings({ d }: { d: EvidenceData }) {
