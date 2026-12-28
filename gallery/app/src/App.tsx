@@ -142,6 +142,7 @@ const PmfQuestions = lazyView(() => import('@/charts/pmf/PmfQuestions').then(m =
 const AddisReplay = lazyView(() => import('@/charts/pmf/AddisReplay').then(m => m.AddisReplay))
 const WoodSmoke = lazyView(() => import('@/charts/pmf/WoodSmoke').then(m => m.WoodSmoke))
 const AddisMonths = lazyView(() => import('@/charts/pmf/AddisMonths').then(m => m.AddisMonths))
+const SmokeShapes = lazyView(() => import('@/charts/pmf/SmokeShapes').then(m => m.SmokeShapes))
 const NetworkPmf = lazyView(() => import('@/charts/pmf/NetworkPmf').then(m => m.NetworkPmf))
 const SitePmf = lazyView(() => import('@/charts/pmf/SitePmf').then(m => m.SitePmf))
 const FixedTransfer = lazyView(() => import('@/charts/pmf/FixedTransfer').then(m => m.FixedTransfer))
@@ -454,7 +455,7 @@ function measuredCount(rows: readonly FilterRow[], field: string): number {
 }
 /** the PMF view that holds each chart, for the chart search */
 const PMF_CHART_VIEW: Record<string, PmfView> = { pmfquestions: 'questions', addisreplay: 'replication', networkpmf: 'network',
-  fixedprofiles: 'fixed', fixedcoverage: 'fixed', fixedtransfer: 'fixed', sitepmf: 'fixed', woodsmoke: 'smoke', addismonths: 'smoke' }
+  fixedprofiles: 'fixed', fixedcoverage: 'fixed', fixedtransfer: 'fixed', sitepmf: 'fixed', woodsmoke: 'smoke', addismonths: 'smoke', smokeshapes: 'smoke' }
 export default function App() {
   const builderEnabled = useChartBuilderEnabled()
   const navTabs = useMemo(() => NAV_TABS.filter(t => t.key !== 'builder' || builderEnabled), [builderEnabled])
@@ -1929,7 +1930,7 @@ export default function App() {
           }} />}
           {pmfView === 'network' && <NetworkPmf meta={meta} />}
           {pmfView === 'replication' && <AddisReplay />}
-          {pmfView === 'smoke' && <><WoodSmoke /><AddisMonths /></>}
+          {pmfView === 'smoke' && <><WoodSmoke /><AddisMonths /><SmokeShapes /></>}
           {pmfView === 'fixed' && <>
             <FixedProfiles rows={rows} meta={meta} loading={netData.loading} onSites={pickPmfSites}
               onChart={(target, field) => {

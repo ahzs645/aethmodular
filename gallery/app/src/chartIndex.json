@@ -622,6 +622,16 @@
    "file": "charts/pmf/SitePmf.tsx"
   },
   {
+   "title": "Which smoke do the factors look like?",
+   "types": [
+    "Other figures"
+   ],
+   "id": "smokeshapes",
+   "component": "SmokeShapes",
+   "tab": "pmf",
+   "file": "charts/pmf/SmokeShapes.tsx"
+  },
+  {
    "title": "Stacked area · Streamgraph — PMF source contributions over time",
    "types": [
     "Treemap"

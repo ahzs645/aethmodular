@@ -32,6 +32,7 @@ filter pins, never spectra. Reload a tab that still holds an older file, after s
 | Do shapes change with time? | Network heatmap → Repeated → select a cell | One cutoff across sites, or one site against a baseline date. The diagonal is one site's history |
 | Where does wood smoke show? | Wood smoke → first chart | Outlined cells look more like fresh wood smoke than any laboratory coal smoke does. A low number does not rule wood smoke out, because ageing removes lignin |
 | Do our Addis months match an earlier study? | Wood smoke → second chart | The rank agreement with levoglucosan. Vehicles share the season, so the months alone do not name a source |
+| Which smoke do the factors look like? | Wood smoke → third chart → Similarity, then Mixture | Fresh against aged wood smoke. This is a hypothesis about the factor names, not a correction of them |
 | Is a pooled library worth a trial? | Repeated → regional comparisons | Eligible windows, both directions, both weightings, then a one-point tolerance |
 
 ## Fixed profiles

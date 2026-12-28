@@ -1299,6 +1299,10 @@ smoke. Rerun it by hand after new scans are published.
 The second chart sets the 2015–16 levoglucosan and source estimates of Tefera et
 al. (2021) beside our factors by calendar month (`app/src/lib/addisMonths.ts`).
 
+The third chart compares laboratory smoke of known origin with the five recovered
+factors, in the browser. `data/export_smoke_references.py` writes the spectra from
+Zenodo 4882967 and 10970006 (both CC BY 4.0) to `app/src/lib/smokeReferences.json`.
+
 ### Archived Addis solution
 
 
