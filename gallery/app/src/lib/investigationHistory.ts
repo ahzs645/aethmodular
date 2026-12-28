@@ -46,7 +46,8 @@ export function combineInvestigationHistories(histories: readonly InvestigationH
     coverage: unique(histories.map(h => h.coverage)),
     chronology: unique(histories.map(h => h.chronology)),
     families: [...new Map(histories.flatMap(h => h.families).map(f => [f.id, f])).values()],
-    records: histories.flatMap(h => h.records),
+    // one timeline: each catalog comes sorted, the joined list must be too (newest first, undated last)
+    records: histories.flatMap(h => h.records).sort((a, b) => (b.sourceDate ?? '').localeCompare(a.sourceDate ?? '')),
     edges: histories.flatMap(h => h.edges),
   }
 }

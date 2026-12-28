@@ -228,8 +228,8 @@ export function Protocols(_props: SectionPageProps) {
     <Figure kind="intervals" id="ml-protocols-seasons" data={season} row="season" series="model" colors={MODEL_COLOR}
       panels={[{ value: 'mean_residual', label: `Mean residual, prediction − Fabs/${m.mac} (µg/m³)`, reference: 0 }, { value: 'median_D2', label: 'Median D² (score space)' }]}
       aggregate={{ stat: 'median', interval: 'none' }} labelWidth={170}
-      title="Residual by season (ftir_15) — the corrected model's residual is a season-stable offset; the raw model's swings with the season and its D²"
-      subtitle={`The two locked models' Addis residuals by Ethiopian season.${m.changed ? ` Each season's mean residual is moved from MAC 10 to ${m.label} by that season's mean HIPS Fabs (calibration_runs.json), which is exact.` : ''} The raw model's residual is highest in Kiremt, where its D² is largest; the corrected model's sits below zero in every season.`}
+      title="Residual by season (ftir_15) — the corrected model reads below HIPS in every season; the raw model's residual swings with the season and its D²"
+      subtitle={`The two locked models' Addis residuals by Ethiopian season.${m.changed ? ` Each season's mean residual is moved from MAC 10 to ${m.label} by that season's mean HIPS Fabs (calibration_runs.json), which is exact.` : ''} The raw model's residual is highest in Kiremt, where its D² is largest; the corrected model's sits below zero in every season. HIPS is as measured here: the notebook predates the work on HIPS reading low on dark filters, so do not read the offset as FTIR's alone.`}
       provenance={provenance(data, ['season_residuals'])} />
 
     <Figure kind="intervals" id="ml-protocols-size" data={sweep} row="size" series="protocol" colors={PROTOCOL_COLOR}

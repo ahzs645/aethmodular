@@ -12,7 +12,7 @@
    "file": "charts/aeronet/AeronetClimatology.tsx"
   },
   {
-   "title": "Surface against column — the Eom et al. (2025) tests",
+   "title": "Tests from Eom et al. (2025) — surface against column",
    "types": [
     "Scatter plot",
     "Line chart"
@@ -54,7 +54,7 @@
    "file": "charts/aeronet/AeronetSites.tsx"
   },
   {
-   "title": "Column against surface — the absorption scale height by …",
+   "title": "Absorption scale height — column against surface, by …",
    "types": [
     "Interval plot"
    ],
@@ -549,7 +549,7 @@
    "file": "charts/pmf/FixedProfiles.tsx"
   },
   {
-   "title": "How well do the profiles transfer?",
+   "title": "Do the Addis profiles fit other sites?",
    "types": [
     "Bar chart",
     "Line chart"
@@ -560,7 +560,7 @@
    "file": "charts/pmf/FixedTransfer.tsx"
   },
   {
-   "title": "How well do site profiles transfer?",
+   "title": "Do profiles learned at one site fit another?",
    "types": [
     "Other figures"
    ],
@@ -619,6 +619,16 @@
    "component": "SourceStack",
    "tab": "pmf",
    "file": "charts/pmf/SourceStack.tsx"
+  },
+  {
+   "title": "What each PMF source moves with — the factors against the species measured on the same filters",
+   "types": [
+    "Heatmap"
+   ],
+   "id": "pmf-tracers",
+   "component": "SourceTracers",
+   "tab": "pmf",
+   "file": "charts/pmf/SourceTracers.tsx"
   },
   {
    "title": "Barplot — …, with the spread shown",
@@ -1376,7 +1386,7 @@
   },
   {
    "title": "The ratio by season and filter lot",
-   "finding": "Linearising HIPS removes most of the seasonal swing; a smaller one remains, and lot 248 reads low",
+   "finding": "Linearising HIPS removes most of the seasonal swing; a smaller one remains",
    "id": "c1110-season",
    "component": "table",
    "types": [
@@ -1707,7 +1717,7 @@
    "file": "meetings/closure-20261110.meeting.ts"
   },
   {
-   "title": "Pathways: done, open with data in hand, blocked",
+   "title": "Pathways as they stood on 10 November",
    "id": "c1110-pathways",
    "component": "table",
    "types": [
@@ -6197,6 +6207,18 @@
    "file": "pages/experimental/LotStudy.tsx"
   },
   {
+   "title": "What is not an independent reference",
+   "finding": "SPARTAN’s public EC and BC are the FTIR and HIPS values again",
+   "types": [
+    "Table"
+   ],
+   "id": "xd-public-carbon",
+   "component": "PublicCarbonIdentity",
+   "tab": "protocol",
+   "page": "tor",
+   "file": "pages/experimental/PublicCarbonIdentity.tsx"
+  },
+  {
    "title": "Season or composition — short answers",
    "types": [
     "Summary"
@@ -6623,7 +6645,7 @@
    "file": "sections/instruments/diurnal/BrcTest.tsx"
   },
   {
-   "title": "Addis · MA350 channel health — only IR is trustworthy",
+   "title": "Addis · MA350 channel health — in this record, only IR can be used as it is",
    "types": [
     "Table"
    ],
@@ -6634,7 +6656,7 @@
    "file": "sections/instruments/diurnal/BrcTest.tsx"
   },
   {
-   "title": "Addis · the suspect channels against IR, day by day — only IR is trustworthy",
+   "title": "Addis · the suspect channels against IR, day by day",
    "types": [
     "Scatter plot"
    ],

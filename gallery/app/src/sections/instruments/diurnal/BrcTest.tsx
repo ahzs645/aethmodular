@@ -16,6 +16,8 @@ import { CHANNEL_COLOUR, type BrcFile, type Channel } from './data'
 const NB = 'research/ftir_ec_phase3/ftir_28_ma350_brc_falsification.ipynb'
 const BC880 = 'IR BCc (aethalometer)'
 const EC_FTIR = 'EC (FTIR)'
+/** why the Green BCc is low (the 9 am pickle's K columns on this page's 515 days, checked 28 Dec 2026) */
+const GREEN_K = 'its loading correction is missing: the record holds K = 0 for Green on 65 % of these days and about 0.0001 on the rest, against 0.009 to 0.011 for Blue, Red and IR'
 
 /** a histogram of filter-days in equal bins over [lo, hi] (values outside are left out) */
 function filterDayHistogram(id: string, values: number[], lo: number, hi: number, bins: number, color: string, unit: string): SweepSeries {
@@ -65,13 +67,13 @@ export function ChannelHealth({ brc }: { brc: BrcFile }) {
   const s = brc.summary
   const rows = [
     { ch: 'UV (375 nm)', check: 'BCc ≤ 0, or less absorption at 375 than at 880 nm', value: `${fmt(s.uv.out_of_range_pct, 1)} % of days out of range (${s.uv.nonpositive} ≤ 0, ${s.uv.below_ir} more below IR)`, r: s.uv.r_ir, verdict: 'fails' },
-    { ch: 'Green (528 nm)', check: 'AAE(528, 880); a negative one is unphysical', value: `median ${fmt(s.green.aae_median, 3)}, negative on ${fmt(s.green.negative_pct, 1)} %; ${fmt(s.green.deficit_pct, 0)} % below its own Blue–Red power law`, r: s.green.r_ir, verdict: 'fails' },
+    { ch: 'Green (528 nm)', check: 'AAE(528, 880); a negative one is unphysical', value: `median ${fmt(s.green.aae_median, 3)}, negative on ${fmt(s.green.negative_pct, 1)} %; ${fmt(s.green.deficit_pct, 0)} % below its own Blue–Red power law`, r: s.green.r_ir, verdict: 'correction missing (K near 0)' },
     { ch: 'Red (625 nm)', check: 'b(625)/b(880) spread about its median', value: `IQR ±${fmt(s.red.iqr_halfwidth_pct, 1)} %; median BCc ratio Red/IR ${fmt(s.red.bcc_ratio_median, 4)}`, r: s.red.r_ir, verdict: 'carries nothing IR does not' },
     { ch: 'Blue (470 nm)', check: 'AAE(470, 880)', value: `mean ${fmt(s.blue.aae_mean, 3)}`, r: s.blue.r_ir, verdict: 'behaves' },
   ]
   return (
-    <ChartFrame id="diurnal-channel-health" title="Addis · MA350 channel health — only IR is trustworthy" exportable={false}
-      subtitle="Each check is a property no real aerosol can violate, so failing it is a statement about the instrument. r is the day-to-day correlation of the channel's BCc with IR's. A channel-to-channel error of 45 % (Green) is shown on this instrument; the red excess the brown-carbon method looks for is a 24 % shift."
+    <ChartFrame id="diurnal-channel-health" title="Addis · MA350 channel health — in this record, only IR can be used as it is" exportable={false}
+      subtitle={`Each check is a property no real aerosol can violate, so failing it is a statement about the instrument or its processing. r is the day-to-day correlation of the channel's BCc with IR's. Green is low because ${GREEN_K}. Its uncorrected BC1 is in line with the other channels, so this is not a failed sensor. The red excess the brown-carbon method looks for is a 24 % shift.`}
       provenance={`${NB} (part 2)`}>
       <div style={{ overflowX: 'auto' }}>
         <table className="census-table">
@@ -89,7 +91,8 @@ export function ChannelHealth({ brc }: { brc: BrcFile }) {
 /**
  * ftir_28 Figure 2: each suspect channel's absorption against IR's, day by day, with the locus an
  * AAE = 1 aerosol would follow (b(λ) = b(880) · 880/λ) and equality with IR. Green below its locus is a
- * negative AAE; Red on IR carries nothing IR does not; UV needs its own axis to fit at all.
+ * negative AAE, because its loading correction is missing from this record (GREEN_K); Red on IR
+ * carries nothing IR does not; UV needs its own axis to fit at all.
  */
 export function ChannelHealthScatter({ brc }: { brc: BrcFile }) {
   const s = brc.summary, nm = brc.wavelengths_nm, b = brc.b
@@ -104,7 +107,7 @@ export function ChannelHealthScatter({ brc }: { brc: BrcFile }) {
       Red: `b(625)/b(880) IQR ±${fmt(s.red.iqr_halfwidth_pct, 1)} %; r with IR ${fmt(s.red.r_ir, 4)}; AAE(625, 880) ${fmt(s.aae_red_ir.mean, 3)} ± ${fmt(s.aae_red_ir.sd, 3)}`,
       Blue: `AAE(470, 880) mean ${fmt(s.blue.aae_mean, 3)}; r with IR ${fmt(s.blue.r_ir, 4)}`,
     }
-    const titles = { UV: 'UV (375 nm) — out of range', Green: 'Green (528 nm) — unphysical negative AAE', Red: 'Red (625 nm) — indistinguishable from IR', Blue: 'Blue (470 nm) — for contrast, behaves' }
+    const titles = { UV: 'UV (375 nm) — out of range', Green: 'Green (528 nm) — loading correction missing', Red: 'Red (625 nm) — indistinguishable from IR', Blue: 'Blue (470 nm) — for contrast, behaves' }
     return (['UV', 'Green', 'Red', 'Blue'] as const).map((c: Channel & keyof typeof notes) => {
       const yDomain = c === 'UV' ? uvRange : shared
       const points: CrossPoint[] = brc.date.flatMap((d, i) => {
@@ -120,8 +123,8 @@ export function ChannelHealthScatter({ brc }: { brc: BrcFile }) {
     })
   }, [brc, b, nm, s])
   return (
-    <ChartFrame id="diurnal-channel-health-scatter" title="Addis · the suspect channels against IR, day by day — only IR is trustworthy"
-      subtitle={`Each point is one of the ${s.days} ETAD filter-days in the daily MA350 record: a channel's absorption b_ATN = BCc × σ_ATN against IR's. Solid: where an AAE = 1 aerosol would sit, b(λ) = b(880) × 880/λ; dotted: equal to IR. Green sits far below its locus (a negative AAE, which no aerosol produces); Red sits just below its own and on IR, the same statement as "no red excess"; Blue is the one short channel that behaves. The UV panel has its own y-axis, running ${fmt(3000 / (panels[1]?.yDomain[1] ?? 1), 0)}× taller and well below zero, and still loses points off its edges. An instrument diagnosis, not a measurement of brown carbon at Addis.`}
+    <ChartFrame id="diurnal-channel-health-scatter" title="Addis · the suspect channels against IR, day by day"
+      subtitle={`Each point is one of the ${s.days} ETAD filter-days in the daily MA350 record: a channel's absorption b_ATN = BCc × σ_ATN against IR's. Solid: where an AAE = 1 aerosol would sit, b(λ) = b(880) × 880/λ; dotted: equal to IR. Green sits far below its locus because ${GREEN_K}; Red sits just below its own and on IR, the same statement as "no red excess"; Blue is the one short channel that behaves. The UV panel has its own y-axis, running ${fmt(3000 / (panels[1]?.yDomain[1] ?? 1), 0)}× taller and well below zero, and still loses points off its edges. A diagnosis of the record, not a measurement of brown carbon at Addis.`}
       provenance={`${NB} (Figure 2, channel_health_panel.png)`}>
       <FacetGrid items={panels} minCell={260} maxCols={4} maxCell={360}
         title={(p) => p.title} note={(p) => (p.off ? `${p.off} off scale` : '')}

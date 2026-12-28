@@ -90,13 +90,14 @@ export default {
       figures: [
         {
           kind: 'table', id: 'c1110-season', table: 'season',
-          title: 'The ratio by season and filter lot', finding: 'Linearising HIPS removes most of the seasonal swing; a smaller one remains, and lot 248 reads low',
+          title: 'The ratio by season and filter lot', finding: 'Linearising HIPS removes most of the seasonal swing; a smaller one remains',
           subtitle: 'Median ratios of the published FTIR EC by season and filter lot. Kiremt has the heaviest filters, so season and loading cannot be separated here.',
           columns: [{ key: 'group', label: 'Season, lot' }, { key: 'n', format: 'int' }, { key: 'median_optical_depth', label: 'HIPS optical depth', format: 'f2' },
             { key: 'published_over_hips', label: 'FTIR EC ÷ HIPS / 10', format: 'f2' },
             { key: 'published_over_linearised_hips', label: 'FTIR EC ÷ linearised HIPS / 10', format: 'f2' },
             { key: 'published_over_pm25', label: 'FTIR EC ÷ PM₂.₅ mass', format: 'f2' }],
-          note: 'EC’s share of PM2.5 can really change with season, so the last column is context, not a test.',
+          noteAlways: true,
+          note: 'EC’s share of PM2.5 can really change with season, so the last column is context, not a test. Update, 9 December: lot 248 reads low only on its December to February filters (0.78 of lot 251 against the aethalometer; March 1.05), so this is not an effect of the lot. The cause is unknown.',
         },
       ],
     },
@@ -355,7 +356,9 @@ export default {
           columns: [{ key: 'earlier reading', label: 'Earlier reading' }, { key: 'with HIPS linearised', label: 'With HIPS linearised' }],
         },
         {
-          kind: 'table', id: 'c1110-pathways', table: 'pathways', title: 'Pathways: done, open with data in hand, blocked',
+          kind: 'table', id: 'c1110-pathways', table: 'pathways', title: 'Pathways as they stood on 10 November',
+          noteAlways: true,
+          note: 'Update: three of the open rows were run on 9 December. No spectral mask beats the full spectrum (5.67 µg against 5.75 to 6.11). Lot 248 is low in December to February and not in March, so it is not a lot effect. The organic-mass deficit survives the corrected HIPS.',
           columns: [{ key: 'rank', label: '#' }, { key: 'pathway', label: 'Pathway' }, { key: 'status', label: 'Status' }],
         },
       ],

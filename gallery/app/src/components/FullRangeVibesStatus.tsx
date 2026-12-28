@@ -33,6 +33,6 @@ export function FullRangeVibesStatus({ linkToMeeting = false }: { linkToMeeting?
     <Note>The completed source-domain benchmark and current per-filter spectra use rank {e.background_rank}.
       Seasonal models and the specification grid now use the completed rank-70 correction; earlier analyses remain available as archives. IMPROVE TOR results assess source-domain prediction;
       Addis HIPS comparisons assess optical agreement.</Note>
-    {linkToMeeting && <p><a href="#tab=meeting">Open full-range spectra and seasonal comparisons</a></p>}
+    {linkToMeeting && <p><a href="#tab=meeting&meeting=followup">Open full-range spectra and seasonal comparisons</a></p>}
   </ChartFrame>
 }

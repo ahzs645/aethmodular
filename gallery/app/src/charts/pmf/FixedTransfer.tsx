@@ -92,7 +92,7 @@ export function FixedTransfer({ rows, meta, onAll, onInspect }: Props) {
   }
   const count = audit.n
   const source = target?.label ?? 'Selected sites'
-  return <ChartFrame id="fixedtransfer" title="How well do the profiles transfer?"
+  return <ChartFrame id="fixedtransfer" title="Do the Addis profiles fit other sites?"
     subtitle="Compare the two fits at a common residual limit. Outside the reference excludes the filters used to recover the shapes, including when you select Addis."
     controls={<>
       {onAll && <button className="btn" onClick={() => { setSelected('*'); onAll() }}>All sites in file</button>}

@@ -211,7 +211,7 @@ function SimilarityView({ meta }: { meta: SimilarityMeta }) {
         <BaselinePicker value={method} options={methods} onChange={setMethod} short
           title={method.endsWith('-r70') ? `Completed rank 70${grid?.bin_wn.length ? (method.includes('cut') ? ' · shared channels' : ' · full available range') : ''}` : method === 'VIBES' ? 'Archived truncated correction' : 'Spline baseline'} />
         <Select label="Selection mask" value={mask} options={maskKeys} onChange={setMask} optionLabel={(k) => `${activeMeta.masks.find((m) => m.key === k)?.label ?? k} (${activeMeta.masks.find((m) => m.key === k)?.n_channels ?? '?'} ch)`} />
-        {method === 'VIBES' && <Note>Archived VIBES fit (4000–1425 cm⁻¹): these similarity scores and traces use the earlier truncated fit. Current full-range VIBES comparisons are on <a href="#tab=meeting">Follow up meeting</a>.</Note>}
+        {method === 'VIBES' && <Note>Archived VIBES fit (4000–1425 cm⁻¹): these similarity scores and traces use the earlier truncated fit. Current full-range VIBES comparisons are on the <a href="#tab=meeting&meeting=followup">17 Sep follow-up page</a>.</Note>}
         {loadError && <Note>Could not load part of the export: {loadError}</Note>}
       </SidebarControls>
 

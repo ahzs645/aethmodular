@@ -31,6 +31,7 @@ import { ExcludedNote, FixedSetNote, useCountedFilter, useMarkReason } from '@/l
 import { markTip } from '@/lib/exclusionMode'
 import { FindingsList } from '@/components/Findings'
 import { DrawerShell } from '@/components/DrawerShell'
+import { PublicCarbonIdentity } from './PublicCarbonIdentity'
 import { XIcon } from '@/components/Icons'
 
 /**
@@ -119,6 +120,7 @@ export function TorStudy() {
     <NetworkScatter d={data} />
     <NetworkMap d={data} />
     <ContractCard d={data} />
+    <PublicCarbonIdentity />
     <NearestSites d={data} />
     <Precision d={data} />
     <PilotPairs d={data} />

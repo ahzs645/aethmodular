@@ -171,7 +171,7 @@ export function NetworkPmf({ meta }: { meta: MetaFile }) {
     setHoldout(result.model.options.holdout)
   }
   const ready = run && excluded && !addisOnly
-  return <ChartFrame id="networkpmf" title="How well do site profiles transfer?"
+  return <ChartFrame id="networkpmf" title="Do profiles learned at one site fit another?"
     subtitle="Rows learn from earlier filters. Each column tests all libraries on the same later filters. This experiment uses every site in the open scans or file, independently of the Samples selection."
     controls={<>
       <Segmented label="Validation" options={['Single', 'Repeated'] as const} value={validation} onChange={setValidation}

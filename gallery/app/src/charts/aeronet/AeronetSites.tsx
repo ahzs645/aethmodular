@@ -86,7 +86,7 @@ export function ScaleHeightStrip({ rows, meta, by = 'site', onSite }: {
   }, [rows, meta, by, onSite, mac])
   const any = blocks[0].rows.length > 0
   return (
-    <ChartFrame id="aeronet-scale-height" title={`Column against surface — the absorption scale height by ${by}`}
+    <ChartFrame id="aeronet-scale-height" title={`Absorption scale height — column against surface, by ${by}`}
       subtitle={`H = AAOD 675 nm (AERONET inversions in the filter's window) ÷ surface Fabs (HIPS, 633 nm; public BC × MAC where HIPS Fabs is absent). Median and interquartile range by ${by}, at least 5 filters each. Filters that read more absorption than the column above them supports sit low. H is not a boundary-layer height and only compares sites measured the same way.`}
       provenance="research/ftir_ec_phase3/AERONET_SPARTAN_2026-08-22.md: Addis H ≈ 230 m against 540–890 m at Delhi, Beijing and Pasadena">
       {any ? <IntervalStrip blocks={blocks} panels={[{ label: 'Scale height H (m)', format: (v) => fmt(v, 0) }]} noteWidth={50} />

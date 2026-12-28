@@ -65,7 +65,7 @@ export function BaselineComparisonPage({ mac, demingLambda }: { mac: number; dem
     <SidebarControls title="Baselines"><Toggle label="Show archived VIBES fit (4000–1425)" checked={showArchived} onChange={v=>setArchiveMode(v?'show':'hide')}/></SidebarControls>
     <ExplainOnly><ChartFrame title="Baseline versions" exportable={false}>
       <p>Completed rank-70 VIBES results appear below. The earlier fit restricted to 4000–1425 cm⁻¹ and its scores are archived.</p>
-      <p><a href="#tab=meeting">Open per-filter overlays and completed rank-70 seasonal comparisons</a></p>
+      <p><a href="#tab=meeting&meeting=followup">Open per-filter overlays and completed rank-70 seasonal comparisons</a></p>
     </ChartFrame></ExplainOnly>
   </>
   if(!showArchived) return <BaselineRankProvider rank={70}><PageChoices panel={false} defs={[cohortChoice]}><PageToc>
@@ -89,7 +89,7 @@ export function BaselineComparisonPage({ mac, demingLambda }: { mac: number; dem
     <FullRangeVibesResults />
     <ChartFrame title="Archived comparison · VIBES fit 4000–1425 cm⁻¹" exportable={false}>
       <ExplainOnly><p>This page preserves the earlier truncated-grid benchmark and its notebook follow-up. VIBES was fitted after restricting both samples and blanks to approximately 4000–1425 cm⁻¹. Its results do not describe the newer full-range VIBES fit cropped afterwards.</p></ExplainOnly>
-      <p><a href="#tab=meeting">Open the current full-range VIBES comparisons</a></p>
+      <p><a href="#tab=meeting&meeting=followup">Open the current full-range VIBES comparisons</a></p>
     </ChartFrame>
     <ExplainOnly><ChartFrame title="Spline / VIBES comparison" exportable={false}>
       <p style={{ fontSize: 14, lineHeight: 1.6 }}>Saved results from {data.evidence_date}: <strong>{data.run.n_cases.toLocaleString()} correction cases</strong>, {data.run.n_failed} final failures. The spline baseline (AIRSpec) fits segmented splines. VIBES learns background patterns from {data.run.n_background_blanks} independent blanks (rank {data.run.background_rank}). Each method has its own fitted EC calibration.</p>

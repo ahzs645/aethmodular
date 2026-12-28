@@ -39,7 +39,7 @@ import { ViewsMenu } from '@/components/ViewsMenu'
 import { EmbedExportBridge } from '@/components/EmbedExportBridge'
 import { SectionsMenu } from '@/components/SectionsMenu'
 import { HeaderMore } from '@/components/HeaderMore'
-import { LINK_PROBLEM_EVENT, clearLinkProblem, currentView, isEmbed, isEmbedChart, linkProblem, viewHref } from '@/lib/views'
+import { LINK_PROBLEM_EVENT, clearLinkProblem, currentView, isEmbed, isEmbedChart, linkProblem, reportLinkProblem, viewHref } from '@/lib/views'
 import { useExport } from '@/lib/data'
 import { customSeasonMeta, customSeasonsParam, parseCustomSeasons } from '@/components/SeasonEditor'
 import { HIPS_EXPLAIN, HipsControl, MacControl, Row, SubsetBar, type HipsViewState, type SubsetActions, type SubsetCaps, type SubsetState } from '@/components/SubsetBar'
@@ -129,6 +129,7 @@ const Timeseries = lazyView(() => import('@/charts/evolution/Timeseries').then(m
 const MonthlyBand = lazyView(() => import('@/charts/evolution/MonthlyBand').then(m => m.MonthlyBand))
 const SeasonalClock = lazyView(() => import('@/charts/evolution/SeasonalClock').then(m => m.SeasonalClock))
 const MonthlyHeatmap = lazyView(() => import('@/charts/evolution/MonthlyHeatmap').then(m => m.MonthlyHeatmap))
+const SiteRank = lazyView(() => import('@/charts/ranking/SiteRank').then(m => m.SiteRank))
 const Barplot = lazyView(() => import('@/charts/ranking/Barplot').then(m => m.Barplot))
 const CorrelationRanking = lazyView(() => import('@/charts/ranking/CorrelationRanking').then(m => m.CorrelationRanking))
 const SiteRadar = lazyView(() => import('@/charts/ranking/SiteRadar').then(m => m.SiteRadar))
@@ -200,6 +201,11 @@ const isOpenable = (t: string) => isTab(t) || t === 'satoshi'
 const studies = [...EXPERIMENTS, ...SECTIONS.flatMap(s => s.experiments ?? [])]
   .map(s => ({ ...s, steps: s.steps.filter(step => isOpenable(step.tab)) }))
   .filter(s => s.steps.length)
+/** say so when a link names a page this build leaves out (a private section, an old tab); without it the wrong page opens in silence */
+const reportMissingTab = (p: URLSearchParams, then: string) => {
+  const t = p.get('tab')
+  if (t && !isOpenable(t)) reportLinkProblem(`This link is to a page that is not in this version of the gallery, so ${then}.`)
+}
 const LANDING_TAB = (SHARE_TABS.find((t) => TABS.some((x) => x.key === t)) ?? 'correlation') as TabKey
 
 // the hand-built meeting pages and every declared one (src/meetings/*.meeting.ts), newest first, each named by its date
@@ -451,7 +457,7 @@ export default function App() {
   const builderEnabled = useChartBuilderEnabled()
   const navTabs = useMemo(() => NAV_TABS.filter(t => t.key !== 'builder' || builderEnabled), [builderEnabled])
   // a link that does not say which samples it wants opens on the page's own (lib/samplePresets)
-  const init = useMemo(() => { const p = readParams(); return withPreset(p, presetPage(tabFromParams(p), p.get('aep') ?? '', meetingFromParams(p))?.preset) }, [])
+  const init = useMemo(() => { const p = readParams(); reportMissingTab(p, 'the gallery opened its first page'); return withPreset(p, presetPage(tabFromParams(p), p.get('aep') ?? '', meetingFromParams(p))?.preset) }, [])
   const [tab, setTab] = useState<TabKey>(() => tabFromParams(init))
   const fixed = useFixedSession()
   // a link to #tab=pmf without a view is an old one to the archive. Coming from another tab with nothing chosen yet
@@ -785,6 +791,7 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       const p = readParams()
+      reportMissingTab(p, 'the page did not change')
       const page = presetPage(tabFromParams(p), p.get('aep') ?? '', meetingFromParams(p))
       linkSamples.current = linkSetsSamples(p) ? { scope: page?.scope ?? '', samples: samplesIn(p) } : null
       setEstimators(parseEstimators(p.get('fits')))
@@ -1891,6 +1898,7 @@ export default function App() {
           <>
             <CorrelationRanking rows={rows} meta={meta} target={fieldEff} />
             <NetworkRankPlacement rows={rows} meta={meta} field={fieldEff} improveCodes={netView?.improveCodes} />
+            <SiteRank rows={rows} meta={meta} field={fieldEff} />
             <Barplot rows={rows} meta={meta} field={fieldEff} />
             <SiteRadar rows={rows} meta={meta} />
             <ParallelCoordinates rows={rows} meta={meta} />
@@ -1938,7 +1946,7 @@ export default function App() {
         {tab === 'pmf' && !projecting &&
           (pmf ? (
             // the stack (its View 'by season' is the former Source apportionment by season), then coverage and dominance
-            <><SourceStack pmf={pmf} rows={pmfRows} fieldRows={sourceRows} meta={meta} /><PmfDiagnostics pmf={pmf} rows={pmfRows} meta={meta} /></>
+            <><SourceStack pmf={pmf} rows={pmfRows} fieldRows={sourceRows} meta={meta} /><PmfDiagnostics pmf={pmf} rows={pmfRows} fieldRows={sourceRows} meta={meta} /></>
           ) : (
             <p style={{ fontSize: 13, color: 'var(--ink-muted)' }}>
               No PMF solution exported. Run <code>python gallery/data/export_data.py</code> with the ETAD factor CSVs present.

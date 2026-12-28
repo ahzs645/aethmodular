@@ -44,13 +44,17 @@ export function Quality({ rows, meta, picked }: SectionPageProps) {
   const all = useAllDays()
   const [topic, setTopic] = useSearchParam<string>('aq.topic', 'coverage', [...TOPICS])
   const available = INSTRUMENTS.filter((c) => !all || all[c])
-  const firstPicked = available.find((c) => picked.has(c)) ?? 'USPA'
+  const minuteIndex = useMinuteIndex().data
+  // the topics other than coverage are mostly minute-level charts: open those on a picked instrument with a minute
+  // record, else on Addis, so a page opened without `aq.site` is not a column of empty cards
+  const hasMinute = (c: string) => !!minuteIndex?.sites[minuteCode(c)]
+  const firstPicked = (topic !== 'coverage' ? available.find((c) => picked.has(c) && hasMinute(c)) ?? available.find(hasMinute) : undefined)
+    ?? available.find((c) => picked.has(c)) ?? 'USPA'
   // one site choice for the page (lib/siteFocus usePageSite, `aq.site`): the Instrument control here and the site
   // pickers of the flow-fix and smoothing crossplots set the same value
   const pick = usePageSite(available.map((c) => ({ code: c, name: instrumentName(c, meta) })), { key: 'aq.site', prefer: firstPicked })
   const code = pick.code || firstPicked, setCode = pick.set
   const days = all?.[code] ?? []
-  const minuteIndex = useMinuteIndex().data
   const minute = useMinuteSites(minuteIndex)
   const mc = minuteCode(code)
   const minuteNames = Object.fromEntries(Object.entries(minuteIndex?.sites ?? {}).map(([k, v]) => [k, k === JACROS ? instrumentName(k, meta) : v.name]))

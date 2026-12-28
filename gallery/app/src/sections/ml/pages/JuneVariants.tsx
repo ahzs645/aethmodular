@@ -195,8 +195,8 @@ export function JuneVariants(_props: SectionPageProps) {
 
     <Figure kind="table" id="june-checks" data={checks}
       columns={[{ key: 'check', label: 'Check (14)' }, { key: 'measure', label: 'Measure' }, { key: 'value', label: 'Value', format: 'f2' }, { key: 'of', label: 'Of', format: 'int' }, { key: 'unit', label: 'Unit' }]}
-      title={`ETAD sits inside the training domain and holding out whole sites costs ${loso != null && rand ? Math.round(100 * (loso / rand - 1)) : '?'} % RMSE, so the full lot-248+251 set is a defensible choice`}
-      subtitle="Notebook 14's other checks on the lot-248+251 set (k = 10): filters whose comment history records a physical problem (dropping them barely moves the HIPS fit, above), leverage as whitened 10-component PCA distance to the training centre, and leave-one-site-out against random 5-fold CV on IMPROVE TOR EC (no MAC). EC-stratifying (316 filters) is the worst subset: it up-weights the rare high-EC filters that steepen the slope. The leverage histogram was not saved (see the intro)."
+      title={`By distance to the training centre ETAD looks inside the domain, and holding out whole sites costs ${loso != null && rand ? Math.round(100 * (loso / rand - 1)) : '?'} % RMSE`}
+      subtitle="Notebook 14's other checks on the lot-248+251 set (k = 10): filters whose comment history records a physical problem (dropping them barely moves the HIPS fit, above), leverage as whitened 10-component PCA distance to the training centre, and leave-one-site-out against random 5-fold CV on IMPROVE TOR EC (no MAC). Later checks disagree on the domain: 21 % of Addis filters pass the T² or Q limit, and their spectra leave the IMPROVE envelope on a median 27 % of wavenumbers against 4 % (Research → Applicability domain). EC-stratifying (316 filters) is the worst subset: it up-weights the rare high-EC filters that steepen the slope. The leverage histogram was not saved (see the intro)."
       provenance={provenance(data, ['checks'])} />
 
     {/* ------------------------------------------------------------ calibration stability (spartan_ec 05/07/08) */}

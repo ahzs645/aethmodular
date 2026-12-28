@@ -1,5 +1,7 @@
 # Graph comparison and remaining gaps — 3 November 2026
 
+> **Newer review (28 Dec 2026):** [notebook-gallery-review-2026-12-28.md](notebook-gallery-review-2026-12-28.md) covers all 244 notebooks and replaces the gap list below.
+
 > Implementation follow-through: [graph-gap-implementation-2026-11-03.md](graph-gap-implementation-2026-11-03.md) records the new shared views, export/save steps, verification and remaining source-data requirements. The comparison below is the earlier review snapshot.
 
 The gallery covers most of the recurring graph families. The largest remaining gaps are **specific diagnostics and the saved numerical inputs behind them**, plus the older repository's **ONA/CMA/DEMA processing comparison**. A second issue is discoverability: a graph can exist locally but be absent from a public build or its navigation.
