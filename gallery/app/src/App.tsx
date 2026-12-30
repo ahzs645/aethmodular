@@ -143,6 +143,16 @@ const AddisReplay = lazyView(() => import('@/charts/pmf/AddisReplay').then(m => 
 const WoodSmoke = lazyView(() => import('@/charts/pmf/WoodSmoke').then(m => m.WoodSmoke))
 const AddisMonths = lazyView(() => import('@/charts/pmf/AddisMonths').then(m => m.AddisMonths))
 const SmokeShapes = lazyView(() => import('@/charts/pmf/SmokeShapes').then(m => m.SmokeShapes))
+const Ingredients = lazyView(() => import('@/charts/pmf/Ingredients').then(m => m.Ingredients))
+const BandSkill = lazyView(() => import('@/charts/pmf/BandSkill').then(m => m.BandSkill))
+const Gypsum = lazyView(() => import('@/charts/pmf/Gypsum').then(m => m.Gypsum))
+const FilterWall = lazyView(() => import('@/charts/pmf/EveryFilter').then(m => m.FilterWall))
+const SootDays = lazyView(() => import('@/charts/pmf/EveryFilter').then(m => m.SootDays))
+const FilterMap = lazyView(() => import('@/charts/pmf/FilterMap').then(m => m.FilterMap))
+const FactorTies = lazyView(() => import('@/charts/pmf/FilterMap').then(m => m.FactorTies))
+const SmokeNight = lazyView(() => import('@/charts/pmf/SmokeAddis').then(m => m.SmokeNight))
+const SmokeRose = lazyView(() => import('@/charts/pmf/SmokeAddis').then(m => m.SmokeRose))
+const SmokeMixer = lazyView(() => import('@/charts/pmf/SmokeMixer').then(m => m.SmokeMixer))
 const NetworkPmf = lazyView(() => import('@/charts/pmf/NetworkPmf').then(m => m.NetworkPmf))
 const SitePmf = lazyView(() => import('@/charts/pmf/SitePmf').then(m => m.SitePmf))
 const FixedTransfer = lazyView(() => import('@/charts/pmf/FixedTransfer').then(m => m.FixedTransfer))
@@ -455,7 +465,9 @@ function measuredCount(rows: readonly FilterRow[], field: string): number {
 }
 /** the PMF view that holds each chart, for the chart search */
 const PMF_CHART_VIEW: Record<string, PmfView> = { pmfquestions: 'questions', addisreplay: 'replication', networkpmf: 'network',
-  fixedprofiles: 'fixed', fixedcoverage: 'fixed', fixedtransfer: 'fixed', sitepmf: 'fixed', woodsmoke: 'smoke', addismonths: 'smoke', smokeshapes: 'smoke' }
+  fixedprofiles: 'fixed', fixedcoverage: 'fixed', fixedtransfer: 'fixed', sitepmf: 'fixed', woodsmoke: 'smoke', addismonths: 'smoke', smokeshapes: 'smoke',
+  filterwall: 'filters', filtermap: 'filters', sootdays: 'filters', factorties: 'filters', smokenight: 'filters', smokerose: 'filters', smokemixer: 'filters',
+  ingredients: 'reading', bandskill: 'reading', gypsum: 'reading' }
 export default function App() {
   const builderEnabled = useChartBuilderEnabled()
   const navTabs = useMemo(() => NAV_TABS.filter(t => t.key !== 'builder' || builderEnabled), [builderEnabled])
@@ -1930,6 +1942,8 @@ export default function App() {
           }} />}
           {pmfView === 'network' && <NetworkPmf meta={meta} />}
           {pmfView === 'replication' && <AddisReplay />}
+          {pmfView === 'filters' && <><FilterWall /><FilterMap /><SootDays /><FactorTies /><SmokeNight /><SmokeRose /><SmokeMixer /></>}
+          {pmfView === 'reading' && <><Ingredients /><BandSkill /><Gypsum /></>}
           {pmfView === 'smoke' && <><WoodSmoke /><AddisMonths /><SmokeShapes /></>}
           {pmfView === 'fixed' && <>
             <FixedProfiles rows={rows} meta={meta} loading={netData.loading} onSites={pickPmfSites}

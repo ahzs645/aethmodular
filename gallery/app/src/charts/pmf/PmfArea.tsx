@@ -11,10 +11,10 @@ import { useSearchParam } from '@/lib/url'
 /** true on the PMF page, whose bar draws the file, weights and limit once; a Dashboard tile draws its own */
 export const PmfAreaContext = createContext(false)
 
-export const views = ['questions', 'archive', 'replication', 'fixed', 'network', 'smoke'] as const
+export const views = ['questions', 'archive', 'replication', 'fixed', 'network', 'filters', 'reading', 'smoke'] as const
 export type PmfView = typeof views[number]
 const viewNames: Record<PmfView, string> = { questions: 'Questions', archive: 'Addis archive',
-  replication: 'Published PMF vs Recreated PMF', fixed: 'Fixed profiles', network: 'Network heatmap', smoke: 'Wood smoke' }
+  replication: 'Published PMF vs Recreated PMF', fixed: 'Fixed profiles', network: 'Network heatmap', filters: 'Every filter', reading: 'Read a spectrum', smoke: 'Wood smoke' }
 
 /** How the four sets of Addis amounts are named on every view (the definitions are in PmfTerms). */
 export const terms = { published: 'Published', recreated: 'Recreated', recovered: 'Recovered', fixed: 'Recreated, fixed' } as const
@@ -82,7 +82,7 @@ export function TileSettings({ weights = true }: { weights?: boolean }) {
 }
 
 /** The views that read their own published tables and need no PMF file. */
-const standalone: readonly PmfView[] = ['archive', 'smoke']
+const standalone: readonly PmfView[] = ['archive', 'filters', 'reading', 'smoke']
 
 export function PmfBar({ view, onView }: { view: PmfView; onView: (v: PmfView) => void }) {
   const { run, ensure } = useFixedPmf()

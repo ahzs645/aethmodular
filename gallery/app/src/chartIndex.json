@@ -529,6 +529,16 @@
    "file": "charts/pmf/AddisReplay.tsx"
   },
   {
+   "title": "What can each part of the spectrum tell you?",
+   "types": [
+    "Other figures"
+   ],
+   "id": "bandskill",
+   "component": "BandSkill",
+   "tab": "pmf",
+   "file": "charts/pmf/BandSkill.tsx"
+  },
+  {
    "title": "How dominant is the dominant source — the dominant PMF factor's share of each day, by the K_F and GF rules",
    "types": [
     "Histogram"
@@ -537,6 +547,46 @@
    "component": "DominanceHistogram",
    "tab": "pmf",
    "file": "charts/pmf/DominanceHistogram.tsx"
+  },
+  {
+   "title": "Every Addis spectrum at once",
+   "types": [
+    "Other figures"
+   ],
+   "id": "filterwall",
+   "component": "FilterWall",
+   "tab": "pmf",
+   "file": "charts/pmf/EveryFilter.tsx"
+  },
+  {
+   "title": "When does the soot come?",
+   "types": [
+    "Other figures"
+   ],
+   "id": "sootdays",
+   "component": "SootDays",
+   "tab": "pmf",
+   "file": "charts/pmf/EveryFilter.tsx"
+  },
+  {
+   "title": "A map of Addis air",
+   "types": [
+    "Map"
+   ],
+   "id": "filtermap",
+   "component": "FilterMap",
+   "tab": "pmf",
+   "file": "charts/pmf/FilterMap.tsx"
+  },
+  {
+   "title": "What goes with each factor?",
+   "types": [
+    "Other figures"
+   ],
+   "id": "factorties",
+   "component": "FactorTies",
+   "tab": "pmf",
+   "file": "charts/pmf/FilterMap.tsx"
   },
   {
    "title": "Fixed PMF coverage and residuals by site",
@@ -569,6 +619,26 @@
    "component": "FixedTransfer",
    "tab": "pmf",
    "file": "charts/pmf/FixedTransfer.tsx"
+  },
+  {
+   "title": "Where is there gypsum in the air?",
+   "types": [
+    "Other figures"
+   ],
+   "id": "gypsum",
+   "component": "Gypsum",
+   "tab": "pmf",
+   "file": "charts/pmf/Gypsum.tsx"
+  },
+  {
+   "title": "What is a spectrum made of?",
+   "types": [
+    "Other figures"
+   ],
+   "id": "ingredients",
+   "component": "Ingredients",
+   "tab": "pmf",
+   "file": "charts/pmf/Ingredients.tsx"
   },
   {
    "title": "Do profiles learned at one site fit another?",
@@ -620,6 +690,36 @@
    "component": "SitePmf",
    "tab": "pmf",
    "file": "charts/pmf/SitePmf.tsx"
+  },
+  {
+   "title": "One night of bonfires",
+   "types": [
+    "Other figures"
+   ],
+   "id": "smokenight",
+   "component": "SmokeNight",
+   "tab": "pmf",
+   "file": "charts/pmf/SmokeAddis.tsx"
+  },
+  {
+   "title": "Which wind brings it?",
+   "types": [
+    "Other figures"
+   ],
+   "id": "smokerose",
+   "component": "SmokeRose",
+   "tab": "pmf",
+   "file": "charts/pmf/SmokeAddis.tsx"
+  },
+  {
+   "title": "Can you mix your own Charcoal?",
+   "types": [
+    "Other figures"
+   ],
+   "id": "smokemixer",
+   "component": "SmokeMixer",
+   "tab": "pmf",
+   "file": "charts/pmf/SmokeMixer.tsx"
   },
   {
    "title": "Which smoke do the factors look like?",

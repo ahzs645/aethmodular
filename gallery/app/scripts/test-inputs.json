@@ -50,6 +50,19 @@
       ],
       "reason": "Check which sites' linearised BC loses a decimal place on the 11 Nov procedure's saved site statistics."
     },
+    "src/lib/everyFilter.test.mjs": {
+      "scope": "public",
+      "inputs": [
+        "gallery/app/public/data/spartan_network/index.json",
+        "gallery/app/public/data/spartan_network/sites/ETAD-*",
+        "gallery/app/public/data/spartan_network/native/ETAD-*",
+        "gallery/app/public/data/spartan_network/scans/ETAD-*",
+        "gallery/app/public/data/pmf.json",
+        "gallery/app/public/data/weather/filters/ETAD.json",
+        "gallery/app/public/data/aethalometer/overview/hourly/ETAD.json"
+      ],
+      "reason": "Rebuild every public Addis filter with its chemistry, lignin peak and hourly soot."
+    },
     "src/lib/fullRangeVibes.test.mjs": {
       "scope": "research",
       "inputs": [
@@ -254,6 +267,17 @@
         "gallery/app/public/data/calibration.json"
       ],
       "reason": "Reconcile specification filters and their evaluation-set-specific optical metrics."
+    },
+    "src/lib/spectrumIngredients.test.mjs": {
+      "scope": "public",
+      "inputs": [
+        "gallery/app/public/data/spartan_network/index.json",
+        "gallery/app/public/data/spartan_network/sites/ETAD-*",
+        "gallery/app/public/data/spartan_network/native/ETAD-*",
+        "gallery/app/public/data/spartan_network/scans/ETAD-*",
+        "gallery/app/public/data/pmf.json"
+      ],
+      "reason": "Split the public Addis spectra into measured ingredients and reconcile the exported gypsum bands."
     },
     "src/lib/splitFit.test.mjs": {
       "scope": "public",

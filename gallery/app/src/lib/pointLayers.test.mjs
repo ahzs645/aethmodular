@@ -66,6 +66,10 @@ test('a hover stays in its card', () => {
   // ChartFrame would see every card's hover
   const ALLOWED = {
     'pages/MeetingFollowupPage.tsx': 'SpectraPanel, which reads the hover, renders inside ThreePlots\' ChartFrame',
+    'charts/pmf/EveryFilter.tsx': 'Columns, which reads the hover, renders inside the ChartFrame of FilterWall and SootDays',
+    'charts/pmf/FilterMap.tsx': 'Map, which reads the hover, renders inside the ChartFrame of FilterMap',
+    'charts/pmf/Gypsum.tsx': 'Dots reads it inside the ChartFrame of Gypsum',
+    'charts/pmf/Ingredients.tsx': 'Parts reads it inside the ChartFrame of Ingredients',
     'charts/correlation/Scatterplot.tsx': 'NO_KEYS: never reads a hover, it only sets one',
   }
   const above = files.filter((p) => !(rel(p) in ALLOWED) && /\buseHighlight\(/.test(code(p)) && /<ChartFrame\b/.test(code(p)) && !/\bhoverCard=/.test(code(p))).map(rel)

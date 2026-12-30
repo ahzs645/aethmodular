@@ -47,11 +47,14 @@ const HALO = { stroke: INK.panel, strokeWidth: 3, strokeLinejoin: 'round' as con
  * the ring labels over them, and the footnote. `nSectors` puts the ring labels in a gap between
  * sectors (lib/windRose ringLabelBearing).
  */
-export function RosePanel({ size, title, titleColor, rings, nSectors, foot, children }: {
+export function RosePanel({ size, title, titleColor, rings, nSectors, foot, compass = ['N', 'E', 'S', 'W'], children }: {
   size: number; title: string; titleColor?: string
   /** radius and label of each ring */
   rings: { r: number; label: string }[]
-  nSectors: number; foot: ReactNode; children: ReactNode
+  nSectors: number; foot: ReactNode
+  /** the four marks from the top, clockwise: hours when the rose is a 24-hour clock */
+  compass?: string[]
+  children: ReactNode
 }) {
   const R = roseRadius(size)
   const b = (ringLabelBearing(nSectors) * Math.PI) / 180
@@ -68,7 +71,7 @@ export function RosePanel({ size, title, titleColor, rings, nSectors, foot, chil
         {/* the outer ring always, so the compass letters sit the same gap outside a drawn ring */}
         <circle r={R} fill="none" stroke={INK.grid} />
         {rings.map((t) => <circle key={t.label} r={t.r} fill="none" stroke={INK.grid} />)}
-        {['N', 'E', 'S', 'W'].map((d, i) => <text key={d} x={Math.sin((i * Math.PI) / 2) * (R + COMPASS_GAP)} y={-Math.cos((i * Math.PI) / 2) * (R + COMPASS_GAP)}
+        {compass.map((d, i) => <text key={d} x={Math.sin((i * Math.PI) / 2) * (R + COMPASS_GAP)} y={-Math.cos((i * Math.PI) / 2) * (R + COMPASS_GAP)}
           dy="0.35em" textAnchor="middle" fontSize={10} fill={INK.muted}>{d}</text>)}
         {children}
         {labelled.map((t) => <text key={t.label} x={Math.sin(b) * t.r + 2} y={-Math.cos(b) * t.r} dy="0.35em" fontSize={8.5} fill={INK.muted} {...HALO}

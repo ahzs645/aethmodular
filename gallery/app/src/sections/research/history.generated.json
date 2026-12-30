@@ -41,6 +41,25 @@
   ],
   "records": [
     {
+      "id": "pair_unused_filters_20261224",
+      "title": "Do Johannesburg and Pretoria share a spectral library?",
+      "family": "recent",
+      "source": "research/ftir_hips_chem/pair_unused_filters_20261224.ipynb",
+      "sourceAvailable": true,
+      "sourceDate": "2026-12-24",
+      "tracked": true,
+      "evidence": "saved",
+      "summary": "24 December 2026. The time-window study found this pair the best candidate for one shared PMF library, but only on filters that had already been used to look for pairs. This notebook tests it on filters kept out of training. - Inputs: only the scans the gallery publishes. No private file. - Rules: written at the top of workflows/pmf_exploratory/pair_unused_filters.mjs before any score was seen. A pass needs at least five filters, a median error of at most 15 % and a median gap to the site's own library of at most 2 points (strict: 1 point), under both blank weightings. - Limit of the design: the pair was chosen earlier from the same two sites, and the new filters are few.",
+      "caveats": [],
+      "charts": [],
+      "notebook": {
+        "cells": 5,
+        "executed": 5,
+        "outputs": 5,
+        "errors": 0
+      }
+    },
+    {
       "id": "addis_reference_closure_20261110",
       "title": "Linearising HIPS at Addis: the IMPROVE thermal-EC ceiling and the Addis intercept",
       "family": "blanks",
@@ -3000,21 +3019,21 @@
       }
     },
     {
-      "id": "pair_unused_filters_20261224",
-      "title": "Do Johannesburg and Pretoria share a spectral library?",
+      "id": "spectral_methods_20261228",
+      "title": "Every way to read the Addis spectra",
       "family": "recent",
-      "source": "research/ftir_hips_chem/pair_unused_filters_20261224.ipynb",
+      "source": "research/ftir_hips_chem/spectral_methods_20261228.ipynb",
       "sourceAvailable": true,
       "sourceDate": null,
-      "tracked": false,
+      "tracked": true,
       "evidence": "saved",
-      "summary": "24 December 2026. The time-window study found this pair the best candidate for one shared PMF library, but only on filters that had already been used to look for pairs. This notebook tests it on filters kept out of training. - Inputs: only the scans the gallery publishes. No private file. - Rules: written at the top of workflows/pmf_exploratory/pair_unused_filters.mjs before any score was seen. A pass needs at least five filters, a median error of at most 15 % and a median gap to the site's own library of at most 2 points (strict: 1 point), under both blank weightings. - Limit of the design: the pair was chosen earlier from the same two sites, and the new filters are few.",
+      "summary": "28 December 2026. 245 public Addis filters and 37 field blanks, public files only. The gallery already has baselines, PLS calibrations, VIP, spectral analogs, functional groups, PMF, cluster groups, laboratory smoke matching, the lignin peak and a similarity map. This notebook tests the common methods it did not have. Every score is on months the method did not see, or on random halves of the months. | Method | Question it answers | Result here | |---|---|---| | Spectrum as a sum of measured ingredients | Which part of the signal is sulfate, dust, organic matter? | Useful. Recovers real substance shapes; explains the PMF factors | | Prediction from one window at a time | Which band tells about which species? | Useful. Clear for dust, ammonium, sulfate; not for copper | | Bands that follow a species once others are removed | Is there a hidden substance? | Useful. Found gypsum | | Second derivative | Which narrow bands are really there? | Useful for finding bands; not better for prediction | | Look-alike filters from other times | Do similar spectra mean similar chemistry? | Useful check. Yes for ammonium, sulfate, dust; barely for potassium and lead | | Archetypes | A second opinion on the number of factors | Useful check. Four parts repeat, five do not, as in PMF | | k-means groups | Are there types of air? | Weak. Two groups at most; mostly a continuum | | MCR-ALS, ICA | Other",
       "caveats": [],
       "charts": [],
       "notebook": {
-        "cells": 5,
-        "executed": 5,
-        "outputs": 5,
+        "cells": 12,
+        "executed": 12,
+        "outputs": 12,
         "errors": 0
       }
     },

@@ -23,7 +23,7 @@ type Row = { key: string; question: string; answer: ReactNode; detail: ReactNode
 /** Opens a view with its settings in place; null puts a setting back to its default. */
 const show = (view: PmfView, query: Record<string, string | null> = {}) => patchHash({}, { 'pmf.view': view, ...query })
 
-/** The seven questions people bring to the PMF study, each answered from the scans or file in use, with the view that shows it. */
+/** The nine questions people bring to the PMF study, each answered from the scans or file in use, with the view that shows it. */
 export function PmfQuestions({ onFilter }: { onFilter: (id: string) => void }) {
   const { run, loading, error, mode, limit, revision, progress, refitting, refitError, askRefit, isPublic, addisOnly } = useFixedPmf()
   useEffect(askRefit, [askRefit])
@@ -78,6 +78,14 @@ export function PmfQuestions({ onFilter }: { onFilter: (id: string) => void }) {
       detail: 'Wood is ' + fmt(same.wood.lo, 1) + ' to ' + fmt(same.wood.hi, 1) + ' % across blank sets that give the same five shapes, and ' + fmt(all.wood.lo, 1) + ' to ' +
         fmt(all.wood.hi, 1) + ' % across all of them. The paper has ' + fmt(published.wood, 1) + ' %. The choice of baseline moves it too.',
       action: 'See the split', go: () => show('replication', { 'replay.view': 'Blank sets' }) },
+    { key: 'smoke', question: 'What are the Wood Burning and Charcoal factors?', ready: true,
+      answer: 'At Addis, Charcoal is probably fresh wood smoke',
+      detail: 'See every spectrum side by side, a map of similar filters, the soot of each day and what goes with each factor. What Wood Burning stands for is still open.',
+      action: 'See every filter', go: () => show('filters') },
+    { key: 'reading', question: 'What do the factor names stand for in the spectrum?', ready: true,
+      answer: 'Fossil Fuel Combustion is mostly ammonium sulfate, and Sea Salt Mixed mostly dust',
+      detail: 'Measured sulfate, dust, potassium and black carbon split every spectrum and every factor into parts. The same work found gypsum on most dry-season filters.',
+      action: 'Read a spectrum', go: () => show('reading') },
     { key: 'count', question: 'How many factors can we trust?', ready: true,
       answer: 'Four at Addis, fewer at most sites',
       detail: 'All four come back in ' + four + ' % of random half splits and all five in ' + five + ' %, mainly because the split between wood and charcoal changes. Of ' + siteCounts.length + ' sites tested, four hold at ' + atFour + ' and five at ' + (atFive || 'none') + '.',
@@ -106,7 +114,7 @@ export function PmfQuestions({ onFilter }: { onFilter: (id: string) => void }) {
   ]
   return <ChartFrame id="pmfquestions" title="What the PMF study says" exportable={false}
     subtitle="Current answers, each with the view that shows it.">
-    {!run && !loading && <p className="chart-note">{error ? error + ' ' : ''}Choose <strong>Use public Addis scans</strong> above to answer the Addis questions in this browser, or <strong>Open PMF file</strong> to answer all seven from a private study.</p>}
+    {!run && !loading && <p className="chart-note">{error ? error + ' ' : ''}Choose <strong>Use public Addis scans</strong> above to answer the Addis questions in this browser, or <strong>Open PMF file</strong> to answer all nine from a private study.</p>}
     {isPublic && run && <p className="chart-note">The Addis answers are computed in this browser from the public scans. {addisOnly ? 'The two about other sites need every site’s scans, which Compare site libraries loads.' : 'The two about other sites need libraries, which their views fit here.'} A private study file brings both ready made.</p>}
     <ul className="pmf-questions">{rows.map(r => <li key={r.key} data-question={r.key}>
       <h3>{r.question}</h3>

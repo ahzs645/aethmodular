@@ -67,8 +67,8 @@ def group(scans, blanks, rng):
                 height=round(1000 * height, 2), shape=[round(float(v), 2) for v in 1000 * (FLATTEN @ y)])
 
 
-def site_scans(data, site, pm10):
-    """PM2.5 scans with their months, and field blanks, on GRID. The pack holds accepted scans only."""
+def site_scans(data, site, pm10, ids=False):
+    """PM2.5 scans with their months (or filter IDs), and field blanks, on GRID. The pack holds accepted scans only."""
     def read(path):
         return gzip.decompress((data / path).read_bytes())
     native, pack = json.loads(read(site['native'])), read(site['scans'])
@@ -89,7 +89,7 @@ def site_scans(data, site, pm10):
                 blanks.append(y)
             else:
                 scans.append(y)
-                months.append(int(a['date'][5:7]))
+                months.append(base if ids else int(a['date'][5:7]))
     return np.array(scans), np.array(months), np.array(blanks)
 
 

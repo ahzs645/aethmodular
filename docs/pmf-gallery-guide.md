@@ -30,6 +30,11 @@ filter pins, never spectra. Reload a tab that still holds an older file, after s
 | What changes on later Addis filters? | Published PMF vs Recreated PMF → Changed filters | Keep the same weights on both sides. Only the archive matches have published values |
 | Which site's shapes work at another site? | Network heatmap → Single → Gap to local | Row: library. Column: test filters. A positive gap favours the local library |
 | Do shapes change with time? | Network heatmap → Repeated → select a cell | One cutoff across sites, or one site against a baseline date. The diagonal is one site's history |
+| Which filters are alike, and what sets a group apart? | Every filter → A map of Addis air | Drag a box around dots. Being inside the outline of the factors does not prove that a shape can be mixed; the mixer below measures it |
+| What changes with a factor or tracer? | Every filter → order the spectra or the hourly soot by it | A stripe that changes steadily follows the order. The factors were fitted to these spectra, so potassium, black carbon and hourly soot are the independent checks |
+| What is a factor made of in the spectrum? | Read a spectrum → What is a spectrum made of? | Shares are of infrared signal, not mass. The potassium and black carbon parts are what travels with them, not their own absorption |
+| Which band tells about a species? | Read a spectrum → What can each part of the spectrum tell you? | A good score can come from something that travels with the species. Use “Beyond mass and lot” |
+| Is there gypsum at a site? | Read a spectrum → Where is there gypsum in the air? | A band height, not a mass. It may form on the filter, and moist or organic filters can hide it |
 | Where does wood smoke show? | Wood smoke → first chart | Outlined cells look more like fresh wood smoke than any laboratory coal smoke does. A low number does not rule wood smoke out, because ageing removes lignin |
 | Do our Addis months match an earlier study? | Wood smoke → second chart | The rank agreement with levoglucosan. Vehicles share the season, so the months alone do not name a source |
 | Which smoke do the factors look like? | Wood smoke → third chart → Similarity, then Mixture | Fresh against aged wood smoke. This is a hypothesis about the factor names, not a correction of them |

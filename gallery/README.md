@@ -1287,6 +1287,24 @@ crossplots, the filters whose leading factor changes between the two libraries,
 every site with enough filters, and what the VIBES baseline changes. The last two need no scans or file: their aggregates are
 in `app/src/lib/pmfSplit.ts` and `app/src/lib/pmfCount.ts`, one row each. See the [walkthrough and validation protocol](../docs/pmf-gallery-guide.md).
 
+**Every filter** draws the public Addis filters themselves. "Every Addis spectrum
+at once" gives each filter one column, with its spectrum above and its factors
+below, in the order the reader picks. "A map of Addis air" places filters by how
+alike their spectra are; a box dragged on it compares those filters with the rest
+and marks them in the other charts. "When does the soot come?" shows the 24 hours
+each filter sampled. "What goes with each factor?" places every measurement by its
+rank correlation with two factors. The bonfire night, the wind roses and the mixer
+follow. The first four and the mixer are worked out in the browser by
+`app/src/lib/everyFilter.ts` and `addisFilters.ts`; the night and the roses read
+`app/src/lib/smokeStory.json`, written by `data/export_smoke_story.py`.
+
+**Read a spectrum** takes the spectra apart. "What is a spectrum made of?" (`charts/pmf/Ingredients.tsx`,
+`lib/spectrumIngredients.ts`) fits every Addis spectrum in the browser as the sum of five measured ingredients, with no
+reference spectrum, and splits the PMF factors the same way. "What can each part of the spectrum tell you?"
+(`BandSkill.tsx`) and "Where is there gypsum in the air?" (`Gypsum.tsx`) draw `lib/bandSkill.json` and `lib/gypsum.json`,
+both written from published files by `gallery/data/export_spectral_methods.py`. All methods tried, with their scores, are in
+`docs/spectral-methods-2026-12-28.md`.
+
 **Wood smoke** needs no PMF file for its first chart. That chart fits the narrow
 lignin peak of wood smoke (1515 cm⁻¹) and the broad hump most sites have there
 (1526 cm⁻¹) in the mean raw scan of each site and calendar month, less field

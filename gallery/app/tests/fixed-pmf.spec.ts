@@ -393,7 +393,7 @@ test('old links open the merged views, and the tab opens on its questions', asyn
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: /Charts/ }).click()
   await page.getByRole('menuitem', { name: 'PMF sources' }).or(page.getByRole('navigation', { name: 'Pages' }).getByText('PMF sources', { exact: true })).first().click()
   const questions = page.locator('[data-chart-key="pmfquestions"]')
-  await expect(questions.locator('[data-question]')).toHaveCount(7)
+  await expect(questions.locator('[data-question]')).toHaveCount(9)
   // with no file open, the Addis questions are answered from the public scans and the two about other sites are not
   await expect(questions.locator('[data-question=split]')).toContainText('No, though the sum moves less')
   await expect(questions.locator('[data-question=paper]')).toContainText('Closely, within 9.9 % misfit', { timeout: 45_000 })
