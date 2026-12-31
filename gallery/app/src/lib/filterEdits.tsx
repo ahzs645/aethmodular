@@ -42,11 +42,12 @@ const menuActionOf = (t: Element): MenuAction | null => {
 }
 
 /** a filter id's site: its code, the part before the last dash (ETAD-0052 → ETAD) */
-const siteOf = (id: string) => id.replace(/-[^-]*$/, '')
+export const siteOf = (id: string) => id.replace(/-[^-]*$/, '')
 
 /**
- * The sites a chart draws, from its panel: the filter ids on its marks (data-fid, data-fids) and the sites its
- * marks are tagged with (data-export-site, by code or name). The right-click menu offers to put back only the
+ * The sites a chart draws, from its panel: the filter ids on its marks (data-fid, data-fids), the site codes on a
+ * layer whose dots are not elements (data-fid-sites, a canvas), and the sites its marks are tagged with
+ * (data-export-site, by code or name). The right-click menu offers to put back only the
  * filters excluded by hand from these sites: one excluded at Addis has nothing to do with a chart of Delhi.
  */
 function panelSites(el: Element | null, sites: readonly ExportSite[], ids: string[] = []): Set<string> {
@@ -55,6 +56,7 @@ function panelSites(el: Element | null, sites: readonly ExportSite[], ids: strin
   if (!panel) return out
   for (const m of panel.querySelectorAll('[data-fid]')) out.add(siteOf(m.getAttribute('data-fid')!))
   for (const m of panel.querySelectorAll('[data-fids]')) for (const id of (m.getAttribute('data-fids') ?? '').split(',')) if (id) out.add(siteOf(id))
+  for (const m of panel.querySelectorAll('[data-fid-sites]')) for (const code of (m.getAttribute('data-fid-sites') ?? '').split(' ')) if (code) out.add(code)
   const byName = new Map(sites.flatMap((x) => [[x.code, x.code], [x.name, x.code]] as [string, string][]))
   for (const m of panel.querySelectorAll('[data-export-site]')) { const code = byName.get(m.getAttribute('data-export-site')!); if (code) out.add(code) }
   return out

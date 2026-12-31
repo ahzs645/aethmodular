@@ -13,9 +13,11 @@ import { ColorLegend } from '@/components/ColorLegend'
 import { Legend, useLegend } from '@/components/Legend'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
-import { FocusLayer, PinRing, dotRim, focusStyle, useHighlightActions } from '@/lib/highlight'
+import { FocusLayer, PinRing, focusStyle, useHighlightActions } from '@/lib/highlight'
 import { HitLayer } from '@/components/HitLayer'
-import { useFilterEdits } from '@/lib/filterEdits'
+import { DotLayer } from '@ahzs645/graph-kit/react/DotLayer'
+import { DotCloud } from '@ahzs645/graph-kit/dots'
+import { siteOf, useFilterEdits } from '@/lib/filterEdits'
 import { RESTATES, isBookkeeping, sameProduct } from '@/fieldLineage'
 import { corrMatrix, fmt, regression } from '@/lib/stats'
 import { INK, FONT, prettyUnit } from '@/lib/theme'
@@ -304,6 +306,30 @@ function PairFocus({ pair: [fx, fy], rows, meta, site, onClose }: {
   )
 }
 
+/** a value's place in a panel, clamped to it: the axes run 1–99 %, so a spike sits on the edge */
+const inPanel = (v: number, cellS: number) => Math.max(0, Math.min(cellS, v))
+
+/** every off-diagonal panel's dots, in the matrix's pixels. They follow neither the hover nor the selection */
+function matrixDots(rows: FilterRow[], fields: string[], scales: d3.ScaleLinear<number, number>[], cellS: number, pad: number, left: number, dim: (site: string) => number): DotCloud {
+  const cloud = new DotCloud()
+  const { r, opacity, dot, stroke, strokeWidth } = focusStyle('', null, { r: 2, level: 'dense' })
+  const style = rows.map((row) => {
+    const k = dim(row.site)
+    return cloud.style({ r, fill: row.color as string, fillOpacity: opacity * k, stroke, strokeWidth, level: k === 1 ? dot : undefined })
+  })
+  // each filter's place on each field's axis, once: the row a panel reads up is the column another reads across
+  const at = fields.map((f, i) => rows.map((row) => { const v = num(row, f); return v === null ? null : inPanel(scales[i](v), cellS) }))
+  fields.forEach((_, i) => fields.forEach((_, j) => {
+    if (i === j) return
+    const ox = left + j * (cellS + pad), oy = i * matrixRowStep(cellS, pad)
+    for (let k = 0; k < rows.length; k++) {
+      const x = at[j][k], y = at[i][k]
+      if (x !== null && y !== null) cloud.add(ox + x, oy + cellS - y, style[k])
+    }
+  }))
+  return cloud
+}
+
 /** a field's value on a row, or null */
 const num = (r: FilterRow, f: string): number | null => { const v = r[f]; return typeof v === 'number' && Number.isFinite(v) ? v : null }
 
@@ -371,11 +397,12 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
   const W = labelW + n * cellS + (n - 1) * pad + 10
   const H = n * matrixRowStep(cellS, pad) - pad + bottomH
   const unitOf = (f: string) => prettyUnit(units[f])
-  // the dots are drawn in one <svg>, the selection in a second over it, and everything a hover changes (the dimming,
-  // each panel's focused dot, the pointer layers, the brush) in a third <svg> over both, each on its own compositing
-  // layer (will-change), with the fits and r. In one <svg> a hover re-rasterised every dot in the matrix (138k at all
-  // sites, ~60–90 ms a move at 12 fields), and a selection redrew them all; now it redraws only the selected dots.
-  // The export composes the <svg>s; the hover's marks and the brush outline are data-export="skip".
+  // four layers: the panels in an <svg>, every dot in one DotLayer over it, the selection in an <svg> over that, and
+  // everything a hover changes (the dimming, each panel's focused dot, the pointer layers, the brush) in a last <svg>
+  // with the fits and r, the last two on compositing layers of their own (will-change). So a hover repaints no dots and
+  // a selection only the selected ones. The dots are a canvas past DENSE_DOTS: twelve fields at the four focus sites
+  // are 113k of them, which as circles took seconds to lay out. The export composes the layers, the canvas as circles;
+  // the hover's marks and the brush outline are data-export="skip".
   const [overlay, setOverlay] = useState<SVGGElement | null>(null)
 
   // the brushed shape, in data units; the selection itself is the page's (hl.selected)
@@ -414,11 +441,15 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
     return { i, j, px: pixelsFromRegion(brushed.region, sx, (v) => cellS - sy(v)) }
   }, [brushed, fields, scales, cellS])
   const shapeAt = (i: number, j: number) => (shape && shape.i === i && shape.j === j ? shape.px : null)
+  const dots = useMemo(() => matrixDots(rows, fields, scales, cellS, pad, labelW, dim), [rows, fields, scales, cellS, labelW, dimKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the right-click menu's undo offers this chart's sites (lib/filterEdits panelSites)
+  const dotSites = useMemo(() => [...new Set(rows.map((r) => siteOf(r.id)))].join(' '), [rows])
+  // with a selection the dots are greyed (one style on their layers, nothing inside them changes)
+  const greyed = selected ? { filter: 'grayscale(1)' } : undefined
 
   return (
     <div style={{ position: 'relative', width: W, height: H, marginLeft: 'auto', marginRight: 'auto' }}>
-    {/* with a selection the dots are greyed (one style on this <svg>, nothing inside it changes) */}
-    <svg width={W} height={H} className="animated" style={selected ? { filter: 'grayscale(1)' } : undefined}>
+    <svg width={W} height={H} className="animated" style={greyed}>
       <g transform={`translate(${labelW},0)`}>
         {fields.map((fy, i) =>
           fields.map((fx, j) => {
@@ -443,8 +474,7 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
             }
             return <g key={`${i}-${j}`} transform={`translate(${ox},${oy})`}>
               <SplomCell rows={rows} fx={fx} fy={fy} sx={sx} sy={sy} cellS={cellS} ox={ox} oy={oy} overlay={overlay} grouping={grouping} meta={meta}
-                dimKey={dimKey} dim={dim} tip={tip} setHover={hl.setHover} open={hl.openSample}
-                tool={tool} region={shapeAt(i, j)} onRegion={select} onClear={clear} />
+                dimKey={dimKey} dim={dim} tip={tip} setHover={hl.setHover} open={hl.openSample} tool={tool} region={shapeAt(i, j)} onRegion={select} onClear={clear} />
             </g>
           })
         )}
@@ -461,6 +491,7 @@ function ScatterMatrix({ rows, fields, width, tip, hl, units, dim, dimKey, meta,
         ))}
       </g>
     </svg>
+    <DotLayer cloud={dots} width={W} height={H} style={greyed} data-fid-sites={dotSites} />
     <svg width={W} height={H} className="splom-selection" style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none', willChange: 'transform' }}>
       <g transform={`translate(${labelW},0)`}>
         <SelectionLayer rows={rows} fields={fields} scales={scales} cellS={cellS} pad={pad} diag={diag} selected={selected} meta={meta} dim={dim} dimKey={dimKey} />
@@ -549,16 +580,16 @@ const SelectionLayer = memo(function SelectionLayer({ rows, fields, scales, cell
   && a.diag === b.diag && a.selected === b.selected && a.meta === b.meta && a.dimKey === b.dimKey)
 
 /**
- * One off-diagonal panel of the scatter matrix. Thirty of these hold a thousand dots each, so the dots are drawn
- * once and do not follow the hover or the selection: a hover in this card (this panel, another, another chart) dims
- * them under a veil and draws the focused filter again on top (lib/highlight FocusLayer), and one hit layer finds the
- * dot under the pointer (components/HitLayer). Those, a veil that does the dimming, the fits and the brush are portalled
- * into the matrix's overlay <svg>, so a hover never touches the <svg> that holds the dots; the selection is drawn by
+ * One off-diagonal panel of the scatter matrix. Its dots are drawn with every other panel's (matrixDots) and do not
+ * follow the hover or the selection: a hover in this card (this panel, another, another chart) dims them under a veil
+ * and draws the focused filter again on top (lib/highlight FocusLayer), and one hit layer finds the dot under the
+ * pointer (components/HitLayer). Those, a veil that does the dimming, the fits and the brush are portalled into the
+ * matrix's overlay <svg>, so a hover never touches the layer that holds the dots; the selection is drawn by
  * SelectionLayer in the <svg> between them. Hovering a dot lights the same filter up in every panel and chart; clicking
  * pins it and opens its record; dragging draws a box or a lasso (components/RegionBrush on the same pointer layer).
- * The fits are cached per panel, and the dots redraw only with the data or the legend.
+ * The fits are cached per panel.
  */
-const SplomCell = memo(function SplomCell({ rows, fx, fy, sx, sy, cellS, ox, oy, overlay, grouping, meta, dimKey, dim, tip, setHover, open, tool, region, onRegion, onClear }: {
+const SplomCell = memo(function SplomCell({ rows, fx, fy, sx, sy, cellS, ox, oy, overlay, grouping, meta, dim, tip, setHover, open, tool, region, onRegion, onClear }: {
   rows: FilterRow[]; fx: string; fy: string
   sx: d3.ScaleLinear<number, number>; sy: d3.ScaleLinear<number, number>; cellS: number
   /** the panel's place in the matrix, and the overlay <svg>'s group its hover marks and pointer layer go into */
@@ -584,24 +615,14 @@ const SplomCell = memo(function SplomCell({ rows, fx, fy, sx, sy, cellS, ox, oy,
       options: members => fitUncertainty(members.map(p => p.row), fx, fy, meta) }),
   }), [pts, grouping, fx, fy, meta])
   // each dot's place in the panel, clamped to it (the axes run 1–99 %, so a spike sits on the edge)
-  const xy = useMemo(() => pts.map((p) => [Math.max(0, Math.min(cellS, sx(p.x))), Math.max(0, Math.min(cellS, cellS - sy(p.y)))] as const), [pts, sx, sy, cellS])
+  const xy = useMemo(() => pts.map((p) => [inPanel(sx(p.x), cellS), cellS - inPanel(sy(p.y), cellS)] as const), [pts, sx, sy, cellS])
   const keys = useMemo(() => new Set(pts.map((p) => p.row.id)), [pts])
-  // every dot wears the group's rim (inherited), so the theme's paint rules (lib/themeCss) match one group, not every
-  // circle; a selection is drawn over them (SelectionLayer), so nothing here changes with it
-  const rim = dotRim()
-  const dots = useMemo(() => pts.map((p, i) => {
-    const f = focusStyle(p.row.id, null, { r: 2, level: 'dense' })
-    const k = dim(p.row.site)
-    return <circle key={p.row.id} cx={xy[i][0]} cy={xy[i][1]} r={f.r} fill={p.row.color as string} fillOpacity={f.opacity * k}
-      data-dot={k === 1 ? f.dot : undefined} data-fid={p.row.id} />
-  }), [pts, xy, dimKey, rim.stroke]) // eslint-disable-line react-hooks/exhaustive-deps
   // the overlay: a veil that dims the dots while a filter is focused, the fits and r over it, the brushed shape, then
   // the focused dot and the pointer layer. The veil is the panel at 65 %, the same as the dots at 35 %, without
   // touching the dots
   const veilRef = useRef<SVGGElement>(null)
   return <g className="splom-cell">
     <rect width={cellS} height={cellS} fill={INK.panel} stroke={INK.grid} />
-    <g className="splom-dots" pointerEvents="none" stroke={rim.stroke} strokeWidth={rim.strokeWidth}>{dots}</g>
     {overlay && createPortal(<g transform={`translate(${ox},${oy})`} data-menu-action={`Open ${chemText(fy)} vs ${chemText(fx)} as a crossplot`} data-menu-detail={`${fx}|${fy}`}>
     <g ref={veilRef} className="splom-veil" data-export="skip" pointerEvents="none"><rect width={cellS} height={cellS} fill={INK.panel} fillOpacity={0.65} /></g>
     <PairFits xUnit={meta.field_units?.[fx]} yUnit={meta.field_units?.[fy]}>

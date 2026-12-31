@@ -13,6 +13,8 @@ import { dotFill } from '@/lib/highlight'
 import { PREPROCESSING, label } from '@/lib/labels'
 import type { AnalogLab as AnalogLabData } from '@/lib/types'
 import { cohortColor } from './common'
+import { DotLayer } from '@ahzs645/graph-kit/react/DotLayer'
+import { DotCloud } from '@ahzs645/graph-kit/dots'
 import { AxisChoices } from '@/components/AxisChoices'
 import { ChartAside } from '@/lib/singleView'
 import { FixedSetNote } from '@/lib/markedRows'
@@ -82,6 +84,7 @@ export function AnalogLab({ bySpace, cutoff }: { bySpace: Record<string, AnalogL
     return { x, y, cx, cy, outside, nOutside, delaunay }
   }, [lab, S, pcaSwap.swapped])
   const [hoverI, setHoverI] = useState<number | null>(null)
+  const hot = hoverI === null ? null : lab?.pool_xy[hoverI]
   const onPcaMove = (e: React.MouseEvent<SVGRectElement>) => {
     if (!lab || !pca) return
     const [mx, my] = d3.pointer(e)
@@ -102,6 +105,37 @@ export function AnalogLab({ bySpace, cutoff }: { bySpace: Record<string, AnalogL
   const rx = d3.scaleLinear().domain([0, lab?.n ?? 1]).range([0, S]).nice()
   const ry = d3.scaleLinear().domain([0, lab?.n ?? 1]).range([S, 0]).nice()
 
+  // both plots' dots, drawn once: a hover adds its own dot over them rather than drawing thousands again.
+  // The key stands for the legend (its show and dim are new functions every render)
+  const legendKey = [TOP, REST].map((c) => (lg.show(c) ? lg.dim(c) : 'off')).join('|')
+  const poolDots = useMemo(() => {
+    const cloud = new DotCloud()
+    if (!lab || !pca) return cloud
+    lab.pool_xy.forEach((p, i) => {
+      const rank = lab.sample_idx[i], inCohort = rank < cutoff, c = cls(rank)
+      if (!lg.show(c)) return
+      const { fillOpacity, 'data-dot': level } = dotFill(inCohort ? 'sparse' : 'dimmed', lg.dim(c))
+      const pinned = pca.outside(p)
+      cloud.add(MARGIN.left + pca.cx(p), MARGIN.top + pca.cy(p), cloud.style({
+        r: inCohort ? 3 : 2, fill: pinned ? INK.panel : inCohort ? cohortColor('analogs') : INK.muted, fillOpacity, level,
+        ...(pinned ? { stroke: INK.muted, strokeWidth: 1, strokeOpacity: lg.dim(c) } : {}),
+      }))
+    })
+    return cloud
+  }, [lab, pca, cutoff, legendKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rankDots = useMemo(() => {
+    const cloud = new DotCloud()
+    for (const p of rankPts) {
+      const c = cls(p.c)
+      if (!lg.show(c)) continue
+      const { fillOpacity, 'data-dot': level } = dotFill(p.c < cutoff ? 'sparse' : 'dimmed', lg.dim(c))
+      cloud.add(MARGIN.left + rx(rankSwap.swapped ? p.a : p.c), MARGIN.top + ry(rankSwap.swapped ? p.c : p.a),
+        cloud.style({ r: 1.6, fill: p.c < cutoff ? cohortColor('analogs') : INK.muted, fillOpacity, level }))
+    }
+    return cloud
+  }, [rankPts, S, rankSwap.swapped, cutoff, legendKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const W = S + MARGIN.left + MARGIN.right, H = S + MARGIN.top + MARGIN.bottom
+
   return (
     <ChartFrame
       id="analog-lab" onFit={onFit}
@@ -117,41 +151,41 @@ export function AnalogLab({ bySpace, cutoff }: { bySpace: Record<string, AnalogL
           <div className="facet-grid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
             <div>
               <p className="facet-title">PCA of normalised spectra (PC1 {Math.round(lab.explained[0] * 100)} %, PC2 {Math.round(lab.explained[1] * 100)} %)</p>
-              <svg width={S + MARGIN.left + MARGIN.right} height={S + MARGIN.top + MARGIN.bottom}>
+              <div style={{ position: 'relative', width: W, height: H }}>
+              <svg width={W} height={H}>
                 <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
                   <YAxis scale={pca.y} x={0} label={pcaSwap.swapped ? 'PC1' : 'PC2'} gridWidth={S} tickCount={5} />
                   <XAxis scale={pca.x} y={S} label={pcaSwap.swapped ? 'PC2' : 'PC1'} tickCount={5} />
                   <AxisSwap x={-42} y={S + 29} onSwap={pcaSwap.swap} />
-                  {lab.pool_xy.map((p, i) => {
-                    const rank = lab.sample_idx[i]
-                    const inCohort = rank < cutoff
-                    if (!lg.show(cls(rank))) return null
-                    const hot = hoverI === i
-                    const pinned = pca.outside(p)
-                    return <circle key={i} cx={pca.cx(p)} cy={pca.cy(p)} r={hot ? 5 : inCohort ? 3 : 2} fill={pinned ? INK.panel : inCohort ? cohortColor('analogs') : INK.muted} {...(hot ? { fillOpacity: 1 } : dotFill(inCohort ? 'sparse' : 'dimmed', lg.dim(cls(rank))))} strokeOpacity={hot ? 1 : lg.dim(cls(rank))} stroke={hot ? INK.text : pinned ? INK.muted : 'none'} strokeWidth={hot ? 1.5 : pinned ? 1 : 0} pointerEvents="none" />
-                  })}
-                  {lg.show(ADDIS) && lab.addis_xy.map((p, i) => (
-                    <text key={`a${i}`} x={pca.cx(p)} y={pca.cy(p)} dy="0.35em" textAnchor="middle" fontSize={11} fill={INK.text} fillOpacity={lg.dim(ADDIS)} fontFamily={FONT.family} pointerEvents="none">★</text>
-                  ))}
-                  <rect x={0} y={0} width={S} height={S} fill="transparent" onMouseMove={onPcaMove} onMouseLeave={() => { setHoverI(null); tip.hide() }} />
                 </g>
               </svg>
+              <DotLayer cloud={poolDots} width={W} height={H} />
+              <svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }}>
+                <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
+                  {lg.show(ADDIS) && lab.addis_xy.map((p, i) => (
+                    <text key={`a${i}`} x={pca.cx(p)} y={pca.cy(p)} dy="0.35em" textAnchor="middle" fontSize={11} fill={INK.text} fillOpacity={lg.dim(ADDIS)} fontFamily={FONT.family}>★</text>
+                  ))}
+                  {hot && <circle cx={pca.cx(hot)} cy={pca.cy(hot)} r={5} fill={pca.outside(hot) ? INK.panel : lab.sample_idx[hoverI!] < cutoff ? cohortColor('analogs') : INK.muted} stroke={INK.text} strokeWidth={1.5} />}
+                  <rect x={0} y={0} width={S} height={S} fill="transparent" pointerEvents="all" onMouseMove={onPcaMove} onMouseLeave={() => { setHoverI(null); tip.hide() }} />
+                </g>
+              </svg>
+              </div>
             </div>
             <div>
               <p className="facet-title">committed rank vs {lab.labels[m] ?? m}</p>
               <AxisChoices {...o.axisChoices()}>
-              <svg width={S + MARGIN.left + MARGIN.right} height={S + MARGIN.top + MARGIN.bottom}>
+              <div style={{ position: 'relative', width: W, height: H }}>
+              <svg width={W} height={H}>
                 <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
                   <YAxis scale={ry} x={0} label={rankSwap.swapped ? 'committed rank' : `rank by ${o.axisLabel('metric') || 'the alternative metric'}`} gridWidth={S} tickCount={5} pick={rankSwap.swapped ? undefined : 'y'} />
                   <XAxis scale={rx} y={S} label={rankSwap.swapped ? `rank by ${o.axisLabel('metric') || 'the alternative metric'}` : 'committed rank'} tickCount={5} pick={rankSwap.swapped ? 'y' : undefined} />
                   <AxisSwap x={-42} y={S + 29} onSwap={rankSwap.swap} />
                   <IdentityLine x1={rx(0)} y1={ry(0)} x2={rx(lab.n)} y2={ry(lab.n)} />
                   <rect x={0} y={ry(cutoff)} width={rx(cutoff)} height={S - ry(cutoff)} fill={cohortColor('analogs')} fillOpacity={0.08} />
-                  {rankPts.map((p, i) => lg.show(cls(p.c)) && (
-                    <circle key={i} cx={rx(rankSwap.swapped ? p.a : p.c)} cy={ry(rankSwap.swapped ? p.c : p.a)} r={1.6} fill={p.c < cutoff ? cohortColor('analogs') : INK.muted} {...dotFill(p.c < cutoff ? 'sparse' : 'dimmed', lg.dim(cls(p.c)))} pointerEvents="none" />
-                  ))}
                 </g>
               </svg>
+              <DotLayer cloud={rankDots} width={W} height={H} />
+              </div>
               </AxisChoices>
             </div>
           </div>
