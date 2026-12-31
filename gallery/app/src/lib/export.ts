@@ -4,6 +4,7 @@ import { collectExportPalette, fixedColours, paintColor, printPaint, replacePain
 import { CELL_INK, INK_LIGHT, inkOnFill, isDark } from './theme'
 import { textWidth } from './fitLabel'
 import { textLines } from './exportText'
+import { dotLayerSvg } from '@ahzs645/graph-kit/react/DotLayer'
 /**
  * Download a chart as PNG, JPEG, SVG or PDF. The decks in this repo are built
  * from figures, so a chart that can only be screenshotted is a chart that will
@@ -79,7 +80,8 @@ const union = (boxes: Box[]): Box => ({
  * docs/gallery-chart-standards.md §1: export the whole panel, not its first facet.
  */
 export function composeFigure(panel: HTMLElement, sites: readonly ExportSite[] = [], seasons: readonly ExportSeason[] = []): Figure | null {
-  const svgs = [...panel.querySelectorAll('svg')].filter((s) =>
+  // in the page's order, which is the order the layers of a chart are painted in; a canvas of dots is among them
+  const svgs = [...panel.querySelectorAll<SVGSVGElement | HTMLCanvasElement>('svg, canvas[data-graphkit="dots"]')].filter((s) =>
     !s.closest(SKIP) && !s.parentElement?.closest('svg') && visible(s))
   if (!svgs.length) return null
   const found = [...panel.querySelectorAll<HTMLElement>(HTML_TEXT)].filter((l) => !l.closest(SKIP) && visible(l))
@@ -145,6 +147,14 @@ export function composeFigure(panel: HTMLElement, sites: readonly ExportSite[] =
   }
   for (const svg of svgs) {
     const r = svg.getBoundingClientRect()
+    if (svg instanceof HTMLCanvasElement) {
+      // the same dots as circles, in the light colours they were given: the file stays a vector figure
+      const dots = dotLayerSvg(svg)
+      if (!dots) continue
+      dots.setAttribute('x', String(r.left)); dots.setAttribute('y', String(r.top))
+      place(svg, { els: [dots], box: boxOf(r) })
+      continue
+    }
     const areas = plotAreas(svg)
     plots.push(...areas)
     const stats = [...svg.querySelectorAll('[data-export-stats] > g')].map((g) => ({

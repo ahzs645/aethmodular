@@ -1573,9 +1573,11 @@ port 5058. The gallery is the reading view; the explorer is the lab.
 - **Edge bundling**, **choropleth / hexbin / connection maps**, **cartogram**,
   **wordcloud** and **pie** are not planned: four sites and 28 species do
   not carry them.
-- **Canvas rendering** for the largest scatters was deliberately not done:
-  every chart is exported as SVG, and a canvas layer would vanish from the
-  file.
+- **Canvas rendering of whole charts.** Axes, fits, labels and every sparse
+  chart stay SVG. Only a dense cloud's dots (2,000 up: the scatter matrix, the
+  analog lab) are a canvas, through graph-kit's `DotLayer`, which keeps the
+  theme and hands the export its dots as circles, so a saved figure is still a
+  vector ([what we took from billboard.js](../docs/billboard-review-2026-12-31.md)).
 
 ## Regression display controls
 
