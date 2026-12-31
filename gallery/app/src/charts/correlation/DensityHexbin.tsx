@@ -5,7 +5,7 @@ import { PairFits, fitsFor, useRegressions } from '@/lib/regressionPrefs'
 import { fitGroupingOption, useChartOptions } from '@/lib/chartOptions'
 import { useChartGrouping } from '@/components/GroupingDialog'
 import { bandRegressions, groupedRegressions, type FitGrouping } from '@/lib/siteRegression'
-import { useId, useMemo, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as d3 from 'd3'
 import { hexbin as d3Hexbin } from 'd3-hexbin'
 import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
@@ -22,6 +22,11 @@ import { fidsProps, useFilterEdits } from '@/lib/filterEdits'
 import { useFrameHeight } from '@/lib/chartFit'
 import { useSearchParam } from '@/lib/url'
 import { ScrubField } from '@/components/ScrubField'
+import { useRegionBrush, type RegionTool } from '@/components/RegionBrush'
+import { itemsInRegion, pixelsFromRegion, regionFromPixels, shapePath, type Region } from '@/lib/brushRegion'
+import { useHighlightActions } from '@/lib/highlight'
+import { pct } from '@/lib/format'
+import { textWidth } from '@/lib/fitLabel'
 
 const RADIUS_MIN = 6
 const RADIUS_MAX = 30
@@ -37,6 +42,11 @@ type Pt = [number, number, string]
  * Reads the same x/y pair and the same axes policy as the scatterplot above,
  * so the two frames line up. (Log axes are ignored here: hex bins on a log
  * scale bin the pixels, not the data.)
+ *
+ * A box or a lasso dragged on the plot counts the filters inside it, on their values and not by whole hexes, and
+ * prints the count and its share of the plotted filters in the shape (the regions of a Stanford diagram). It is the
+ * page's brush too (lib/highlight `selected`), and a brush, made here or on another chart, outlines the hexes that
+ * hold its filters: the ramp's palest step is close to the panel, so fading the others would not show them apart.
  */
 export function DensityHexbin(props: DensityHexbinProps) {
   return <PairFits xUnit={props.meta.field_units?.[props.xField]} yUnit={props.meta.field_units?.[props.yField]}><DensityHexbinView {...props} /></PairFits>
@@ -47,6 +57,10 @@ function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinPr
   const { width } = useDimensions(wrapRef)
   const tip = useTooltip(wrapRef)
   const edits = useFilterEdits()
+  const { selected, setSelected } = useHighlightActions()
+  // the dragged region in data units, and the pair it was drawn on: another pair has other axes, so it goes
+  const [drawn, setDrawn] = useState<{ x: string; y: string; region: Region } | null>(null)
+  const region = drawn && drawn.x === xField && drawn.y === yField ? drawn.region : null
   const clipId = useId()
   const { methods, grouping: chosenGrouping, setGrouping } = useRegressions()
   const MAX_SQUARE = 520
@@ -73,6 +87,12 @@ function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinPr
       title: 'One fit per band of a grouping (high vs low iron, rain classes …), drawn over the same hexes' },
     fitGroupingOption({ bind: [chosenGrouping, setGrouping as (v: never) => void], when: (c) => (c.estimators as number) > 0 && !c.byGroup, offerSite: (c) => !c.oneSite,
       hiddenNote: (c) => ((c.estimators as number) > 0 && c.byGroup ? 'one fit per band' : null) }),
+    { key: 'tool', label: 'Drag selects', default: 'box', title: 'Drag on the plot to count the filters in a region: they are highlighted on every chart of this tab',
+      choices: [{ value: 'box', label: 'Box' }, { value: 'lasso', label: 'Lasso' }] },
+    { key: 'region', when: () => !!region || !!selected, node: () => { const ids = region ? inside : [...selected!]; return <span className="control"><strong>{ids.length}</strong> selected
+      <button type="button" className="btn quiet" disabled={!ids.length} onClick={() => edits.openGroup({ title: region ? `Region of ${yField} against ${xField}` : 'Selected filters', ids, fields: [xField, yField] })}>List</button>
+      <button type="button" className="btn quiet" onClick={clearRegion}>Clear</button>
+    </span> } },
   ], { estimators: methods.length, oneSite, hasGroup: !!grp })
   const grouping = o.values.grouping as FitGrouping
   const perBand = !!o.values.byGroup && !!grp
@@ -120,6 +140,10 @@ function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinPr
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [points, rows, xField, yField, meta, methods, fitGroups, innerW, innerH, opts.identity, opts.mode, opts.float])
 
+  const plotted = useMemo(() => points.filter((p) => inDomain(domain, p[0], p[1])), [points, domain])
+  const inside = useMemo(() => (region ? itemsInRegion(plotted, region, (p) => p[0], (p) => p[1]).map((p) => p[2]) : []), [plotted, region])
+  const clearRegion = () => { mine.current = null; setDrawn(null); setSelected(null) }
+
   const summary = useRegressionSummary({ stats, groups: siteFits ? fitGroups : undefined, width: svgWidth - 24 })
   const top = MARGIN.top + summary.height
   const svgHeight = innerH + top + MARGIN.bottom
@@ -130,9 +154,24 @@ function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinPr
       .y((d) => y(d[1]))
       .radius(radius)
       .extent([[0, 0], [innerW, innerH]])
-    return hb(points.filter((p) => inDomain(domain, p[0], p[1]))).map((b) => Object.assign(b, { path: hb.hexagon() }))
-  }, [points, x, y, radius, innerW, innerH, domain])
+    return hb(plotted).map((b) => Object.assign(b, { path: hb.hexagon() }))
+  }, [plotted, x, y, radius, innerW, innerH])
 
+  // the filters in the region, of those the axes show; the page's brush follows them when the view changes
+  const shape = region && pixelsFromRegion(region, x, y)
+  const mine = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    if (!region) return
+    const ids = inside.length ? new Set(inside) : null
+    mine.current = ids
+    setSelected(ids)
+  }, [region, inside]) // eslint-disable-line react-hooks/exhaustive-deps
+  // another chart's brush, or a cleared one, replaces this region
+  useEffect(() => { if (selected !== mine.current) { mine.current = null; setDrawn(null) } }, [selected])
+  const brush = useRegionBrush({ tool: o.values.tool as RegionTool, width: innerW, height: innerH, shape, filled: false, onEnd: (s) => {
+    const next = s && regionFromPixels(s, (px) => x.invert(px), (py) => y.invert(py))
+    if (next) setDrawn({ x: xField, y: yField, region: next }); else clearRegion()
+  } })
   const maxCount = d3.max(bins, (b) => b.length) ?? 1
   const binTitle = (b: { x: number; y: number }) => `Hex at ${xField} ≈ ${fmt(x.invert(b.x), 2)}, ${yField} ≈ ${fmt(y.invert(b.y), 2)}`
   // the hex whose filters are in the side panel stays outlined until the panel closes
@@ -175,10 +214,14 @@ function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinPr
 
               <AxisSwap x={-42} y={innerH + 29} />
               {/* hexes centred near an edge would spill over the axes and their tick labels */}
-              <g clipPath={`url(#${clipId})`}>
+              <g clipPath={`url(#${clipId})`} className="hexbin-plot" style={{ cursor: 'crosshair' }}
+                onPointerDown={brush.onPointerDown} onClick={() => { if (selected) clearRegion() }}>
+              {/* the empty plot takes the drag too; a click on it clears the selection */}
+              <rect width={innerW} height={innerH} fill="transparent" />
               {bins.map((b, i) => {
                 const title = binTitle(b)
                 const ids = b.map((p) => p[2])
+                const off = !!selected && !ids.some((id) => selected.has(id))
                 return (
                   <path
                     key={i}
@@ -187,6 +230,7 @@ function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinPr
                     fill={color(b.length)}
                     stroke={openTitle === title ? INK.fit : INK.panel}
                     strokeWidth={openTitle === title ? 2 : 0.4}
+                    opacity={off ? 0.45 : undefined} data-off={off || undefined}
                     style={{ cursor: 'pointer' }}
                     {...fidsProps(ids, title)}
                     {...tip.bind(() => [`${b.length} filters`, `${xField} ≈ ${fmt(x.invert(b.x), 2)}`, `${yField} ≈ ${fmt(y.invert(b.y), 2)}`, 'click to list them · right-click to exclude'])}
@@ -194,6 +238,9 @@ function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinPr
                   />
                 )
               })}
+              {selected && bins.filter((b) => b.some((p) => selected.has(p[2]))).map((b) => (
+                <path key={`s${b.x},${b.y}`} className="hex-selected" d={b.path} transform={`translate(${b.x},${b.y})`} fill="none" stroke={INK.accent} strokeWidth={1} pointerEvents="none" />
+              ))}
               {/* the open hex on top, so its outline is not covered by its neighbours */}
               {bins.filter((b) => binTitle(b) === openTitle).map((b) => (
                 <path key="open" d={b.path} transform={`translate(${b.x},${b.y})`} fill="none" stroke={INK.fit} strokeWidth={2} pointerEvents="none" />
@@ -209,6 +256,8 @@ function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinPr
                   </>
                 )}
               </g>
+              {brush.layer}
+              {shape && <RegionCount outline={shapePath(shape, innerH)} n={inside.length} of={plotted.length} width={innerW} />}
               {stats && opts.mode === 'Show intercept' && (
                 <g pointerEvents="none" fontFamily={FONT.mono} fontSize={10.5}>
                   {fitGroups.flatMap(group => fitsFor(group.stats, methods).map(fit => <g key={group.name + fit.method}>
@@ -232,4 +281,21 @@ function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinPr
       </div>
     </ChartFrame>
   )
+}
+
+/** the region's outline and its count, in the middle of the shape and kept inside the plot; the saved figure has both */
+function RegionCount({ outline, n, of, width }: { outline: string; n: number; of: number; width: number }) {
+  const path = useRef<SVGPathElement>(null)
+  const [box, setBox] = useState<{ x: number; y: number; width: number; height: number } | null>(null)
+  useLayoutEffect(() => { setBox(path.current?.getBBox() ?? null) }, [outline])
+  const text = `${n} of ${of} (${pct(of ? n / of : 0, n > 0 && n / of < 0.1 ? 1 : 0)})`
+  const half = textWidth(text, 12, 700) / 2 + 4
+  // over the shape when it is too small to hold the text, under its top edge when there is no room over it
+  const tall = !!box && box.height >= 22 && box.width >= 2 * half
+  return <g pointerEvents="none" className="region-count">
+    <path ref={path} d={outline} fill="none" stroke={INK.fit} strokeWidth={1.5} />
+    {box && <text x={Math.min(width - half, Math.max(half, box.x + box.width / 2))} y={tall ? box.y + box.height / 2 : box.y >= 18 ? box.y - 9 : box.y + box.height + 11}
+      dy="0.35em" textAnchor="middle" fontSize={12} fontWeight={700} fontFamily={FONT.family} fill={INK.text}
+      stroke={INK.panel} strokeWidth={4} strokeLinejoin="round" paintOrder="stroke">{text}</text>}
+  </g>
 }

@@ -2,7 +2,8 @@
 
 A review of [billboard.js](https://github.com/naver/billboard.js) 4.2.1 (its site, README, v4 changelog,
 performance notes and canvas source) against graph-kit and the gallery. The question was what is worth
-bringing in. The answer is one thing, its second renderer; the rest we have, or do not need.
+bringing in. The answer is its second renderer, and on a second look three smaller features; the rest we have, or
+do not need.
 
 ## Taken: two renderers for one set of dots
 
@@ -55,12 +56,32 @@ or Firefox.
 | Sparkline and table-view plugins | graph-kit `Sparkline`, `DataTable` |
 | Themes | paint pairs and `lib/themeCss`, graph-kit `chart-style` |
 
+## Taken on a second look
+
+The first version of this page said `DensityHexbin` and `RegionBrush` already covered billboard's Stanford plugin. They
+did not: the hexbin had no region tool. Going through the list again, three things were missing and have a use here.
+
+| billboard.js 4 | Here |
+|---|---|
+| Stanford plugin: a density plot with counted regions | `DensityHexbin`: drag a box or a lasso and the filters inside are counted on their values, printed in the shape ("378 of 531 (71 %)", also in the saved figure), listed, and highlighted on every chart |
+| Funnel | `FilterAttrition` ("Where the filters went", Correlation tab): from every filter at the picked sites to those in the crossplot's fit, one bar per condition that removed some. Bars from one zero, not a taper, whose width cannot be read. A click lists what a condition removed |
+| `legend.item.interaction.dblclick` | `Legend` `onSolo` (`lib/legendSolo`): a double-click shows one series alone, again shows all. `useLegend` passes it, so nearly every chart whose legend hides series has it (the treemap, with two sets of keys, does not) |
+
+At the four focus sites with the default pair, the attrition chart reads 942 filters, 12 excluded in the export, 394
+without HIPS BC, 536 in the fit.
+
 ## Left out
 
 - **The library itself.** Its charts do not know our pins, exclusions, fits or record links, and those are most
   of what a gallery chart does.
-- **Bullet charts.** A value against a target range is a guardrail here, and `RefBand` draws those.
-- **The Stanford plugin** (density with counted regions). `DensityHexbin` and `RegionBrush` cover it.
+- **Bullet charts.** `RangeRows` is one already (bands, a target tick and the measured points), and `RefBand` draws a
+  guardrail on a plot.
+- **Candlestick.** Its four numbers are a day's open, close, high and low. A month of filters has a distribution, and
+  the box plots show that.
+- **Gauge, pie and polar.** One value or a few shares on an angle; `StatTile`, the treemap and the stacked bars say the
+  same with lengths.
+- **Linked tooltips, dashed lines across gaps.** A hover already lights the same filter on every chart, and the
+  rolling median breaks at gaps over 45 days on purpose.
 - **A data worker** (`boost`). It would help only if the 132 regressions moved off the page's thread. That is the next
   thing to try if 4.6 s is still too slow.
 - **A renderer control for the reader.** The two look the same, so the count decides.

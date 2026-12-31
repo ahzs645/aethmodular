@@ -45,7 +45,7 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
   const [pathChoice, setPathChoice] = useSearchParam<string>('connected.path', 'auto')
   const [pointChoice, setPointChoice] = useSearchParam<string>('connected.point', '')
   const narrow = useNarrowScreen()
-  const { hidden, setHidden, dim, hover, setHover } = useLegend()
+  const { hidden, setHidden, dim, hover, setHover, solo } = useLegend()
   const minN = 4
   const opts: AxesOpts = { ...axesForUnits(axes, meta.field_units?.[xField], meta.field_units?.[yField]), log: false, mode: axes.mode === 'Show intercept' ? 'Data' : axes.mode }
 
@@ -235,7 +235,7 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
         {compareAll && <Legend
           items={sources.map((s) => ({ label: s.name, color: s.color, shape: 'line' as const }))}
           hidden={hidden}
-          onToggle={(l) => setHidden((h) => toggleIn(h, l))}
+          onToggle={(l) => setHidden((h) => toggleIn(h, l))} onSolo={solo}
           onHover={setHover}
           highlighted={hover}
           note="hollow marker = first step · arrow = last · choose a path for its step-by-step medians"

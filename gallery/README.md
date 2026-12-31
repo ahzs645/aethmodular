@@ -839,6 +839,15 @@ that would do nothing is absent, not disabled:
   other filter tab has one *measurement* that its charts share. Previously each
   chart kept its own picker and the hexbin's "same pair as the scatterplot"
   claim was only true by coincidence.
+- **Counted regions** (2D density, correlation tab) — drag a box or a lasso on
+  the hexbin: the filters inside are counted on their values, the count and
+  its share are printed in the shape and in the saved figure, and the same
+  filters are highlighted on every chart of the tab. "List" opens them.
+- **Where the filters went** (correlation tab) — every filter at the picked
+  sites, then what each Samples setting and each of the two measurements takes
+  away, down to the fit. Click a bar to list what it removed.
+- **Legends** — a click hides a series, a double-click shows it alone (again
+  shows all), shift-click holds its highlighted view.
 - **Crossplot axes** (correlation tab) — one policy for the scatterplot, hexbin
   and connected scatter together: the 1:1 line (squares the panels and keeps
   equal units per pixel), an axes mode — `Data` (0 always visible, negatives

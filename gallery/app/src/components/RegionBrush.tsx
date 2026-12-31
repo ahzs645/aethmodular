@@ -16,11 +16,13 @@ export type RegionTool = 'box' | 'lasso' | 'range'
  * turns the shape into data units (lib/brushRegion `regionFromPixels`) and selects exactly on the values.
  * `shape` is the committed shape to draw (the chart's state, back in pixels), or null.
  */
-export function useRegionBrush({ tool, width, height, shape, onEnd }: {
+export function useRegionBrush({ tool, width, height, shape, filled = true, onEnd }: {
   tool: RegionTool
   width: number
   height: number
   shape: PixelShape | null
+  /** false draws the outline alone, where a tint would change the colours under it (a density ramp) */
+  filled?: boolean
   onEnd: (shape: PixelShape | null) => void
 }): { onPointerDown: (e: React.PointerEvent<SVGElement> | PointerEvent, origin?: SVGElement) => void; dragging: () => boolean; layer: ReactNode } {
   const preview = useRef<SVGPathElement>(null)
@@ -77,7 +79,7 @@ export function useRegionBrush({ tool, width, height, shape, onEnd }: {
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', up)
   }
-  const style = { fill: BRUSH_STYLE.fill, fillOpacity: BRUSH_STYLE.fillOpacity, stroke: BRUSH_STYLE.fill, strokeWidth: 1 }
+  const style = { fill: filled ? BRUSH_STYLE.fill : 'none', fillOpacity: BRUSH_STYLE.fillOpacity, stroke: BRUSH_STYLE.fill, strokeWidth: 1 }
   const layer = <g className="region-brush" pointerEvents="none" data-export="skip">
     {shape && <path ref={committed} d={shapePath(shape, height)} {...style} strokeDasharray={shape.kind === 'lasso' ? '4 3' : undefined} />}
     <path ref={preview} d="" {...style} />

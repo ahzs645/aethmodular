@@ -62,7 +62,7 @@ export function Histogram({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
   const [binsParam, setBinsParam] = useSearchParam<string>('histogram.bins', '30')
   const bins = Math.min(80, Math.max(8, Number(binsParam) || 30))
   const setBins = (n: number) => setBinsParam(String(n))
-  const { hidden, setHidden, dim, hover, setHover } = useLegend()
+  const { hidden, setHidden, dim, hover, setHover, solo } = useLegend()
   const mirror = useLegend()
   // values marked on the axis (the cutoffs a notebook weighed: Fe/EC 50, 100, 200), as typed
   const [marksParam, setMarksParam] = useSearchParam<string>('histogram.marks', '')
@@ -299,7 +299,7 @@ export function Histogram({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
           <Legend
             items={allSeries.map((s) => ({ label: s.name, color: s.color, shape: 'square' as const, detail: `n = ${s.values.length}` }))}
             hidden={hidden}
-            onToggle={(l) => setHidden((h) => toggleIn(h, l))}
+            onToggle={(l) => setHidden((h) => toggleIn(h, l))} onSolo={solo}
             onHover={setHover}
             highlighted={hover}
           />
