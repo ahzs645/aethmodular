@@ -197,14 +197,14 @@ export function SlopeInterceptTrap({ calib, selected, onSelect }: { calib: Calib
               {mx.kind === 'intercept' && <line x1={x(0)} x2={x(0)} y1={0} y2={innerH} stroke={INK.axis} />}
               {mx.kind === 'slope' && <RefLine orient="v" at={x(1)} from={0} to={innerH} />}
               {my.kind === 'slope' && <RefLine orient="h" at={y(1)} from={0} to={innerW} />}
-              {view === 'Density hex' && hexes.map((h, i) => (
+              {view === 'Density hex' && hexes.map((h) => (
                 <path
-                  key={i} d={h.path} transform={`translate(${h.bin.x},${h.bin.y})`}
+                  key={`${h.bin.x},${h.bin.y}`} d={h.path} transform={`translate(${h.bin.x},${h.bin.y})`}
                   fill={hexColor(h.bin.length)} stroke={INK.panel} strokeWidth={0.6}
                   {...tip.bind(() => [`${h.bin.length} configuration${h.bin.length === 1 ? '' : 's'} in this hex`, `${h.pass} pass the guardrails`, `${ax[0]} ≈ ${fmt(x.invert(h.bin.x), 2)} · ${ay[0]} ≈ ${fmt(y.invert(h.bin.y), 2)}`])}
                 />
               ))}
-              {rows.map((r, i) => {
+              {rows.map((r) => {
                 const ok = passes(r)
                 // in the density view only the selected configuration keeps its own mark
                 if (view === 'Density hex' && !sameConfig({ co: r.co, cut: r.cut, sel: r.sel, sp: r.sp }, selected)) return null
@@ -212,7 +212,7 @@ export function SlopeInterceptTrap({ calib, selected, onSelect }: { calib: Calib
                 const isSel = sameConfig(cfg, selected)
                 return (
                   <circle
-                    key={i}
+                    key={`${r.co}|${r.cut}|${r.sel}|${r.sp}`}
                     cx={x(clampX(mOf(r)))}
                     cy={y(clampYv(bOf(r)))}
                     r={isSel ? 7 : ok ? 4 : 2.6}

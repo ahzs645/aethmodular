@@ -150,6 +150,17 @@ export function valueScale(values: number[], stops: string[]) {
 }
 
 /**
+ * Quantised ramp for counts from 0. The two steps nearest the page are left out (one of a short palette), so one filter
+ * never looks like none: on the light page those are the palest, on the dark page the darkest.
+ */
+export function countScale(max: number, stops: string[]) {
+  const first = luminance(stops[0]), last = luminance(stops[stops.length - 1])
+  const cut = stops.length > 4 ? 2 : 1
+  const nearFirst = isDark() ? first < last : first > last
+  return d3.scaleQuantize<string>().domain([0, Math.max(1, max)]).range(nearFirst ? stops.slice(cut) : stops.slice(0, -cut))
+}
+
+/**
  * The scheme of a matrix of correlations (r, ρ): blue is positive and red negative, as every ranked bar, line and
  * legend of the gallery draws a correlation (INK.positive / INK.negative). The diverging palettes themselves run the
  * other way, blue for low, which stays right for a difference or an anomaly; use useColourScheme for those.

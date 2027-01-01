@@ -308,6 +308,8 @@ details[open]:not(.dropped-details) > summary::before { transform: rotate(45deg)
   .frame-body:not(.controls-top) > .frame-controls .combobox-trigger { width: 100%; max-width: 100%; }
   .frame-body:not(.controls-top) > .frame-controls .combobox-control { width: 100%; }
   .frame-body:not(.controls-top) > .frame-controls :is(.combobox-control, .grouping-picker) { flex: none; }
+  /* the connected scatter's month list gives way, so the arrows either side of it stay in the column */
+  .frame-body:not(.controls-top) > .frame-controls .connected-step-controls > .combobox-control { flex: 1 1 0; width: auto; }
   /* Keep + on the picker row when possible. A longer action can use the next row. */
   .frame-body:not(.controls-top) > .frame-controls .grouping-picker { display: flex; flex-wrap: wrap; align-items: flex-end; width: 100%; }
   .frame-body:not(.controls-top) > .frame-controls .grouping-picker .combobox-control,
@@ -837,6 +839,7 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
 .connected-guide { max-width: 652px; margin: 0 auto 10px; line-height: 1.45; text-align: left !important; }
 .connected-inspector { max-width: 652px; margin: 8px auto 0; }
 .connected-step-controls { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 10px; }
+.connected-step-controls > .btn { white-space: nowrap; }
 .connected-readout { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--ink-border); border-radius: 6px; font-size: calc(12px * var(--text-scale)); }
 .connected-readout > span { color: var(--ink-muted); }
 .connected-readout strong { display: inline-flex; align-items: center; gap: 6px; }
@@ -844,6 +847,9 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
 .connected-readout dt { color: var(--ink-muted); overflow-wrap: anywhere; }
 .connected-readout dd { font-family: var(--mono); margin: 3px 0 0; font-size: calc(15px * var(--text-scale)); }
 .connected-hit { cursor: pointer; }
+/* Play: the marker walks a segment while the next step waits (lib/playback, 900 ms a step) */
+.connected-walk path, .connected-walk circle { transition: 0.7s linear; transition-property: d, cx, cy; }
+@media (prefers-reduced-motion: reduce) { .connected-walk path, .connected-walk circle { transition: none; } }
 #connected [role=button]:focus-visible { outline: none; }
 #connected [role=button]:focus-visible .connected-hit { stroke: var(--accent); stroke-width: 2; }
 .facet-grid { display: grid; gap: 12px; align-items: center; justify-content: safe center; }
@@ -869,7 +875,13 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
 .facet-legend .legend { padding: 0 0 4px; gap: 4px 12px; }
 
 /* SVG marks that should animate when the data behind them changes */
-.animated rect, .animated circle, .animated line, .animated path { transition: all 0.35s cubic-bezier(0.2, 0.7, 0.3, 1); }
+/* A mark that slides must be the same thing at a new place: key it by what it is (site, species, bin), never by its
+   index. A <line>'s ends cannot slide, so whiskers and stems are two-point paths. The axis ticks slide with the marks
+   (graph-kit react/motion, the same time and easing). Dense clouds and hover readouts take .still and jump. */
+.animated rect, .animated circle, .animated line, .animated path {
+  transition: 0.35s cubic-bezier(0.2, 0.7, 0.3, 1);
+  transition-property: x, y, width, height, cx, cy, r, d, transform, fill, fill-opacity, stroke, stroke-opacity, stroke-width, opacity;
+}
 /* Summary text and its box reflow together when the chart width changes. */
 .animated .regression-summary rect { transition: none; }
 /* Points (components/ScatterLayer): a focused filter dims the others at once, by the opacity of their group: one
@@ -887,6 +899,10 @@ html:not([data-explain="1"]) .drawer-section .chart-note:first-of-type { display
 .splom-veil.on { display: inline; }
 /* the pinned filter's ring (lib/highlight PinRing) appears with it, never sliding in from the last pin */
 .animated .pin-ring { transition: none; }
+.animated .still, .animated .still * { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .animated rect, .animated circle, .animated line, .animated path, .animated .scatter-dots circle { transition: none; }
+}
 
 /* The first transparent rectangle sits behind an interval row's marks across all three bands. */
 @media (hover: hover) {

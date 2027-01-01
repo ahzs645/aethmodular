@@ -8,8 +8,7 @@ import { Legend, useLegend } from '@/components/Legend'
 import { XAxis, YAxis } from '@/components/Axes'
 import { useDimensions } from '@/hooks/useGalleryData'
 import { useTooltip } from '@/hooks/useTooltip'
-import { fmt } from '@/lib/stats'
-import { monthlyStats } from '@/lib/stats'
+import { IQR_MIN_N, fmt, monthlyStats } from '@/lib/stats'
 import { INK, MARGIN, withUnit, MONTHS } from '@/lib/theme'
 import type { FilterRow, MetaFile } from '@/lib/types'
 import { calendarLabel, mixedCalendars, seasonsForSite } from '@/siteSeasons'
@@ -89,14 +88,19 @@ export function MonthlyBand({ rows, meta, field }: { rows: FilterRow[]; meta: Me
               <XAxis scale={x as any} y={innerH} format={(m: number) => MONTHS[m - 1]} tickCount={12} />
 
               {series.map((s) => {
-                const withBand = s.points.filter((p) => p.q1 !== null && p.q3 !== null)
-                const area = d3.area<(typeof withBand)[number]>().x((p) => x(p.month) ?? 0).y0((p) => y(p.q1!)).y1((p) => y(p.q3!)).curve(d3.curveMonotoneX)
+                // a month without filters breaks the line, and one with too few for an IQR breaks the band: neither is drawn across
+                const hasBand = (p?: (typeof s.points)[number]) => !!p && p.q1 !== null && p.q3 !== null
+                const area = d3.area<(typeof s.points)[number]>().defined(hasBand).x((p) => x(p.month) ?? 0).y0((p) => y(p.q1!)).y1((p) => y(p.q3!)).curve(d3.curveMonotoneX)
                 const withMedian = s.points.filter((p) => p.median !== null)
-                const line = d3.line<(typeof withMedian)[number]>().x((p) => x(p.month) ?? 0).y((p) => y(p.median!)).curve(d3.curveMonotoneX)
+                const line = d3.line<(typeof s.points)[number]>().defined((p) => p.median !== null).x((p) => x(p.month) ?? 0).y((p) => y(p.median!)).curve(d3.curveMonotoneX)
                 return (
                   <g key={s.name} opacity={dim(s.name)} data-export-site={s.name} data-export-color={s.color}>
-                    {bands && <path d={area(withBand) ?? ''} fill={s.color} fillOpacity={0.18} pointerEvents="none" />}
-                    <path d={line(withMedian) ?? ''} fill="none" stroke={s.color} strokeWidth={2.4} pointerEvents="none" />
+                    {bands && <path d={area(s.points) ?? ''} fill={s.color} fillOpacity={0.18} pointerEvents="none" />}
+                    {/* a month whose neighbours have no band: its own IQR has no width as an area, so a bar */}
+                    {bands && s.points.filter((p, i) => hasBand(p) && !hasBand(s.points[i - 1]) && !hasBand(s.points[i + 1])).map((p) => (
+                      <path key={`iqr${p.month}`} d={`M${x(p.month) ?? 0},${y(p.q1!)}V${y(p.q3!)}`} stroke={s.color} strokeWidth={6} strokeOpacity={0.25} pointerEvents="none" />
+                    ))}
+                    <path d={line(s.points) ?? ''} fill="none" stroke={s.color} strokeWidth={2.4} pointerEvents="none" />
                     {withMedian.map((p) => (
                       <circle
                         key={p.month}
@@ -104,13 +108,13 @@ export function MonthlyBand({ rows, meta, field }: { rows: FilterRow[]; meta: Me
                         aria-label={details ? `${s.name} ${MONTHS[p.month - 1]}: show ${p.n} contributing filters` : undefined}
                         onClick={details ? () => { tip.hide(); details({ title: `${s.name} · ${MONTHS[p.month - 1]} · ${field}`, rows: measuredRows(rows.filter(r => r.site === s.name && r.month === p.month), [field]), fields: [field] }) } : undefined}
                         onKeyDown={details ? e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); details({ title: `${s.name} · ${MONTHS[p.month - 1]} · ${field}`, rows: measuredRows(rows.filter(r => r.site === s.name && r.month === p.month), [field]), fields: [field] }) } } : undefined}
-                        cx={x(p.month) ?? 0} cy={y(p.median!)} r={emphasizeFebruary && p.month === 2 ? 5.5 : 3.6}
+                        cx={x(p.month) ?? 0} cy={y(p.median!)} r={(emphasizeFebruary && p.month === 2 ? 5.5 : 3.6) * (p.n < IQR_MIN_N ? 0.65 : 1)}
                         fill={emphasizeFebruary && p.month === 2 ? INK.panel : s.color}
                         stroke={p.month === 2 ? INK.text : s.color} strokeWidth={p.month === 2 ? 2 : 1}
                         {...tip.bind([
                           `${s.name} · ${MONTHS[p.month - 1]}`,
                           `median = ${fmt(p.median)}`,
-                          p.q1 !== null ? `IQR ${fmt(p.q1)} – ${fmt(p.q3)}` : 'IQR n/a (n<4)',
+                          p.q1 !== null ? `IQR ${fmt(p.q1)} – ${fmt(p.q3)}` : `IQR n/a (n<${IQR_MIN_N})`,
                           `n = ${p.n}`,
                           `season: ${seasonOnly(seasonOf(p.month, s.name)?.name ?? '—')}`,
                         ])}
@@ -128,7 +132,8 @@ export function MonthlyBand({ rows, meta, field }: { rows: FilterRow[]; meta: Me
             ...(mixed ? [] : meta.seasons.map((s) => ({ label: s.name, color: s.color, shape: 'band' as const }))),
           ]}
           {...lg.props}
-          note={emphasizeFebruary ? 'hollow marker = February (convention-dependent)' : calendarLabel(meta)}
+          note={[emphasizeFebruary ? 'hollow marker = February (convention-dependent)' : calendarLabel(meta),
+            ...(series.some((s) => s.points.some((p) => p.n > 0 && p.n < IQR_MIN_N)) ? [`small marker = fewer than ${IQR_MIN_N} filters`] : [])].join(' · ')}
         />}
         <ExcludedNote fields={[field]} />
         {tip.node}

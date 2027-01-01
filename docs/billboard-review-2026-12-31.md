@@ -70,6 +70,48 @@ did not: the hexbin had no region tool. Going through the list again, three thin
 At the four focus sites with the default pair, the attrition chart reads 942 filters, 12 excluded in the export, 394
 without HIPS BC, 536 in the fit.
 
+## A third look: motion, and what our charts hid
+
+Three reviews went through billboard's chart types, its data handling and its animation code, and compared each with
+our charts. The useful part was less the missing chart types than faults in charts we already have.
+
+### Fixed
+
+| Chart | What was wrong |
+|---|---|
+| AERONET climatology, single scattering albedo | The legend ran the opposite way to the cells |
+| Radar | A species with too few filters was drawn as zero, pulling the outline to the centre. It is now a gap, named under the chart |
+| Monthly climatology | The line and the IQR band ran across months without filters. Both now break, and a month with fewer than 4 filters has a small marker |
+| Ridgeline | The text said every ridge had the same peak height; they share one density scale. Groups under 8 filters vanished without a word |
+| Time series | With series by group, the legend still listed the sites |
+| Crossplot on log axes, sites ranked | Filters at or below zero, and sites with too few values, were dropped without a count |
+| Hexbin, coverage heat map | One filter was nearly the colour of none |
+| Bar plot, treemap, slope–intercept map, hexbin | Marks were keyed by position, so after a change one site's bar slid into another's |
+
+### Taken
+
+| billboard.js 4 | Here |
+|---|---|
+| Axis and shapes share one transition | `useAxisMotion` (graph-kit): a tick starts from where the last scale had its value, over the same time and easing as the marks. Before, dots slid over an axis that had already jumped |
+| Joins matched by value | `useRowMotion` (graph-kit): the same rows in a new order slide to their new rank |
+| `flow()`, timed `load()` | Play on the connected scatter (`lib/playback`) |
+| Error bars | IQR crosses on the connected scatter; the mean as a diamond on the box plots |
+| Transitions off in some states | `prefers-reduced-motion`, more than 1,000 dots, and hover readouts: everything jumps |
+
+### Worth doing next, not done
+
+- **The fit with and without the marked filters**, both drawn on the crossplot with both slopes. It needs a decision:
+  compare against exclusions made by hand only, or the export's own too?
+- **A held reference fit**, to compare the current subset with an earlier one.
+- **A slope per time window**, as a still chart, before any moving window: small windows give noisy slopes.
+- **Reported uncertainty on a hovered filter.** What the HIPS uncertainties mean is still an open item.
+
+### Not taken
+
+- **Growing bars, fades on load, legend fades.** Decoration.
+- **Animating the scatter matrix.** About half a second a frame at 113,000 dots.
+- **Stretching a chart while the window resizes.** It distorts the text.
+
 ## Left out
 
 - **The library itself.** Its charts do not know our pins, exclusions, fits or record links, and those are most

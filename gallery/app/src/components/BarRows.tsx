@@ -11,6 +11,7 @@ import { chemText } from '@/lib/format'
 import { fmt } from '@/lib/format'
 import { rowTops } from '@/lib/heatMatrix'
 import { FONT, INK, inkOn } from '@/lib/theme'
+import { useRowMotion } from '@ahzs645/graph-kit/react/motion'
 
 /** A part of a stacked bar */
 export interface BarSegment { key: string; value: number; color: string; opacity?: number; label?: string | null; tip?: TipBody }
@@ -138,6 +139,8 @@ export function BarRows(p: BarRowsProps) {
 
   const headH = p.groupLabels || p.heading ? 22 : 0
   const { tops, height: rowsH } = rowTops(rows.map((r) => r.group), rowH, p.groupLabels ? headH : p.groupGap ?? 8)
+  // the same rows in a new order slide to their new places
+  const rowRef = useRowMotion(rows.map((r, i) => ({ key: r.key, at: tops[i] })), rowH)
   const groupStarts = rows.flatMap((r, i) => i === 0 || r.group !== rows[i - 1].group ? [i] : [])
   const axisH = p.axis === false ? 4 : p.axis?.label ? (fitAxisTitle(chemText(p.axis.label), pw).wrap ? 54 : 38) : 22
   const h = headH + rowsH + axisH + 4
@@ -167,7 +170,7 @@ export function BarRows(p: BarRowsProps) {
             const edge = r.segments ? x(Math.max(0, t)) : x(t)
             const end = (r.marks ?? []).reduce((pos, m) =>
               t < 0 && !r.segments ? Math.min(pos, x(m.value)) : Math.max(pos, x(m.value)), edge)
-            return <g key={r.key} transform={`translate(0,${y})`} {...rowTip(r.tip ?? (labels[i].cut ? [r.title ?? r.label] : undefined))}
+            return <g key={r.key} ref={rowRef(r.key)} transform={`translate(0,${y})`} {...rowTip(r.tip ?? (labels[i].cut ? [r.title ?? r.label] : undefined))}
               opacity={r.faded ? 0.25 : undefined}
               onMouseEnter={p.onHover ? () => p.onHover!(r) : undefined} onMouseLeave={() => { tip.hide(); p.onHover?.(null) }}
               onClick={p.onRow ? () => p.onRow!(r) : undefined} style={p.onRow ? { cursor: 'pointer' } : undefined}>

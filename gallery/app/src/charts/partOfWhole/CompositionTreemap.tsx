@@ -461,7 +461,7 @@ export function CompositionTreemap({ rows: allRows, meta, initialGrouping = 'per
                             {fam.x1 - fam.x0 > 60 && <text x={fam.x0 + 5} y={fam.y0 + 12} fontSize={10} fontWeight={600} fill={familyColor(fam.data.name)} fontFamily={FONT.family}>{fam.data.name} · {fmt(((fam.value ?? 0) / total) * 100, 0)} %</text>}
                           </g>
                         ))}
-                        {root.leaves().map((leaf: any, i) => {
+                        {root.leaves().map((leaf: any) => {
                           const w = leaf.x1 - leaf.x0
                           const h = leaf.y1 - leaf.y0
                           if (w <= 0 || h <= 0) return null
@@ -474,7 +474,7 @@ export function CompositionTreemap({ rows: allRows, meta, initialGrouping = 'per
                           const label = withName ?? (roomW > 14 ? fitInRect(leaf.data.name, roomW, roomH) : null)
                           const withPct = !!withName
                           return (
-                            <g key={i} opacity={dimK(leaf.data)} {...tip.bind(() => leafTip(leaf, total))}>
+                            <g key={leaf.data.name} opacity={dimK(leaf.data)} {...tip.bind(() => leafTip(leaf, total))}>
                               <rect x={leaf.x0} y={leaf.y0} width={w} height={h} fill={color(leaf.data.name)} fillOpacity={0.85} stroke={INK.panel} rx={2} />
                               {label && (
                                 <text x={leaf.x0 + 5} y={leaf.y0 + 4 + label.size} fontSize={label.size} fill={inkOnFill(color(leaf.data.name))} fontFamily={FONT.family} pointerEvents="none">
@@ -500,11 +500,11 @@ export function CompositionTreemap({ rows: allRows, meta, initialGrouping = 'per
                             {fam.r > 28 && <text x={fam.x} y={fam.y - fam.r + 11} textAnchor="middle" fontSize={9.5} fontWeight={600} fill={familyColor(fam.data.name)} fontFamily={FONT.family}>{fam.data.name}</text>}
                           </g>
                         ))}
-                        {root.leaves().map((leaf: any, i) => {
+                        {root.leaves().map((leaf: any) => {
                           // shrink, then wrap, so the name stays inside its circle
                           const label = leaf.r > 12 ? fitInCircle(leaf.data.name, leaf.r) : null
                           return (
-                            <g key={i} opacity={dimK(leaf.data)} {...tip.bind(() => leafTip(leaf, total))}>
+                            <g key={leaf.data.name} opacity={dimK(leaf.data)} {...tip.bind(() => leafTip(leaf, total))}>
                               <circle cx={leaf.x} cy={leaf.y} r={leaf.r} fill={color(leaf.data.name)} fillOpacity={0.85} stroke={INK.panel} />
                               {label && (
                                 <text x={leaf.x} y={leaf.y - ((label.lines.length - 1) * label.lineHeight) / 2} textAnchor="middle" fontSize={label.size} fill={inkOnFill(color(leaf.data.name))} fontFamily={FONT.family} pointerEvents="none">
@@ -526,9 +526,9 @@ export function CompositionTreemap({ rows: allRows, meta, initialGrouping = 'per
                     const famArc = d3.arc<d3.PieArcDatum<{ name: string; v: number }>>().innerRadius(r + 2).outerRadius(r + 7)
                     return (
                       <g transform={`translate(${panelW / 2},${panelH / 2})`}>
-                        {arcs.map((a, i) => (
+                        {arcs.map((a) => (
                           <path
-                            key={i} d={arc(a) ?? ''} fill={color(a.data.name)} fillOpacity={0.88 * dimK(a.data)} stroke={INK.panel} strokeWidth={1}
+                            key={a.data.name} d={arc(a) ?? ''} fill={color(a.data.name)} fillOpacity={0.88 * dimK(a.data)} stroke={INK.panel} strokeWidth={1}
                             {...tip.bind(() => [a.data.name, a.data.family, `${fmt(val(a.data), 3)} ${UNITS}`, pctOf(val(a.data) / total, 1), `n = ${a.data.n}`])}
                           />
                         ))}

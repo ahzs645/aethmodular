@@ -1043,9 +1043,15 @@ had no gallery form:
 - **Chord view of cohort overlap** — the same shared-membership rows as the
   matrix, as ribbons; the first chart in the gallery's *flow* category that
   the estate had never drawn.
-- **Transitions** — every chart's SVG carries the `animated` class, so a
-  subset, field or encoding change moves marks rather than snapping (CSS
-  transitions on presentation attributes; no animation library).
+- **Transitions** — about 18 charts carry the `animated` class, so a subset,
+  field or encoding change moves marks rather than snapping (CSS transitions,
+  no animation library). Their axis ticks slide with the marks, ranked rows
+  (sites ranked, correlation ranking, every `BarRows`) slide to their new
+  place, and nothing moves under the system's reduced-motion setting.
+- **Connected scatter, Play** — draws every site's path month by month
+  together, so the direction of the seasonal loop and who turns first can be
+  seen. It stops on the last step, and a saved picture names the month it
+  stopped at. *IQR* adds each month's spread in both directions.
 
 Second pass, same day, the chart types the site has that the estate never
 drew, each over the live subset:

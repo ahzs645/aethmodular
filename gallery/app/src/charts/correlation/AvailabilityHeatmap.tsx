@@ -1,9 +1,8 @@
 import { useMemo } from 'react'
-import * as d3 from 'd3'
 import { ChartFrame } from '@/components/ChartFrame'
 import { useChartOptions } from '@/lib/chartOptions'
 import type { FilterRow, MetaFile } from '@/lib/types'
-import { useColourScheme } from '@/lib/colourSchemes'
+import { countScale, useColourScheme } from '@/lib/colourSchemes'
 import { SiteMonthMatrix } from '@/components/SiteMonthMatrix'
 import { calendarMonths } from '@/lib/notebookAvailability'
 import { fidsProps, useFilterEdits } from '@/lib/filterEdits'
@@ -45,7 +44,7 @@ export function AvailabilityHeatmap({ rows, meta, xField, yField }: { rows: Filt
     return { byKey, periods, sites, maxCount: Math.max(1, ...[...byKey.values()].map((ids) => ids.length)) }
   }, [rows, which, xField, yField, meta.sites])
 
-  const color = d3.scaleQuantize<string>().domain([0, maxCount]).range(colours.stops)
+  const color = countScale(maxCount, colours.stops)
 
   return (
     <ChartFrame

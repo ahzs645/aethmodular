@@ -14,6 +14,8 @@ import { ExcludedNote } from '@/lib/markedRows'
 import { seasonColor, siteColor } from '@/lib/siteColours'
 import { clipText, labelGutter } from '@/lib/fitLabel'
 
+/** the fewest filters a density is drawn from */
+const MIN_N = 8
 const ROWS = ['Season', 'Site', 'Year'] as const
 const OVERLAPS = ['None', 'Some', 'Ridge'] as const
 const OVERLAP_FACTOR: Record<(typeof OVERLAPS)[number], number> = { None: 0.95, Some: 1.35, Ridge: 1.8 }
@@ -45,7 +47,7 @@ export function Ridgeline({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
   const overlapMode = o.values.overlap as (typeof OVERLAPS)[number]
   const ramp = useMemo(() => d3.interpolateRgbBasis(colours.stops), [colours.stops.join()]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const groups = useMemo(() => {
+  const { groups, few } = useMemo(() => {
     const keyOf = (r: FilterRow) => (groupBy === 'Season' ? r.season : groupBy === 'Site' ? r.site : String(r.year ?? ''))
     const m = new Map<string, number[]>()
     for (const r of rows) {
@@ -68,7 +70,10 @@ export function Ridgeline({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
           ? siteColor(meta, k)
           : ramp(order.indexOf(k) / Math.max(1, order.length - 1))
 
-    return order.filter((k) => m.get(k)!.length >= 8).map((k) => ({ name: k, values: m.get(k)!, color: colorFor(k) }))
+    return {
+      groups: order.filter((k) => m.get(k)!.length >= MIN_N).map((k) => ({ name: k, values: m.get(k)!, color: colorFor(k) })),
+      few: order.filter((k) => m.get(k)!.length < MIN_N).map((k) => `${k} (${m.get(k)!.length})`),
+    }
   }, [rows, field, groupBy, meta, ramp])
 
   // Row labels can be long ("Belg (Feb-May, short rains)"), so the gutter is
@@ -103,13 +108,13 @@ export function Ridgeline({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
     <ChartFrame
       id="ridgeline" onFit={onFit}
       title="Ridgeline — distribution shift across groups"
-      subtitle="One density per group, stacked, each scaled to the same peak height. Reading down the stack shows whether a season or a year moves the whole distribution or only its tail — a question the estate's separate histogram panels make you hold in your head. Use the site chips above to restrict it to one site."
+      subtitle="One density per group, stacked, all on one density scale: every ridge has the same area, so a tall one is a tight distribution, not a bigger group. Reading down the stack shows whether a season or a year moves the whole distribution or only its tail — a question the estate's separate histogram panels make you hold in your head. Use the site chips above to restrict it to one site."
       provenance="no matplotlib equivalent in the repo — a gallery chart the notebooks don't have · react-graph-gallery.com/ridgeline-plot"
       controls={o.controls()}
     >
       <div ref={wrapRef} className="chart-wrap">
         {groups.length === 0 ? (
-          <Empty>No group has 8 or more filters with {field} in this subset.</Empty>
+          <Empty>No group has {MIN_N} or more filters with {field} in this subset.</Empty>
         ) : (
           <svg width={width} height={height} className="animated">
             <defs>
@@ -153,6 +158,7 @@ export function Ridgeline({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
             {nOutside} of {allVals.length} values fall outside the displayed range and are not drawn{clip ? ' — untick “clip” to include them' : ''}.
           </Note>
         )}
+        {groups.length > 0 && few.length > 0 && <Note>Not drawn, fewer than {MIN_N} filters: {few.join(', ')}.</Note>}
         <ExcludedNote fields={[field]} />
       </div>
     </ChartFrame>

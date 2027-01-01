@@ -16,7 +16,7 @@ import { useTooltip } from '@/hooks/useTooltip'
 import { axesForUnits, inDomain, pairDomain, type AxesOpts } from '@/lib/axes'
 import { regression, fmt } from '@/lib/stats'
 import { INK, MARGIN, FONT, withUnit } from '@/lib/theme'
-import { useColourScheme } from '@/lib/colourSchemes'
+import { countScale, useColourScheme } from '@/lib/colourSchemes'
 import type { FilterRow, MetaFile } from '@/lib/types'
 import { fidsProps, useFilterEdits } from '@/lib/filterEdits'
 import { useFrameHeight } from '@/lib/chartFit'
@@ -176,7 +176,7 @@ function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinPr
   const binTitle = (b: { x: number; y: number }) => `Hex at ${xField} ≈ ${fmt(x.invert(b.x), 2)}, ${yField} ≈ ${fmt(y.invert(b.y), 2)}`
   // the hex whose filters are in the side panel stays outlined until the panel closes
   const openTitle = edits.group?.title ?? null
-  const color = d3.scaleQuantize<string>().domain([0, maxCount]).range(colours.stops)
+  const color = countScale(maxCount, colours.stops)
   const [d0, d1] = x.domain() as [number, number]
   const originAxes = opts.mode === 'Show intercept' && d0 < 0 && (y.domain()[0] as number) < 0
 
@@ -218,13 +218,13 @@ function DensityHexbinView({ rows, meta, xField, yField, axes }: DensityHexbinPr
                 onPointerDown={brush.onPointerDown} onClick={() => { if (selected) clearRegion() }}>
               {/* the empty plot takes the drag too; a click on it clears the selection */}
               <rect width={innerW} height={innerH} fill="transparent" />
-              {bins.map((b, i) => {
+              {bins.map((b) => {
                 const title = binTitle(b)
                 const ids = b.map((p) => p[2])
                 const off = !!selected && !ids.some((id) => selected.has(id))
                 return (
                   <path
-                    key={i}
+                    key={`${b.x},${b.y}`}
                     d={b.path}
                     transform={`translate(${b.x},${b.y})`}
                     fill={color(b.length)}

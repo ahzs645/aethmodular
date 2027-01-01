@@ -240,7 +240,8 @@ export function Timeseries({ rows, meta, field }: { rows: FilterRow[]; meta: Met
         )}
         {series.length > 0 && <Legend
           items={[
-            ...meta.sites.filter((s) => rows.some((r) => r.site === s.name)).map((s) => ({ label: s.name, color: s.color })),
+            ...(byGroup ? grp!.labels.map((l, i) => ({ label: l, color: grp!.colors[i] }))
+              : meta.sites.filter((s) => rows.some((r) => r.site === s.name)).map((s) => ({ label: s.name, color: s.color }))),
             ...(seasonShading ? meta.seasons.map((s) => ({ label: s.name, color: s.color, shape: 'band' as const })) : []),
           ]}
           {...lg.props}

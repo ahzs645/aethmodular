@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef } from 'react'
+import { nextStep, usePlayback, walkTo } from '@/lib/playback'
 import { StepButton } from '@/components/StepButton'
 import { IdentityLine } from '@/components/RefLines'
 import * as d3 from 'd3'
@@ -62,10 +63,12 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
       onChange={setPathChoice} /> },
     { key: 'step', label: 'Step', choices: STEPS, default: 'Month of year', onChange: () => setPointChoice('') },
     { key: 'labels', label: 'Labels', toggle: true, default: true },
+    { key: 'spread', label: 'IQR', toggle: true, default: false, title: 'The interquartile range of both measurements at each step, as a cross through its median' },
   ], { hasGroup: !!grp })
   const pathsBy = o.values.paths as 'Site' | 'Group'
   const step = o.values.step as (typeof STEPS)[number]
   const labels = o.values.labels as boolean
+  const spread = o.values.spread as boolean
   const byGroup = pathsBy === 'Group'
   const sources = useMemo(() => byGroup
     ? grp!.labels.map((l, i) => ({ name: l, color: grp!.colors[i], keep: (r: FilterRow) => grp!.labelOf(r) === l }))
@@ -91,7 +94,8 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
         const pts = [...byKey.entries()]
           .filter(([, g]) => g.xs.length >= minN)
           .sort((a, b) => a[0] - b[0])
-          .map(([k, g]) => ({ key: k, x: d3.median(g.xs) ?? 0, y: d3.median(g.ys) ?? 0, n: g.xs.length }))
+          .map(([k, g]) => ({ key: k, x: d3.median(g.xs) ?? 0, y: d3.median(g.ys) ?? 0, n: g.xs.length,
+            xq: [d3.quantile(g.xs, 0.25)!, d3.quantile(g.xs, 0.75)!], yq: [d3.quantile(g.ys, 0.25)!, d3.quantile(g.ys, 0.75)!] }))
         return { name: s.name, color: s.color, pts }
       })
       .filter((s) => s.pts.length >= 2)
@@ -102,7 +106,10 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
   const compareAll = pathChoice === 'all' || (pathChoice === 'auto' && !narrow)
   const selectedPath = series.find(s => s.name === pathChoice) ?? series[0]
   const shown = compareAll ? series : selectedPath ? [selectedPath] : []
-  const selectedIndex = Math.max(0, selectedPath?.pts.findIndex(p => String(p.key) === pointChoice) ?? 0)
+  // Play: every path shown is drawn up to the same step (lib/playback)
+  const steps = [...new Set(shown.flatMap(s => s.pts.map(p => p.key)))].sort((a, b) => a - b)
+  const walk = usePlayback(steps)
+  const selectedIndex = Math.max(0, selectedPath?.pts.findIndex(p => String(p.key) === (!compareAll && walk.at !== null ? String(walk.at) : pointChoice)) ?? 0)
   const selectedPoint = selectedPath?.pts[selectedIndex]
   const all = shown.flatMap((s) => s.pts)
   // a median outside the axes (negative under "From 0,0") is clipped, not drawn into the margin
@@ -114,13 +121,13 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
   const innerH = innerW
   const height = innerH + MARGIN.top + MARGIN.bottom
 
-  const domain = pairDomain(all.map((p) => p.x), all.map((p) => p.y), opts)
+  const domain = pairDomain(all.flatMap((p) => (spread ? p.xq : p.x)), all.flatMap((p) => (spread ? p.yq : p.y)), opts)
   const x = d3.scaleLinear().domain(domain.x).range([0, innerW]).nice()
   const y = d3.scaleLinear().domain(domain.y).range([innerH, 0]).nice()
   const [d0, d1] = x.domain() as [number, number]
   const line = d3.line<{ x: number; y: number }>().x((p) => x(p.x)).y((p) => y(p.y))
   const label = (k: number) => (step === 'Month of year' ? MONTHS[k - 1] : String(k))
-  const choosePoint = (name: string, key: number) => { tip.hide(); setPathChoice(name); setPointChoice(String(key)) }
+  const choosePoint = (name: string, key: number) => { tip.hide(); walk.go(null); setPathChoice(name); setPointChoice(String(key)) }
 
   // Thin labels across overlaid paths while retaining their first/last steps.
   // The single-path view labels only the inspected step.
@@ -131,6 +138,18 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
     return true
   }
   const seasonOf = (m: number, site: string) => seasonsForSite(meta, site).find((s) => s.months.includes(m))?.name
+
+  // a step picked by hand is a place on the whole path, and the link keeps it
+  const stepTo = (key: number) => { walk.go(null); setPointChoice(String(key)) }
+  const playControls = <>
+    <button type="button" className="btn" onClick={() => {
+      if (!walk.playing) walk.play()
+      else { walk.pause(); if (!compareAll) setPointChoice(String(walk.at)) }
+    }} title={`Draw ${shown.length > 1 ? 'every path' : 'the path'} step by step, in time order`}>
+      <span aria-hidden>{walk.playing ? 'Ⅱ' : '▶'}</span> {walk.playing ? 'Pause' : 'Play'}
+    </button>
+    {walk.at !== null && <button type="button" className="btn" onClick={() => walk.go(null)}>Whole path{shown.length > 1 ? 's' : ''}</button>}
+  </>
 
   return (
     <ChartFrame
@@ -174,11 +193,15 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
                     fill="none"
                     stroke={s.color}
                     strokeWidth={2}
-                    strokeOpacity={0.75}
+                    strokeOpacity={walk.at === null ? 0.75 : 0.2}
                     markerEnd={`url(#${clipId}-${markerId(s.name)})`}
                   />
+                  {spread && s.pts.map((p) => (
+                    <path key={`iqr${p.key}`} className="connected-iqr" d={`M${x(p.xq[0])},${y(p.y)}H${x(p.xq[1])}M${x(p.x)},${y(p.yq[0])}V${y(p.yq[1])}`}
+                      stroke={s.color} strokeWidth={1.2} strokeOpacity={walk.at === null || walk.at === p.key ? 0.45 : 0.1} pointerEvents="none" />
+                  ))}
                   {s.pts.map((p, i) => (
-                    <g key={p.key} role="button" tabIndex={0}
+                    <g key={p.key} opacity={walk.at !== null && p.key > walk.at ? 0.3 : undefined} role="button" tabIndex={0}
                       aria-label={`${s.name}, ${label(p.key)}, ${p.n} filters; inspect medians`}
                       aria-pressed={!compareAll && selectedPoint?.key === p.key}
                       onClick={() => choosePoint(s.name, p.key)}
@@ -197,6 +220,7 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
                           `${xField} median = ${fmt(p.x)}`,
                           `${yField} median = ${fmt(p.y)}`,
                           `ratio y/x = ${fmt(p.x !== 0 ? p.y / p.x : null, 3)}`,
+                          ...(spread ? [`IQR ${fmt(p.xq[0])} – ${fmt(p.xq[1])} by ${fmt(p.yq[0])} – ${fmt(p.yq[1])}`] : []),
                           `n = ${p.n}`,
                           ...(step === 'Month of year' && !byGroup ? [seasonOf(p.key, s.name) ?? ''] : []),
                         ])}
@@ -210,7 +234,21 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
                   ))}
                 </g>
               ))}
+              {walk.at !== null && shown.map((s) => {
+                const w = walkTo(s.pts, walk.at!)
+                return w && (
+                  <g key={`walk-${s.name}`} className="connected-walk" opacity={dim(s.name)} data-export-site={s.name} data-export-color={s.color} pointerEvents="none">
+                    <path d={line(w.trail) ?? ''} fill="none" stroke={s.color} strokeWidth={2.6} strokeLinejoin="round" />
+                    {/* hollow: this path has no median for the step, so it waits at its last one */}
+                    <circle cx={x(w.head.x)} cy={y(w.head.y)} r={7} fill={w.here ? s.color : INK.panel} stroke={w.here ? INK.panel : s.color} strokeWidth={2} />
+                  </g>
+                )
+              })}
               </g>
+              {/* on the plot, so a saved picture says which step it stopped at */}
+              {walk.at !== null && <text className="connected-now" x={innerW - 6} y={16} textAnchor="end" fontSize={13} fontWeight={650} fill={INK.text} fontFamily={FONT.family} stroke={INK.panel} strokeWidth={3} paintOrder="stroke" pointerEvents="none">
+                {step === 'Month of year' ? `${label(walk.at)} (years pooled)` : label(walk.at)}
+              </text>}
             </g>
           </svg>
         )}
@@ -218,12 +256,13 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
         {!compareAll && selectedPoint && selectedPath && <ChartAside><div className="connected-inspector">
           <div className="connected-step-controls">
             <StepButton dir="prev" label={step === 'Month of year' ? 'Previous month' : 'Previous year'} disabled={selectedIndex === 0}
-              onClick={() => setPointChoice(String(selectedPath.pts[selectedIndex - 1].key))} />
+              onClick={() => stepTo(selectedPath.pts[selectedIndex - 1].key)} />
             <Combobox label={step === 'Month of year' ? 'Month' : 'Year'} value={String(selectedPoint.key)}
-              options={selectedPath.pts.map(p => ({ key: String(p.key), label: label(p.key), hint: `${p.n} filters` }))} onChange={setPointChoice} />
+              options={selectedPath.pts.map(p => ({ key: String(p.key), label: label(p.key), hint: `${p.n} filters` }))} onChange={(v) => stepTo(Number(v))} />
             <StepButton dir="next" label={step === 'Month of year' ? 'Next month' : 'Next year'} disabled={selectedIndex === selectedPath.pts.length - 1}
-              onClick={() => setPointChoice(String(selectedPath.pts[selectedIndex + 1].key))} />
+              onClick={() => stepTo(selectedPath.pts[selectedIndex + 1].key)} />
           </div>
+          <div className="connected-step-controls">{playControls}</div>
           <div className="connected-readout" role="region" aria-label="Selected step medians" aria-live="polite" data-export="text">
             <strong><span className="swatch" style={{ background: selectedPath.color }} />{selectedPath.name} · {label(selectedPoint.key)}</strong>
             <span>{selectedPoint.n} paired filters</span>
@@ -232,6 +271,11 @@ export function ConnectedScatter({ rows, meta, xField, yField, axes }: { rows: F
           </div>
           <p className="chart-note connected-guide" data-export="text">Hollow point = {label(selectedPath.pts[0].key)} (start); arrow = {label(selectedPath.pts[selectedPath.pts.length - 1].key)} (end). Axes fit this path; choose Compare all for shared axes.</p>
         </div></ChartAside>}
+        {compareAll && all.length > 1 && <div className="connected-step-controls" data-tv="hide">
+          {walk.at !== null && <StepButton dir="prev" label="Previous step" disabled={walk.at === steps[0]} onClick={() => walk.go(steps[steps.indexOf(walk.at!) - 1])} />}
+          {playControls}
+          {walk.at !== null && <StepButton dir="next" label="Next step" disabled={walk.last} onClick={() => walk.go(nextStep(steps, walk.at))} />}
+        </div>}
         {compareAll && <Legend
           items={sources.map((s) => ({ label: s.name, color: s.color, shape: 'line' as const }))}
           hidden={hidden}

@@ -8,7 +8,7 @@ import { fitGroupingOption, useChartOptions, type OptionContext } from '@/lib/ch
 import { groupedRegressions, type FitGrouping, type RegressionGroup } from '@/lib/siteRegression'
 import { memo, useCallback, useEffect, useId, useMemo, useRef } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, Empty } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
 import { ColorLegend, SizeLegend } from '@/components/ColorLegend'
 import { FieldSelect } from '@/components/FieldSelect'
 import { Legend, toggleIn, useLegend, type LegendItem } from '@/components/Legend'
@@ -186,6 +186,8 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [rows, xField, yField, logAxes, hidden, colorBy, colorField, sizeField, grp]
   )
+
+  const offLog = useMemo(() => (logAxes ? drawable.filter((r) => !hidden.has(groupOf(r)) && !((r[xField] as number) > 0 && (r[yField] as number) > 0)).length : 0), [logAxes, drawable, hidden, xField, yField, colorBy, grp]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // third variable → colour; fourth → size (sqrt, so area is proportional)
   // the ramp's palette (lib/colourSchemes): chosen by clicking the ramp in the legend
@@ -459,6 +461,7 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
             </div>
           )}
         </div>
+        {offLog > 0 && <Note>{offLog} filter{offLog === 1 ? ' has' : 's have'} a value at or below zero, which log axes cannot show: not drawn, and not in the fit.</Note>}
         <ExcludedNote fields={[xField, yField]} drawn />
         {layout === 'Per group' && grp && (() => {
           const n = drawable.filter((r) => grp.labelOf(r) === null).length
@@ -626,7 +629,8 @@ const ScatterPanel = memo(function ScatterPanel({
           </div>
         </ChartSite>
       )}
-      <svg width={svgWidth} height={innerH + top + MARGIN.bottom} className="animated">
+      {/* past a thousand dots a slide drops frames, so everything, the axes included, jumps together */}
+      <svg width={svgWidth} height={innerH + top + MARGIN.bottom} className={drawn.length > 1000 ? undefined : 'animated'}>
         <defs>
           {/* fit and identity lines are clipped to the axes: a slope above 1 otherwise leaves through the top margin */}
           <clipPath id={clipId}>
