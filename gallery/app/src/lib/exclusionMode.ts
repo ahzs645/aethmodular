@@ -39,6 +39,9 @@ export function exportIn(r: Row, s: Pick<ExclState, 'mode' | 'inclIds'>): boolea
   return !r.excluded || s.mode === 'include' || s.inclIds.has(r.id)
 }
 
+/** is a reason from exclusionReason the reader's own exclusion, not the export's (a filter out on both counts is the export's) */
+export const isHandReason = (reason: string | null) => reason === 'by hand' || !!reason?.startsWith('by hand (')
+
 /** why a filter is out of the statistics, in words; null when it counts */
 export function exclusionReason(r: Row, s: ExclState): string | null {
   if (!exportIn(r, s)) return String(r.exclusion_reason ?? '').trim() || 'excluded in the data export'

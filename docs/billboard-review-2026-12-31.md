@@ -98,13 +98,22 @@ our charts. The useful part was less the missing chart types than faults in char
 | Error bars | IQR crosses on the connected scatter; the mean as a diamond on the box plots |
 | Transitions off in some states | `prefers-reduced-motion`, more than 1,000 dots, and hover readouts: everything jumps |
 
-### Worth doing next, not done
+### The fit with and without your exclusions
 
-- **The fit with and without the marked filters**, both drawn on the crossplot with both slopes. It needs a decision:
-  compare against exclusions made by hand only, or the export's own too?
-- **A held reference fit**, to compare the current subset with an earlier one.
-- **A slope per time window**, as a still chart, before any moving window: small windows give noisy slopes.
-- **Reported uncertainty on a hovered filter.** What the HIPS uncertainties mean is still an open item.
+Done on 1 January 2027. Under Filters → excluded: Mark, the crossplot dots in the fit with the filters excluded by
+hand put back, and prints both slopes ("slope 1.384 → 1.285 without 1 filter"). It gives no second R², which would
+invite excluding filters until it looks better.
+
+Only hand exclusions are compared. The export's are settled, with recorded reasons, and one contaminated filter
+(INDH-0172, about 60 µg/m³ EC) would decide the result: with them put back Delhi's Deming slope goes from 1.38 to 2.51,
+and back to 1.38 without that one filter. Include already shows that fit.
+
+### The other ideas
+
+- **A slope per time window: no.** Tried on half-years (FTIR EC against HIPS BC, 95 % from resampled months). Addis
+  gives 2.45, 2.37 and 2.08 in its three fullest, with overlapping intervals; no site drifts clearly.
+- **A held reference fit: not now.** Separate fits per site and per season cover most comparisons.
+- **Reported uncertainty on a hovered filter: waiting.** What the HIPS uncertainties mean is still an open item.
 
 ### Not taken
 

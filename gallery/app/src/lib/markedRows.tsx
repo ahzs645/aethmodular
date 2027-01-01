@@ -46,7 +46,8 @@ export function MarkedRowsProvider({ mode, rows, reasonOf, known, place, childre
 }
 
 export const useExclMode = () => useMarked().mode
-/** the excluded filters a point chart draws as × (none unless Filters → excluded is Mark); never feed these to a fit */
+/** the excluded filters a point chart draws as × (none unless Filters → excluded is Mark); never feed these to a fit
+ * that is the view's own. The one exception is the crossplot's dotted comparison, the fit with the hand exclusions put back */
 export const useMarkedRows = () => useMarked().rows
 /** why a filter is excluded (null: it counts); a crossplot fed outside the rows uses it for hand exclusions */
 export const useMarkReason = () => useMarked().reasonOf

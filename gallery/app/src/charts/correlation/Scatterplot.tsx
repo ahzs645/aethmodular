@@ -5,7 +5,8 @@ import { IdentityLine, RefLine } from '@/components/RefLines'
 import { RegressionLines, RegressionGroupLines, useRegressionSummary } from '@/components/RegressionOverlay'
 import { PairFits, useRegressions, fitsFor } from '@/lib/regressionPrefs'
 import { fitGroupingOption, useChartOptions, type OptionContext } from '@/lib/chartOptions'
-import { groupedRegressions, type FitGrouping, type RegressionGroup } from '@/lib/siteRegression'
+import { beforeFit, groupedRegressions, putBack, type BeforeFit, type FitGrouping, type RegressionGroup } from '@/lib/siteRegression'
+import { isHandReason } from '@/lib/exclusionMode'
 import { memo, useCallback, useEffect, useId, useMemo, useRef } from 'react'
 import * as d3 from 'd3'
 import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
@@ -214,6 +215,7 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
 
   // Filters → excluded: Mark (lib/markedRows): the excluded filters with both values, in the same legend groups;
   // each panel draws its own as ×, never in its points, fits or n
+  const markReason = useMarkReason()
   const markedAll = useMarkedRows()
   // only the sites this chart was handed (a page that narrows to one site narrows its marks too)
   const marked = useMemo(() => markedAll.filter((r) => nSiteSet.has(r.site) && !hidden.has(groupOf(r)) && num(r[xField]) !== null && num(r[yField]) !== null
@@ -242,15 +244,22 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
           .filter((p) => p.points.length > 0)
     // Deming lambda: when both axes are the same measured quantity we default to
     // 1.0 (orthogonal), exactly as calculate_regression_stats does.
-    return raw.map(({ keep, ...p }) => ({
-      ...p,
-      marks: marked.length ? (keep ? marked.filter(keep) : marked) : NO_ROWS,
-      stats: regression(p.points.map((q) => q.x), p.points.map((q) => q.y), fitUncertainty(p.points.map(q => q.row), xField, yField, meta)),
-      fitGroups: groupedRegressions(p.points, grouping, { x: q => q.x, y: q => q.y, site: q => q.row.site, season: q => q.row.season, seasonColor: q => namedColor(meta.seasons, q.row.season),
-        color: q => siteColor(meta, q.row.site),
-        options: members => fitUncertainty(members.map(q => q.row), xField, yField, meta) }),
-    }))
-  }, [layout, points, meta, xField, yField, grouping, grp, marked])
+    const pooledFit = (pts: Point[]) => regression(pts.map((q) => q.x), pts.map((q) => q.y), fitUncertainty(pts.map(q => q.row), xField, yField, meta))
+    const groupFits = (pts: Point[]) => groupedRegressions(pts, grouping, { x: q => q.x, y: q => q.y, site: q => q.row.site, season: q => q.row.season, seasonColor: q => namedColor(meta.seasons, q.row.season),
+      color: q => siteColor(meta, q.row.site),
+      options: members => fitUncertainty(members.map(q => q.row), xField, yField, meta) })
+    return raw.map(({ keep, ...p }) => {
+      const marks = marked.length ? (keep ? marked.filter(keep) : marked) : NO_ROWS
+      // the reader's own exclusions, put back for a second, dotted fit. The export's are settled, with their reasons, and
+      // one contaminated filter among them would take the comparison over (Delhi: 1.38 to 2.51): Include shows that fit
+      const byHand = marks.filter((r) => isHandReason(markReason(r.id)))
+      const back = byHand.length ? [...p.points, ...byHand.map((row): Point => ({ row, x: row[xField] as number, y: row[yField] as number, c: null, s: null }))] : null
+      const stats = pooledFit(p.points), fitGroups = groupFits(p.points)
+      return { ...p, marks, stats, before: back && beforeFit(stats, pooledFit(back)), fitGroups: back ? putBack(fitGroups, groupFits(back)) : fitGroups }
+    })
+  }, [layout, points, meta, xField, yField, grouping, grp, marked, markReason])
+  // some fit here lost filters to the reader's own exclusions: its "before" is dotted in
+  const compared = showFit && methods.length > 0 && panels.some((p) => p.before)
 
   // Shared domain across every panel by default — a per-site grid with different axes
   // per panel silently hides that one site's slope is twice another's. "Own" panel axes
@@ -366,7 +375,6 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
   }
   // a mark's hover (why it is excluded) in this chart's tooltip; stable, so the memoised panels hold
   const markTip = useMemo(() => ({ show: tip.show, hide: tip.hide }), [tip.show, tip.hide])
-  const markReason = useMarkReason()
   const fieldPair = useMemo<[string, string]>(() => [xField, yField], [xField, yField])
   const stable = useMemo(() => ({
     onEnter: (e: React.MouseEvent, pt: Point) => live.current.enter(e, pt), onLeave: () => live.current.leave(),
@@ -396,6 +404,8 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
                 markReason={markReason}
                 fields={fieldPair}
                 stats={p.stats}
+                before={p.before}
+                compared={compared}
                 fitGroups={p.fitGroups}
                 domain={panelDomains?.get(p.key) ?? domain}
                 innerW={innerW}
@@ -462,6 +472,7 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
           )}
         </div>
         {offLog > 0 && <Note>{offLog} filter{offLog === 1 ? ' has' : 's have'} a value at or below zero, which log axes cannot show: not drawn, and not in the fit.</Note>}
+        {compared && <Note>Dotted line: the fit with the filters you excluded by hand put back.</Note>}
         <ExcludedNote fields={[xField, yField]} drawn />
         {layout === 'Per group' && grp && (() => {
           const n = drawable.filter((r) => grp.labelOf(r) === null).length
@@ -480,7 +491,7 @@ const NO_KEYS: ReadonlySet<string> = new Set()
 const READOUT_INSET = 12
 
 const ScatterPanel = memo(function ScatterPanel({
-  title, titleColor, legend, hidden, hover, onToggle, onSolo, onHover, points, marks, markTip, markReason, fields, stats, fitGroups, domain, innerW, innerH, axes, showFit, xLabel, yLabel, colorOf, radiusOf, dimOf, fitDim, selected, brushing, onBrush, onEnter, onLeave, onClick, grouping, siteColoring, seasonColoring,
+  title, titleColor, legend, hidden, hover, onToggle, onSolo, onHover, points, marks, markTip, markReason, fields, stats, before, compared, fitGroups, domain, innerW, innerH, axes, showFit, xLabel, yLabel, colorOf, radiusOf, dimOf, fitDim, selected, brushing, onBrush, onEnter, onLeave, onClick, grouping, siteColoring, seasonColoring,
 }: {
   /** the grouping the chart draws (lib/regressionPrefs effectiveGrouping), not the raw setting */
   grouping: FitGrouping
@@ -503,6 +514,9 @@ const ScatterPanel = memo(function ScatterPanel({
   /** x and y, for a mark's hover */
   fields: [string, string]
   stats: RegressionStats | null
+  /** the fit with the reader's own exclusions put back, and whether any panel has one */
+  before: BeforeFit | null
+  compared: boolean
   fitGroups: RegressionGroup[]
   domain: PairDomain
   innerW: number
@@ -609,7 +623,7 @@ const ScatterPanel = memo(function ScatterPanel({
   const siteFits = grouping !== 'pooled' && showFit && methods.length > 0
   const selectedFits = fitGroups.flatMap(group => fitsFor(group.stats, showFit ? methods : []).map(fit => ({ ...fit, color: group.color ?? fit.color, name: group.name })))
   const svgWidth = innerW + MARGIN.left + MARGIN.right
-  const summary = useRegressionSummary({ stats, groups: siteFits ? fitGroups : undefined, width: svgWidth - 2 * READOUT_INSET, enabled: showFit,
+  const summary = useRegressionSummary({ stats, before, compared, groups: siteFits ? fitGroups : undefined, width: svgWidth - 2 * READOUT_INSET, enabled: showFit,
     panel: title ? { title, color: siteColoring ? titleColor : undefined } : null })
   const top = MARGIN.top + summary.height
 
@@ -662,7 +676,7 @@ const ScatterPanel = memo(function ScatterPanel({
             {stats && showFit && (
               <g opacity={fitDim}>
                 {grouping !== 'pooled' ? <RegressionGroupLines groups={fitGroups} x={xScale} y={v => yScale(yv(v))} width={innerW} height={innerH} />
-                  : <RegressionLines stats={stats} x={xScale} y={v => yScale(yv(v))} domain={xScale.domain()} width={innerW} height={innerH} />}
+                  : <RegressionLines stats={stats} before={before} x={xScale} y={v => yScale(yv(v))} domain={xScale.domain()} width={innerW} height={innerH} />}
               </g>
             )}
           </g>
