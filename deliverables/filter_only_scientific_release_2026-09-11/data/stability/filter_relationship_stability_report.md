@@ -129,23 +129,23 @@ Explicit calendar blocks avoid treating irregular filter rows as equally spaced 
 
 ## Figures
 
-![01_withheld_block_mae](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_relationship_stability/01_withheld_block_mae.png)
+![01_withheld_block_mae](research/ftir_hips_chem/output/plots/filter_relationship_stability/01_withheld_block_mae.png)
 
-![02_withheld_block_bias](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_relationship_stability/02_withheld_block_bias.png)
+![02_withheld_block_bias](research/ftir_hips_chem/output/plots/filter_relationship_stability/02_withheld_block_bias.png)
 
-![03_population_sensitivity](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_relationship_stability/03_population_sensitivity.png)
+![03_population_sensitivity](research/ftir_hips_chem/output/plots/filter_relationship_stability/03_population_sensitivity.png)
 
-![04_addis_coefficient_influence](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_relationship_stability/04_addis_coefficient_influence.png)
+![04_addis_coefficient_influence](research/ftir_hips_chem/output/plots/filter_relationship_stability/04_addis_coefficient_influence.png)
 
-![05_heldout_predictions](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_relationship_stability/05_heldout_predictions.png)
+![05_heldout_predictions](research/ftir_hips_chem/output/plots/filter_relationship_stability/05_heldout_predictions.png)
 
-![06_later_period_mae](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_relationship_stability/06_later_period_mae.png)
+![06_later_period_mae](research/ftir_hips_chem/output/plots/filter_relationship_stability/06_later_period_mae.png)
 
-![07_concentration_ranges](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_relationship_stability/07_concentration_ranges.png)
+![07_concentration_ranges](research/ftir_hips_chem/output/plots/filter_relationship_stability/07_concentration_ranges.png)
 
-![08_reported_metadata_errors](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_relationship_stability/08_reported_metadata_errors.png)
+![08_reported_metadata_errors](research/ftir_hips_chem/output/plots/filter_relationship_stability/08_reported_metadata_errors.png)
 
-![09_addis_common_filter_influence](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_relationship_stability/09_addis_common_filter_influence.png)
+![09_addis_common_filter_influence](research/ftir_hips_chem/output/plots/filter_relationship_stability/09_addis_common_filter_influence.png)
 
 ## Diagnostic block detail
 

@@ -1,6 +1,6 @@
 """Beijing's HIPS: field blanks and filter lots (3 December 2026). Needs the SPARTAN HIPS network bundle (Drive).
 
-Beijing is the outlier among SPARTAN's ceilings (tau_inf 0.75 against its aethalometer, docs/hips-ceiling-evidence-2026-11-30.md).
+Beijing is the outlier among SPARTAN's ceilings (tau_inf 0.75 against its aethalometer, docs/notes/hips-ceiling-evidence-2026-11-30.md).
 ceiling_season_test_20261203.py shows that most of that is the aethalometer (FTIR EC is sublinear against it too, 0.79,
 where it is linear at Addis and Delhi), but HIPS against FTIR EC still bends more than the curve predicts (0.73 against 0.89).
 This script checks the two HIPS-side explanations the 30 Nov doc asked for:

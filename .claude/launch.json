@@ -3,10 +3,13 @@
   "configurations": [
     {
       "name": "calibration-explorer",
-      "runtimeExecutable": "sh",
+      "runtimeExecutable": "uv",
       "runtimeArgs": [
-        "-c",
-        "exec \"$HOME/anaconda3/bin/python\" calibration_explorer/app.py"
+        "run",
+        "--extra",
+        "explorer",
+        "python",
+        "calibration_explorer/app.py"
       ],
       "port": 5058,
       "autoPort": true

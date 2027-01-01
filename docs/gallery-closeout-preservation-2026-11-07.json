@@ -300,7 +300,7 @@
     "behavior": "Verify each declared part and the complete reconstructed archive; preserve differing existing outputs; do not extract automatically.",
     "transport_note": "These Drive deliveries use up to 100,000,000 bytes per part. The immutable research-results ZIP also records an earlier three-part continuum transport. The two part sets must not be mixed; either complete set reconstructs the same 980,487,622-byte archive and SHA-256.",
     "historical_manifest_note": "The immutable three-part manifest records upload_performed:false at packaging time. Current Drive placement is established by the separate archive index and this preservation status, without changing the accepted archive bytes.",
-    "protocol_path": "docs/gallery-closeout-reproduction-2026-11-07.md",
+    "protocol_path": "docs/notes/gallery-closeout-reproduction-2026-11-07.md",
     "utility_bytes": 12369,
     "utility_sha256": "5ab937df54892dad79a58ce062a36cf9de2f30daf0af98cdfcb5ce5f80335717",
     "verified_archive_count": 4,

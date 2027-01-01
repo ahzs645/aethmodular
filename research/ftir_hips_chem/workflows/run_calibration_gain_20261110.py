@@ -1,6 +1,6 @@
 """Why the FTIR EC calibration reads low on heavy filters, and whether anything fixes it (10 Nov 2026).
 
-docs/addis-reference-closure-2026-11-10.md found that the raw-spectra calibration responds to thermal EC with a
+docs/notes/addis-reference-closure-2026-11-10.md found that the raw-spectra calibration responds to thermal EC with a
 gain of about 0.78 and makes up the difference with a fixed offset. This asks, with whole IMPROVE sites held out
 and without choosing filters by their own TOR values:
 

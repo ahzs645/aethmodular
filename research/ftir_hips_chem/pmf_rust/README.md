@@ -84,6 +84,6 @@ on one thread, an 8.76× speedup in this small test. Timings include initializat
 and exclude loading, compilation and checkpoint writes. Saved scores, iteration counts and flags agreed.
 This test gives no GPU timing or end-to-end guarantee. Benchmark complete parts on each target CPU or GPU.
 
-- [PyVibes](../../../docs/vibes-rank-and-wasm-2026-11-10.md) illustrates the shared Rust and browser approach.
+- [PyVibes](../../../docs/notes/vibes-rank-and-wasm-2026-11-10.md) illustrates the shared Rust and browser approach.
 - [EPA ESAT](https://github.com/USEPA/ESAT/blob/main/rust/lib.rs) also implements source-apportionment updates in Rust.
 - [Gillis and Glineur](https://arxiv.org/abs/1107.5194) discuss reuse of matrix products in alternating nonnegative updates.

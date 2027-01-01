@@ -43,7 +43,7 @@ background is the maximum-a-posteriori solution of a convex problem (cvxpy,
 ## What we have measured so far
 
 - **Blank residuals:** on nine held-out Addis field blanks, VIBES leaves far less signal than
-  AIRSpec (median RMS 6.7e-6 vs 5.8e-4 absorbance; `docs/vibes-subgroup-audit-2026-09-21.md`).
+  AIRSpec (median RMS 6.7e-6 vs 5.8e-4 absorbance; `docs/notes/vibes-subgroup-audit-2026-09-21.md`).
 - **EC prediction on IMPROVE** (4000–1425 run): no overall advantage (full-pool RMSE 3.224
   AIRSpec vs 3.296 µg/filter VIBES; paired interval includes zero).
 - **Addis:** VIBES calibrations give steeper Addis slopes and more negative intercepts than

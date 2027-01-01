@@ -1,7 +1,7 @@
 {
   "candidate": "JPL:USPA-0257",
   "retrieved_utc": "2026-09-11T04:46:45.049841+00:00",
-  "database": "/Users/ahmadjalil/Library/CloudStorage/GoogleDrive-ahzs645@gmail.com/My Drive/University/Research/Grad/Data/Davis Data/Aethalometry Data/aethalometer_combined.db",
+  "database": "~/Library/CloudStorage/GoogleDrive-<account>/My Drive/University/Research/Grad/Data/Davis Data/Aethalometry Data/aethalometer_combined.db",
   "query": "SELECT id,serial_number,time_utc,datum_id,session_id,timebase_s,status,readable_status,ir_bcc,firmware_version,app_version,data_format_version FROM aethalometer_data WHERE serial_number=? AND time_utc>=? AND time_utc<? AND session_id=? ORDER BY time_utc LIMIT 2000",
   "parameters": [
     "MA350-0229",

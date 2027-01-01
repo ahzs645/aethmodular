@@ -21,6 +21,14 @@ is required after installing dependencies. Outputs go to `reproduced/`; frozen
 relative/absolute tolerance, and exact string/physical-filter/split membership.
 Original byte hashes are retained; path changes are not treated as new data.
 
+Redacted 14 Dec 2026: home-directory paths and the Google Drive account name in
+archival path fields were rewritten (repo paths made relative, other home paths
+to `~/`, the account to `GoogleDrive-<account>`), and every recorded sha256 was
+re-chained to the redacted bytes. No number, identifier or table row changed, and
+`reproduce.py` gives the same result. Original and redacted hashes of each changed
+file are listed in `filter_only_scientific_release_2026-09-11.REDACTION.md`,
+beside the zip.
+
 Open `notebooks/filter_only_results.ipynb` using this environment. Its setup finds
 the release marker from the current directory or its parents. If the kernel starts
 elsewhere, set `FILTER_ONLY_RELEASE_ROOT` to the extracted release path. All reader

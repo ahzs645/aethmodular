@@ -7,7 +7,7 @@ below compares explicitly identified, previously quality-controlled hourly
 records with the paper's reported BC values. It does not claim exact paper
 reproduction while supporting-information settings remain unresolved.
 
-The [9 November verification receipt](aethalometer-paper-integration-verification-2026-11-09.md)
+The [9 November verification receipt](notes/aethalometer-paper-integration-verification-2026-11-09.md)
 records the passed local checks and the pending browser and real-data acceptance.
 
 The [Addis study gallery page](aethalometer-addis-study-gallery.md) now applies

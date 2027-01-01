@@ -1,6 +1,6 @@
 """Trial: ikpls vs the repo's validated PLS/CV machinery, on the 800 cohort.
 
-Three questions, per docs/package-survey-2026-08-17.md section 2:
+Three questions, per docs/notes/package-survey-2026-08-17.md section 2:
 
 1. Does ``ikpls`` (Improved Kernel PLS, Dayal & MacGregor) reproduce
    ``sklearn.cross_decomposition.PLSRegression(scale=False)`` predictions?

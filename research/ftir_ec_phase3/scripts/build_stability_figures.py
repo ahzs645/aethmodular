@@ -12,7 +12,7 @@ Run:  MPLBACKEND=Agg python3 build_stability_figures.py
 Requires the calibration explorer running on :5058.
 """
 from __future__ import annotations
-import collections, json, statistics as st, sys, urllib.request
+import collections, json, os, statistics as st, sys, urllib.request
 from pathlib import Path
 
 import matplotlib
@@ -25,8 +25,9 @@ REPO = HERE.parents[2]
 OUT = REPO / "research/ftir_ec_phase3/output/plots/stability"
 OUT.mkdir(parents=True, exist_ok=True)
 RESULTS = REPO / "calibration_explorer/cache/batch_results.jsonl"
-SCRATCH = Path("/private/tmp/claude-501/-Users-ahmadjalil-github-aethmodular/"
-               "ad774656-c5c2-40e0-a058-29691900e8a0/scratchpad")
+# Where vetted_addis.json (figure 7's input) was written; set the variable to point elsewhere.
+SCRATCH = Path(os.environ.get("AETHMODULAR_STABILITY_SCRATCH",
+                              REPO / "research/ftir_ec_phase3/output/tables/stability"))
 
 INK, GREY, BLUE, PURPLE, ACCENT, AMBER = ("#22252A", "#8F8C84", "#2C6E9E",
                                           "#7A4FA3", "#B23327", "#C49442")

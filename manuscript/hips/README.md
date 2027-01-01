@@ -42,7 +42,7 @@ What the paper leaves out without the aethalometers, for Ann to weigh:
 - They give Addis Ababa a lower ceiling than the 2.26 used: 1.90 [1.80, 1.99], and at most 2.18 once errors in the aethalometer
   are allowed for. With an offset it is 2.15 [1.92, 2.82]. Delhi gives 1.73 [1.43, 2.24].
 - They are the only check of HIPS at a SPARTAN site that does not use FTIR EC. The limitations now say that there is none.
-- The earlier sensitivity range, 1.9 to 2.6, was set with them ([the position note](../../docs/hips-ceiling-position-2026-12-03.md)).
+- The earlier sensitivity range, 1.9 to 2.6, was set with them ([the position note](../../docs/notes/hips-ceiling-position-2026-12-03.md)).
   The paper now uses the 90 % interval of the IMPROVE fit, 1.82 to 2.70, which needs neither them nor FTIR EC.
 - They were also the reason to reject the ceiling of 3.00 that Addis Ababa gives with a slope for each season. The paper now only
   says that the ceiling, the season and the intercept cannot be told apart there.
@@ -101,13 +101,13 @@ These are changes to the author's other repositories, kept here until they are a
 The build cannot recompute these because their inputs are not in the repository. Check them again if the analysis changes:
 
 - `tables/tab-onset.md`, `tab-rules.md` and `tab-volume.md`: from the author's draft and
-  [the cut sensitivity note](../../docs/hips-cut-sensitivity-2026-12-04.md).
+  [the cut sensitivity note](../../docs/notes/hips-cut-sensitivity-2026-12-04.md).
 - `data/ceiling_typed.json`: the CSN ceiling sorted by the previous filter.
 - In the text: shares of IMPROVE and Delhi filters past the cut, the soot fit, the low-flow results and the CSN fit sorted by
   the previous filter.
 - `optional/sulfate/improve_fifths.json`: from the 6 December sulfate notebook.
 - `optional/aethalometer/ceiling_typed.json`: the intervals, offset fit and error bound, from
-  [the ceiling evidence note](../../docs/hips-ceiling-evidence-2026-11-30.md). The gallery export behind the note is not in git.
+  [the ceiling evidence note](../../docs/notes/hips-ceiling-evidence-2026-11-30.md). The gallery export behind the note is not in git.
 - In the optional text: the ceilings by sulfate fifth, the aethalometer intervals and log-log slopes, and the correlation within
   Addis Ababa.
 
@@ -115,7 +115,7 @@ The build cannot recompute these because their inputs are not in the repository.
 
 - The ceiling: 2.26 for every site, with the 90 % interval of the IMPROVE fit, 1.82 to 2.70, as the
   sensitivity range, is the author's working choice. It awaits Ann's
-  sign-off. The case for it follows [the position note](../../docs/hips-ceiling-position-2026-12-03.md).
+  sign-off. The case for it follows [the position note](../../docs/notes/hips-ceiling-position-2026-12-03.md).
 - Authors, affiliations and acknowledgements.
 - Whether the sulfate result, the aethalometer result or both come back (see Optional material). Both wait for Ann. The parked
   text calls sulfate a marker, not a cause. Before it comes back: a check on 23 December 2026 found that the relation between

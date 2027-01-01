@@ -12,6 +12,7 @@ import argparse
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -77,6 +78,15 @@ MACHINE_PATH_MARKERS = ("/Users/", "C:\\Users\\", "/home/")
 CLOUD_PATH_MARKERS = ("Library/CloudStorage", "GoogleDrive-", "/My Drive/")
 
 LEGACY_PATH_MARKERS = ("FTIR_HIPS_Chem", "aethmodular-clean")
+
+# Stored outputs are checked too: a printed path names the machine and account
+# that ran the notebook, and the repository is public. Only a path that names a
+# home directory or a signed-in Drive account counts; "~/..." and repo-relative
+# paths are fine (see aethmodular_cli.env.display_path).
+OUTPUT_PATH_PATTERNS = (
+    ("home directory", re.compile(r"(?:/Users/|/home/|[A-Za-z]:\\Users\\)[^/\\\s\"']+[/\\]")),
+    ("Drive account", re.compile(r"GoogleDrive-[^/\\\s\"'<>]+@")),
+)
 
 
 @dataclass(frozen=True)
@@ -174,6 +184,28 @@ def _cell_sources(notebook: dict) -> Iterable[str]:
             yield str(source)
 
 
+def _output_strings(value) -> Iterable[str]:
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, list):
+        for item in value:
+            yield from _output_strings(item)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            # Images are base64; scanning them only finds noise.
+            if key.startswith("image/"):
+                continue
+            yield from _output_strings(item)
+
+
+def _cell_outputs(notebook: dict) -> str:
+    return "\n".join(
+        text
+        for cell in notebook.get("cells", [])
+        for text in _output_strings(cell.get("outputs", []))
+    )
+
+
 def _notebook_issues(path: Path) -> list[str]:
     if not path.is_file():
         return ["file is missing"]
@@ -194,6 +226,10 @@ def _notebook_issues(path: Path) -> list[str]:
     for marker in LEGACY_PATH_MARKERS:
         if marker in source:
             issues.append(f"legacy path ({marker})")
+    outputs = _cell_outputs(notebook)
+    for label, pattern in OUTPUT_PATH_PATTERNS:
+        if pattern.search(outputs):
+            issues.append(f"stored output names a {label}")
     return issues
 
 

@@ -261,7 +261,7 @@ measured chemistry. Target-derived features, FTIR products and source factors ar
 not acceptable independent predictors for this test.
 
 Feature construction must follow the existing
-[`active-interval matching contract`](active-interval-matching-2026-09-10.md).
+[`active-interval matching contract`](notes/active-interval-matching-2026-09-10.md).
 The prepared feature table must include actual UTC collection bounds,
 `sampling_schedule_verified`, `observation_provenance_verified`,
 `processing_history_verified`, `window_evidence_id`,

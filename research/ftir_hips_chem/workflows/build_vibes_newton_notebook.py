@@ -20,7 +20,7 @@ cells = [
 # VIBES with the ELBO solved to convergence (3 Nov 2026)
 
 Every step here reads saved outputs of `workflows/vibes_newton_refit_20261103.py`; nothing is refitted.
-Conclusions and caveats are in `docs/vibes-newton-adoption-tests-2026-11-03.md`.
+Conclusions and caveats are in `docs/notes/vibes-newton-adoption-tests-2026-11-03.md`.
 """),
     code("""
 import json, os

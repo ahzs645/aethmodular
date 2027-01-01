@@ -10,7 +10,7 @@ import { fmt } from '@/lib/format'
 import { INK } from '@/lib/theme'
 import { useSearchParam } from '@/lib/url'
 
-// Frozen tables from docs/matched-sample-audit-2026-09-10.md. Portal coverage and date
+// Frozen tables from docs/notes/matched-sample-audit-2026-09-10.md. Portal coverage and date
 // candidates are different subsets. Null means the audit had no portal export for that site.
 const sites = [
   { name: 'Addis', counts: [190, 181, 187, 7] },

@@ -84,7 +84,7 @@ export function CeilingEvidenceStudy() {
 }
 
 /**
- * What was decided after this page's evidence was collected (docs/hips-ceiling-position-2026-12-03.md), always shown:
+ * What was decided after this page's evidence was collected (docs/notes/hips-ceiling-position-2026-12-03.md), always shown:
  * the recommendation below is the 30 Nov note's and was not the one adopted.
  */
 function CurrentPosition({ d }: { d: EvidenceData }) {

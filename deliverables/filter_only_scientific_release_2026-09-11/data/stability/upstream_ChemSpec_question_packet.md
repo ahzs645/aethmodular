@@ -14,7 +14,7 @@ this export, without assuming that either row is the preferred concentration.
 - [Mapping to unified measurement rows](CHTS-0658_unified_row_links.csv).
 - [Frozen original measurements](frozen_inputs/original_measurements.parquet), indexed by source_row.
 
-Source: [FilterBased_ChemSpecPM25_CHTS.csv](/Users/ahmadjalil/github/aethmodular/research/filter_combine/FilterBased_ChemSpecPM25_CHTS.csv)
+Source: [FilterBased_ChemSpecPM25_CHTS.csv](research/filter_combine/FilterBased_ChemSpecPM25_CHTS.csv)
 
 SHA-256: `ec9a6c24308cb050a58472350a75689bc865751b1ac784a2f02e7bd56cedae61`.
 

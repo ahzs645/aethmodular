@@ -38,7 +38,7 @@ still blocked; 25 sources on the historical gap queue remain unexecuted.
 - [New reproduction result](../../research/ftir_hips_chem/output/tables/openresearch_retrospective/reproduction/verification.json).
 - [Recorded run and source snapshot](../../research/ftir_hips_chem/output/tables/openresearch_retrospective/reproduction/run_record.json).
 - [Curated research connections and caveats](curation.json).
-- [Completed VIBES subgroup audit and next steps](../vibes-subgroup-audit-2026-09-21.md).
+- [Completed VIBES subgroup audit and next steps](../notes/vibes-subgroup-audit-2026-09-21.md).
 
 ## Initial inventory history (September 20–21)
 

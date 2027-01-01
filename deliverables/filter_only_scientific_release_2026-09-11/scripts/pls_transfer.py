@@ -24,7 +24,7 @@ from sklearn.metrics import mean_squared_error
 from sklearn.model_selection import GroupKFold, KFold
 
 
-_LEGACY_DRIVE_ACCOUNT = "GoogleDrive-ahzs645@gmail.com"
+_LEGACY_DRIVE_ACCOUNT = "GoogleDrive-<account>"
 
 
 # Locations under "My Drive", relative to :func:`drive_root`. These are the one

@@ -10,7 +10,7 @@ Inputs (in the repo):
 The daily pickles carry the MA350's diagnostic columns that export_aethalometer.py leaves out: flows, attenuation
 on both spots, the attenuation rate, the dual-spot ratios, the roughness metric and the smoothed BCc (the cleaning pipeline's DEMA, src/data/qc/pkl_cleaning.py);
 at Jacros also the raw spot concentrations and the loading factor K. They are daily means of minute values (the
-same legacy bins, labelled at their start; docs/matched-sample-audit-2026-09-10.md), so a ratio here is the daily
+same legacy bins, labelled at their start; docs/notes/matched-sample-audit-2026-09-10.md), so a ratio here is the daily
 mean of a minute ratio as the cleaning computed it, not a ratio of daily means. Bins are matched to
 aethalometer/daily/<CODE>.json by their start (the same parsing, order and de-duplication).
 

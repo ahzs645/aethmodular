@@ -10,7 +10,7 @@ NAME = "filter_only_diagnostics.ipynb"
 
 
 def main():
-    guide = (ROOT / "AGENTS.md").read_text()
+    guide = (AREA / "AGENTS.md").read_text()
     setup = (
         guide.split("## Standard notebook setup cell", 1)[1]
         .split("```python\n", 1)[1]

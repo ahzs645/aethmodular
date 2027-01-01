@@ -1,6 +1,6 @@
 """The Machine learning section's map: every model-fitting result in the notebooks, and where the gallery shows it.
 
-Curated from the 30 Oct 2026 notebook audit (docs/notebook-gallery-audit-2026-10-30.md): one row per group of
+Curated from the 30 Oct 2026 notebook audit (docs/notes/notebook-gallery-audit-2026-10-30.md): one row per group of
 figures that needs a model fitted on spectra. `where` is the gallery page that draws it (a hash link), `status`
 says whether that page draws it from this checkout's data, and `needs` what would complete a partial or missing row.
 """
@@ -11,7 +11,7 @@ import pandas as pd
 from ._common import page
 
 KEY = "overview"
-AUDIT = "docs/notebook-gallery-audit-2026-10-30.md"
+AUDIT = "docs/notes/notebook-gallery-audit-2026-10-30.md"
 
 # status: here (this section), elsewhere (another gallery page), partial, missing
 # (group, result, notebooks, where label, link, status, needs)

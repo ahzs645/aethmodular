@@ -41,7 +41,7 @@
       "id": "audit_catalog",
       "kind": "evidence_audit",
       "title": "Physical-filter and date-candidate audit",
-      "source": "docs/matched-sample-audit-2026-09-10.md",
+      "source": "docs/notes/matched-sample-audit-2026-09-10.md",
       "evidence_status": "artifacts_inspected",
       "artifact_files": [
         "research/ftir_hips_chem/output/tables/matched_sample_audit/manifest.json",
@@ -52,7 +52,7 @@
       "id": "active_interval",
       "kind": "evidence_audit",
       "title": "Active-interval and instrument-provenance evidence",
-      "source": "docs/active-interval-matching-2026-09-10.md",
+      "source": "docs/notes/active-interval-matching-2026-09-10.md",
       "evidence_status": "documented_evidence_gaps",
       "artifact_files": [
         "research/ftir_hips_chem/output/tables/active_interval_matches/manifest.json"
@@ -141,7 +141,7 @@
       "id": "vibes_subgroup_audit",
       "kind": "posthoc_prediction_audit",
       "title": "VIBES/AIRSpec paired site, lot and loading audit",
-      "source": "docs/vibes-subgroup-audit-2026-09-21.md",
+      "source": "docs/notes/vibes-subgroup-audit-2026-09-21.md",
       "evidence_status": "local_saved_prediction_audit_verified",
       "note": "No refit or new exclusions. Two frozen test cohorts: 2,327 and 137 paired filters. All saved headline scores reconciled; 10,000 paired site-cluster draws. Exploratory pointwise intervals after test inspection. Full-pool Q3 RMSE delta +0.453 [0.187, 0.743] µg/filter; no confirmed subgroup switching rule.",
       "artifact_files": [
@@ -164,7 +164,7 @@
       "id": "addis_reference_closure_20261110",
       "kind": "reference_validation",
       "title": "Linearising HIPS at Addis: the IMPROVE thermal-EC ceiling and the Addis intercept",
-      "source": "docs/addis-reference-closure-2026-11-10.md",
+      "source": "docs/notes/addis-reference-closure-2026-11-10.md",
       "evidence_status": "artifacts_inspected",
       "artifact_files": [
         "research/ftir_hips_chem/workflows/run_addis_reference_closure_20261110.py",
@@ -374,8 +374,8 @@
       "title": "Historical optical/filter joins need evidence recovery",
       "finding": "The later audit identifies historical 15:00 bins labelled as 9 AM, limits of saved completeness, and a ±1-day candidate matcher. Keep older crossplots as historical diagnostics until underlying time and processing evidence supports a valid rematch. Source-code fixes alone do not repair stored pickles.",
       "sources": [
-        "docs/matched-sample-audit-2026-09-10.md",
-        "docs/active-interval-matching-2026-09-10.md"
+        "docs/notes/matched-sample-audit-2026-09-10.md",
+        "docs/notes/active-interval-matching-2026-09-10.md"
       ]
     },
     {
@@ -401,7 +401,7 @@
       "title": "Paired loading audit prioritizes a targeted spectral diagnosis",
       "finding": "In the full-pool third training-defined loading quartile, (3.739, 6.994] µg/filter, VIBES increases RMSE by 0.45256 [0.18685, 0.74254] and MAE by 0.20892 across 545 filters at 30 sites. Higher VIBES MSE occurs at 23/30 sites; leaving each site out keeps delta RMSE positive. Both full-pool lot intervals include zero. These are exploratory pointwise results from 10,000 site-cluster draws, not a validated method-selection rule. Inspect BRIS1/CACR1 spectral discrepancies; keep independent Addis thermal validation and chemical-feature recovery as separate objectives.",
       "sources": [
-        "docs/vibes-subgroup-audit-2026-09-21.md",
+        "docs/notes/vibes-subgroup-audit-2026-09-21.md",
         "research/ftir_hips_chem/output/tables/vibes_subgroup_audit/subgroup_metrics.csv",
         "research/ftir_hips_chem/output/tables/vibes_subgroup_audit/loading_site_sensitivity.csv"
       ]

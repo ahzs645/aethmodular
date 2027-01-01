@@ -30,9 +30,6 @@ except ImportError:  # Copied into a bundle (e.g. Colab) without the repo packag
     pass
 
 
-_LEGACY_DRIVE_ACCOUNT = "GoogleDrive-ahzs645@gmail.com"
-
-
 # Locations under "My Drive", relative to :func:`drive_root`. These are the one
 # source of truth for the external tree's layout: ``data_paths`` imports them
 # rather than restating them, so a move is fixed in a single place.
@@ -75,7 +72,8 @@ def drive_root() -> Path:
        (or at any directory laid out the same way) to run on another machine.
     2. Auto-discovery of ``~/Library/CloudStorage/GoogleDrive-*/My Drive``.
        Whichever account is signed in on this Mac is found without configuration.
-    3. The original hardcoded account, so behaviour is unchanged where it exists.
+    3. A placeholder path under ``~/Library/CloudStorage`` that does not exist,
+       so callers' ``.is_dir()`` guards fail with a message naming the variable.
 
     This used to be a single hardcoded path naming one person's Google account,
     which made the module unusable for anyone else even though it sits in the
@@ -90,14 +88,15 @@ def drive_root() -> Path:
     if cloud.is_dir():
         mounts = sorted(cloud.glob("GoogleDrive-*/My Drive"))
         if mounts:
-            # Prefer the historical account when it is one of several signed in,
-            # so a multi-account machine keeps resolving the way it always has.
+            # With several accounts signed in, prefer the one that holds the
+            # research tree, so the choice follows the data rather than a name.
+            # (No account is named in code: the repository is public.)
             for mount in mounts:
-                if mount.parent.name == _LEGACY_DRIVE_ACCOUNT:
+                if any((mount / rel).is_dir() for rel in MAIA_DATA_CANDIDATES):
                     return mount
             return mounts[0]
 
-    return cloud / _LEGACY_DRIVE_ACCOUNT / "My Drive"
+    return cloud / "GoogleDrive-<set AETHMODULAR_DRIVE_ROOT>" / "My Drive"
 
 
 def first_existing(candidates, default_index: int = 0) -> Path:

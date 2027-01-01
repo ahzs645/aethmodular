@@ -25,7 +25,7 @@ import { LINEAR, MEASURED, Readouts, STAT_NAME, useStat } from '@/pages/hipsLine
  *
  * Both are recomputed in the browser from the page's export (hips_linearise/linearise.json).
  */
-const SOURCE = <>research/ftir_hips_chem/workflows/run_addis_reference_closure_20261110.py; IMPROVE group medians, ceilings and per-filter optical depths in <code>hips_linearise/linearise.json</code> (docs/addis-reference-closure-2026-11-10.md).</>
+const SOURCE = <>research/ftir_hips_chem/workflows/run_addis_reference_closure_20261110.py; IMPROVE group medians, ceilings and per-filter optical depths in <code>hips_linearise/linearise.json</code> (docs/notes/addis-reference-closure-2026-11-10.md).</>
 
 const TAU_MAX = 1.6
 const BIN = 0.05

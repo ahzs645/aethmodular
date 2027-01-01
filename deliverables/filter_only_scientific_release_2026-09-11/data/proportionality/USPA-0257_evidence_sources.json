@@ -1,5 +1,5 @@
 {
-  "local_quality_source": "/Users/ahmadjalil/github/aethmodular/src/external/calibration.py",
+  "local_quality_source": "src/external/calibration.py",
   "local_quality_source_sha256": "d18ed9c836f965a19221b2da3bce30538adcd08fbf7638e1df476e88b02854e0",
   "manual_url": "https://aethlabs.com/sites/all/content/microaeth/maX/MA200%20MA300%20MA350%20Operating%20Manual%20Rev%2005%20May%202023.pdf",
   "manual_revision": "May 2023 rev05",

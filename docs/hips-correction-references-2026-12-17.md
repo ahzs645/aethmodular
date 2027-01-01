@@ -66,11 +66,11 @@ between samplers.
   and [saved estimates](../gallery/app/public/data/hips_linearise/linearise.json)
   give $a=0.0372$ µg⁻¹ and $\tau_\infty=2.26$ (90% site-bootstrap interval 1.82–2.70).
   The largest group median was $\tau=0.9433$. The ceiling is an extrapolation.
-- The [24 November comparison](hips-warren-model-2026-11-24.md) documents the
-  clump interpretation. The [4 December outline](hips-paper-outline-2026-12-04.md)
-  connects it to Duysens. The [5 December notes](hips-next-steps-2026-12-05.md#writing)
+- The [24 November comparison](notes/hips-warren-model-2026-11-24.md) documents the
+  clump interpretation. The [4 December outline](notes/hips-paper-outline-2026-12-04.md)
+  connects it to Duysens. The [5 December notes](notes/hips-next-steps-2026-12-05.md#writing)
   leave the original inspiration unresolved. The literature above supplies
   supporting precedents without establishing which paper inspired the first fit.
-- The [review threshold of 0.45](hips-cut-sensitivity-2026-12-04.md) is a
+- The [review threshold of 0.45](notes/hips-cut-sensitivity-2026-12-04.md) is a
   separate QC choice. For SPARTAN, preserve measured HIPS and label any
   adjustment as a trial estimate. The fit cannot establish local EC accuracy.

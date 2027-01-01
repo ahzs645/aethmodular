@@ -4,7 +4,7 @@ Source commit `dfc41d4`, live data release `data-82ffbdfe728f`. All 244 notebook
 gallery, and every gallery page was opened and compared with its neighbours. One row per notebook, with its question, finding,
 place in the gallery and what is missing, is in [notebook-gallery-review-2026-12-28.csv](notebook-gallery-review-2026-12-28.csv).
 No notebook was run again. The CSV is the reviewers' reading; the numbers used below were recomputed or checked in the source.
-This replaces the gap list of the [3 November review](notebook-gallery-review-2026-11-03.md).
+This replaces the gap list of the [3 November review](notes/notebook-gallery-review-2026-11-03.md).
 
 ## Result
 

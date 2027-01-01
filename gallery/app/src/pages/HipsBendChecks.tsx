@@ -31,7 +31,7 @@ import {
  * The checks Ann asked for on 19 Nov 2026, before the 24 Nov meeting: the IMPROVE bend on every filter rather than
  * the group medians alone, the curve fitted to single filters, the same curve in the units HIPS is reported in
  * (Fabs against EC), and the Addis and Delhi crossplots with only the filters below an optical-depth cut, with the MAC
- * that brings each fit to slope 1. Account: docs/hips-bend-checks-2026-11-20.md.
+ * that brings each fit to slope 1. Account: docs/notes/hips-bend-checks-2026-11-20.md.
  */
 
 const ADDIS = 'ETAD'

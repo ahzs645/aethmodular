@@ -31,7 +31,7 @@ The vendor also documents DualSpot compensation on its [MA350 product page](http
 
 The existing local `remove_tape_advance` and `remove_concerning_statuses` functions
 screen startup, tape advance, flow instability, optical saturation and sampling
-timing errors. [Local source](/Users/ahmadjalil/github/aethmodular/src/external/calibration.py:104); SHA-256 `d18ed9c836f965a19221b2da3bce30538adcd08fbf7638e1df476e88b02854e0`.
+timing errors. [Local source](src/external/calibration.py:104); SHA-256 `d18ed9c836f965a19221b2da3bce30538adcd08fbf7638e1df476e88b02854e0`.
 All 1,440 retained rows have zero triggers in this **candidate screen**. No rows
 were removed. Its session-specific applicability and the treatment of flow/optics
 outside status flags are not established. The local routine's treatment of missing

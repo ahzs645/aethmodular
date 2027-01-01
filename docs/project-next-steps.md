@@ -11,7 +11,7 @@ follow-up is live. The [paper integration guide](aethalometer-paper-comparison.m
 describes the implemented source/coverage fixes and the remaining real-data and
 supporting-information work. No new FTIR fitting is required for that correction.
 
-Updated **7 November 2026 after the completed existing-data research closeout**. Numerical acceptance, independent arithmetic review, figure-population audit, actual corrected-overlay public/browser acceptance, seven-page visual review and release receipt are complete. The result is a verified research-review candidate; merge/publication remains separate. This plan supersedes the [September plan](project-next-steps-2026-09-22.md). The [current synthesis](current-research-summary.md) gives the candidate results and scientific limits; the [implementation receipt](gallery-closeout-implementation-2026-11-07.md) records each verification scope.
+Updated **7 November 2026 after the completed existing-data research closeout**. Numerical acceptance, independent arithmetic review, figure-population audit, actual corrected-overlay public/browser acceptance, seven-page visual review and release receipt are complete. The result is a verified research-review candidate; merge/publication remains separate. This plan supersedes the [September plan](notes/project-next-steps-2026-09-22.md). The [current synthesis](current-research-summary.md) gives the candidate results and scientific limits; the [implementation receipt](notes/gallery-closeout-implementation-2026-11-07.md) records each verification scope.
 
 ## Endpoint
 
@@ -29,7 +29,7 @@ Conclude the existing-data investigation with one recoverable source/data releas
 - Actual artifact acceptance: exact reconstruction of all five EPO held-out blocks; one fold-0 refit after changing **2,481 held-out TOR labels and nuisance chemistry**, with exact zero model/prediction differences and unchanged training inputs, spectra, splits and QC.
 - Independent CSV/NumPy score arithmetic and the final figure-population audit. The arithmetic check uses the same saved predictions and references; the figure audit reconstructs saved populations and is not a browser test.
 
-These are inputs to the synthesis, not tasks to restart. Preserve their distinct populations and versions. The [real-data acceptance receipt](../gallery/review/closeout_20261107/source_acceptance.json) and [numerical results](gallery-closeout-implementation-2026-11-07.md#numerical-results-and-acceptance) record the new work separately from historical studies and source/synthetic tests.
+These are inputs to the synthesis, not tasks to restart. Preserve their distinct populations and versions. The [real-data acceptance receipt](../gallery/review/closeout_20261107/source_acceptance.json) and [numerical results](notes/gallery-closeout-implementation-2026-11-07.md#numerical-results-and-acceptance) record the new work separately from historical studies and source/synthetic tests.
 
 ## Closeout status and remaining acceptance
 
@@ -47,7 +47,7 @@ The current implementation adds a **Build six-figure review section** button at 
 
 ## Completed scientific evaluation and reproduction
 
-The October decision bundle and original production background are restored and hash-verified. The old November corrected-array bundle was not located; both variants have now been regenerated and collected under the [versioned reproduction protocol](gallery-closeout-reproduction-2026-11-07.md). This uses the original PB/tau/maxiter/retry adapter, not Newton certification or numerical-v2 promotion. New baseline/EPO archives carry ordered physical-filter IDs, sites, fold assignments, the recorded raw-spectrum QC mask and metadata hashes. Equal array lengths alone do not prove alignment.
+The October decision bundle and original production background are restored and hash-verified. The old November corrected-array bundle was not located; both variants have now been regenerated and collected under the [versioned reproduction protocol](notes/gallery-closeout-reproduction-2026-11-07.md). This uses the original PB/tau/maxiter/retry adapter, not Newton certification or numerical-v2 promotion. New baseline/EPO archives carry ordered physical-filter IDs, sites, fold assignments, the recorded raw-spectrum QC mask and metadata hashes. Equal array lengths alone do not prove alignment.
 
 The primary domain applies the existing all-candidate raw-QC exclusion before fitting and scoring: 12,393 saved filters, 12,387 finite TOR values below 150 µg/filter, and 12,386 eligible after the one recorded QC exclusion. All six candidates predict every eligible filter. Preserve the full row ledger, the six complete-pipeline comparison and the separate matched-resolution control. Reproduction commands require new output destinations; do not overwrite accepted or historical predictions. [Population and verification](../gallery/review/closeout_20261107/source_acceptance.json).
 
@@ -55,7 +55,7 @@ The [current source table](current-research-summary.md#completed-7-november-sour
 
 The prepared source-only review refresh attaches the verified fixed-k scores to the frozen display export without recreating unavailable historical target tables. Its [manifest](../gallery/review/closeout_20261107/manifest.json) hashes the overlay and base separately. Historical target comparisons retain their values and **4 November generation date**. The new all-source target predictions remain separate; the corrected fixed-k receipt does not certify old EPO sweep/pass-rule derivatives.
 
-The [figure audit](gallery-closeout-figure-populations-2026-11-07.md) preserves **233** counted Addis filters, **172** target/aethalometer pairs, **170** historical seasonal complete cases and **232** historical response cases. These cohorts have different eligibility rules; the matched seasonal study, its 188-filter sensitivity subset and the independent-blank/ambient-parent synthetic studies also retain their own definitions. Reopening and exporting the six-figure section on the actual corrected overlay passed final UI acceptance.
+The [figure audit](notes/gallery-closeout-figure-populations-2026-11-07.md) preserves **233** counted Addis filters, **172** target/aethalometer pairs, **170** historical seasonal complete cases and **232** historical response cases. These cohorts have different eligibility rules; the matched seasonal study, its 188-filter sensitivity subset and the independent-blank/ambient-parent synthetic studies also retain their own definitions. Reopening and exporting the six-figure section on the actual corrected overlay passed final UI acceptance.
 
 ## Verification profiles
 
@@ -65,7 +65,7 @@ The [figure audit](gallery-closeout-figure-populations-2026-11-07.md) preserves 
 
 Unexpected failures are fatal. Missing declared inputs are unavailable and block their selected profile. Preserve the generated receipt, data hash, commands and tested source revision. A deployment success alone is not the whole acceptance record.
 
-The **full legacy research profile remains unavailable** because required original tables and daily-instrument pickles are missing. Downstream display exports are not substituted for those inputs to make the checks pass. The final actual-overlay [run 42407030717](https://github.com/ahzs645/aethmodular/actions/runs/42407030717) passed at `2341cbbbab41b9dfde143d36aac5ea84585aea31`: 114 Python regressions, 372 source Node tests, 91 public-data Node tests, three browser journeys and type/build checks. Earlier receipts retain their historical scopes. See the [release status](gallery-closeout-implementation-2026-11-07.md#corrected-overlay-release-verification) and [legacy prerequisites](gallery-closeout-software-batch-2026-11-07.md#remaining-research-gate-prerequisites).
+The **full legacy research profile remains unavailable** because required original tables and daily-instrument pickles are missing. Downstream display exports are not substituted for those inputs to make the checks pass. The final actual-overlay [run 42407030717](https://github.com/ahzs645/aethmodular/actions/runs/42407030717) passed at `2341cbbbab41b9dfde143d36aac5ea84585aea31`: 114 Python regressions, 372 source Node tests, 91 public-data Node tests, three browser journeys and type/build checks. Earlier receipts retain their historical scopes. See the [release status](notes/gallery-closeout-implementation-2026-11-07.md#corrected-overlay-release-verification) and [legacy prerequisites](notes/gallery-closeout-software-batch-2026-11-07.md#remaining-research-gate-prerequisites).
 
 ## Follow-on work outside this closeout
 

@@ -4,7 +4,7 @@
 
 The same numbers as research/improve_hips_offset/spartan_filter_checks_20261130.ipynb.
 
-C1, the Delhi placebo (docs/hips-status-2026-11-24.md, open question 2). Delhi ran 12 h (2024 to Oct 2025) and then 6 h
+C1, the Delhi placebo (docs/notes/hips-status-2026-11-24.md, open question 2). Delhi ran 12 h (2024 to Oct 2025) and then 6 h
 (Nov 2025 on) of each 9am-9am day at 5 L/min. delhi_run_length_test_20261124.ipynb found HIPS Fabs per unit reference falls
 with sampled volume at fixed month, but the placebo FTIR EC / PM2.5 rises (b_V +0.24). Here, with the same loader and the
 same regression (log(num/ref) = b_V log V + b_C log ref + month, SE clustered by month):

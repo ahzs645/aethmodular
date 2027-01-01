@@ -3,7 +3,7 @@
  * (research/ftir_hips_chem/workflows/network_baselines_20261019.py and its supplements): AIRSpec with the
  * TypeScript port (lib/airspec, DF1 = 6, DF2 = 4) and VIBES with the WebAssembly solver (lib/vibes) on the
  * network background at its full rank and tau 0.1. Same methods and settings as the stored runs; the VIBES
- * solver here is the converged one (docs/vibes-rank-and-wasm-2026-11-10.md), so it can differ slightly from
+ * solver here is the converged one (docs/notes/vibes-rank-and-wasm-2026-11-10.md), so it can differ slightly from
  * an early-stopped stored fit.
  */
 import { airspecBaseline } from './airspec/airspec.ts'

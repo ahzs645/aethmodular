@@ -30,7 +30,7 @@ export const CENTRAL_CEILING: number = IMPROVE_CEILINGS[0].tau_inf
 /**
  * The quick picks beside the live ceiling (Plot → HIPS): the IMPROVE fits above, and the November to June fit of
  * every standard deposit 2008–2025 (hips_linearise/improve_periods.json, pooled "rest", 3.2577; written by
- * gallery/data/export_hips_improve_periods.py; docs/hips-warren-model-2026-11-24.md), the months without the fire-season bend.
+ * gallery/data/export_hips_improve_periods.py; docs/notes/hips-warren-model-2026-11-24.md), the months without the fire-season bend.
  */
 export const CEILING_PICKS: readonly { key: string; tau_inf: number; label: string }[] = [
   { key: 'central', tau_inf: IMPROVE_CEILINGS[0].tau_inf, label: 'IMPROVE 2.26' },

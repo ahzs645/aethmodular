@@ -64,7 +64,7 @@ export function describeField(f: string): string {
   const i = f.indexOf(' / ')
   if (i > 0) return `${f}: ${f.slice(0, i)} divided by ${f.slice(i + 3)} on the same filter.`
   if (/\((ERA5|station)\)$/.test(f)) return `${f}: weather averaged over the filter's sampling window.`
-  if (/\(aethalometer\)$/.test(f)) return `${f}: the MA350 aethalometer's daily bins averaged over the filter's sampling window, weighted by overlap. The daily bins are the legacy 9 AM aggregates, whose match to each filter window is unverified (docs/matched-sample-audit-2026-09-10.md); Addis ran at a 55:45 flow split, not the 75:25 target.`
+  if (/\(aethalometer\)$/.test(f)) return `${f}: the MA350 aethalometer's daily bins averaged over the filter's sampling window, weighted by overlap. The daily bins are the legacy 9 AM aggregates, whose match to each filter window is unverified (docs/notes/matched-sample-audit-2026-09-10.md); Addis ran at a 55:45 flow split, not the 75:25 target.`
   if (/\(AERONET\)$/.test(f)) return `${f}: the sun photometer's retrievals averaged over the filter's sampling window (column, daylight and clear sky only).`
   if (/^(EC[123]|OC[1-4])$/.test(f)) return `${f}: a TOR thermal fraction (carbon evolved at one temperature step).`
   if (f.endsWith('(element)')) return `${f}: the element by XRF/ICP-MS, distinct from the ion of the same name.`

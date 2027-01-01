@@ -24,8 +24,8 @@ and the current four-site carbon method descriptions.
   - **38** are in the current public S3 inventory (2026-09-22).
   - **27** are in the HIPS Drive file.
   - **37** are in the Drive site lookup.
-  - See [`master_connections.md`](master_connections.md) and the
-    [`connection_matrix.png`](figures/connection_matrix.png) heatmap for the
+  - See [`master_connections.md`](inventory/master_connections.md) and the
+    [`connection_matrix.png`](inventory/figures/connection_matrix.png) heatmap for the
     full site-by-source grid.
 
 - **Public dataset** = 233 CSVs, 951,712 parameter rows, ~170 MB on disk, across
@@ -58,12 +58,12 @@ and the current four-site carbon method descriptions.
   Beijing also has method 220, “Estimated from the HIPS-SSR BC curve”), so
   check `Method_Code` and `Analysis_Description` before extending that identity
   to new rows. Use HIPS `Fabs` directly when varying MAC.
-  See [`HIPS_BRIDGE.md`](HIPS_BRIDGE.md).
+  See [`HIPS_BRIDGE.md`](inventory/HIPS_BRIDGE.md).
 
 - **Highest-coverage sites** (composite of completeness × breadth):
   CADO, AUMN, USNO, CASH, KRUL, CHTS, SGSU, MXMC, CALE, AEAZ, CAHA.
   CASH is by far the largest by raw observation volume (~150k rows).
-  See [`top_sites.csv`](top_sites.csv).
+  See [`top_sites.csv`](inventory/top_sites.csv).
 
 - **2025 commissioning sites:** ETBI is now in the public S3 inventory. USSL
   remains absent there but appears in the earlier HIPS bridge.
@@ -74,13 +74,13 @@ and the current four-site carbon method descriptions.
 
 ### Markdown rollups (read these first)
 
-- [`REPORT.md`](REPORT.md) — public inventory: files per subproduct, site
+- [`REPORT.md`](inventory/REPORT.md) — public inventory: files per subproduct, site
   totals, and parameter counts.
-- [`COVERAGE.md`](COVERAGE.md) — per-(site, subproduct) completeness,
+- [`COVERAGE.md`](inventory/COVERAGE.md) — per-(site, subproduct) completeness,
   sampling interval, and worst gap.
-- [`HIPS_BRIDGE.md`](HIPS_BRIDGE.md) — the public ↔ HIPS bridge and the
+- [`HIPS_BRIDGE.md`](inventory/HIPS_BRIDGE.md) — the public ↔ HIPS bridge and the
   BC = Fabs/10 finding.
-- [`master_connections.md`](master_connections.md) — the 40 × 11 site-by-
+- [`master_connections.md`](inventory/master_connections.md) — the 40 × 11 site-by-
   source connection grid in markdown form.
 
 ### Tables (CSV — open in any spreadsheet or pandas)
@@ -124,7 +124,7 @@ and the current four-site carbon method descriptions.
 
 ### Figures
 
-In [`figures/`](figures/):
+In [`figures/`](inventory/figures/):
 
 - `top_sites_completeness.png` — top-20 horizontal bar by coverage score.
 - `top_sites_split.png` — same idea, split into nephel-equipped vs filter-only panels.
@@ -226,9 +226,9 @@ xlsx), `gdown` (for the Drive folder), `cartopy` (for the world map).
 
 ### Pick a site to work with
 
-Open [`top_sites.csv`](top_sites.csv). Sort by `score` for "broadest +
+Open [`top_sites.csv`](inventory/top_sites.csv). Sort by `score` for "broadest +
 fullest data", or by `total_samples` for "most observations". Then look at
-[`master_connections.csv`](master_connections.csv) to see whether the site
+[`master_connections.csv`](inventory/master_connections.csv) to see whether the site
 also has a HIPS row — if you need Fabs, you need a site in both.
 
 The best 9-subproduct + HIPS sites are: **CASH, CHTS, AEAZ, AUMN, ZAPR,

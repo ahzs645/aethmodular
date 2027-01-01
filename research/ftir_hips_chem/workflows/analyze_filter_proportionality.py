@@ -31,7 +31,7 @@ def verify_freeze():
         if file_hash(Path(r["path"])) != r["sha256"]:
             raise ValueError("Completed stability output changed: " + r["path"])
     for p in [
-        ROOT / "docs/filter-proportionality-spec-v2-2026-09-10.md",
+        ROOT / "docs/notes/filter-proportionality-spec-v2-2026-09-10.md",
         FROZEN / "analysis_specification_v2.md",
     ]:
         if file_hash(p) != record["specification_sha256"]:

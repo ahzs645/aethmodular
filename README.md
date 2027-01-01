@@ -8,8 +8,8 @@ Detailed usage guides: `docs/library-usage.md` and `docs/commands.md`.
 
 Current scientific position: [FTIR transfer to Addis](docs/current-research-summary.md).
 Research priorities and completion criteria: [Project next steps](docs/project-next-steps.md).
-Research additions and new existing-data tests: [FTIR baseline, transfer and optical experiments — 2 November 2026](docs/ftir-research-experiments-2026-11-02.md).
-Matched calibration with Dry/Bega, Belg and Kiremt: [Drive-data calibration and seasonal study — 3 November 2026](docs/drive-calibration-seasonal-study-2026-11-03.md).
+Research additions and new existing-data tests: [FTIR baseline, transfer and optical experiments — 2 November 2026](docs/notes/ftir-research-experiments-2026-11-02.md).
+Matched calibration with Dry/Bega, Belg and Kiremt: [Drive-data calibration and seasonal study — 3 November 2026](docs/notes/drive-calibration-seasonal-study-2026-11-03.md).
 
 AQRC/Davis database access: [CLI setup, reconnection, usage and limits](docs/aqrc-cli-access.md).
 The private read helper uses the existing Windows login without administrator rights.
@@ -18,8 +18,9 @@ The private read helper uses the existing Windows login without administrator ri
 
 ### 1. Environment
 ```bash
-# Python 3.13 is recommended
-uv sync --python 3.13
+# Python 3.13 is recommended. The vibes extra (cvxpy) is what CI installs;
+# without it 14 VIBES-continuum and closeout-acceptance tests fail on import.
+uv sync --python 3.13 --extra vibes
 uv run aeth doctor
 ```
 

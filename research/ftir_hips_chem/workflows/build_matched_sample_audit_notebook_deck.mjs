@@ -16,7 +16,7 @@ const workspaceDir = path.join(root,'deliverables/ann_weekly_audit_2026-09-10');
 const build = path.join(workspaceDir,'.build/notebook_revision');
 await fs.mkdir(build,{recursive:true});
 const source = path.join(workspaceDir,'output/ann_weekly_with_audit.pptx');
-const expectedSource = 'b1ca33f7955afe8346e976c0114aaf0315f6fe60c0117f9a8b381404ad02fb31';
+const expectedSource = '95b05ee0f28a43a8c6b2ef507fb1d5a4b7897f7e590c3d648a8d6702f4b58c05';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 if (hash(await fs.readFile(source)) !== expectedSource) throw new Error('Reinspect the changed source deck');
 const active = path.join(root,'research/ftir_hips_chem');
@@ -72,7 +72,7 @@ for (const [i,[title,footnote]] of specs.entries()) {
   text(s,String(10+i),1190,660,40,30,18,muted);
   let note=sections[i].split('\n\n').slice(1).join('\n\n');
   if(i===0) note+=' One registered Delhi exclusion leaves 545 eligible HIPS/FTIR diagnostic pairs.';
-  note+='\n\nSources:\n'+path.join(root,'docs/matched-sample-audit-2026-09-10.md');
+  note+='\n\nSources:\n'+path.join(root,'docs/notes/matched-sample-audit-2026-09-10.md');
   if(i===7) note+='\n'+path.join(root,'docs/open-items.md');
   note+='\n'+notebook+'\n'+f.png;
   note+='\n'+path.join(active,'output/tables/matched_sample_audit_figures');

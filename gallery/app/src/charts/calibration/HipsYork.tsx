@@ -25,7 +25,7 @@ const VARIANT_COLOR: Record<string, string> = { deployed: BLANK_LINE_COLOR.deplo
  * the HIPS transmittance: the deployed line, and lines refitted to the blanks of each
  * deployed calibration line (ftir_47: a lot is re-calibrated, so the lot is the wrong key).
  * An intercept that does not move rules out the blank line as its cause, and nothing else:
- * HIPS also bends on dark filters (docs/hips-ceiling-position-2026-12-03.md), which moves
+ * HIPS also bends on dark filters (docs/notes/hips-ceiling-position-2026-12-03.md), which moves
  * the Addis intercept to about zero. OFFSET_ADJUDICATION_2026-08-23 is the earlier write-up.
  *
  * The fits are against Fabs / MAC at the export's MAC (hips.york.mac). Rescaling x and its errors by

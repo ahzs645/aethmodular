@@ -136,21 +136,21 @@ Run `uv run aeth doctor`, then `uv run python research/ftir_hips_chem/workflows/
 
 ## Figures
 
-![01_paired_proportionality](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_proportionality/01_paired_proportionality.png)
+![01_paired_proportionality](research/ftir_hips_chem/output/plots/filter_proportionality/01_paired_proportionality.png)
 
-![02_temporal_bias](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_proportionality/02_temporal_bias.png)
+![02_temporal_bias](research/ftir_hips_chem/output/plots/filter_proportionality/02_temporal_bias.png)
 
-![03_later_period_models](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_proportionality/03_later_period_models.png)
+![03_later_period_models](research/ftir_hips_chem/output/plots/filter_proportionality/03_later_period_models.png)
 
-![04_denominator_sensitivity](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_proportionality/04_denominator_sensitivity.png)
+![04_denominator_sensitivity](research/ftir_hips_chem/output/plots/filter_proportionality/04_denominator_sensitivity.png)
 
-![05_weighting_and_bias](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_proportionality/05_weighting_and_bias.png)
+![05_weighting_and_bias](research/ftir_hips_chem/output/plots/filter_proportionality/05_weighting_and_bias.png)
 
-![06_id11_common_test_errors](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_proportionality/06_id11_common_test_errors.png)
+![06_id11_common_test_errors](research/ftir_hips_chem/output/plots/filter_proportionality/06_id11_common_test_errors.png)
 
-![07_id11_common_support](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_proportionality/07_id11_common_support.png)
+![07_id11_common_support](research/ftir_hips_chem/output/plots/filter_proportionality/07_id11_common_support.png)
 
-![08_quarter_contributions](/Users/ahmadjalil/github/aethmodular/research/ftir_hips_chem/output/plots/filter_proportionality/08_quarter_contributions.png)
+![08_quarter_contributions](research/ftir_hips_chem/output/plots/filter_proportionality/08_quarter_contributions.png)
 
 ## Retained diagnostic block failures
 

@@ -1,19 +1,23 @@
 name: Main branch checks
 
-# Every other workflow runs only on pull requests with path filters, so work pushed straight to main
-# (19 Nov to 2 Dec 2026: about 15 commits) was never checked. This runs the fast, data-free checks on
-# every push to main and on demand: the Python suite and Ruff (`aeth check`), and the gallery's
-# typecheck and source tests. Public-data, build and browser checks stay in gallery-closeout.yml.
+# The fast, data-free checks: the Python suite and Ruff (`aeth check`), notebook path portability,
+# and the gallery's typecheck and source tests. They run on every push to main and on every pull
+# request, with no path filter. The other workflows are path-filtered, so a PR that touched a shared
+# module (outliers.py, config.py, data_matching.py) used to run only the subset whose paths matched,
+# and the rest of the suite first ran after merge. Work pushed straight to main (19 Nov to 2 Dec 2026:
+# about 15 commits) was likewise never checked before this ran on push. Public-data, build and
+# browser checks stay in gallery-closeout.yml.
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: main-checks-${{ github.ref }}
+  group: main-checks-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
