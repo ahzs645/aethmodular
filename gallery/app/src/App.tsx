@@ -64,6 +64,7 @@ import { markNonPm25, nonPm25Reason } from '@/lib/nonPm25'
 import { FILTER_SETS, FILTER_SET_LABEL, OUTSIDE_PUBLISHED, filterSetParam, outsidePublished, parseFilterSet, type FilterSet } from '@/lib/filterSet'
 import { FilterEditsProvider, HandEditsBadge, type FilterGroup } from '@/lib/filterEdits'
 import { exclModeParam, exclusionReason, exportIn, parseExclMode, type ExclMode } from '@/lib/exclusionMode'
+import type { AttritionCut } from '@/lib/attrition'
 import { MarkedRowsProvider } from '@/lib/markedRows'
 import { GroupDrawer } from '@/components/GroupDrawer'
 import { HIDDEN_DUPLICATES } from '@/fieldLineage'
@@ -119,6 +120,7 @@ const AeronetPage = lazyView(() => import('@/pages/AeronetPage').then(m => m.Aer
 const Scatterplot = lazyView(() => import('@/charts/correlation/Scatterplot').then(m => m.Scatterplot))
 const Correlogram = lazyView(() => import('@/charts/correlation/Correlogram').then(m => m.Correlogram))
 const AvailabilityHeatmap = lazyView(() => import('@/charts/correlation/AvailabilityHeatmap').then(m => m.AvailabilityHeatmap))
+const FilterAttrition = lazyView(() => import('@/charts/correlation/FilterAttrition').then(m => m.FilterAttrition))
 const DensityHexbin = lazyView(() => import('@/charts/correlation/DensityHexbin').then(m => m.DensityHexbin))
 const ConnectedScatter = lazyView(() => import('@/charts/correlation/ConnectedScatter').then(m => m.ConnectedScatter))
 const SpeciesGraph = lazyView(() => import('@/charts/correlation/SpeciesGraph').then(m => m.SpeciesGraph))
@@ -1249,6 +1251,22 @@ export default function App() {
     [baseRows, inRange, seasonSel, activeSites, netView, dropIds, keepIds, inChartPmf, inSsr]
   )
 
+  // the picked sites' filters before any of the cuts above, and those cuts one at a time in words
+  // (charts/correlation/FilterAttrition): passing them all leaves exactly `rows`
+  const beforeCuts = useMemo(() => tab !== 'correlation' ? NO_ROWS : paintRows(comparisonRows
+    .filter((r) => (netView ? netView.chosenNames.has(r.site) : !activeSites || activeSites.has(r.site)))
+    .map((r) => { const s = seasonForFilter(r); return s !== r.season ? { ...r, season: s } : r }), paint),
+  [tab, comparisonRows, netView, activeSites, seasonForFilter, paint])
+  const attritionCuts = useMemo<AttritionCut<FilterRow>[]>(() => [
+    { key: 'dates', label: 'in the date range', keep: inRange },
+    { key: 'seasons', label: 'in the picked seasons', keep: (r) => !seasonSel || seasonSel.has(r.season) },
+    { key: 'pmf', label: 'in the PMF pick', keep: inChartPmf },
+    { key: 'set', label: 'in the filter set and SSR pick', keep: inSsr },
+    { key: 'export', label: 'not excluded in the export', keep: exclIn },
+    { key: 'hand', label: 'not excluded by hand', keep: (r) => !dropIds.has(r.id) },
+    { key: 'keep', label: 'among the filters kept', keep: (r) => !keepIds || keepIds.has(r.id) },
+  ], [inRange, seasonSel, inChartPmf, inSsr, exclIn, dropIds, keepIds])
+
   // HIPS linearised: of the filters in view with HIPS, how many got a linearised value, how many sit at a site outside
   // the scope and stay as measured, and how many dropped out (no sampled volume, or past the ceiling); then the
   // sites in view on either side of the scope, darkest first
@@ -1892,6 +1910,7 @@ export default function App() {
             <Correlogram rows={rows} meta={meta} />
             <SpeciesGraph rows={rows} meta={meta} />
             <AvailabilityHeatmap rows={rows} meta={meta} xField={xEff} yField={yEff} />
+            <FilterAttrition rows={beforeCuts} cuts={attritionCuts} meta={meta} xField={xEff} yField={yEff} />
           </>
         )}
         {tab === 'distribution' && (

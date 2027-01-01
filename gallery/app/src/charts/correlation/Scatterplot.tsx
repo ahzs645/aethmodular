@@ -8,7 +8,7 @@ import { fitGroupingOption, useChartOptions, type OptionContext } from '@/lib/ch
 import { groupedRegressions, type FitGrouping, type RegressionGroup } from '@/lib/siteRegression'
 import { memo, useCallback, useEffect, useId, useMemo, useRef } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, Empty } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
 import { ColorLegend, SizeLegend } from '@/components/ColorLegend'
 import { FieldSelect } from '@/components/FieldSelect'
 import { Legend, toggleIn, useLegend, type LegendItem } from '@/components/Legend'
@@ -96,7 +96,7 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
   // chart's filters only
   const hl = useHighlight(NO_KEYS)
   const { methods, grouping: chosenGrouping, setGrouping } = useRegressions()
-  const { hidden, setHidden, dim, hover, setHover } = useLegend()
+  const { hidden, setHidden, dim, hover, setHover, solo } = useLegend()
   // the reader's colour field, or Iron, or the first field, among the fields this view has now: the
   // chart can mount while a network's fields are still loading (empty), or keep a field the next network lacks
   const [colorParam, setColorParam] = useSearchParam<string>('scatter.colorField', '')
@@ -186,6 +186,8 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [rows, xField, yField, logAxes, hidden, colorBy, colorField, sizeField, grp]
   )
+
+  const offLog = useMemo(() => (logAxes ? drawable.filter((r) => !hidden.has(groupOf(r)) && !((r[xField] as number) > 0 && (r[yField] as number) > 0)).length : 0), [logAxes, drawable, hidden, xField, yField, colorBy, grp]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // third variable → colour; fourth → size (sqrt, so area is proportional)
   // the ramp's palette (lib/colourSchemes): chosen by clicking the ramp in the legend
@@ -302,6 +304,8 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
   const mainLegend = layout === 'Per site' && colorBy === 'Site' ? []
     : facetLegends ? legend.filter((it) => ![...facetLegends.values()].some((items) => items.includes(it))) : legend
   const toggleLegend = useCallback((l: string) => setHidden((h) => toggleIn(h, l)), [setHidden])
+  // the same function every render (a panel's dots are memoised on it): it only ever calls a state setter
+  const soloLegend = useCallback(solo, [setHidden]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // PlotConfig.equal_axes: a 1:1 line only reads correctly on a square panel.
   const MAX_SQUARE = 560
@@ -384,7 +388,7 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
                 legend={facetLegends?.get(p.title ?? '') ?? null}
                 hidden={hidden}
                 hover={hover}
-                onToggle={toggleLegend}
+                onToggle={toggleLegend} onSolo={soloLegend}
                 onHover={setHover}
                 points={p.points}
                 marks={p.marks}
@@ -445,7 +449,7 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
           {colorBy === 'Value' && cScale && !pmfColouring ? (
             <ColorLegend scale={cScale} scheme={colours.scheme} label={unitOf(colorField)} note={nNoColor > 0 ? `${nNoColor} points without ${colorField} in grey` : undefined} />
           ) : (
-            <Legend items={mainLegend} hidden={hidden} onToggle={toggleLegend} onHover={setHover} highlighted={hover} note={showFit ? 'fit selection and line styles: sidebar' : undefined} />
+            <Legend items={mainLegend} hidden={hidden} onToggle={toggleLegend} onSolo={soloLegend} onHover={setHover} highlighted={hover} note={showFit ? 'fit selection and line styles: sidebar' : undefined} />
           )}
           {sScale && <SizeLegend scale={sScale} label={unitOf(sizeField)} />}
           {sScale && nNoSize > 0 && <span className="legend-note">{nNoSize} points without {sizeField} drawn smallest</span>}
@@ -453,10 +457,11 @@ function ScatterplotView({ rows, meta, xField, yField, axes: axesIn, id = 'scatt
               both take the one grid cell beside the plot (lib/singleView [data-legend-beside]) and overprint */}
           {colorBy === 'Value' && !pmfColouring && (
             <div style={{ width: '100%' }}>
-              <Legend items={legend} hidden={hidden} onToggle={(l) => setHidden((h) => toggleIn(h, l))} onHover={setHover} highlighted={hover} note="click a site to drop it; colour is the value above" />
+              <Legend items={legend} hidden={hidden} onToggle={toggleLegend} onSolo={soloLegend} onHover={setHover} highlighted={hover} note="click a site to drop it; colour is the value above" />
             </div>
           )}
         </div>
+        {offLog > 0 && <Note>{offLog} filter{offLog === 1 ? ' has' : 's have'} a value at or below zero, which log axes cannot show: not drawn, and not in the fit.</Note>}
         <ExcludedNote fields={[xField, yField]} drawn />
         {layout === 'Per group' && grp && (() => {
           const n = drawable.filter((r) => grp.labelOf(r) === null).length
@@ -475,7 +480,7 @@ const NO_KEYS: ReadonlySet<string> = new Set()
 const READOUT_INSET = 12
 
 const ScatterPanel = memo(function ScatterPanel({
-  title, titleColor, legend, hidden, hover, onToggle, onHover, points, marks, markTip, markReason, fields, stats, fitGroups, domain, innerW, innerH, axes, showFit, xLabel, yLabel, colorOf, radiusOf, dimOf, fitDim, selected, brushing, onBrush, onEnter, onLeave, onClick, grouping, siteColoring, seasonColoring,
+  title, titleColor, legend, hidden, hover, onToggle, onSolo, onHover, points, marks, markTip, markReason, fields, stats, fitGroups, domain, innerW, innerH, axes, showFit, xLabel, yLabel, colorOf, radiusOf, dimOf, fitDim, selected, brushing, onBrush, onEnter, onLeave, onClick, grouping, siteColoring, seasonColoring,
 }: {
   /** the grouping the chart draws (lib/regressionPrefs effectiveGrouping), not the raw setting */
   grouping: FitGrouping
@@ -488,6 +493,7 @@ const ScatterPanel = memo(function ScatterPanel({
   hidden: Set<string>
   hover: string | null
   onToggle: (label: string) => void
+  onSolo: (label: string, peers: string[]) => void
   onHover: (label: string | null) => void
   points: Point[]
   /** excluded filters drawn as × under Filters → excluded: Mark (lib/markedRows); never in points, fits or n */
@@ -619,11 +625,12 @@ const ScatterPanel = memo(function ScatterPanel({
       {legend && legend.length > 0 && (
         <ChartSite name={title}>
           <div className="facet-legend">
-            <Legend items={legend} hidden={hidden} onToggle={onToggle} onHover={onHover} highlighted={hover} />
+            <Legend items={legend} hidden={hidden} onToggle={onToggle} onSolo={onSolo} onHover={onHover} highlighted={hover} />
           </div>
         </ChartSite>
       )}
-      <svg width={svgWidth} height={innerH + top + MARGIN.bottom} className="animated">
+      {/* past a thousand dots a slide drops frames, so everything, the axes included, jumps together */}
+      <svg width={svgWidth} height={innerH + top + MARGIN.bottom} className={drawn.length > 1000 ? undefined : 'animated'}>
         <defs>
           {/* fit and identity lines are clipped to the axes: a slope above 1 otherwise leaves through the top margin */}
           <clipPath id={clipId}>

@@ -6,6 +6,7 @@ import { useChartLabel, useFitHeight, useTileLegend } from '@/lib/chartFit'
 import { useExportRender } from '@/lib/exportRender'
 import { orderBy } from '@/lib/legendOrder'
 import { useLegendOrder } from '@/lib/legendOrderPrefs'
+import { soloIn } from '@/lib/legendSolo'
 
 /**
  * The event that holds a legend's hovered view (detail: an item's label, or null to let go), dispatched on the chart's
@@ -47,11 +48,13 @@ export interface LegendItem {
  * given, pointing at (or tabbing to) an item reports its label so the chart
  * can dim the other series; `highlighted` echoes it back to dim the other
  * legend items too. Without either it is a plain key (what `Key` draws).
+ * With `onSolo`, a double-click shows only that item (lib/legendSolo); it gets the labels the item competes with.
  */
 export function Legend({
   items,
   hidden,
   onToggle,
+  onSolo,
   onHover,
   highlighted,
   note,
@@ -63,6 +66,7 @@ export function Legend({
   items: LegendItem[]
   hidden?: Set<string>
   onToggle?: (label: string) => void
+  onSolo?: (label: string, peers: string[]) => void
   onHover?: (label: string | null) => void
   highlighted?: string | null
   note?: string
@@ -125,6 +129,14 @@ export function Legend({
   })
   const groups = [...new Set(parts.map((p) => p.group).filter((g): g is string => !!g))]
   const grouped = groups.length > 0
+  // every other item, those a tile keeps behind "+N more" included; not the item's own group or its members, which a
+  // chart may hide through each other
+  const groupOf = (it: LegendItem) => { const k = group ? label(it.label).indexOf(PREFIX) : -1; return it.parent ?? (k > 0 ? label(it.label).slice(0, k) : null) }
+  const peersOf = (l: string) => {
+    const own = displayItems.find((it) => it.label === l)
+    const mine = own && groupOf(own)
+    return displayItems.filter((it) => it.label === l || (it.label !== mine && groupOf(it) !== l)).map((it) => it.label)
+  }
   const item = ({ it, group, text }: (typeof parts)[number]) => {
     const off = !!(hidden?.has(it.label) || (group && hidden?.has(group)))
     const dim = !!highlighted && highlighted !== it.label && !off
@@ -132,8 +144,15 @@ export function Legend({
     const shape = legendShape(it.shape)
     const cls = ['legend-item', onToggle ? 'clickable' : '', onHover ? 'hoverable' : '', off ? 'off' : '', dim ? 'dim' : '', held ? 'pinned' : ''].filter(Boolean).join(' ')
     // shift-click holds this item's hovered view (again lets go); a plain click toggles it as before
+    // a double-click shows this item alone. The first click toggles it, which can empty the chart and move the legend
+    // from under the pointer, so the second is caught wherever it lands
+    const solo = onToggle && onSolo && peersOf(it.label).length > 1 ? onSolo : undefined
     const click = onToggle || onHover ? (e: MouseEvent) => {
-      if (e.shiftKey && onHover) { e.preventDefault(); pin(held ? null : it.label) } else onToggle?.(it.label)
+      if (e.shiftKey && onHover) { e.preventDefault(); pin(held ? null : it.label) }
+      else {
+        onToggle?.(it.label)
+        if (solo && e.detail === 1) onSecondClick(() => solo(it.label, peersOf(it.label)))
+      }
     } : undefined
     return (
       <span
@@ -146,7 +165,7 @@ export function Legend({
         onMouseLeave={leave}
         onFocus={onHover ? () => onHover(it.label) : undefined}
         onBlur={leave}
-        title={[it.hint ?? '', group ? `${group} · ${text}` : '', onToggle ? (off ? 'click to show' : 'click to hide') : '',
+        title={[it.hint ?? '', group ? `${group} · ${text}` : '', onToggle ? (off ? 'click to show' : 'click to hide') : '', solo ? 'double-click to show only this' : '',
           onHover ? (held ? 'shift-click to let go' : 'shift-click to hold this view') : ''].filter(Boolean).join(' — ') || undefined}
         role={onToggle ? 'button' : undefined}
         aria-pressed={onToggle ? !off : undefined}
@@ -192,6 +211,21 @@ export function Legend({
   )
 }
 
+/** run `then` for the click that completes a double-click, instead of whatever it would have clicked */
+function onSecondClick(then: () => void) {
+  const second = (e: globalThis.MouseEvent) => {
+    stop()
+    if (e.detail !== 2) return
+    e.stopPropagation()
+    e.preventDefault()
+    then()
+  }
+  const stop = () => { window.removeEventListener('click', second, { capture: true }); clearTimeout(timer) }
+  const timer = setTimeout(stop, 600)
+  // after this click has finished: React handles it at the root, below the window's own capture listeners
+  window.addEventListener('click', second, { capture: true })
+}
+
 export interface LegendOptions {
   /**
    * Background keys: legend entries for what sits behind the data (season shading), not series. Hovering
@@ -230,6 +264,11 @@ export function useLegend(initialHidden?: Iterable<string>, options: LegendOptio
     if (external[label]) external[label].toggle()
     else if (hideBackground || !background.has(label)) setHidden((h) => toggleIn(h, label))
   }
+  // background keys are soloed among themselves, and only where a click hides them; overlays keep their own control
+  const solo = (label: string, peers: string[]) => {
+    if (external[label] || (background.has(label) && !hideBackground)) return
+    setHidden((h) => soloIn(h, label, peers.filter((p) => !external[p] && background.has(p) === background.has(label))))
+  }
   return {
     hidden,
     setHidden,
@@ -241,7 +280,8 @@ export function useLegend(initialHidden?: Iterable<string>, options: LegendOptio
     show: (label: string) => !hidden.has(label),
     dim: (label: string, low = 0.15) => (active === null || active === label ? 1 : low),
     toggle,
-    props: { hidden: legendHidden, highlighted: active ?? backgroundHover, onToggle: toggle, onHover: setHover },
+    solo,
+    props: { hidden: legendHidden, highlighted: active ?? backgroundHover, onToggle: toggle, onSolo: solo, onHover: setHover },
   }
 }
 

@@ -121,21 +121,21 @@ export function Barplot({ rows, meta, field }: { rows: FilterRow[]; meta: MetaFi
             <g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
               <YAxis scale={y} x={0} label={withUnit(field, meta.field_units)} gridWidth={innerW} pick="field" />
               <XAxis scale={x0} y={innerH} rotate={tilt ? -40 : 0} />
-              {shown.map((d, i) => {
+              {shown.map((d) => {
                 const x1 = x1BySite.get(d.site)!
                 const bx = (x0(d.site) ?? 0) + (x1(d.season) ?? 0)
                 const bw = x1.bandwidth()
                 return (
                   <g
-                    key={i}
+                    key={`${d.site}|${d.season}`}
                     data-export-season={d.season} data-export-color={d.color}
                     opacity={lg.dim(d.season)}
                     {...tip.bind([split === 'None' ? d.site : `${d.site} · ${split === 'Season' ? seasonOnly(d.season) : d.season}`, `${stat.toLowerCase()} = ${fmt(d.value)}`, `${stat === 'Mean' ? '95 % CI of the mean' : 'IQR'} ${fmt(d.q1)} – ${fmt(d.q3)}`, `n = ${d.n}`])}
                   >
                     <rect x={bx} y={Math.min(y(d.value), y(0))} width={bw} height={Math.abs(y(d.value) - y(0))} fill={d.color} fillOpacity={0.78} rx={2} />
-                    <line x1={bx + bw / 2} x2={bx + bw / 2} y1={y(d.q1)} y2={y(d.q3)} stroke={INK.text} strokeWidth={1.3} />
-                    <line x1={bx + bw / 2 - 4} x2={bx + bw / 2 + 4} y1={y(d.q3)} y2={y(d.q3)} stroke={INK.text} strokeWidth={1.3} />
-                    <line x1={bx + bw / 2 - 4} x2={bx + bw / 2 + 4} y1={y(d.q1)} y2={y(d.q1)} stroke={INK.text} strokeWidth={1.3} />
+                    <path d={`M${bx + bw / 2},${y(d.q1)}V${y(d.q3)}`} stroke={INK.text} strokeWidth={1.3} />
+                    <path d={`M${bx + bw / 2 - 4},${y(d.q3)}h8`} stroke={INK.text} strokeWidth={1.3} />
+                    <path d={`M${bx + bw / 2 - 4},${y(d.q1)}h8`} stroke={INK.text} strokeWidth={1.3} />
                     {bw > 22 && !tilt && (
                       <text x={bx + bw / 2} y={innerH + 32} textAnchor="middle" fontSize={9} fill={INK.muted} fontFamily={FONT.mono}>
                         {d.n}

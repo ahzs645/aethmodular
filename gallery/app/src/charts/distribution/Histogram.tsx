@@ -62,7 +62,7 @@ export function Histogram({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
   const [binsParam, setBinsParam] = useSearchParam<string>('histogram.bins', '30')
   const bins = Math.min(80, Math.max(8, Number(binsParam) || 30))
   const setBins = (n: number) => setBinsParam(String(n))
-  const { hidden, setHidden, dim, hover, setHover } = useLegend()
+  const { hidden, setHidden, dim, hover, setHover, solo } = useLegend()
   const mirror = useLegend()
   // values marked on the axis (the cutoffs a notebook weighed: Fe/EC 50, 100, 200), as typed
   const [marksParam, setMarksParam] = useSearchParam<string>('histogram.marks', '')
@@ -178,7 +178,7 @@ export function Histogram({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
     const area = d3.area<number>().x((_, i) => x(grid[i])).y0(y0).y1((_, i) => y(sign * (dens[i] ?? 0))).curve(d3.curveBasis)
     return (
       <g key={s.name} opacity={dimOf(s.name)} data-export-site={s.name} data-export-series={s.name} data-export-color={s.color}>
-        {showBars && s.bins.map((b, i) => {
+        {showBars && s.bins.map((b) => {
           const v = val(s, b)
           if (!v) return null
           const x0 = x(b.x0 ?? 0)
@@ -186,7 +186,7 @@ export function Histogram({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
           const top = Math.min(y(sign * v), y0)
           return (
             <rect
-              key={i}
+              key={b.x0}
               x={x0} y={top} width={Math.max(0, x1 - x0 - 0.7)} height={Math.abs(y(sign * v) - y0)}
               fill={s.color} fillOpacity={0.4} stroke={s.color} strokeOpacity={0.6}
               style={{ cursor: 'pointer' }}
@@ -233,8 +233,8 @@ export function Histogram({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
             data-export-site={s.name} data-export-series={s.name} data-export-color={s.color} />
         })}
         {marksLayer(0)}
-        {probe !== null && <line x1={x(probe)} x2={x(probe)} y1={0} y2={innerH} stroke={INK.muted} strokeWidth={1} pointerEvents="none" />}
-        {probe !== null && sortedSeries.map((s) => <circle key={s.name} cx={x(probe)} cy={yPct(100 * ecdfAt(s.sorted, probe))} r={3.5} fill={s.color} stroke={INK.panel} pointerEvents="none" />)}
+        {probe !== null && <line className="still" x1={x(probe)} x2={x(probe)} y1={0} y2={innerH} stroke={INK.muted} strokeWidth={1} pointerEvents="none" />}
+        {probe !== null && sortedSeries.map((s) => <circle key={s.name} className="still" cx={x(probe)} cy={yPct(100 * ecdfAt(s.sorted, probe))} r={3.5} fill={s.color} stroke={INK.panel} pointerEvents="none" />)}
         {/* one pointer layer: the value under the pointer and each site's share at or below it */}
         <rect width={innerW} height={innerH} fill="transparent"
           onMouseMove={(e) => {
@@ -299,7 +299,7 @@ export function Histogram({ rows, meta, field }: { rows: FilterRow[]; meta: Meta
           <Legend
             items={allSeries.map((s) => ({ label: s.name, color: s.color, shape: 'square' as const, detail: `n = ${s.values.length}` }))}
             hidden={hidden}
-            onToggle={(l) => setHidden((h) => toggleIn(h, l))}
+            onToggle={(l) => setHidden((h) => toggleIn(h, l))} onSolo={solo}
             onHover={setHover}
             highlighted={hover}
           />

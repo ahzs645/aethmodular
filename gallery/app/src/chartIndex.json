@@ -341,6 +341,16 @@
    "file": "charts/correlation/DensityHexbin.tsx"
   },
   {
+   "title": "Where the filters went — from every filter to the fit",
+   "types": [
+    "Bar chart"
+   ],
+   "id": "attrition",
+   "component": "FilterAttrition",
+   "tab": "correlation",
+   "file": "charts/correlation/FilterAttrition.tsx"
+  },
+  {
    "title": "Scatterplot",
    "types": [
     "Scatter plot"

@@ -839,6 +839,15 @@ that would do nothing is absent, not disabled:
   other filter tab has one *measurement* that its charts share. Previously each
   chart kept its own picker and the hexbin's "same pair as the scatterplot"
   claim was only true by coincidence.
+- **Counted regions** (2D density, correlation tab) — drag a box or a lasso on
+  the hexbin: the filters inside are counted on their values, the count and
+  its share are printed in the shape and in the saved figure, and the same
+  filters are highlighted on every chart of the tab. "List" opens them.
+- **Where the filters went** (correlation tab) — every filter at the picked
+  sites, then what each Samples setting and each of the two measurements takes
+  away, down to the fit. Click a bar to list what it removed.
+- **Legends** — a click hides a series, a double-click shows it alone (again
+  shows all), shift-click holds its highlighted view.
 - **Crossplot axes** (correlation tab) — one policy for the scatterplot, hexbin
   and connected scatter together: the 1:1 line (squares the panels and keeps
   equal units per pixel), an axes mode — `Data` (0 always visible, negatives
@@ -1034,9 +1043,15 @@ had no gallery form:
 - **Chord view of cohort overlap** — the same shared-membership rows as the
   matrix, as ribbons; the first chart in the gallery's *flow* category that
   the estate had never drawn.
-- **Transitions** — every chart's SVG carries the `animated` class, so a
-  subset, field or encoding change moves marks rather than snapping (CSS
-  transitions on presentation attributes; no animation library).
+- **Transitions** — about 18 charts carry the `animated` class, so a subset,
+  field or encoding change moves marks rather than snapping (CSS transitions,
+  no animation library). Their axis ticks slide with the marks, ranked rows
+  (sites ranked, correlation ranking, every `BarRows`) slide to their new
+  place, and nothing moves under the system's reduced-motion setting.
+- **Connected scatter, Play** — draws every site's path month by month
+  together, so the direction of the seasonal loop and who turns first can be
+  seen. It stops on the last step, and a saved picture names the month it
+  stopped at. *IQR* adds each month's spread in both directions.
 
 Second pass, same day, the chart types the site has that the estate never
 drew, each over the live subset:

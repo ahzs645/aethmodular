@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, Empty } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
 import { speciesFamilyOption, useChartOptions } from '@/lib/chartOptions'
 import { Legend, useLegend } from '@/components/Legend'
 import { useDimensions } from '@/hooks/useGalleryData'
@@ -13,6 +13,8 @@ import { useFrameHeight } from '@/lib/chartFit'
 import { ExcludedNote } from '@/lib/markedRows'
 import { textWidth } from '@/lib/fitLabel'
 
+/** the fewest filters a median is drawn from */
+const MIN_N = 5
 const NORMS = ['÷ max site median', '÷ pooled median'] as const
 
 /**
@@ -57,7 +59,7 @@ export function SiteRadar({ rows, meta }: { rows: FilterRow[]; meta: MetaFile })
         const m = new Map<string, { m: number; n: number }>()
         for (const f of species) {
           const vals = sub.map((r) => r[f]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
-          if (vals.length >= 5) m.set(f, { m: d3.median(vals) ?? 0, n: vals.length })
+          if (vals.length >= MIN_N) m.set(f, { m: d3.median(vals) ?? 0, n: vals.length })
         }
         medians.set(s.name, m)
         return { name: s.name, color: s.color, m }
@@ -91,10 +93,16 @@ export function SiteRadar({ rows, meta }: { rows: FilterRow[]; meta: MetaFile })
     const a = (angle(f) ?? 0) - Math.PI / 2
     return [cx + radial(v) * Math.cos(a), cy + radial(v) * Math.sin(a)]
   }
-  const pathFor = (s: (typeof sites)[number]) => {
-    const pts = species.map((f) => polar(f, Math.min(rMax, (s.m.get(f)?.m ?? 0) / (axisMax.get(f) ?? 1))))
-    return d3.line<[number, number]>().curve(d3.curveLinearClosed)(pts) ?? ''
+  // the outline, and the area inside it. A species the site has too few filters for is a gap, never a zero: the
+  // outline breaks there and the area is only the sectors between two measured neighbours
+  const shapeFor = (s: (typeof sites)[number]) => {
+    const pts = species.map((f) => { const rec = s.m.get(f); return rec ? polar(f, Math.min(rMax, rec.m / (axisMax.get(f) ?? 1))) : null })
+    if (pts.every((p) => p)) { const d = d3.line<[number, number]>().curve(d3.curveLinearClosed)(pts as [number, number][]) ?? ''; return { line: d, area: d } }
+    const sides = pts.map((p, i) => [p, pts[(i + 1) % pts.length]] as const).filter((e): e is [[number, number], [number, number]] => !!e[0] && !!e[1])
+    return { line: sides.map(([a, b]) => `M${a}L${b}`).join(''), area: sides.map(([a, b]) => `M${cx},${cy}L${a}L${b}Z`).join('') }
   }
+  // the sites missing the same species are named together
+  const gaps = [...d3.group(shown, (s) => species.filter((f) => !s.m.has(f)).join(', '))].filter(([of]) => of)
 
   return (
     <ChartFrame
@@ -108,7 +116,7 @@ export function SiteRadar({ rows, meta }: { rows: FilterRow[]; meta: MetaFile })
           so an auto-sized legend grid cannot feed the SVG's width back into its own measurement. */}
       <div ref={wrapRef} className="chart-wrap centered">
         {species.length < 3 || sites.length === 0 ? (
-          <Empty>Need at least 3 species with ≥5 filters per site.</Empty>
+          <Empty>Need at least 3 species with ≥{MIN_N} filters per site.</Empty>
         ) : sites.length === 1 ? (
           // both normalisations divide a lone site by itself: every axis would read 1
           <Empty>The radar compares site profiles, so it needs two or more sites; with only {sites[0].name} every axis is 1. Pick more sites in the Filters panel.</Empty>
@@ -141,9 +149,15 @@ export function SiteRadar({ rows, meta }: { rows: FilterRow[]; meta: MetaFile })
                 </g>
               )
             })}
-            {shown.map((s) => (
-              <path key={s.name} data-export-site={s.name} data-export-color={s.color} d={pathFor(s)} fill={s.color} fillOpacity={0.14 * dim(s.name)} stroke={s.color} strokeOpacity={dim(s.name)} strokeWidth={2} strokeLinejoin="round" />
-            ))}
+            {shown.map((s) => {
+              const shape = shapeFor(s)
+              return (
+                <g key={s.name} data-export-site={s.name} data-export-color={s.color}>
+                  <path d={shape.area} fill={s.color} fillOpacity={0.14 * dim(s.name)} />
+                  <path className="radar-outline" d={shape.line} fill="none" stroke={s.color} strokeOpacity={dim(s.name)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                </g>
+              )
+            })}
             {shown.map((s) =>
               species.map((f) => {
                 const rec = s.m.get(f)
@@ -156,7 +170,7 @@ export function SiteRadar({ rows, meta }: { rows: FilterRow[]; meta: MetaFile })
                     cx={px} cy={py} r={3.5} fill={s.color} stroke={INK.panel} strokeWidth={1} opacity={dim(s.name)}
                     {...tip.bind([
                       `${s.name} · ${f}`,
-                      `median = ${fmt(rec.m, 3)} µg/m³`,
+                      `median = ${fmt(rec.m, 3)}${meta.field_units?.[f] ? ` ${meta.field_units[f]}` : ''}`,
                       norm === '÷ pooled median' ? `${fmt(ratio, 2)}× the pooled median` : `${pct(ratio)} of the highest site`,
                       `n = ${rec.n}`,
                     ])}
@@ -169,6 +183,7 @@ export function SiteRadar({ rows, meta }: { rows: FilterRow[]; meta: MetaFile })
         <Legend items={sites.map((s) => ({ label: s.name, color: s.color }))} {...legendProps} />
         {tip.node}
       </div>
+      {sites.length > 1 && gaps.length > 0 && <Note>No point, and a break in the outline, where a site has fewer than {MIN_N} filters: {gaps.map(([of, at]) => `${at.map((s) => s.name).join(', ')} (${of})`).join('; ')}.</Note>}
       <ExcludedNote />
     </ChartFrame>
   )

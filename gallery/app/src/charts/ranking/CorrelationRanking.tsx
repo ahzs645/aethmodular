@@ -22,6 +22,7 @@ import { chemText } from '@/lib/format'
 import type { FilterRow, MetaFile } from '@/lib/types'
 import { useDashboardTV, useFrameHeight } from '@/lib/chartFit'
 import { ExcludedNote } from '@/lib/markedRows'
+import { useRowMotion } from '@ahzs645/graph-kit/react/motion'
 
 const SAME = 'same product (unit conversion or public FTIR report)'
 const kindOf = (d: { r: number; trivial: boolean }) => (d.trivial ? SAME : d.r >= 0 ? 'positive r' : 'negative r')
@@ -239,6 +240,10 @@ export function CorrelationRanking({ rows, meta, target }: { rows: FilterRow[]; 
     )
   }
 
+  // another site, target or measure: a field that stays on the page slides to its new rank
+  const oneSite = view === 'One site', rankedH = rowHeight(Math.min(total, pageSize))
+  const rowRef = useRowMotion(oneSite ? visiblePairs.slice(start, end).map((d, i) => ({ key: d.field, at: i * rankedH })) : [], rankedH)
+
   let plot: ReactNode
   let count: number
   if (view === 'One site') {
@@ -248,7 +253,7 @@ export function CorrelationRanking({ rows, meta, target }: { rows: FilterRow[]; 
     const LABEL_GUTTER = 96
     const labelW = labelWidth(visiblePairs.map((d) => d.field), Math.max(110, width * 0.36))
     const innerW = Math.max(120, width - labelW - MARGIN.right - LABEL_GUTTER)
-    const rowH = rowHeight(Math.min(total, pageSize))
+    const rowH = rankedH
     const innerH = room ?? shown.length * rowH
     const x = d3.scaleLinear().domain(domain).range([0, innerW])
     plot = ranked.length === 0 ? (
@@ -261,12 +266,12 @@ export function CorrelationRanking({ rows, meta, target }: { rows: FilterRow[]; 
           <XAxis scale={x} y={innerH} label={`${measureText} against ${target}`} gridHeight={innerH} pick={axisPicker ? 'field' : undefined} />
           {signed && <RefLine orient="v" at={x(0)} from={0} to={innerH} />}
           {shown.map((d, i) => {
-            const cy = i * rowH + rowH / 2
+            const cy = rowH / 2
             const col = colourOf(d)
             return (
-              <g key={d.field} opacity={lg.dim(kindOf(d), 0.2)} {...tip.bind(() => tipLines(d, site))}>
+              <g key={d.field} ref={rowRef(d.field)} transform={`translate(0,${i * rowH})`} opacity={lg.dim(kindOf(d), 0.2)} {...tip.bind(() => tipLines(d, site))}>
                 {Number.isFinite(val(d)) && <>
-                  <line x1={x(0)} x2={x(val(d))} y1={cy} y2={cy} stroke={col} strokeWidth={2} strokeOpacity={0.55} strokeDasharray={d.trivial ? '3 3' : undefined} />
+                  <path d={`M${x(0)},${cy}H${x(val(d))}`} stroke={col} strokeWidth={2} strokeOpacity={0.55} strokeDasharray={d.trivial ? '3 3' : undefined} />
                   <circle cx={x(val(d))} cy={cy} r={5} fill={d.trivial ? INK.panel : col} stroke={col} strokeWidth={d.trivial ? 1.5 : 0} />
                 </>}
                 {fieldLabel(d.field, labelW, cy, d.trivial, false)}

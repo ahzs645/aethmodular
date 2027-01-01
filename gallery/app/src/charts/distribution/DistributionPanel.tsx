@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import * as d3 from 'd3'
-import { ChartFrame, Empty } from '@/components/ChartFrame'
+import { ChartFrame, Empty, Note } from '@/components/ChartFrame'
 import { useChartOptions, type OptionContext } from '@/lib/chartOptions'
 import { YAxis } from '@/components/Axes'
 import { useDimensions } from '@/hooks/useGalleryData'
@@ -134,7 +134,7 @@ export function DistributionPanel({ rows, meta, field }: { rows: FilterRow[]; me
     const g = groups.find((g) => { const x0 = x(g.name) ?? 0; return mx >= x0 && mx <= x0 + x.bandwidth() && my >= y(g.box.max) - 3 && my <= y(g.box.min) + 3 })
     if (!g) { tip.hide(); return }
     const b = g.box
-    tip.show(e, [g.name, `n = ${b.n}`, `median = ${fmt(b.median)}`, `IQR = ${fmt(b.q1)} – ${fmt(b.q3)}`, `${b.outliers.length} outside 1.5·IQR`])
+    tip.show(e, [g.name, `n = ${b.n}`, `median = ${fmt(b.median)}`, `mean = ${fmt(d3.mean(g.values))}`, `IQR = ${fmt(b.q1)} – ${fmt(b.q3)}`, `${b.outliers.length} outside 1.5·IQR`])
   }
 
   return (
@@ -170,7 +170,7 @@ export function DistributionPanel({ rows, meta, field }: { rows: FilterRow[]; me
                   return (
                     <g key={g.name} data-export-site={g.site} data-export-series={g.name} data-export-color={g.color} {...tip.bind([g.name, `n = ${g.box.n}`, `median = ${fmt(g.box.median)}`])}>
                       <path d={area(grid) ?? ''} fill={g.color} fillOpacity={0.55} stroke={g.color} strokeWidth={1.2} />
-                      <line x1={cx} x2={cx} y1={y(g.box.q1)} y2={y(g.box.q3)} stroke={INK.text} strokeWidth={5} strokeLinecap="round" />
+                      <path d={`M${cx},${y(g.box.q1)}V${y(g.box.q3)}`} stroke={INK.text} strokeWidth={5} strokeLinecap="round" />
                       <circle cx={cx} cy={y(g.box.median)} r={3} fill={INK.panel} stroke={INK.text} strokeWidth={1.4} />
                     </g>
                   )
@@ -179,7 +179,7 @@ export function DistributionPanel({ rows, meta, field }: { rows: FilterRow[]; me
                 if (mode === 'Beeswarm') {
                   return (
                     <g key={g.name} data-export-site={g.site} data-export-series={g.name} data-export-color={g.color}>
-                      <line x1={cx - bw / 2} x2={cx + bw / 2} y1={y(g.box.median)} y2={y(g.box.median)} stroke={INK.text} strokeWidth={2} pointerEvents="none" />
+                      <path d={`M${cx - bw / 2},${y(g.box.median)}H${cx + bw / 2}`} stroke={INK.text} strokeWidth={2} pointerEvents="none" />
                     </g>
                   )
                 }
@@ -188,12 +188,14 @@ export function DistributionPanel({ rows, meta, field }: { rows: FilterRow[]; me
                 const withPoints = mode === 'Box + points'
                 return (
                   <g key={g.name} data-export-site={g.site} data-export-series={g.name} data-export-color={g.color}>
-                    <line x1={cx} x2={cx} y1={y(b.max)} y2={y(b.q3)} stroke={INK.text} strokeWidth={1.2} />
-                    <line x1={cx} x2={cx} y1={y(b.q1)} y2={y(b.min)} stroke={INK.text} strokeWidth={1.2} />
-                    <line x1={cx - bw / 4} x2={cx + bw / 4} y1={y(b.max)} y2={y(b.max)} stroke={INK.text} strokeWidth={1.2} />
-                    <line x1={cx - bw / 4} x2={cx + bw / 4} y1={y(b.min)} y2={y(b.min)} stroke={INK.text} strokeWidth={1.2} />
+                    <path d={`M${cx},${y(b.max)}V${y(b.q3)}`} stroke={INK.text} strokeWidth={1.2} />
+                    <path d={`M${cx},${y(b.q1)}V${y(b.min)}`} stroke={INK.text} strokeWidth={1.2} />
+                    <path d={`M${cx - bw / 4},${y(b.max)}H${cx + bw / 4}`} stroke={INK.text} strokeWidth={1.2} />
+                    <path d={`M${cx - bw / 4},${y(b.min)}H${cx + bw / 4}`} stroke={INK.text} strokeWidth={1.2} />
                     <rect x={cx - bw / 2} y={y(b.q3)} width={bw} height={Math.max(1, y(b.q1) - y(b.q3))} fill={g.color} fillOpacity={withPoints ? 0.22 : 0.55} stroke={g.color} strokeWidth={1.4} rx={2} />
-                    <line x1={cx - bw / 2} x2={cx + bw / 2} y1={y(b.median)} y2={y(b.median)} stroke={INK.text} strokeWidth={2.2} />
+                    <path d={`M${cx - bw / 2},${y(b.median)}H${cx + bw / 2}`} stroke={INK.text} strokeWidth={2.2} />
+                    {/* the mean, as a diamond: away from the median line, the group is skewed */}
+                    <path className="box-mean" d="M0,-4.5L4.5,0L0,4.5L-4.5,0Z" transform={`translate(${cx},${y(d3.mean(g.values)!)})`} fill={INK.panel} stroke={INK.text} strokeWidth={1.3} />
                   </g>
                 )
               })}
@@ -221,6 +223,7 @@ export function DistributionPanel({ rows, meta, field }: { rows: FilterRow[]; me
           </svg></div>
         )}
         {details && groups.length > 0 && <details className="aggregate-details"><summary>Show a group’s contributing filters</summary>{groups.map(g => <button type="button" className="btn quiet" key={g.name} onClick={() => details({ title: `${g.name} · ${field}`, rows: g.items.map(i => i.row), fields: [field] })}>{g.name} ({g.items.length})</button>)}</details>}
+        {groups.length > 0 && (mode === 'Boxplot' || mode === 'Box + points') && <Note>Line = median, diamond = mean.</Note>}
         {groupBy === 'Group' && missingNote('left out of the groups')}
         <ExcludedNote fields={[field]} drawn={mode === 'Beeswarm' || mode === 'Box + points'} />
         {tip.node}

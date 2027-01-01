@@ -45,7 +45,8 @@ export function AeronetClimatology({ sites, level }: { sites: { name: string; co
   const values = grid.flatMap((g) => g.months!.map((m) => m.mean)).filter((v): v is number => v !== null)
   const [lo, hi] = d3.extent(values) as [number, number]
   const colours = useColourScheme('aeronet-climatology', 'sequential', 'Oranges')
-  const color = d3.scaleSequential(d3.interpolateRgbBasis(colours.stops)).domain(q.reverse ? [hi, lo] : [lo, hi])
+  // one scale for the cells and the legend, its domain always low to high: a reversed quantity turns the ramp round, not the domain
+  const color = d3.scaleSequential(d3.interpolateRgbBasis(q.reverse ? [...colours.stops].reverse() : colours.stops)).domain([lo, hi])
 
   const loading = sites.length > 0 && Object.keys(data).length === 0
   const rowItems = useMemo(() => grid.map((g) => ({ key: g.site.code, label: g.site.name, title: g.site.name })), [grid])
@@ -63,7 +64,7 @@ export function AeronetClimatology({ sites, level }: { sites: { name: string; co
             return { value: m.mean, opacity: faint ? 0.35 : undefined, ink: faint ? INK.muted : undefined,
               tip: [`${g.site.name} · ${MONTHS[j]}`, m.mean === null ? 'no days' : `${q.label}: ${fmt(m.mean, q.digits + 1)}`, `${m.n} days`] }
           }}
-          legend={values.length > 0 ? { scale: d3.scaleSequential(d3.interpolateRgbBasis(colours.stops)).domain([lo, hi]), scheme: colours.scheme,
+          legend={values.length > 0 ? { scale: color, scheme: colours.scheme,
             label: `${q.label}, monthly mean${q.reverse ? ' (darker = lower)' : ''}`, format: (v) => fmt(v, q.digits) } : null} />
       )}
     </ChartFrame>
