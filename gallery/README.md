@@ -870,7 +870,8 @@ that would do nothing is absent, not disabled:
   are in [site-seasonality.md](../docs/site-seasonality.md).
 - **Seasons** and **sites** — click to include/exclude.
 - **Excluded samples** — off by default (`get_clean_data`), toggle to put the
-  3 back.
+  3 back. **Mark** draws them as × instead; on the scatterplot it also dots in
+  the fit with the filters you excluded by hand put back, with both slopes.
 
 Each chip carries its own count, computed *before* that dimension's filter is
 applied, so a chip always shows what selecting it would give you. The counts

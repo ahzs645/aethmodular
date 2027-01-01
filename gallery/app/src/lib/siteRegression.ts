@@ -2,7 +2,21 @@ import { regression, type RegressionOptions, type RegressionStats } from './stat
 
 /** one pooled fit, one per site, or one per season (the season of each filter under the active calendar) */
 export type FitGrouping = 'pooled' | 'site' | 'season'
-export interface RegressionGroup { name: string; color?: string; stats: RegressionStats; domain: [number, number] }
+export interface RegressionGroup { name: string; color?: string; stats: RegressionStats; domain: [number, number]
+  /** the same fit before the reader's exclusions, when it lost any (lib/siteRegression putBack) */
+  before?: BeforeFit | null }
+/** a fit with the filters the reader excluded by hand put back: `n` of them. Only ever a comparison, never a statistic of the view */
+export interface BeforeFit { stats: RegressionStats; n: number }
+
+/** the fit before the exclusions, or null when it held no more filters than the fit itself */
+export function beforeFit(stats: RegressionStats | null, back: RegressionStats | null | undefined): BeforeFit | null {
+  return stats && back && back.n > stats.n ? { stats: back, n: back.n - stats.n } : null
+}
+/** each fit beside its own "before", matched by name: a population that lost nothing gets none */
+export function putBack(groups: RegressionGroup[], back: readonly RegressionGroup[]): RegressionGroup[] {
+  const by = new Map(back.map((g) => [g.name, g.stats]))
+  return groups.map((g) => ({ ...g, before: beforeFit(g.stats, by.get(g.name)) }))
+}
 
 /** Pair first, then fit each population with its own aligned uncertainty and bootstrap vectors. */
 export function groupedRegressions<T>(points: readonly T[], grouping: FitGrouping, access: {

@@ -8,7 +8,7 @@ import { fmt, type RegressionStats } from '@/lib/stats'
 import { FONT, INK } from '@/lib/theme'
 import { confidence, lineInterval } from '@/lib/regressionCI'
 import type { Estimator } from '@/lib/regressionMethods'
-import type { RegressionGroup } from '@/lib/siteRegression'
+import type { BeforeFit, RegressionGroup } from '@/lib/siteRegression'
 
 export function RegressionBand({ stats, method, color, x, y, domain }: { stats: RegressionStats | null; method: Estimator; color: string; x: (v: number) => number; y: (v: number) => number; domain: number[] }) {
   const { showCI } = useRegressions()
@@ -25,33 +25,50 @@ export function RegressionBand({ stats, method, color, x, y, domain }: { stats: 
   return <path data-fit-uncertainty={method} d={d} fill={color} fillOpacity={0.14} pointerEvents="none"><title>{ci.description}; pointwise line confidence band</title></path>
 }
 
-export function RegressionLines({ stats, x, y, domain, width, height, color, label }: { stats: RegressionStats | null; x: (v: number) => number; y: (v: number) => number; domain: number[]; width: number; height: number; color?: string; label?: string }) {
+/** the words for a fit's change, e.g. "slope 1.384 → 1.285 without 1 filter": before the reader's exclusions, then now */
+export const slopeChange = (before: number, now: number, n: number) =>
+  // the no-break spaces keep each half whole where a narrow box wraps it (wrapSummary)
+  `slope\u00a0${fmt(before, 3)}\u00a0→\u00a0${fmt(now, 3)} without\u00a0${n}\u00a0filter${n === 1 ? '' : 's'}`.replace(/-/g, '−')
+
+/** `before`: the fit with the reader's own exclusions put back, dotted under the fit itself */
+export function RegressionLines({ stats, before, x, y, domain, width, height, color, label }: { stats: RegressionStats | null; before?: BeforeFit | null; x: (v: number) => number; y: (v: number) => number; domain: number[]; width: number; height: number; color?: string; label?: string }) {
   const { methods } = useRegressions()
   const id = useId()
   const fits = fitsFor(stats, methods)
+  // Sample in data coordinates so a fit also follows log axes.
+  const pathOf = (fit: { slope: number; intercept: number }) => {
+    const points = Array.from({ length: 61 }, (_, i) => {
+      const xv = domain[0] + (domain[1] - domain[0]) * i / 60
+      return [x(xv), y(fit.slope * xv + fit.intercept)]
+    }).filter(p => p.every(Number.isFinite))
+    return points.length > 1 ? `M${points.map(p => p.join(',')).join('L')}` : null
+  }
   return <g pointerEvents="none"><defs><clipPath id={id}><rect width={width} height={height} /></clipPath></defs><g clipPath={`url(#${id})`}>
     {fits.map(fit => <RegressionBand key={`band-${fit.method}`} stats={stats} method={fit.method} color={color ?? fit.color} x={x} y={y} domain={domain} />)}
+    {fitsFor(before?.stats ?? null, methods).map(fit => {
+      const d = pathOf(fit)
+      return d && <path key={`before-${fit.method}`} data-fit-before={fit.method} d={d} fill="none" stroke={color ?? fit.color} strokeWidth={1.8} strokeOpacity={0.7} strokeDasharray="0.1 4.5" strokeLinecap="round"><title>{label ? `${label} · ` : ''}{equation(fit)} with your exclusions put back</title></path>
+    })}
     {fits.map(fit => {
-      // Sample in data coordinates so the central fit also follows log axes.
-      const points = Array.from({ length: 61 }, (_, i) => {
-        const xv = domain[0] + (domain[1] - domain[0]) * i / 60
-        return [x(xv), y(fit.slope * xv + fit.intercept)]
-      }).filter(p => p.every(Number.isFinite))
-      return points.length > 1 ? <path key={fit.method} data-regression={fit.method} d={`M${points.map(p => p.join(',')).join('L')}`} fill="none" stroke={color ?? fit.color} strokeWidth={2} strokeDasharray={fit.dash}><title>{label ? `${label} · ` : ''}{equation(fit)}{fit.assumption ? ` · ${fit.assumption}` : ''}</title></path> : null
+      const d = pathOf(fit)
+      return d && <path key={fit.method} data-regression={fit.method} d={d} fill="none" stroke={color ?? fit.color} strokeWidth={2} strokeDasharray={fit.dash}><title>{label ? `${label} · ` : ''}{equation(fit)}{fit.assumption ? ` · ${fit.assumption}` : ''}</title></path>
     })}
   </g></g>
 }
 
 /** Shared content for the summary and specialised SVG legends. */
-function readout(stats: RegressionStats | null, methods: Estimator[], showCI: boolean, title?: string, color?: string) {
+function readout(stats: RegressionStats | null, methods: Estimator[], showCI: boolean, title?: string, color?: string, before?: BeforeFit | null) {
   if (!stats) return null
   const fits = fitsFor(stats, methods)
+  const old = new Map(fitsFor(before?.stats ?? null, methods).map(f => [f.method, f.slope]))
   const missingYork = methods.includes('york') && !fits.some(f => f.method === 'york')
   const firstCI = showCI ? fits.map(f => confidence(stats, f.method)).find(Boolean) : null
   const lines: { text: string; color: string; method?: Estimator }[] = [...(title ? [{ text: title, color: color ?? INK.text }] : []), { text: `n = ${stats.n} · R² = ${fmt(stats.r2, 3)}`, color: INK.text },
     ...(firstCI ? [{ text: firstCI.description.includes('month-block') ? '95 % CI · months within site' : '95 % CI · independent pairs assumed', color: INK.muted }] : []), ...fits.flatMap(f => {
     const ci = showCI ? confidence(stats, f.method) : null
-    return [{ text: equation(f), color: color ?? f.color, method: f.method }, ...(showCI ? ci ? [
+    return [{ text: equation(f), color: color ?? f.color, method: f.method },
+      // what the reader's exclusions did to this slope; never a second R², which would invite excluding until it looks better
+      ...(before && old.has(f.method) ? [{ text: slopeChange(old.get(f.method)!, f.slope, before.n), color: INK.muted }] : []), ...(showCI ? ci ? [
       { text: `95 % slope [${fmt(ci.slope[0], 3)}, ${fmt(ci.slope[1], 3)}]`, color: color ?? f.color, method: f.method },
       { text: `95 % intercept [${fmt(ci.intercept[0], 3)}, ${fmt(ci.intercept[1], 3)}]`, color: color ?? f.color, method: f.method },
     ] : [{ text: '95 % CI unavailable (data / resamples)', color: INK.muted }] : [])]
@@ -70,7 +87,7 @@ function wrapSummary(text: string, width: number) {
   const limit = Math.max(1, Math.floor((width - 16) / (SUMMARY_FONT * 0.62)))
   const lines: string[] = []
   let line = ''
-  for (const word of text.split(/\s+/)) {
+  for (const word of text.split(/[^\S\u00a0]+/)) {
     if (line && line.length + word.length + 1 > limit) { lines.push(line); line = '' }
     // IDs and other unbroken labels must also fit the box.
     let rest = word
@@ -87,8 +104,13 @@ function wrapSummary(text: string, width: number) {
  * the same boxes, stacked on phones and up to two columns on wide panels.
  * The returned height is part of the SVG, so exports keep the exact layout.
  */
-export function useRegressionSummary({ stats, groups, width, maxWidth, enabled = true, panel }: {
-  stats: RegressionStats | null; groups?: RegressionGroup[]; width: number; enabled?: boolean
+export function useRegressionSummary({ stats, before, compared = !!before, groups, width, maxWidth, enabled = true, panel }: {
+  stats: RegressionStats | null
+  /** the pooled fit before the reader's exclusions (a group carries its own) */
+  before?: BeforeFit | null
+  /** some panel of the chart has a `before`: every panel keeps room for its line, so their plots stay level */
+  compared?: boolean
+  groups?: RegressionGroup[]; width: number; enabled?: boolean
   /** above the axes, the summary may grow to this width (a square plot in a wider frame) so its boxes sit in one row;
    *  the returned `width` is what it took, for the caller to widen its SVG */
   maxWidth?: number
@@ -131,8 +153,8 @@ export function useRegressionSummary({ stats, groups, width, maxWidth, enabled =
   // the stats box's width (lib/singleView measures it, empty or not), never wider than its column; a tile's box is fixed
   if (place === 'tile' && slot) width = TILE_CORNER_INNER
   else if (slot) width = Math.max(140, single.slotWidth || slot.clientWidth || 240)
-  const items = !enabled || !methods.length ? [] : groups ?? [{ stats, name: undefined, color: undefined }]
-  const readouts = items.map(group => ({ group, r: readout(group.stats, methods, showCI, group.name, group.color) }))
+  const items = !enabled || !methods.length ? [] : groups ?? [{ stats, before, name: undefined, color: undefined }]
+  const readouts = items.map(group => ({ group, r: readout(group.stats, methods, showCI, group.name, group.color, group.before) }))
   // as many columns as the longest readout line allows (lib/facets fitColumns): short group readouts sit side by side
   const longest = Math.max(0, ...readouts.flatMap(({ r }) => r ? r.lines.map(line => line.text.length) : []))
   const need = Math.ceil(longest * SUMMARY_FONT * 0.62) + 16, shown = readouts.filter(({ r }) => r).length
@@ -149,7 +171,7 @@ export function useRegressionSummary({ stats, groups, width, maxWidth, enabled =
     // Reserve the same minimum height in adjacent pooled panels even when a
     // selected method or its CI is unavailable in one panel. CI adds one
     // shared resampling description, plus two interval lines per method.
-    const minLines = (group.name ? 1 : 0) + 1 + methods.length * (showCI ? 3 : 1) + (showCI ? 1 : 0)
+    const minLines = (group.name ? 1 : 0) + 1 + methods.length * ((showCI ? 3 : 1) + (compared ? wrapSummary(slopeChange(1.234, 1.234, 2), cellWidth).length : 0)) + (showCI ? 1 : 0)
     return [{ ...r, raw: r.lines, lines, name: group.name, color: group.color, height: Math.max(minLines, lines.length) * SUMMARY_STEP + 12 }]
   })
   let height = 0
@@ -178,7 +200,7 @@ export function useRegressionSummary({ stats, groups, width, maxWidth, enabled =
   if (slot && place === 'tile') {
     // a tile's ⓘ box or column: one value per line (filters, R², then each line's slope and intercept), not the plot's box
     const outline = (on: boolean) => probe.current?.closest('svg')?.parentElement?.classList.toggle('fit-pointed', on)
-    return { height: 0, width: 0, node: <><g ref={probe} />{createPortal(<>{items.map((group) => <FitStack key={group.name ?? 'pooled'} stats={group.stats}
+    return { height: 0, width: 0, node: <><g ref={probe} />{createPortal(<>{items.map((group) => <FitStack key={group.name ?? 'pooled'} stats={group.stats} before={group.before}
       methods={methods} showCI={showCI} title={group.name ?? panel?.title} color={group.color ?? panel?.color} onPoint={panel ? outline : undefined} />)}</>, slot)}</> }
   }
   if (slot) {
@@ -195,11 +217,12 @@ export function useRegressionSummary({ stats, groups, width, maxWidth, enabled =
 }
 
 /** A fit's statistics stacked one per line, as label and value: a tile's ⓘ box or its column beside the plot. */
-function FitStack({ stats, methods, showCI, title, color, onPoint }: {
-  stats: RegressionStats | null; methods: Estimator[]; showCI: boolean; title?: string; color?: string; onPoint?: (on: boolean) => void
+function FitStack({ stats, before, methods, showCI, title, color, onPoint }: {
+  stats: RegressionStats | null; before?: BeforeFit | null; methods: Estimator[]; showCI: boolean; title?: string; color?: string; onPoint?: (on: boolean) => void
 }) {
   if (!stats) return null
   const fits = fitsFor(stats, methods)
+  const old = new Map(fitsFor(before?.stats ?? null, methods).map((f) => [f.method, f.slope]))
   const range = (r: [number, number]) => `${fmt(r[0], 3)} – ${fmt(r[1], 3)}`
   return <div className="fit-stack" onMouseEnter={onPoint && (() => onPoint(true))} onMouseLeave={onPoint && (() => onPoint(false))}>
     {title && <p className="fit-stack-title">{color && <span className="swatch" style={{ background: color }} />}{title}</p>}
@@ -213,6 +236,7 @@ function FitStack({ stats, methods, showCI, title, color, onPoint }: {
         <p className="fit-stack-method">{f.label}{f.assumption && <span title={f.assumption}> ⓘ</span>}</p>
         <dl>
           <dt>Slope</dt><dd>{fmt(f.slope, 3)}</dd>
+          {before && old.has(f.method) && <><dt className="ci" title="The slope with your exclusions put back">with {before.n} back</dt><dd className="ci">{fmt(old.get(f.method), 3)}</dd></>}
           {ci && <><dt className="ci">95 %</dt><dd className="ci">{range(ci.slope)}</dd></>}
           <dt>Intercept</dt><dd>{fmt(f.intercept, 3)}</dd>
           {ci && <><dt className="ci">95 %</dt><dd className="ci">{range(ci.intercept)}</dd></>}
@@ -225,6 +249,6 @@ function FitStack({ stats, methods, showCI, title, color, onPoint }: {
 
 export function RegressionGroupLines({ groups, ...props }: Omit<Parameters<typeof RegressionLines>[0], 'stats' | 'color' | 'domain'> & { groups: RegressionGroup[] }) {
   return <>{groups.map(group => <g key={group.name} data-fit-site={group.name} data-export-color={group.color}>
-    <RegressionLines {...props} stats={group.stats} color={group.color} label={group.name} domain={group.domain} />
+    <RegressionLines {...props} stats={group.stats} before={group.before} color={group.color} label={group.name} domain={group.domain} />
   </g>)}</>
 }
